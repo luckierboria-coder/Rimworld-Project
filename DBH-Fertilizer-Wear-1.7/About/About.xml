@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModMetaData>
+  <name>DBH Fertilizer Wear</name>
+  <author>Allen</author>
+  <packageId>allen.dbhfertilizerwear</packageId>
+  <modVersion>0.1.0</modVersion>
+  <supportedVersions><li>1.7</li></supportedVersions>
+  <modDependencies>
+    <li><packageId>brrainz.harmony</packageId><displayName>Harmony</displayName><steamWorkshopUrl>steam://url/CommunityFilePage/2009463077</steamWorkshopUrl></li>
+    <li><packageId>Dubwise.DubsBadHygiene</packageId><displayName>Dubs Bad Hygiene</displayName><steamWorkshopUrl>steam://url/CommunityFilePage/836308268</steamWorkshopUrl></li>
+  </modDependencies>
+  <loadAfter><li>brrainz.harmony</li><li>dubwise.dubsbadhygiene</li><li>dankpyon.medieval.overhaul</li></loadAfter>
+  <description>Replaces DBH fertilizer time decay with MO-style harvest-triggered depletion. Retains DBH fertilizer grids, settings and jobs. No changes to Medieval Overhaul plowing.</description>
+</ModMetaData>

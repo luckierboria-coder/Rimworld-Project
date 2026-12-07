@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <Allen_DBHFW_Enabled>Enable harvest-based fertilizer wear</Allen_DBHFW_Enabled>
+  <Allen_DBHFW_Chance>Depletion chance per harvest</Allen_DBHFW_Chance>
+  <Allen_DBHFW_Help>While enabled, DBH fertilizer does not expire with time. Each harvestable plant collection can completely deplete fertilizer on its cell. Disable to restore DBH's original time decay. Fertilizer strength remains in DBH settings.</Allen_DBHFW_Help>
+  <Allen_DBHFW_Ready>Compatibility hooks installed.</Allen_DBHFW_Ready>
+  <Allen_DBHFW_Inactive>Compatibility hooks inactive. Check the game log; normal DBH behavior is preserved.</Allen_DBHFW_Inactive>
+</LanguageData>

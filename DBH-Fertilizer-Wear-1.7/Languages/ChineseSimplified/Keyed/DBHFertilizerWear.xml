@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <Allen_DBHFW_Enabled>启用按收获磨损肥料</Allen_DBHFW_Enabled>
+  <Allen_DBHFW_Chance>每次收获耗尽肥料的概率</Allen_DBHFW_Chance>
+  <Allen_DBHFW_Help>启用后，DBH 肥料不会随时间失效。收获成熟作物时，该格肥料有概率完全耗尽。关闭后恢复 DBH 原有时间衰减。肥力加成仍在 DBH 设置中调整。</Allen_DBHFW_Help>
+  <Allen_DBHFW_Ready>兼容补丁已加载。</Allen_DBHFW_Ready>
+  <Allen_DBHFW_Inactive>兼容补丁未启用，请检查游戏日志；DBH 原有机制保持不变。</Allen_DBHFW_Inactive>
+</LanguageData>
