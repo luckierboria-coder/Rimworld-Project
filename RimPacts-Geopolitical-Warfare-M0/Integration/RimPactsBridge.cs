@@ -69,7 +69,7 @@ internal sealed class RimPactsBridge
         private readonly Dictionary<(Faction,Faction),bool> wars = new();
         private readonly Dictionary<Faction,HashSet<TreatyKind>> playerTreaties = new();
         private readonly Dictionary<(Faction,Faction),NativeSearch> searches = new();
-        private readonly Dictionary<(Faction,Settlement),AdmissionResult> results = new();
+        private readonly Dictionary<(Faction,Faction,int),AdmissionResult> results = new();
         private readonly decimal normalLimit;
         internal Snapshot(RimPactsBridge bridge, object component, decimal limit)
         {
@@ -164,10 +164,14 @@ internal sealed class RimPactsBridge
         }
         internal AdmissionResult Check(Faction attacker, Settlement target)
         {
-            if(results.TryGetValue((attacker,target),out var result)) return result;
-            var defender=EffectiveOwner(target);
-            if(defender==null || defender==attacker || !target.Tile.Valid || target.Tile.Layer!=Layer)
+            return Check(attacker, EffectiveOwner(target), target.Tile);
+        }
+        internal AdmissionResult Check(Faction attacker, Faction? defender, PlanetTile targetTile)
+        {
+            if(defender==null || defender==attacker || !targetTile.Valid || targetTile.Layer!=Layer)
                 return new(false,AdmissionReason.NoRouteWithinLimit,null);
+            var key=(attacker,defender,targetTile.tileId);
+            if(results.TryGetValue(key,out var result)) return result;
             decimal limit=Policy.Limit(normalLimit,WorldWarPair(attacker,defender));
             if(!searches.TryGetValue((attacker,defender),out var search)) {
                 search=new NativeSearch(Layer,limit,tile=>Politics(attacker,defender,tile),
@@ -175,8 +179,8 @@ internal sealed class RimPactsBridge
                 searches.Add((attacker,defender),search);
             }
             var starts=settlements.Where(s=>s.Owner==attacker).Select(s=>s.Tile).Distinct().ToArray();
-            result=Admission.Evaluate(search,starts,target.Tile.tileId,limit);
-            results.Add((attacker,target),result);
+            result=Admission.Evaluate(search,starts,targetTile.tileId,limit);
+            results.Add(key,result);
             return result;
         }
     }

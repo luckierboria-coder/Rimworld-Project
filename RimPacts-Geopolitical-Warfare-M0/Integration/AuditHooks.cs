@@ -38,6 +38,15 @@ internal static class AuditHooks
             : new RimPactsBridge.Snapshot(B,component,NormalLimit);
         return snapshot.Check(attacker,target).Allowed;
     }
+    internal static bool AllowedMap(object component,Faction attacker,Verse.Map map)
+    {
+        if(attacker==null || map==null || map.Parent==null) return false;
+        var snapshot=scope!=null&&ReferenceEquals(scope.Component,component)
+            ? scope.Snapshot??=new RimPactsBridge.Snapshot(B,component,NormalLimit)
+            : new RimPactsBridge.Snapshot(B,component,NormalLimit);
+        if(map.Parent is Settlement settlement) return snapshot.Check(attacker,settlement).Allowed;
+        return snapshot.Check(attacker,map.Parent.Faction,map.Tile).Allowed;
+    }
     // Keep original CanTarget call and result; apply only additional qualification.
     // Native CanTarget already uses reject reason 7 as its default; no new array index.
     private static bool Filter(bool original,object component,Faction attacker,Settlement target,ref int reason)
