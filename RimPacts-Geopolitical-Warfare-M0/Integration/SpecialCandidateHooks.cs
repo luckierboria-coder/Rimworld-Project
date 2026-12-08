@@ -7,7 +7,7 @@ using RimWorld.Planet;
 
 namespace GeopoliticalWarfare.Integration;
 
-// These hooks are intentionally uninstalled until every attack entrance and side effect is audited.
+// These hooks are installed only through the opt-in fingerprint-gated installer.
 // Token checks are for the exact supplied RimPacts 1.7 binary, not arbitrary future builds.
 internal static class SpecialCandidateHooks
 {

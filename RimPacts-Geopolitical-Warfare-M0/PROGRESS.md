@@ -50,3 +50,7 @@ Added GwpMod, persisted opt-in setting (disabled by default), safe assembly disc
 
 ## Build 10 — diagnostics and path-safety hardening
 Added opt-in rejection diagnostics (off by default), a post-install invariant requiring every fingerprinted strategic target method to receive a GWP-owned patch, and safe above-cap edge cost if the native flood callback evaluates an edge before the impassability predicate. Expanded core policy tests for directional alliance precedence and inconsistent two-pass search results. Build 09 CI passed: core 31/31; integration 0 warnings/errors; opt-in Mod ZIP uploaded as artifact 16137657279. Runtime Harmony execution remains untested; package checkbox defaults OFF.
+
+
+## Build 10 follow-up
+Added optional route-rejection diagnostics, runtime patch-count invariant (all 35 fingerprinted strategic methods must receive a GWP hook), safe blocked-edge sentinel in the native search adapter, and expanded policy assertions. Added a disposable-save test protocol. The latest CI for commit 750015e is running; do not call this build validated until that run completes.

@@ -7,9 +7,8 @@ using Verse;
 
 namespace GeopoliticalWarfare.Integration;
 
-// A compiled integration prototype; intentionally NOT automatically installed.
-// Exact target IL is checked before using a transpiler. A production installer still needs
-// the full bypass audit and actual-game smoke test.
+// Runtime hooks are installed only after explicit opt-in and exact target fingerprint checks.
+// Live Harmony execution and in-game behavior still require disposable-save validation.
 internal static class AuditHooks
 {
     internal static RimPactsBridge? Bridge { get; private set; }

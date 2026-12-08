@@ -4,8 +4,7 @@ using RimWorld;
 
 namespace GeopoliticalWarfare.Integration;
 
-// Deliberately explicit installer. It is not called automatically by this development build.
-// A later Mod bootstrap may call Install only after the actual target game has been smoke-tested.
+// Explicit opt-in installer. Exact binary and IL fingerprints are checked before any patch.
 internal static class PatchInstaller
 {
     internal const string HarmonyId = "luckierboria.rimpacts.geopoliticalwarfare";

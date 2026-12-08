@@ -7,8 +7,8 @@ using Verse;
 
 namespace GeopoliticalWarfare.Integration;
 
-// Exact RimPacts 1.7 call-site adapters. These are still development hooks;
-// the installer remains gated until the complete entry-point audit and runtime test.
+// Exact RimPacts 1.7 call-site adapters. Installed only by the fingerprint-gated opt-in installer.
+// Their runtime behavior still requires a disposable-save smoke test.
 internal static class DirectSpecialHooks
 {
     private const BindingFlags All = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance;

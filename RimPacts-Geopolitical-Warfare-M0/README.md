@@ -10,3 +10,6 @@ Run the GitHub Actions workflow on branch `rimpacts-gwp-m0-dev`. The integration
 - A mismatch aborts installation. A Harmony patch exception removes all GWP-owned patches.
 - The package does not include RimWorld, RimPacts, or Harmony binaries.
 - The package is not release-validated. Runtime transpiler behavior, save compatibility, TPS overhead, world-war regression and external mod interactions still require in-game testing.
+
+
+See [RUNTIME_SMOKE_TEST.md](RUNTIME_SMOKE_TEST.md) for the disposable-save validation sequence. The integration setting defaults OFF.

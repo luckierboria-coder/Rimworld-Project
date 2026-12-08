@@ -5,7 +5,7 @@ using Verse;
 
 namespace GeopoliticalWarfare.Native;
 
-// Development adapter only. No patches installed and no live game tests yet.
+// Runtime adapter for the opt-in build; live game path and performance tests remain outstanding.
 // Use the actual native flood search; the caller supplies a scoped political snapshot.
 // Search calls must be synchronous on the world thread, not nested inside another native search.
 public sealed class NativeSearch : IScopedNativeSearch
