@@ -34,7 +34,7 @@ internal static class SpecialCandidateHooks
         il[at].labels.Clear();
         il.InsertRange(at,injected);
     }
-    private static IEnumerable<Settlement> FilterTargets(IEnumerable<Settlement> original,object component,Faction attacker)
+    internal static IEnumerable<Settlement> FilterTargets(IEnumerable<Settlement> original,object component,Faction attacker)
         => original.Where(s=>s!=null&&AuditHooks.Allowed(component,attacker,s));
     private static IEnumerable<Faction> FilterAttackers(IEnumerable<Faction> original,object component,Settlement target)
         => original.Where(a=>a!=null&&AuditHooks.Allowed(component,a,target));

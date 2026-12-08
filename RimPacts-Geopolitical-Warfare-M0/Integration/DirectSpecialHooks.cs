@@ -1,0 +1,320 @@
+using System.Reflection;
+using System.Reflection.Emit;
+using HarmonyLib;
+using RimWorld;
+using RimWorld.Planet;
+using Verse;
+
+namespace GeopoliticalWarfare.Integration;
+
+// Exact RimPacts 1.7 call-site adapters. These are still development hooks;
+// the installer remains gated until the complete entry-point audit and runtime test.
+internal static class DirectSpecialHooks
+{
+    private const BindingFlags All = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance;
+    private static MethodInfo Check => typeof(DirectOrderHooks).GetMethod(nameof(DirectOrderHooks.CheckOrder), All)!;
+    private static MethodInfo Own(string name) => typeof(DirectSpecialHooks).GetMethod(name, All)!;
+    private static bool Token(MethodBase method, int rid) => method.MetadataToken == (0x06000000 | rid);
+
+    private static int Single(List<CodeInstruction> il, Func<CodeInstruction, bool> predicate, string name)
+    {
+        var matches = il.Select((c, i) => (c, i)).Where(x => predicate(x.c)).Select(x => x.i).ToArray();
+        if (matches.Length != 1) throw new InvalidOperationException("Unexpected IL anchor count in " + name);
+        return matches[0];
+    }
+
+    private static int LocalIndex(CodeInstruction c)
+    {
+        if (c.operand is LocalBuilder b) return b.LocalIndex;
+        if (c.operand is byte u) return u;
+        if (c.operand is sbyte s) return s;
+        if (c.operand is int i) return i;
+        return -1;
+    }
+
+    private static bool IsCall(CodeInstruction c, string owner, string name) =>
+        (c.opcode == OpCodes.Call || c.opcode == OpCodes.Callvirt) &&
+        c.operand is MethodInfo m && m.DeclaringType?.FullName == owner && m.Name == name;
+
+    private static bool IsPendingCtor(CodeInstruction c) =>
+        c.opcode == OpCodes.Newobj && c.operand is ConstructorInfo ctor &&
+        ctor.DeclaringType?.FullName == "RimPacts.PendingConquest";
+
+    private static bool IsI4Constant(CodeInstruction c) =>
+        c.opcode == OpCodes.Ldc_I4 || c.opcode == OpCodes.Ldc_I4_S ||
+        c.opcode == OpCodes.Ldc_I4_M1 ||
+        c.opcode == OpCodes.Ldc_I4_0 || c.opcode == OpCodes.Ldc_I4_1 ||
+        c.opcode == OpCodes.Ldc_I4_2 || c.opcode == OpCodes.Ldc_I4_3 ||
+        c.opcode == OpCodes.Ldc_I4_4 || c.opcode == OpCodes.Ldc_I4_5 ||
+        c.opcode == OpCodes.Ldc_I4_6 || c.opcode == OpCodes.Ldc_I4_7 ||
+        c.opcode == OpCodes.Ldc_I4_8;
+
+    private static FieldInfo ClosureField(MethodBase method, int local, string field, Type expected)
+    {
+        var locals = method.GetMethodBody()?.LocalVariables ?? throw new InvalidOperationException("No method body.");
+        if (local < 0 || local >= locals.Count) throw new InvalidOperationException("Closure local out of range.");
+        var f = locals[local].LocalType.GetField(field, All);
+        if (f == null || f.FieldType != expected) throw new InvalidOperationException("Unexpected closure field: " + field);
+        return f;
+    }
+
+    private static void InsertBefore(List<CodeInstruction> il, int at, List<CodeInstruction> injected)
+    {
+        if (at < 0 || at >= il.Count || il[at].blocks.Count != 0)
+            throw new InvalidOperationException("Unexpected exception-region boundary.");
+        injected[0].labels.AddRange(il[at].labels);
+        il[at].labels.Clear();
+        il.InsertRange(at, injected);
+    }
+
+    private static void GuardBefore(List<CodeInstruction> il, int at, ILGenerator generator,
+        IEnumerable<CodeInstruction> condition, IEnumerable<CodeInstruction> denied)
+    {
+        var go = generator.DefineLabel();
+        var original = il[at];
+        var injected = condition.ToList();
+        injected.Add(new CodeInstruction(OpCodes.Call, Check));
+        injected.Add(new CodeInstruction(OpCodes.Brtrue, go));
+        injected.AddRange(denied);
+        original.labels.Add(go);
+        InsertBefore(il, at, injected);
+    }
+
+    private static IEnumerable<CodeInstruction> FilterTargets(IEnumerable<Settlement> original, object component, Faction attacker)
+        => SpecialCandidateHooks.FilterTargets(original, component, attacker);
+
+    // AtFrontAttack chooses a target, then rolls a random delay before queueing.
+    // Check before the RNG draw so rejected remote attacks do not perturb the world RNG.
+    internal static IEnumerable<CodeInstruction> AtFrontAttackTranspiler(IEnumerable<CodeInstruction> source, ILGenerator generator, MethodBase __originalMethod)
+    {
+        if (!Token(__originalMethod, 975)) throw new InvalidOperationException("AtFrontAttack method mismatch.");
+        var il = source.ToList();
+        var body = __originalMethod.GetMethodBody()!;
+        if (body.LocalVariables[7].LocalType != typeof(Faction) || body.LocalVariables[16].LocalType != typeof(Settlement))
+            throw new InvalidOperationException("AtFrontAttack local layout changed.");
+        var attacker = ClosureField(__originalMethod, 0, "h", typeof(Faction));
+        int range = Single(il, c => IsCall(c, "Verse.Rand", "RangeInclusive"), __originalMethod.Name);
+        int at = range - 3;
+        if (at < 0 || il[at].opcode != OpCodes.Ldarg_S || LocalIndex(il[at]) != 6 ||
+            !IsI4Constant(il[at + 1]) || !IsI4Constant(il[at + 2]))
+            throw new InvalidOperationException("AtFrontAttack RNG anchor mismatch.");
+        GuardBefore(il, at, generator, new[]
+        {
+            new CodeInstruction(OpCodes.Ldarg_0),
+            new CodeInstruction(OpCodes.Ldloc_0),
+            new CodeInstruction(OpCodes.Ldfld, attacker),
+            new CodeInstruction(OpCodes.Ldloc_S, (byte)16)
+        }, new[] { new CodeInstruction(OpCodes.Ldstr, string.Empty), new CodeInstruction(OpCodes.Ret) });
+        return il;
+    }
+
+    // AtTargetStrike selects an attacker and target owner before changing the active target state.
+    internal static IEnumerable<CodeInstruction> AtTargetStrikeTranspiler(IEnumerable<CodeInstruction> source, ILGenerator generator, MethodBase __originalMethod)
+    {
+        if (!Token(__originalMethod, 977)) throw new InvalidOperationException("AtTargetStrike method mismatch.");
+        var il = source.ToList();
+        if (__originalMethod.GetMethodBody()!.LocalVariables[4].LocalType != typeof(Faction) ||
+            __originalMethod.GetMethodBody()!.LocalVariables[5].LocalType != typeof(Faction))
+            throw new InvalidOperationException("AtTargetStrike local layout changed.");
+        var target = ClosureField(__originalMethod, 0, "s", typeof(Settlement));
+        int assignedDefender = Single(il, c => c.opcode == OpCodes.Stloc_S && LocalIndex(c) == 5, __originalMethod.Name);
+        GuardBefore(il, assignedDefender + 1, generator, new[]
+        {
+            new CodeInstruction(OpCodes.Ldarg_0),
+            new CodeInstruction(OpCodes.Ldloc_S, (byte)4),
+            new CodeInstruction(OpCodes.Ldloc_0),
+            new CodeInstruction(OpCodes.Ldfld, target)
+        }, new[] { new CodeInstruction(OpCodes.Ret) });
+        return il;
+    }
+
+    // AxRaidOpen logs the chosen raid immediately before creating its conquest plan.
+    // The stack already contains the log string; pop it only on the denied branch.
+    internal static IEnumerable<CodeInstruction> AxRaidOpenTranspiler(IEnumerable<CodeInstruction> source, ILGenerator generator, MethodBase __originalMethod)
+    {
+        if (!Token(__originalMethod, 3214) || __originalMethod.ReturnType != typeof(bool))
+            throw new InvalidOperationException("AxRaidOpen method mismatch.");
+        var il = source.ToList();
+        if (__originalMethod.GetMethodBody()!.LocalVariables[1].LocalType != typeof(Settlement))
+            throw new InvalidOperationException("AxRaidOpen target local mismatch.");
+        var attacker = ClosureField(__originalMethod, 0, "blood", typeof(Faction));
+        int log = Single(il, c => IsCall(c, "RimPacts.RptLog", "Msg"), __originalMethod.Name);
+        var go = generator.DefineLabel();
+        var original = il[log];
+        var injected = new List<CodeInstruction>
+        {
+            new(OpCodes.Ldarg_0), new(OpCodes.Ldloc_0), new(OpCodes.Ldfld, attacker),
+            new(OpCodes.Ldloc_1), new(OpCodes.Call, Check), new(OpCodes.Brtrue, go),
+            new(OpCodes.Pop), new(OpCodes.Ldc_I4_0), new(OpCodes.Ret)
+        };
+        original.labels.Add(go);
+        InsertBefore(il, log, injected);
+        return il;
+    }
+
+    // AdRetakeTry chooses its delay with RangeInclusive. Reject before consuming RNG.
+    internal static IEnumerable<CodeInstruction> AdRetakeTryTranspiler(IEnumerable<CodeInstruction> source, ILGenerator generator, MethodBase __originalMethod)
+    {
+        if (!Token(__originalMethod, 3601)) throw new InvalidOperationException("AdRetakeTry method mismatch.");
+        var il = source.ToList();
+        var target = ClosureField(__originalMethod, 0, "holy", typeof(Settlement));
+        int range = Single(il, c => IsCall(c, "Verse.Rand", "RangeInclusive"), __originalMethod.Name);
+        int at = range - 2;
+        if (at < 0 || !IsI4Constant(il[at]) || !IsI4Constant(il[at + 1]))
+            throw new InvalidOperationException("AdRetakeTry RNG anchor mismatch.");
+        GuardBefore(il, at, generator, new[]
+        {
+            new CodeInstruction(OpCodes.Ldarg_0), new CodeInstruction(OpCodes.Ldarg_1),
+            new CodeInstruction(OpCodes.Ldloc_0), new CodeInstruction(OpCodes.Ldfld, target)
+        }, new[] { new CodeInstruction(OpCodes.Ret) });
+        return il;
+    }
+
+    // Developer spectate command: filter the selected target before any conquest object is created.
+    internal static IEnumerable<CodeInstruction> NxDevSpectatePairTranspiler(IEnumerable<CodeInstruction> source, ILGenerator generator, MethodBase __originalMethod)
+    {
+        if (!Token(__originalMethod, 5415) || __originalMethod.GetMethodBody()!.LocalVariables[3].LocalType != typeof(Settlement))
+            throw new InvalidOperationException("NxDevSpectatePair method mismatch.");
+        var il = source.ToList();
+        int ctor = Single(il, IsPendingCtor, __originalMethod.Name);
+        GuardBefore(il, ctor, generator, new[]
+        {
+            new CodeInstruction(OpCodes.Ldarg_0), new CodeInstruction(OpCodes.Ldarg_1),
+            new CodeInstruction(OpCodes.Ldloc_3)
+        }, new[] { new CodeInstruction(OpCodes.Ret) });
+        return il;
+    }
+
+    internal static IEnumerable<CodeInstruction> TtWarnChosenTranspiler(IEnumerable<CodeInstruction> source, ILGenerator generator, MethodBase __originalMethod)
+    {
+        if (!Token(__originalMethod, 5514) ||
+            __originalMethod.GetMethodBody()!.LocalVariables[1].LocalType != typeof(Faction) ||
+            __originalMethod.GetMethodBody()!.LocalVariables[2].LocalType != typeof(Settlement))
+            throw new InvalidOperationException("TtWarnChosen method mismatch.");
+        var il = source.ToList();
+        int ctor = Single(il, IsPendingCtor, __originalMethod.Name);
+        GuardBefore(il, ctor, generator, new[]
+        {
+            new CodeInstruction(OpCodes.Ldarg_0), new CodeInstruction(OpCodes.Ldloc_1),
+            new CodeInstruction(OpCodes.Ldloc_2)
+        }, new[] { new CodeInstruction(OpCodes.Ret) });
+        return il;
+    }
+
+    internal static IEnumerable<CodeInstruction> RkPmcRogueStrikeTranspiler(IEnumerable<CodeInstruction> source, ILGenerator generator, MethodBase __originalMethod)
+    {
+        if (!Token(__originalMethod, 6089) ||
+            __originalMethod.GetMethodBody()!.LocalVariables[5].LocalType != typeof(Settlement))
+            throw new InvalidOperationException("RkPmcRogueStrike method mismatch.");
+        var il = source.ToList();
+        var attacker = ClosureField(__originalMethod, 0, "pmc", typeof(Faction));
+        int ctor = Single(il, IsPendingCtor, __originalMethod.Name);
+        int at = ctor - 2;
+        if (at < 0 || il[at].opcode != OpCodes.Ldarg_0 || il[at + 1].operand is not FieldInfo list || list.Name != "pendingConquests")
+            throw new InvalidOperationException("RkPmcRogueStrike queue anchor mismatch.");
+        GuardBefore(il, at, generator, new[]
+        {
+            new CodeInstruction(OpCodes.Ldarg_0), new CodeInstruction(OpCodes.Ldloc_0),
+            new CodeInstruction(OpCodes.Ldfld, attacker), new CodeInstruction(OpCodes.Ldloc_S, (byte)5)
+        }, new[] { new CodeInstruction(OpCodes.Ret) });
+        return il;
+    }
+
+    internal static IEnumerable<CodeInstruction> RkSdPurgeStartTranspiler(IEnumerable<CodeInstruction> source, ILGenerator generator, MethodBase __originalMethod)
+    {
+        if (!Token(__originalMethod, 6141) || __originalMethod.ReturnType != typeof(bool) ||
+            __originalMethod.GetMethodBody()!.LocalVariables[1].LocalType != typeof(Settlement))
+            throw new InvalidOperationException("RkSdPurgeStart method mismatch.");
+        var il = source.ToList();
+        int ctor = Single(il, IsPendingCtor, __originalMethod.Name);
+        int at = ctor - 2;
+        if (at < 0 || il[at].opcode != OpCodes.Ldarg_0 || il[at + 1].operand is not FieldInfo list || list.Name != "pendingConquests")
+            throw new InvalidOperationException("RkSdPurgeStart queue anchor mismatch.");
+        GuardBefore(il, at, generator, new[]
+        {
+            new CodeInstruction(OpCodes.Ldarg_0), new CodeInstruction(OpCodes.Ldarg_1),
+            new CodeInstruction(OpCodes.Ldloc_1)
+        }, new[] { new CodeInstruction(OpCodes.Ldc_I4_0), new CodeInstruction(OpCodes.Ret) });
+        return il;
+    }
+
+    private static bool HasLegalVnTarget(object component, object closure, Func<Settlement, bool> originalPredicate)
+    {
+        var nestedField = closure.GetType().GetField("CS$<>8__locals2", All)
+            ?? throw new MissingFieldException(closure.GetType().FullName, "CS$<>8__locals2");
+        var nested = nestedField.GetValue(closure) ?? throw new InvalidOperationException("Vn punitive closure missing.");
+        var attackerField = nested.GetType().GetField("emp", All)
+            ?? throw new MissingFieldException(nested.GetType().FullName, "emp");
+        var attacker = attackerField.GetValue(nested) as Faction;
+        if (attacker == null) return false;
+        foreach (var settlement in Find.WorldObjects.Settlements)
+            if (originalPredicate(settlement) && AuditHooks.Allowed(component, attacker, settlement))
+                return true;
+        return false;
+    }
+
+    // VnPunitiveRun deducts faction power before it selects a concrete settlement.
+    // First preflight the exact original eligibility predicate; then filter the later ordered pool.
+    internal static IEnumerable<CodeInstruction> VnPunitiveRunTranspiler(IEnumerable<CodeInstruction> source, ILGenerator generator, MethodBase __originalMethod)
+    {
+        if (!Token(__originalMethod, 6331)) throw new InvalidOperationException("VnPunitiveRun method mismatch.");
+        var il = source.ToList();
+        var locals = __originalMethod.GetMethodBody()!.LocalVariables;
+        if (locals[5].LocalType.GetField("CS$<>8__locals2", All)?.FieldType == null ||
+            locals[12].LocalType != typeof(Settlement))
+            throw new InvalidOperationException("VnPunitiveRun closure/local layout changed.");
+        var closure = locals[5].LocalType;
+        var predicate = closure.GetMethod("<VnPunitiveRun>b__7", All);
+        if (predicate == null || predicate.ReturnType != typeof(bool) ||
+            predicate.GetParameters().Length != 1 || predicate.GetParameters()[0].ParameterType != typeof(Settlement))
+            throw new InvalidOperationException("VnPunitiveRun original candidate predicate changed.");
+        var delegateCtor = typeof(Func<Settlement, bool>).GetConstructor(new[] { typeof(object), typeof(IntPtr) })
+            ?? throw new MissingMethodException("Func<Settlement,bool> delegate constructor.");
+
+        int offsetPower = Single(il, c => IsCall(c, "RimPacts.WorldComponent_RimPacts", "OffsetPower"), __originalMethod.Name);
+        int preflightAt = offsetPower - 4;
+        if (preflightAt < 0 || il[preflightAt].opcode != OpCodes.Ldarg_0 ||
+            LocalIndex(il[preflightAt + 1]) != 5 || il[preflightAt + 2].operand is not FieldInfo targetFaction || targetFaction.Name != "t" ||
+            il[preflightAt + 3].opcode != OpCodes.Ldc_I4_S)
+            throw new InvalidOperationException("VnPunitiveRun pre-charge anchor mismatch.");
+        GuardBefore(il, preflightAt, generator, new[]
+        {
+            new CodeInstruction(OpCodes.Ldarg_0),
+            new CodeInstruction(OpCodes.Ldloc_S, (byte)5),
+            new CodeInstruction(OpCodes.Ldloc_S, (byte)5),
+            new CodeInstruction(OpCodes.Ldftn, predicate),
+            new CodeInstruction(OpCodes.Newobj, delegateCtor),
+            new CodeInstruction(OpCodes.Call, Own(nameof(HasLegalVnTarget)))
+        }, new[] { new CodeInstruction(OpCodes.Ret) });
+
+        int where = Single(il, c => c.operand is MethodInfo m &&
+            m.DeclaringType == typeof(Enumerable) && m.Name == "Where" && m.IsGenericMethod &&
+            m.GetGenericArguments().SequenceEqual(new[] { typeof(Settlement) }) && m.GetParameters().Length == 2,
+            __originalMethod.Name);
+        var nested = closure.GetField("CS$<>8__locals2", All)!;
+        var attacker = nested.FieldType.GetField("emp", All)!;
+        if (attacker.FieldType != typeof(Faction)) throw new InvalidOperationException("VnPunitiveRun attacker field changed.");
+        InsertBefore(il, where + 1, new List<CodeInstruction>
+        {
+            new(OpCodes.Ldarg_0), new(OpCodes.Ldloc_S, (byte)5),
+            new(OpCodes.Ldfld, nested), new(OpCodes.Ldfld, attacker),
+            new(OpCodes.Call, typeof(SpecialCandidateHooks).GetMethod(nameof(SpecialCandidateHooks.FilterTargets), All)!)
+        });
+        return il;
+    }
+
+    internal static bool AnnouncePrefix(object __instance, Faction __0, Faction __1, Settlement __2) =>
+        DirectOrderHooks.CheckOrder(__instance, __0, __2);
+
+    internal static bool ResolveConquestPrefix(object __instance, Faction __0, Faction __1, Settlement __2) =>
+        DirectOrderHooks.CheckOrder(__instance, __0, __2);
+
+    internal static bool PuppetOrderPrefix(object __instance, Settlement __0, ref bool __result)
+    {
+        var attacker = AuditHooks.B.Puppet(__instance);
+        if (attacker == null) return true;
+        if (DirectOrderHooks.CheckOrder(__instance, attacker, __0)) return true;
+        __result = false;
+        return false;
+    }
+}

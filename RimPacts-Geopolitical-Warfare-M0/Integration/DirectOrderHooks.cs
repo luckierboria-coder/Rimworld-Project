@@ -27,7 +27,7 @@ internal static class DirectOrderHooks
         added[0].labels.AddRange(il[at].labels);il[at].labels.Clear();
         il.InsertRange(at,added);
     }
-    private static bool CheckOrder(object component,Faction attacker,Settlement target)
+    internal static bool CheckOrder(object component,Faction attacker,Settlement target)
     {
         if(AuditHooks.Allowed(component,attacker,target))return true;
         Messages.Message("Geopolitical Warfare: no eligible military route.",MessageTypeDefOf.RejectInput,false);
