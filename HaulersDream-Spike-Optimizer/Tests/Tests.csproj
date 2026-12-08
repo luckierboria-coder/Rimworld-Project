@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework></PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Source/ExactRoute.cs" Link="ExactRoute.cs"/>
+    <Compile Include="../Source/BudgetVectors.cs" Link="BudgetVectors.cs"/>
+  </ItemGroup>
+</Project>

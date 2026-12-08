@@ -1,0 +1,66 @@
+name: Build HD Spike Optimizer
+on:
+  push:
+    branches: [ hd-spike-optimizer ]
+    paths:
+      - 'HaulersDream-Spike-Optimizer/**'
+      - '.github/workflows/build-hd-spike-optimizer.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+      - name: Fetch pinned upstream release and test sources
+        shell: pwsh
+        run: |
+          $root = "HaulersDream-Spike-Optimizer"
+          $tag = "v1.25.0"
+          $tmp = Join-Path $env:RUNNER_TEMP "hd-reference"
+          New-Item -ItemType Directory -Path $tmp -Force | Out-Null
+          Invoke-WebRequest "https://github.com/Refzlund/haulers-dream/releases/download/$tag/HaulersDream-$tag.zip" -OutFile "$tmp/hd.zip"
+          Expand-Archive "$tmp/hd.zip" "$tmp/unpacked"
+          $core = @(Get-ChildItem "$tmp/unpacked" -Recurse -Filter HaulersDream.Core.dll)
+          $game = @(Get-ChildItem "$tmp/unpacked" -Recurse -Filter HaulersDream.dll)
+          if ($core.Count -ne 1 -or $game.Count -ne 1) { throw "Unexpected release layout" }
+          $coreHash = (Get-FileHash $core[0].FullName).Hash
+          $gameHash = (Get-FileHash $game[0].FullName).Hash
+          "namespace Allen.HDSO { internal static class ReleaseFingerprints { internal const string Core = `"$coreHash`"; internal const string Game = `"$gameHash`"; } }" | Set-Content "$root/Source/ReleaseFingerprints.cs"
+          foreach ($file in @("RouteOrderPolicy.cs","StorageWorkAccount.cs")) {
+            Invoke-WebRequest "https://raw.githubusercontent.com/Refzlund/haulers-dream/$tag/Source/HaulersDream.Core/$file" -OutFile "$root/Tests/$file"
+          }
+          $routeBlob = (git hash-object "$root/Tests/RouteOrderPolicy.cs").Trim()
+          if ($routeBlob -ne "5c844e96ca0baa147d89582aa97db140ce2f306d") { throw "Route reference source mismatch" }
+          Write-Host "HD release Core=$coreHash Game=$gameHash"
+      - name: Differential and reservation tests
+        shell: pwsh
+        run: dotnet run --project HaulersDream-Spike-Optimizer/Tests/Tests.csproj -c Release
+      - name: Build both RimWorld versions
+        shell: pwsh
+        run: |
+          $root = "HaulersDream-Spike-Optimizer"
+          dotnet build "$root/Source/HDSO.csproj" -c Release -o "$env:RUNNER_TEMP/hd16"
+          if ($LASTEXITCODE -ne 0) { throw "1.6 build failed" }
+          dotnet build "$root/Source/HDSO.csproj" -c Release -p:RW17=true -o "$env:RUNNER_TEMP/hd17"
+          if ($LASTEXITCODE -ne 0) { throw "1.7 build failed" }
+          $stage = "build/HaulersDream-Spike-Optimizer"
+          foreach ($pair in @(@("1.6","hd16"),@("1.7","hd17"))) {
+            $dest = "$stage/$($pair[0])/Assemblies"
+            New-Item -ItemType Directory -Path $dest -Force | Out-Null
+            Copy-Item "$env:RUNNER_TEMP/$($pair[1])/Allen.HDSO.dll" "$dest/Allen.HDSO.dll"
+          }
+          Copy-Item "$root/About" "$stage/About" -Recurse
+          Copy-Item "$root/LoadFolders.xml","$root/README.md" $stage
+          Compress-Archive -Path $stage -DestinationPath "build/HDSO-0.1.0-experimental.zip" -Force
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HDSO-0.1.0-experimental
+          path: build/HDSO-0.1.0-experimental.zip
+          if-no-files-found: error
