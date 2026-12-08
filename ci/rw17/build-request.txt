@@ -1,2 +1,2 @@
-# Leave blank (or comments only) for API probe only.
-# Otherwise put one repository-relative .csproj path on its own line.
+# Initial end-to-end agent build request; replace with target mod csproj.
+ci/rw17/SmokeTest/SmokeTest.csproj
