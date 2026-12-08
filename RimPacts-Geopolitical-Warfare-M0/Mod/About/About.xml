@@ -7,8 +7,19 @@
   <supportedVersions>
     <li>1.7</li>
   </supportedVersions>
+  <modDependencies>
+    <li>
+      <packageId>brrainz.harmony</packageId>
+      <displayName>Harmony</displayName>
+    </li>
+    <li>
+      <packageId>wowgag.RimPacts</packageId>
+      <displayName>[WG] RimPacts - Diplomacy Overhaul</displayName>
+    </li>
+  </modDependencies>
   <loadAfter>
     <li>brrainz.harmony</li>
+    <li>wowgag.RimPacts</li>
   </loadAfter>
   <description>Experimental distance-eligibility patch for RimPacts. Requires RimPacts. Integration is disabled by default and must only be enabled in a disposable test save. Exact audited RimWorld and RimPacts assembly fingerprints are required.</description>
 </ModMetaData>
