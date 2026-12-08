@@ -41,11 +41,26 @@ jobs:
           name: rw17-compile-probe
           path: ${{ runner.temp }}/rw17-probe/RimWorld17.CompileProbe.dll
           if-no-files-found: error
-      - name: Build selected project
-        if: inputs.project != ''
+      - name: Resolve build request
+        id: request
         shell: pwsh
         env:
-          PROJECT_PATH: ${{ inputs.project }}
+          MANUAL_PROJECT: ${{ inputs.project }}
+        run: |
+          $project = $env:MANUAL_PROJECT
+          if ([string]::IsNullOrWhiteSpace($project)) {
+            $lines = @(Get-Content ci/rw17/build-request.txt | ForEach-Object { $_.Trim() } | Where-Object { $_ -and -not $_.StartsWith('#') })
+            if ($lines.Count -gt 1) { throw 'Only one project path per build request' }
+            if ($lines.Count -eq 1) { $project = $lines[0] }
+          }
+          if ([string]::IsNullOrWhiteSpace($project)) { exit 0 }
+          if ($project -match '[\r\n]') { throw 'Invalid project path' }
+          "project=$project" >> $env:GITHUB_OUTPUT
+      - name: Build selected project
+        if: steps.request.outputs.project != ''
+        shell: pwsh
+        env:
+          PROJECT_PATH: ${{ steps.request.outputs.project }}
         run: |
           $root = [IO.Path]::GetFullPath($env:GITHUB_WORKSPACE)
           $project = [IO.Path]::GetFullPath((Join-Path $root $env:PROJECT_PATH))
@@ -53,7 +68,7 @@ jobs:
           dotnet build $project -c Release -f net10.0 -o "$env:RUNNER_TEMP/rw17-output"
           if ($LASTEXITCODE -ne 0) { throw 'Project build failed' }
       - uses: actions/upload-artifact@v4
-        if: inputs.project != ''
+        if: steps.request.outputs.project != ''
         with:
           name: rw17-build
           path: ${{ runner.temp }}/rw17-output
