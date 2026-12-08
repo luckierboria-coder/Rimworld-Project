@@ -61,7 +61,9 @@ internal static class PatchInstaller
             // Main RimPacts selection and plan-processing paths.
             PatchScoped(harmony,targets["PickTarget"],Hook(typeof(AuditHooks),nameof(AuditHooks.TargetTranspiler)));
             PatchScoped(harmony,targets["TtWarTry"],Hook(typeof(AuditHooks),nameof(AuditHooks.TargetTranspiler)));
-            PatchScoped(harmony,targets["ProcessOffensivePlans"],Hook(typeof(AuditHooks),nameof(AuditHooks.TargetTranspiler)));
+            // Plan processing can resolve multiple attacks and mutate ownership in one call.
+            // Do not share a selection snapshot across that potentially mutating loop.
+            Patch(harmony,targets["ProcessOffensivePlans"],transpiler:Hook(typeof(AuditHooks),nameof(AuditHooks.TargetTranspiler)));
 
             // Special target candidate pools.
             PatchScoped(harmony,targets["MpQueueOffensive"],Hook(typeof(SpecialCandidateHooks),nameof(SpecialCandidateHooks.OrderedTargetTranspiler)));

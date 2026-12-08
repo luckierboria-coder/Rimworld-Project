@@ -74,6 +74,11 @@ public sealed class NativeSearch : IScopedNativeSearch
         var key = (from.tileId, to.tileId);
         if (edgeCache.TryGetValue(key, out int cached)) return cached;
         TileContext context = Context(to);
+        if (Policy.EdgeCost(1m, context, currentLimit) is null)
+        {
+            edgeCache[key] = MaxBound + 1;
+            return MaxBound + 1;
+        }
         // The cap-valued G19 replacement is independent of the underlying land/sea cost.
         bool fixedCost = !context.Unowned && !context.Own && !context.AtWar
             && !context.AllyOfTarget && !context.AllyOfAttacker && !context.SameWorldWarBloc
@@ -99,6 +104,70 @@ public sealed class NativeSearch : IScopedNativeSearch
         int encoded = (int)decimal.Min(MaxBound + 1m,
             decimal.Round(cost.Value * UnitsPerCost, 0, MidpointRounding.AwayFromZero));
         edgeCache.Add(key, encoded); return encoded;
+    }
+
+    // Batch only after repeated requests for the same pair within one selection scope.
+    // Enemy settlement tiles remain reachable as endpoints, but leaving one is over budget.
+    // This is equivalent to excluding all other enemy settlements per target, with positive edges.
+    public IReadOnlyDictionary<int, AdmissionResult> EvaluateTargets(
+        IReadOnlyCollection<int> sourceTiles, IReadOnlyCollection<int> targetTiles)
+    {
+        if (active) throw new InvalidOperationException("Reentrant native world search.");
+        var wanted = targetTiles.Distinct().Where(ValidId).ToHashSet();
+        var result = new Dictionary<int, AdmissionResult>();
+        if (wanted.Count == 0) return result;
+        if (sourceTiles.Count == 0)
+        {
+            foreach (int id in wanted) result.Add(id, new(false, AdmissionReason.NoSource, null));
+            return result;
+        }
+        // A contradictory source/blocker set is not suitable for terminal-only batching.
+        // Preserve the exact per-target semantics instead.
+        if (sourceTiles.Any(enemySettlements.Contains))
+        {
+            foreach (int id in wanted) result.Add(id, Admission.Evaluate(this, sourceTiles, id, currentLimit));
+            return result;
+        }
+        int cap = Bound(currentLimit);
+        bool Blocked(PlanetTile t) => Policy.EdgeCost(1m, Context(t), currentLimit) is null;
+        var starts = sourceTiles.Distinct().Where(ValidId)
+            .Select(id => new PlanetTile(id, layer)).Where(t => !Blocked(t)).ToList();
+
+        Dictionary<int,int> Flood(HashSet<int> destinations, int bound, bool terminalEnemies)
+        {
+            var costs = new Dictionary<int,int>();
+            if (starts.Count == 0 || destinations.Count == 0) return costs;
+            var pending = destinations.Where(id => !Blocked(new PlanetTile(id, layer))).ToHashSet();
+            if (pending.Count == 0) return costs;
+            active = true;
+            try
+            {
+                layer.Pather.FloodPathsWithCost(starts,
+                    (from,to) => terminalEnemies && enemySettlements.Contains(from.tileId)
+                        ? bound + 1 : Math.Min(Edge(from,to),bound + 1),
+                    Blocked,
+                    (tile,cost) =>
+                    {
+                        if (cost > bound) return true;
+                        if (pending.Remove(tile.tileId)) costs.Add(tile.tileId,(int)cost);
+                        return pending.Count == 0;
+                    });
+            }
+            finally { active = false; }
+            return costs;
+        }
+
+        var ordinary = Flood(wanted, cap, false);
+        var clear = ordinary.Count == 0 ? new Dictionary<int,int>() :
+            enemySettlements.Count == 0 ? ordinary :
+            Flood(ordinary.Keys.ToHashSet(), ordinary.Values.Max(), true);
+        foreach (int id in wanted)
+        {
+            decimal? best = ordinary.TryGetValue(id,out int a) ? a/(decimal)UnitsPerCost : null;
+            decimal? clean = clear.TryGetValue(id,out int c) ? c/(decimal)UnitsPerCost : null;
+            result.Add(id,Admission.FromCosts(best,clean,currentLimit));
+        }
+        return result;
     }
 
     public decimal? MinimumCost(IReadOnlyCollection<int> sourceTiles, int targetTile,

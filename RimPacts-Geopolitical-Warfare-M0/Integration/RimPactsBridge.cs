@@ -16,6 +16,7 @@ internal sealed class RimPactsBridge
     internal readonly MethodInfo ProcessOffensivePlans;
     internal readonly FieldInfo PlanAttacker, PlanTarget, PlanDefender;
     private readonly MethodInfo atWar, side, wwActive, ally, treatyIndex, puppet, occupier;
+    private readonly MethodInfo leaguePair, leagueActive;
     private readonly MethodInfo ensureRegion, ownerArray, factionById, countsAsSettlement;
     private readonly FieldInfo regionDirty, treatyDef, treatyExpiry;
     private const BindingFlags All = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance;
@@ -41,6 +42,8 @@ internal sealed class RimPactsBridge
         side = Method("WorldWarSideOf", faction);
         wwActive = Method("get_WorldWarActive");
         ally = Method("AllyOf", faction);
+        leaguePair = Method("TradeExLeagueMemberPair", faction, faction);
+        leagueActive = Method("TradeExLeagueActive", faction);
         treatyIndex = Method("get_TreatyIndex");
         puppet = Method("get_PuppetFaction");
         occupier = Method("OccupierOf", settlement);
@@ -64,6 +67,12 @@ internal sealed class RimPactsBridge
         private readonly Dictionary<int,Faction?> ownerLookup = new();
         private readonly Dictionary<int,Faction> settlementOwner = new();
         private readonly List<(int Tile,Faction Owner)> settlements = new();
+        private readonly Dictionary<Faction,int[]> origins = new();
+        private readonly Dictionary<Faction,int[]> blockers = new();
+        private readonly Dictionary<Faction,bool> activeLeagueMembers = new();
+        private readonly Dictionary<(Faction,Faction),bool> friendlyPairs = new();
+        private readonly Dictionary<(Faction,Faction,Faction),TileContext> ownerPolitics = new();
+        private readonly Dictionary<(Faction,Faction),int> pairRequests = new();
         private readonly Dictionary<Faction,int> sides = new();
         private readonly Dictionary<Faction,Faction?> allies = new();
         private readonly Dictionary<(Faction,Faction),bool> wars = new();
@@ -93,8 +102,11 @@ internal sealed class RimPactsBridge
                 settlementOwner[s.Tile.tileId]=holder;
                 settlements.Add((s.Tile.tileId,holder));
             }
-            // The supplied treaty index is keyed by the player's counterparty; NPC bilateral
-            // alliance state is obtained separately from AllyOf. Do not invent NPC treaty types.
+            foreach (var group in settlements.GroupBy(s=>s.Owner))
+                origins[group.Key]=group.Select(s=>s.Tile).Distinct().ToArray();
+            // ActiveTreaty has one faction endpoint, and the original NpcTreatyBetween
+            // delegates to AllyOf. NPC trade-league membership is read separately below.
+            // Do not synthesize agreements from goodwill or ordinary post-war truces.
             var index=(IDictionary)b.treatyIndex.Invoke(component,null)!;
             foreach(DictionaryEntry entry in index)
             {
@@ -155,12 +167,39 @@ internal sealed class RimPactsBridge
         }
         private bool Allied(Faction a,Faction c) =>
             a!=c && (Ally(a)==c || Ally(c)==a || Has(a,c,TreatyKind.Alliance));
+        private bool LeagueActive(Faction f)
+        {
+            if (!activeLeagueMembers.TryGetValue(f,out bool active))
+            {
+                active=(bool)b.leagueActive.Invoke(component,new object[]{f})!;
+                activeLeagueMembers.Add(f,active);
+            }
+            return active;
+        }
+        private bool Friendly(Faction a,Faction c)
+        {
+            if(a==c) return false;
+            if(!friendlyPairs.TryGetValue((a,c),out bool friendly))
+            {
+                friendly=Has(a,c,TreatyKind.Friendly) ||
+                    (!a.IsPlayer && !c.IsPlayer && (bool)b.leaguePair.Invoke(component,new object[]{a,c})!
+                        && LeagueActive(a) && LeagueActive(c));
+                friendlyPairs[(a,c)]=friendly;friendlyPairs[(c,a)]=friendly;
+            }
+            return friendly;
+        }
         private TileContext Politics(Faction a,Faction d,int tile)
         {
             var f=Owner(tile);
             if(f==null) return new(true,false,true,false,false,false,false,false,false);
-            return new(true,false,false,f==a,AtWar(a,f),
-                f!=d&&(Allied(d,f)||SameBloc(d,f)),Allied(a,f),SameBloc(a,f),Has(a,f,TreatyKind.Friendly));
+            var key=(a,d,f);
+            if(!ownerPolitics.TryGetValue(key,out var context))
+            {
+                context=new(true,false,false,f==a,AtWar(a,f),
+                    f!=d&&(Allied(d,f)||SameBloc(d,f)),Allied(a,f),SameBloc(a,f),Friendly(a,f));
+                ownerPolitics.Add(key,context);
+            }
+            return context;
         }
         internal AdmissionResult Check(Faction attacker, Settlement target)
         {
@@ -173,12 +212,32 @@ internal sealed class RimPactsBridge
             var key=(attacker,defender,targetTile.tileId);
             if(results.TryGetValue(key,out var result)) return result;
             decimal limit=Policy.Limit(normalLimit,WorldWarPair(attacker,defender));
-            if(!searches.TryGetValue((attacker,defender),out var search)) {
-                search=new NativeSearch(Layer,limit,tile=>Politics(attacker,defender,tile),
-                    settlements.Where(s=>AtWar(attacker,s.Owner)).Select(s=>s.Tile));
-                searches.Add((attacker,defender),search);
+            var pair=(attacker,defender);
+            if(!searches.TryGetValue(pair,out var search)) {
+                if(!blockers.TryGetValue(attacker,out var enemyTiles))
+                {
+                    enemyTiles=settlements.Where(s=>AtWar(attacker,s.Owner)).Select(s=>s.Tile).Distinct().ToArray();
+                    blockers.Add(attacker,enemyTiles);
+                }
+                search=new NativeSearch(Layer,limit,tile=>Politics(attacker,defender,tile),enemyTiles);
+                searches.Add(pair,search);
             }
-            var starts=settlements.Where(s=>s.Owner==attacker).Select(s=>s.Tile).Distinct().ToArray();
+            var starts=origins.GetValueOrDefault(attacker)??Array.Empty<int>();
+            int requests=pairRequests.GetValueOrDefault(pair)+1;
+            pairRequests[pair]=requests;
+            // After two distinct target queries, amortize subsequent queries for this defender
+            // only if there are at least four still-uncached defender targets. Map targets
+            // outside that pool continue to use the original single-target search.
+            if(requests>=3 && origins.TryGetValue(defender,out var candidates))
+            {
+                var remaining=candidates.Where(t=>!results.ContainsKey((attacker,defender,t))).ToArray();
+                if(remaining.Length>=4)
+                {
+                    foreach(var entry in search.EvaluateTargets(starts,remaining.Append(targetTile.tileId).ToArray()))
+                        results[(attacker,defender,entry.Key)]=entry.Value;
+                    if(results.TryGetValue(key,out result)) return result;
+                }
+            }
             result=Admission.Evaluate(search,starts,targetTile.tileId,limit);
             results.Add(key,result);
             return result;

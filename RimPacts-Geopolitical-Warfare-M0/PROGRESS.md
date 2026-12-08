@@ -66,3 +66,6 @@ Declared Harmony and RimPacts package dependencies and load-after ordering in Mo
 
 ### Build 10 final metadata CI
 Commit 8d98a9a, [run 47993286251](https://github.com/luckierboria-coder/Rimworld-Project/actions/runs/47993286251): core 35/35; integration build 0 warnings/0 errors; opt-in package artifact ID 16136429607 (37,816 bytes). Mod metadata now declares Harmony (brrainz.harmony) and RimPacts (wowgag.RimPacts) dependencies and load order. This package is ready for disposable-save smoke testing only; it is not release-validated.
+
+## Build 11 — NPC treaty audit and scoped batch search
+Reopened exact RimPacts DLL. NpcTreatyBetween only compares AllyOf(a) with b; ActiveTreaty index has one counterparty. Added mutually active NPC trade league as friendly x1.5 (not military ally), using verified native pair/active APIs. Other special truce types not assumed. Pre-indexed origin/blocker sets, memoized faction-level politics, added adaptive bounded multi-target native search using terminal-only enemy settlements, and removed broad snapshot scope from the potentially mutating ProcessOffensivePlans loop. Fixed early hard-block edge handling. Shared core comparison tests expanded. See NPC_DIPLOMACY_AND_BATCH_AUDIT.md. Runtime and TPS validation remain open; CI reference build only.

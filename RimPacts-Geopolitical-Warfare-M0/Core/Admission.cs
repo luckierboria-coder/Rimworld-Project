@@ -39,7 +39,15 @@ public static class Admission
         if (best is null || best.Value > limit) return new(false, AdmissionReason.NoRouteWithinLimit, best);
         if (best.Value < 0) throw new InvalidOperationException("Invalid native path cost.");
         decimal? unblocked = search.MinimumCost(sources, target, best.Value, true);
-        if (unblocked is not null && unblocked.Value < best.Value) throw new InvalidOperationException("Inconsistent native searches or snapshot.");
+        return FromCosts(best, unblocked, limit);
+    }
+    // The same decision rule is used by single-target and batched native queries.
+    public static AdmissionResult FromCosts(decimal? best, decimal? unblocked, decimal limit)
+    {
+        if (limit <= 0) throw new ArgumentOutOfRangeException(nameof(limit));
+        if (best is null || best.Value > limit) return new(false, AdmissionReason.NoRouteWithinLimit, best);
+        if (best.Value < 0 || (unblocked is not null && unblocked.Value < best.Value))
+            throw new InvalidOperationException("Inconsistent native searches or snapshot.");
         return unblocked == best ? new(true, AdmissionReason.Allowed, best) : new(false, AdmissionReason.EnemyDepthBlocked, best);
     }
 }

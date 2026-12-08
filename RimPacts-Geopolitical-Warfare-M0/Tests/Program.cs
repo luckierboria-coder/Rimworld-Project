@@ -44,6 +44,16 @@ bool inconsistent=false;
 try { _=Check(20,19); } catch(InvalidOperationException) { inconsistent=true; }
 Eq(inconsistent,true,"inconsistent second search rejected");
 Eq(Admission.Evaluate(new Fake(null,null),Array.Empty<int>(),3,60).Reason,AdmissionReason.NoSource,"no sources");
+Eq(Admission.FromCosts(20,20,60).Allowed,true,"batch equal terminal distance");
+Eq(Admission.FromCosts(20,25,60).Reason,AdmissionReason.EnemyDepthBlocked,"batch longer clean detour");
+Eq(Admission.FromCosts(20,null,60).Reason,AdmissionReason.EnemyDepthBlocked,"batch no clean terminal distance");
+Eq(Admission.FromCosts(null,null,60).Reason,AdmissionReason.NoRouteWithinLimit,"batch no ordinary route");
+Eq(Admission.FromCosts(60,60,60).Allowed,true,"batch inclusive cap");
+Eq(Admission.FromCosts(120,120,120).Allowed,true,"batch world war cap");
+Eq(Admission.FromCosts(61,61,60).Allowed,false,"batch above cap");
+bool invalidBatch=false;
+try { _=Admission.FromCosts(20,19,60); } catch(InvalidOperationException) { invalidBatch=true; }
+Eq(invalidBatch,true,"batch inconsistent search rejected");
 Console.WriteLine($"{count} assertions passed");
 sealed class Fake(decimal? best,decimal? clean) : IScopedNativeSearch {
  public decimal? MinimumCost(IReadOnlyCollection<int> sources,int target,decimal ceiling,bool excludeEnemySettlementIntermediates) => excludeEnemySettlementIntermediates ? clean : best;
