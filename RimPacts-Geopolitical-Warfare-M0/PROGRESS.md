@@ -62,3 +62,7 @@ Commit 7d4dfa0, [run 47992743280](https://github.com/luckierboria-coder/Rimworld
 
 ## Build 10 metadata refinement
 Declared Harmony and RimPacts package dependencies and load-after ordering in Mod/About/About.xml. RimPacts package ID is wowgag.RimPacts. No source/game binaries were added to the repository.
+
+
+### Build 10 final metadata CI
+Commit 8d98a9a, [run 47993286251](https://github.com/luckierboria-coder/Rimworld-Project/actions/runs/47993286251): core 35/35; integration build 0 warnings/0 errors; opt-in package artifact ID 16136429607 (37,816 bytes). Mod metadata now declares Harmony (brrainz.harmony) and RimPacts (wowgag.RimPacts) dependencies and load order. This package is ready for disposable-save smoke testing only; it is not release-validated.
