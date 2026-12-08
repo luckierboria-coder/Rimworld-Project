@@ -11,7 +11,7 @@ public static class Policy
     public static decimal? EdgeCost(decimal nativeCost, TileContext tile, decimal currentLimit)
     {
         if (currentLimit <= 0) throw new ArgumentOutOfRangeException(nameof(currentLimit));
-        if (!tile.NativePassable && !tile.Ocean) return null;
+        if (!tile.NativePassable) return null;
         if (nativeCost <= 0) throw new ArgumentOutOfRangeException(nameof(nativeCost));
         decimal political;
         if (tile.Unowned || tile.Own || tile.AtWar) political = 1m;

@@ -4,7 +4,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <GenerateDependencyFile>false</GenerateDependencyFile>
-    <RimRefVersion Condition="'$(RimRefVersion)' == ''">1.7.5014-unstable</RimRefVersion>
+    <RimRefVersion Condition="'$(RimRefVersion)' == ''">1.7.5028</RimRefVersion>
   </PropertyGroup>
   <ItemGroup><ProjectReference Include="../Core/Geopolitical.Core.csproj" /></ItemGroup>
   <ItemGroup Condition="'$(GameRefs)' == ''">

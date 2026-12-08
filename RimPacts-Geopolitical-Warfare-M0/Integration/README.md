@@ -1,0 +1,7 @@
+# Integration prototype — not installable
+
+The supplied RimPacts DLL contains explicit candidate qualification in PickTarget, TtWarTry, and ProcessOffensivePlans. Their CanTarget calls have different argument contexts; the prototype keeps the original call and inserts a boolean filter with the actual attacker from the caller. CanTarget itself is not patched. No attack priority or combat resolution code is changed. Puppet order and special-block-reason postfix prototypes are included. There is deliberately no automatic installer: the full call-site audit and exact version smoke test are still pending.
+
+Native sea passability is now authoritative. Snapshot uses RimPacts region ownership, native CountsAsWorldSettlement (plus actual player settlements), WorldWar occupiers, faction pair war, AllyOf, and player treaty index. World-war doubling is applied only to opposing participants. A per-selection snapshot is discarded rather than retained across diplomatic changes. Dirty/unavailable ownership is not silently treated as unowned. Further testing is required for regional map build cost and special bilateral agreements.
+
+Unresolved: caller-specific special operations and direct PendingConquest constructors, YrFateTarget fallback, special offensive-block callers, world-war quests/raids, existing scheduled campaigns and external FT2 integration, all actual mod runtime testing. Do not ship an apparently complete mod or skip a void announcement while callers may expect its side effects.

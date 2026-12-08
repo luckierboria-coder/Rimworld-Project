@@ -18,7 +18,6 @@ public sealed class NativeSearch : IScopedNativeSearch
     private readonly PlanetLayer layer;
     private readonly decimal currentLimit;
     private readonly Func<int, TileContext> politics;
-    private readonly Func<PlanetTile, float> oceanDifficulty;
     private readonly HashSet<int> enemySettlements;
     private readonly Dictionary<int, TileContext> tileCache = new();
     private readonly Dictionary<int, float> difficultyCache = new();
@@ -26,12 +25,11 @@ public sealed class NativeSearch : IScopedNativeSearch
     private bool active;
 
     public NativeSearch(PlanetLayer layer, decimal currentLimit, Func<int, TileContext> politics,
-        IEnumerable<int> enemySettlements, Func<PlanetTile, float> oceanDifficulty)
+        IEnumerable<int> enemySettlements)
     {
         this.layer = layer ?? throw new ArgumentNullException(nameof(layer));
         this.currentLimit = currentLimit;
         this.politics = politics ?? throw new ArgumentNullException(nameof(politics));
-        this.oceanDifficulty = oceanDifficulty ?? throw new ArgumentNullException(nameof(oceanDifficulty));
         this.enemySettlements = new HashSet<int>(enemySettlements);
         if (currentLimit <= 0 || currentLimit * UnitsPerCost > MaxBound)
             throw new ArgumentOutOfRangeException(nameof(currentLimit));
@@ -59,12 +57,12 @@ public sealed class NativeSearch : IScopedNativeSearch
         return c;
     }
 
-    private float Difficulty(PlanetTile tile, bool ocean)
+    private float Difficulty(PlanetTile tile)
     {
         if (difficultyCache.TryGetValue(tile.tileId, out float v)) return v;
         // Exactly the cached tile movement difficulty used by vanilla FindPath on land.
-        // The game's 1000 impassability sentinel for ocean must never be mistaken for a sea cost.
-        v = ocean ? oceanDifficulty(tile) : Find.WorldPathGrid.PerceivedMovementDifficultyAt(tile);
+        // No sea override: native impassable tiles must have been excluded before this call.
+        v = Find.WorldPathGrid.PerceivedMovementDifficultyAt(tile);
         if (!float.IsFinite(v) || v <= 0 || v >= 1000)
             throw new InvalidOperationException("Invalid native movement difficulty: " + tile.tileId);
         difficultyCache.Add(tile.tileId, v);
@@ -86,7 +84,7 @@ public sealed class NativeSearch : IScopedNativeSearch
             edgeCache[key] = value; return value;
         }
         float road = Find.WorldGrid.GetRoadMovementDifficultyMultiplier(from, to, null);
-        float rawTicks = VanillaTicks * Difficulty(to, context.Ocean) * road;
+        float rawTicks = VanillaTicks * Difficulty(to) * road;
         if (!float.IsFinite(rawTicks) || rawTicks < 1 || rawTicks >= int.MaxValue)
             throw new InvalidOperationException("Invalid native edge cost.");
         int baseTicks = (int)rawTicks; // vanilla FindPath truncates after road multiplier

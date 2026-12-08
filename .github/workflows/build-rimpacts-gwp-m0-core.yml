@@ -23,12 +23,12 @@ jobs:
           name: GWP-M0-core-dev-NOT-A-MOD
           path: RimPacts-Geopolitical-Warfare-M0/Core/bin/Release/net10.0/Geopolitical.Core.dll
           if-no-files-found: error
-  native-smoke:
+  integration-smoke:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
-      - name: Compile against public 1.7.5014 reference API (not target validation)
-        run: dotnet build RimPacts-Geopolitical-Warfare-M0/Native/RimPacts.GWP.Native.csproj -c Release
+      - name: Compile against same reference toolchain as DBH 1.7 (not target validation)
+        run: dotnet build RimPacts-Geopolitical-Warfare-M0/Integration/RimPacts.GWP.Integration.csproj -c Release

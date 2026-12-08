@@ -14,9 +14,10 @@ Eq(Policy.EdgeCost(2,plain with { AtWar=true,AllyOfTarget=true },60),2m,"war ove
 Eq(Policy.EdgeCost(2,plain with { AllyOfTarget=true,AllyOfAttacker=true },60),null,"protect target ally");
 Eq(Policy.EdgeCost(2,plain with { SameWorldWarBloc=true },120),2m,"same bloc");
 Eq(Policy.EdgeCost(2,plain with { FriendlyTreaty=true },60),3m,"friendly");
-Eq(Policy.EdgeCost(2,plain with { FriendlyTreaty=true,Ocean=true,NativePassable=false },60),4.5m,"sea stacking");
-Eq(Policy.EdgeCost(2,plain with { Ocean=true,NativePassable=false },120),120m,"fixed override");
+Eq(Policy.EdgeCost(2,plain with { FriendlyTreaty=true,Ocean=true },60),4.5m,"sea stacking");
+Eq(Policy.EdgeCost(2,plain with { Ocean=true },120),120m,"fixed override");
 Eq(Policy.EdgeCost(2,plain with { NativePassable=false,Own=true },60),null,"impassable land");
+Eq(Policy.EdgeCost(2,plain with { NativePassable=false,Ocean=true,Own=true },60),null,"native impassable ocean");
 Eq(Policy.EdgeCost(2,plain,60),60m,"third party normal");
 Eq(Policy.EdgeCost(2,plain,120),120m,"third party world war");
 Eq(Treaties.Classify("Rpt_Treaty_Tribute"),TreatyKind.Coercive,"tribute");
