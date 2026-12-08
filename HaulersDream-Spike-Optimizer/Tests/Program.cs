@@ -51,5 +51,21 @@ static class Program
             Require(six.SequenceEqual(expectedOne.Select(x=>x*6)),"six mutated");
         }
         Console.WriteLine("PASS: "+checks+" exact ordering cases, 1000 reservation cycles, fallback.");
+        var sample=new float[13,13];
+        for(int i=0;i<13;i++) for(int j=0;j<13;j++) sample[i,j]=i==j?0:random.Next(1,500);
+        var sampleStops=Enumerable.Range(1,12).ToList();
+        Action original=()=>{ RouteOrderPolicy.Order(sample,0,-1,12); };
+        Action optimized=()=>{ ExactRoute.TryOrder(sample,0,-1,sampleStops,out _); };
+        original(); optimized();
+        foreach(var entry in new[]{("original",original),("optimized",optimized)})
+        {
+            const int repetitions=30;
+            var timer=System.Diagnostics.Stopwatch.StartNew();
+            long before=GC.GetAllocatedBytesForCurrentThread();
+            for(int i=0;i<repetitions;i++) entry.Item2();
+            long allocated=GC.GetAllocatedBytesForCurrentThread()-before;
+            timer.Stop();
+            Console.WriteLine(entry.Item1+": "+timer.Elapsed.TotalMilliseconds/repetitions+" ms/call; "+allocated/repetitions+" allocated bytes/call (synthetic route only)");
+        }
     }
 }

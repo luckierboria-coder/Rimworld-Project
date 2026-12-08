@@ -32,13 +32,27 @@ jobs:
           if ($core.Count -ne 1 -or $game.Count -ne 1) { throw "Unexpected release layout" }
           $coreHash = (Get-FileHash $core[0].FullName).Hash
           $gameHash = (Get-FileHash $game[0].FullName).Hash
-          "namespace Allen.HDSO { internal static class ReleaseFingerprints { internal const string Core = `"$coreHash`"; internal const string Game = `"$gameHash`"; } }" | Set-Content "$root/Source/ReleaseFingerprints.cs"
+          Add-Type -AssemblyName System.Reflection.Metadata
+          function Get-ModuleMvid($path) {
+            $stream = [IO.File]::OpenRead($path)
+            try {
+              $pe = [System.Reflection.PortableExecutable.PEReader]::new($stream)
+              try {
+                $md = [System.Reflection.Metadata.PEReaderExtensions]::GetMetadataReader($pe)
+                return $md.GetGuid($md.GetModuleDefinition().Mvid).ToString("D")
+              } finally { $pe.Dispose() }
+            } finally { $stream.Dispose() }
+          }
+          $coreMvid = Get-ModuleMvid $core[0].FullName
+          $gameMvid = Get-ModuleMvid $game[0].FullName
+          "namespace Allen.HDSO { internal static class ReleaseFingerprints { internal const string Core = `"$coreHash`"; internal const string Game = `"$gameHash`"; internal const string CoreMvid = `"$coreMvid`"; internal const string GameMvid = `"$gameMvid`"; } }" | Set-Content "$root/Source/ReleaseFingerprints.cs"
           foreach ($file in @("RouteOrderPolicy.cs","StorageWorkAccount.cs")) {
             Invoke-WebRequest "https://raw.githubusercontent.com/Refzlund/haulers-dream/$tag/Source/HaulersDream.Core/$file" -OutFile "$root/Tests/$file"
           }
           $routeBlob = (git hash-object "$root/Tests/RouteOrderPolicy.cs").Trim()
           if ($routeBlob -ne "5c844e96ca0baa147d89582aa97db140ce2f306d") { throw "Route reference source mismatch" }
-          Write-Host "HD release Core=$coreHash Game=$gameHash"
+          if ((git hash-object "$root/Tests/StorageWorkAccount.cs").Trim() -ne "c5902e530446815416735a1d71fe81e6200040ec") { throw "Storage reference source mismatch" }
+          Write-Host "HD release Core=$coreHash ($coreMvid) Game=$gameHash ($gameMvid)"
       - name: Differential and reservation tests
         shell: pwsh
         run: dotnet run --project HaulersDream-Spike-Optimizer/Tests/Tests.csproj -c Release

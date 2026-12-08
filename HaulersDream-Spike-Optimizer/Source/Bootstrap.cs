@@ -27,7 +27,7 @@ namespace Allen.HDSO
                 var assemblies = AppDomain.CurrentDomain.GetAssemblies();
                 var core = assemblies.SingleOrDefault(a => a.GetName().Name == "HaulersDream.Core");
                 var game = assemblies.SingleOrDefault(a => a.GetName().Name == "HaulersDream");
-                if (!Matches(core, ReleaseFingerprints.Core) || !Matches(game, ReleaseFingerprints.Game))
+                if (!Matches(core, ReleaseFingerprints.Core, ReleaseFingerprints.CoreMvid) || !Matches(game, ReleaseFingerprints.Game, ReleaseFingerprints.GameMvid))
                 {
                     Log.Warning("[HDSO] HD 1.25.0 release fingerprints do not match. No patches applied.");
                     return;
@@ -39,9 +39,12 @@ namespace Allen.HDSO
             }
             catch(Exception e) { Log.Warning("[HDSO] Initialization skipped: "+e.Message); }
         }
-        private static bool Matches(Assembly a,string expected)
+        private static bool Matches(Assembly a,string expected,string mvid)
         {
-            if(a==null || string.IsNullOrEmpty(a.Location) || string.IsNullOrEmpty(expected)) return false;
+            if(a==null || string.IsNullOrEmpty(expected) || !Guid.TryParse(mvid,out var expectedMvid) || a.ManifestModule.ModuleVersionId!=expectedMvid) return false;
+            // RimWorld can load mod assemblies from bytes, leaving Location empty. In that case
+            // the release module identity is the available guard, not a full file hash.
+            if(string.IsNullOrEmpty(a.Location)) { Log.Message("[HDSO] In-memory assembly: verified release MVID for "+a.GetName().Name); return true; }
             using(var sha=SHA256.Create())
             using(var file=File.OpenRead(a.Location))
                 return string.Equals(BitConverter.ToString(sha.ComputeHash(file)).Replace("-",""),expected,StringComparison.OrdinalIgnoreCase);
@@ -63,8 +66,12 @@ namespace Allen.HDSO
         }
         public static bool RoutePrefix(float[,] __0,int __1,int __2,List<int> __3,ref int[] __result)
         {
-            if(!ExactRoute.TryOrder(__0,__1,__2,__3,out var answer)) return true;
-            __result=answer; return false;
+            try
+            {
+                if(!ExactRoute.TryOrder(__0,__1,__2,__3,out var answer)) return true;
+                __result=answer; return false;
+            }
+            catch(Exception) { return true; }
         }
         private static void InstallBudgets(Harmony h,Assembly core,Assembly game)
         {

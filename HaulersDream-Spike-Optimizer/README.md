@@ -1,6 +1,6 @@
 # Hauler's Dream – Spike Optimizer 0.1.0 (experimental)
 
-Target: official HD v1.25.0 release binaries, exact SHA-256 allowlist generated from release ZIP by CI. 1.6 and 1.7 build targets; upstream HD declares 1.6 only. 1.7 runtime compatibility is NOT established. Recompiled or modified HD binaries intentionally receive no patches.
+Target: official HD v1.25.0 release binaries, SHA-256 and module-version-ID allowlist generated from release ZIP by CI. For assemblies loaded from bytes with no Location, only MVID is available; this is a build identity check, not cryptographic verification. 1.6 and 1.7 build targets; upstream HD declares 1.6 only. 1.7 runtime compatibility is NOT established. Recompiled or modified HD binaries intentionally receive no patches.
 
 ## Scope
 - StorageProgressWork.Begin/NewAccount: substitute constant read-only templates at the reviewed call sites, reducing temporary vector allocations. HD StorageWorkAccount copies and validates each input before using it. Original limits, lanes, charging, reservation and exception logic remain intact. Operation.CompatibilityLimit is untouched. Skip if target/consumer methods already have Harmony patches at initialization. Other mods patching them later are outside the guarantee.
