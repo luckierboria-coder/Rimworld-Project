@@ -1,0 +1,38 @@
+using GeopoliticalWarfare;
+int count = 0;
+void Eq<T>(T actual, T expected, string name) {
+ if (!EqualityComparer<T>.Default.Equals(actual,expected)) throw new Exception($"{name}: expected {expected}, got {actual}");
+ Console.WriteLine($"PASS {name}"); count++;
+}
+var plain = new TileContext(true,false,false,false,false,false,false,false,false);
+Eq(Policy.Limit(60,false),60m,"normal limit");
+Eq(Policy.Limit(60,true),120m,"world war limit");
+Eq(Policy.Limit(90,true),180m,"config scaling");
+Eq(Policy.EdgeCost(2,plain with { Own=true },60),2m,"own");
+Eq(Policy.EdgeCost(.5m,plain with { Unowned=true },60),.5m,"native fractional");
+Eq(Policy.EdgeCost(2,plain with { AtWar=true,AllyOfTarget=true },60),2m,"war overrides target ally");
+Eq(Policy.EdgeCost(2,plain with { AllyOfTarget=true,AllyOfAttacker=true },60),null,"protect target ally");
+Eq(Policy.EdgeCost(2,plain with { SameWorldWarBloc=true },120),2m,"same bloc");
+Eq(Policy.EdgeCost(2,plain with { FriendlyTreaty=true },60),3m,"friendly");
+Eq(Policy.EdgeCost(2,plain with { FriendlyTreaty=true,Ocean=true,NativePassable=false },60),4.5m,"sea stacking");
+Eq(Policy.EdgeCost(2,plain with { Ocean=true,NativePassable=false },120),120m,"fixed override");
+Eq(Policy.EdgeCost(2,plain with { NativePassable=false,Own=true },60),null,"impassable land");
+Eq(Policy.EdgeCost(2,plain,60),60m,"third party normal");
+Eq(Policy.EdgeCost(2,plain,120),120m,"third party world war");
+Eq(Treaties.Classify("Rpt_Treaty_Tribute"),TreatyKind.Coercive,"tribute");
+Eq(Treaties.Classify("Rpt_Treaty_Passage"),TreatyKind.Friendly,"passage");
+int[] sources = {1,2};
+AdmissionResult Check(decimal? a, decimal? b, decimal l=60) => Admission.Evaluate(new Fake(a,b),sources,3,l);
+Eq(Check(59,59).Allowed,true,"59 allowed");
+Eq(Check(60,60).Allowed,true,"60 inclusive");
+Eq(Check(60.1m,null).Allowed,false,"60.1 blocked");
+Eq(Check(120,120,120).Allowed,true,"WW 120");
+Eq(Check(null,null).Reason,AdmissionReason.NoRouteWithinLimit,"no route");
+Eq(Check(20,20).Allowed,true,"equal unblocked path");
+Eq(Check(20,25).Reason,AdmissionReason.EnemyDepthBlocked,"longer detour blocked");
+Eq(Check(20,null).Reason,AdmissionReason.EnemyDepthBlocked,"all optimal paths blocked");
+Eq(Admission.Evaluate(new Fake(null,null),Array.Empty<int>(),3,60).Reason,AdmissionReason.NoSource,"no sources");
+Console.WriteLine($"{count} assertions passed");
+sealed class Fake(decimal? best,decimal? clean) : IScopedNativeSearch {
+ public decimal? MinimumCost(IReadOnlyCollection<int> sources,int target,decimal ceiling,bool excludeEnemySettlementIntermediates) => excludeEnemySettlementIntermediates ? clean : best;
+}
