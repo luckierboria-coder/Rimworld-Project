@@ -1,0 +1,15 @@
+name: Setup RimWorld 1.7 .NET Build Environment
+description: Install .NET 10 SDK for RimWorld 1.7 projects.
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: '10.0.x'
+    - name: Verify SDK
+      shell: pwsh
+      run: |
+        dotnet --info
+        if (-not (dotnet --list-sdks | Select-String '^10\.0\.')) { throw 'Missing .NET 10 SDK' }
+        Write-Host 'RimWorld 1.7 target: net10.0'
+        Write-Host 'Game references must be supplied separately; see ReferenceSets.'
