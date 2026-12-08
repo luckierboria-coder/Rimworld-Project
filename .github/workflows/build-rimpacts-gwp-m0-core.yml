@@ -32,3 +32,16 @@ jobs:
           dotnet-version: '10.0.x'
       - name: Compile against same reference toolchain as DBH 1.7 (not target validation)
         run: dotnet build RimPacts-Geopolitical-Warfare-M0/Integration/RimPacts.GWP.Integration.csproj -c Release
+      - name: Package opt-in development mod
+        shell: pwsh
+        run: |
+          $mod = "RimPacts-Geopolitical-Warfare-M0/Mod"
+          if (!(Test-Path "$mod/Assemblies/RimPacts.GWP.Integration.dll")) { throw "Integration assembly was not staged." }
+          if (!(Test-Path "$mod/Assemblies/RimPacts.GWP.Native.dll")) { throw "Native adapter assembly was not staged." }
+          if (!(Test-Path "$mod/Assemblies/Geopolitical.Core.dll")) { throw "Core assembly was not staged." }
+          Compress-Archive -Path "$mod/About","$mod/Assemblies","$mod/README.txt" -DestinationPath "$mod/RimPacts-GWP-M0-DEV.zip" -Force
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RimPacts-GWP-M0-DEV-opt-in
+          path: RimPacts-Geopolitical-Warfare-M0/Mod/RimPacts-GWP-M0-DEV.zip
+          if-no-files-found: error

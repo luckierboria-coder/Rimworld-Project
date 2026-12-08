@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModMetaData>
+  <name>RimPacts Geopolitical Warfare M0</name>
+  <author>Rimworld-Project</author>
+  <packageId>allen.rimworld.rimpactsgeopoliticalwarfare</packageId>
+  <modVersion>0.0.9-dev</modVersion>
+  <supportedVersions>
+    <li>1.7</li>
+  </supportedVersions>
+  <loadAfter>
+    <li>brrainz.harmony</li>
+  </loadAfter>
+  <description>Experimental distance-eligibility patch for RimPacts. Requires RimPacts. Integration is disabled by default and must only be enabled in a disposable test save. Exact audited RimWorld and RimPacts assembly fingerprints are required.</description>
+</ModMetaData>

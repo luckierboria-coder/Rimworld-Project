@@ -42,3 +42,7 @@ The first Build 06 integration smoke attempt exposed three C# compile errors in 
 
 ## Build 08 audit expansion
 Added exact early checks for LgcRiseAnnounce, EpPendAnnounce and WfAnnounce before their pending-event records; RlKnPurgeRaidStart rechecks PickTarget's selected target before creating its purge record; Ft2StartTrack checks the resolved attacker/target before creating the persistent track; TryRevertConquered checks the original-owner retake before revolt/corridor state changes. Added fingerprints for these six methods. Fixed MlSkyRequest's pre-silver guard to branch before loading the target/price arguments, preventing an invalid IL evaluation-stack return on rejection. Build 07 CI run 47987246049 succeeded: core 31/31, integration 0 warnings/0 errors. Build 08 compile pending.
+
+
+## Build 09 — mod bootstrap and packaging
+Added GwpMod, persisted opt-in setting (disabled by default), safe assembly discovery, fingerprint-gated startup installation, explicit uninstall, Mod/About metadata, CI staging and ZIP artifact. Latest baseline before this change: commit db9563d, run 47988048645 success (core 31/31, integration 0 warnings/errors). This build is the first staged test package, not a release. No game runtime validation has been performed; keep integration disabled in normal saves.

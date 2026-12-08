@@ -35,6 +35,16 @@ internal static class PatchInstaller
             finalizer:Hook(typeof(AuditHooks),nameof(AuditHooks.EndScope)));
     }
 
+    internal static bool IsInstalled => installed;
+
+    internal static void Uninstall()
+    {
+        if (!installed) return;
+        new Harmony(HarmonyId).UnpatchAll(HarmonyId);
+        installed = false;
+        AuditHooks.Unbind();
+    }
+
     internal static void Install(Assembly rimPacts)
     {
         if(installed)return;
