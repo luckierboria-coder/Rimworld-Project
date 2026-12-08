@@ -25,3 +25,6 @@ Exact 1.7.9790 runtime, native callback semantics, candidate scope invalidation 
 
 ## Build 04 implementation update
 Added uninstalled audited candidate filters for four ordered special conquest paths, YrFateTarget fallback, world-war auto-retake actor selection, and a caller-specific WorldWarQuestPickAssault reachability adapter. No global OrderLikeReachable hook. Added persisted settings prototype (integer 1–300 technical UI bound; normal default 60, WW doubles). No automatic patch activation or live gameplay tests yet. Retake local binding and all hooks require exact IL/runtime validation. The larger direct-conquest/announcement coverage audit remains open.
+
+### Build 04 CI result
+Commit f1c0714, [run 47955620682](https://github.com/luckierboria-coder/Rimworld-Project/actions/runs/47955620682): core 26/26 assertions passed; integration smoke build succeeded with 0 warnings and 0 errors. This establishes reference compilation only, not live Harmony installation, actual-game execution, complete attack-entry coverage or TPS validation. Next work: direct conquest/announcement call sites, caller resource side effects, world-war raid sender filtering, exact target binary validation, installation and package tests. The repo remains on a development branch; no installable mod released.
