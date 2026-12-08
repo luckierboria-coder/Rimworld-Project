@@ -98,9 +98,10 @@ internal static class DirectOrderHooks
     {
         if(!Token(__originalMethod,4778))throw new InvalidOperationException("Sky caller mismatch.");
         var il=source.ToList();
-        int at=Single(il,c=>NamedCall(c,"RimPacts.RptSilverUtility","TryConsumeSilver"))-1;
+        int charge=Single(il,c=>NamedCall(c,"RimPacts.RptSilverUtility","TryConsumeSilver"));
+        int at=charge-2;
         var body=__originalMethod.GetMethodBody()!;
-        if(at<0||il[at].opcode!=OpCodes.Ldc_I4||!Equals(il[at].operand,500)||
+        if(at<0||il[at].opcode!=OpCodes.Ldloc_3||il[at+1].opcode!=OpCodes.Ldc_I4||!Equals(il[at+1].operand,500)||
            body.ExceptionHandlingClauses.Count!=0||body.LocalVariables[2].LocalType!=typeof(Faction)||body.LocalVariables[3].LocalType!=typeof(Settlement))
             throw new InvalidOperationException("Sky charge anchor mismatch.");
         var go=generator.DefineLabel();var original=il[at];
