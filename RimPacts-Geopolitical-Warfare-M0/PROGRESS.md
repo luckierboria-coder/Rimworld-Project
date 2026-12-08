@@ -69,3 +69,6 @@ Commit 8d98a9a, [run 47993286251](https://github.com/luckierboria-coder/Rimworld
 
 ## Build 11 — NPC treaty audit and scoped batch search
 Reopened exact RimPacts DLL. NpcTreatyBetween only compares AllyOf(a) with b; ActiveTreaty index has one counterparty. Added mutually active NPC trade league as friendly x1.5 (not military ally), using verified native pair/active APIs. Other special truce types not assumed. Pre-indexed origin/blocker sets, memoized faction-level politics, added adaptive bounded multi-target native search using terminal-only enemy settlements, and removed broad snapshot scope from the potentially mutating ProcessOffensivePlans loop. Fixed early hard-block edge handling. Shared core comparison tests expanded. See NPC_DIPLOMACY_AND_BATCH_AUDIT.md. Runtime and TPS validation remain open; CI reference build only.
+
+### Build 11 verification
+Commit 31f41ff, CI run 47997732744: 43/43 core assertions passed; integration compiled with 0 warnings and 0 errors; opt-in package artifact 16140150829 (39,906 bytes). Independent test-only directed positive-edge graph model: 250 deterministic random graphs and 4,971 target comparisons matched per-target versus terminal-blocker batch search. This is not an execution test of RimWorld's native pathfinder. No live TPS measurements, Harmony application test or save compatibility validation yet.
