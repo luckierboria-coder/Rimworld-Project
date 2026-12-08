@@ -9,9 +9,11 @@ public sealed class GwpSettings : ModSettings
     public int NormalWarLimit = 60;
     public bool EnableIntegration;
     public bool DebugLogging;
+    public int AuditLevel=2;
     public int AllyHalf=2,FriendlyHalf=3,OceanHalf=3,WorldWarHalf=4,ThirdPartyHalf=2;
     public bool EnemyDepthBlock=true,TargetAllyBlock=true;
     internal static bool DebugLoggingEnabled => Instance?.DebugLogging ?? false;
+    internal static int CurrentAuditLevel => Instance?.AuditLevel ?? 2;
     private string buffer = "60";
     internal static GwpSettings? Instance { get; private set; }
     internal static RuleOptions CurrentRules => Instance?.Rules ?? RuleOptions.Default;
@@ -21,6 +23,7 @@ public sealed class GwpSettings : ModSettings
         EnemyDepthBlock=EnemyDepthBlock,TargetAllyBlock=TargetAllyBlock };
     private void Normalize()
     {
+        AuditLevel=Math.Clamp(AuditLevel,0,3);
         AllyHalf=Math.Clamp(AllyHalf,1,8);FriendlyHalf=Math.Clamp(FriendlyHalf,1,8);
         OceanHalf=Math.Clamp(OceanHalf,1,8);WorldWarHalf=Math.Clamp(WorldWarHalf,1,8);
         ThirdPartyHalf=Math.Clamp(ThirdPartyHalf,1,8);
@@ -33,6 +36,7 @@ public sealed class GwpSettings : ModSettings
         Scribe_Values.Look(ref NormalWarLimit,"normalWarLimit",60);
         Scribe_Values.Look(ref EnableIntegration,"enableIntegration",false);
         Scribe_Values.Look(ref DebugLogging,"debugLogging",false);
+        Scribe_Values.Look(ref AuditLevel,"auditLevel",2);
         Scribe_Values.Look(ref AllyHalf,"allyHalf",2);
         Scribe_Values.Look(ref FriendlyHalf,"friendlyHalf",3);
         Scribe_Values.Look(ref OceanHalf,"oceanHalf",3);
@@ -58,13 +62,17 @@ public sealed class GwpSettings : ModSettings
     private Vector2 scroll;
     internal void Draw(Rect rect)
     {
-        var view=new Rect(0,0,rect.width-20,840);
+        var view=new Rect(0,0,rect.width-20,960);
         Widgets.BeginScrollView(rect,ref scroll,view);
         var listing=new Listing_Standard();
         listing.Begin(view);
         listing.CheckboxLabeled("Enable experimental RimPacts distance restrictions",ref EnableIntegration);
         listing.CheckboxLabeled("Log rejected route details (debug)",ref DebugLogging);
         listing.Label("Integration status: "+(PatchInstaller.IsInstalled?"active":"inactive")+" (activation applied when settings are saved).");
+        listing.Label("Audit log level: "+AuditLog.LevelName(AuditLevel));
+        AuditLevel=Math.Clamp(Mathf.RoundToInt(listing.Slider(AuditLevel,0f,3f)),0,3);
+        listing.Label("0 Off | 1 Basic events | 2 Military decision audit | 3 Detailed search trace");
+        listing.Label("GWP audit folder: "+AuditLog.DirectoryPath);
         listing.GapLine();
         Factor(listing,"World war budget multiplier",ref WorldWarHalf);
         Normalize();

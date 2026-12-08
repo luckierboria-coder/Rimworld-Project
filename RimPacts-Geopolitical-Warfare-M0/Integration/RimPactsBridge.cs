@@ -206,6 +206,8 @@ internal sealed class RimPactsBridge
         internal decimal LimitFor(Faction attacker,Faction defender) => Policy.Limit(normalLimit,WorldWarPair(attacker,defender),rules);
         internal bool HasWorldWar(Faction attacker,Faction defender) => WorldWarPair(attacker,defender);
         internal int OriginCount(Faction attacker) => origins.GetValueOrDefault(attacker)?.Length??0;
+        internal string SearchDiagnostics(Faction attacker,Faction defender) =>
+            searches.TryGetValue((attacker,defender),out var search)?search.DiagnosticsSummary:"no-search";
         internal AdmissionResult Check(Faction attacker, Settlement target)
         {
             return Check(attacker, EffectiveOwner(target), target.Tile);
@@ -224,7 +226,8 @@ internal sealed class RimPactsBridge
                     enemyTiles=settlements.Where(s=>AtWar(attacker,s.Owner)).Select(s=>s.Tile).Distinct().ToArray();
                     blockers.Add(attacker,enemyTiles);
                 }
-                search=new NativeSearch(Layer,limit,tile=>Politics(attacker,defender,tile),enemyTiles,rules);
+                search=new NativeSearch(Layer,limit,tile=>Politics(attacker,defender,tile),enemyTiles,rules,
+                    detail=>AuditLog.TraceSearch(attacker,defender,detail));
                 searches.Add(pair,search);
             }
             var starts=origins.GetValueOrDefault(attacker)??Array.Empty<int>();

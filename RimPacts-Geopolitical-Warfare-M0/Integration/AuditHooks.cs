@@ -18,15 +18,17 @@ internal static class AuditHooks
     internal sealed class Scope
     {
         internal readonly object Component;
+        internal readonly string EntryPoint;
         internal RimPactsBridge.Snapshot? Snapshot;
-        internal Scope(object component) => Component=component;
+        internal Scope(object component,string entryPoint){Component=component;EntryPoint=entryPoint;}
     }
     internal static RimPactsBridge B => Bridge ?? throw new InvalidOperationException("Bridge not bound.");
     internal static object? CurrentComponent => scope?.Component;
+    internal static string CurrentEntryPoint => scope?.EntryPoint ?? "unscoped-hook";
     internal static void Unbind() => Bridge = null;
-    internal static void BeginScope(object __instance, out Scope? __state)
+    internal static void BeginScope(object __instance, MethodBase __originalMethod, out Scope? __state)
     {
-        __state=scope;scope=new Scope(__instance);
+        __state=scope;scope=new Scope(__instance,__originalMethod.Name);
     }
     internal static Exception? EndScope(Exception? __exception, Scope? __state)
     {
@@ -42,15 +44,21 @@ internal static class AuditHooks
         }
         catch(Exception ex)
         {
+            AuditLog.Event(1,"snapshot-build-failed",ex.ToString());
             Log.ErrorOnce("RimPacts GWP could not build a current political snapshot; rejecting this attack safely. "+ex, 0x47575001);
             return null;
         }
     }
-    internal static bool Check(RimPactsBridge.Snapshot snapshot,Faction attacker,Settlement target)
+    internal static bool Check(RimPactsBridge.Snapshot snapshot,Faction attacker,Settlement target,string? entryPoint=null)
     {
         try
         {
             var result=snapshot.Check(attacker,target);
+            var defender=snapshot.EffectiveOwner(target)??target.Faction;
+            decimal budget=defender==null?NormalLimit:snapshot.LimitFor(attacker,defender);
+            AuditLog.Decision(entryPoint??CurrentEntryPoint,"settlement-route-check",attacker,defender,target.Tile.tileId,result,budget,snapshot.OriginCount(attacker),defender!=null&&snapshot.HasWorldWar(attacker,defender));
+            if(defender!=null&&GwpSettings.CurrentAuditLevel>=3)
+                AuditLog.SearchSummary(entryPoint??CurrentEntryPoint,attacker,defender,target.Tile.tileId,budget,snapshot.SearchDiagnostics(attacker,defender));
             if(!result.Allowed && GwpSettings.DebugLoggingEnabled)
                 Log.Message("[RimPacts GWP] Rejected route: "+attacker+" -> "+target.Faction+"; tile="+target.Tile.tileId+
                     "; reason="+result.Reason+"; minimumCost="+(result.MinimumCost?.ToString()??"none"));
@@ -58,15 +66,20 @@ internal static class AuditHooks
         }
         catch(Exception ex)
         {
+            AuditLog.Event(1,"settlement-route-check-failed",ex.ToString());
             Log.ErrorOnce("RimPacts GWP route check failed; rejecting this attack safely. "+ex, 0x47575002);
             return false;
         }
     }
-    internal static bool Check(RimPactsBridge.Snapshot snapshot,Faction attacker,Faction? defender,PlanetTile tile)
+    internal static bool Check(RimPactsBridge.Snapshot snapshot,Faction attacker,Faction? defender,PlanetTile tile,string? entryPoint=null)
     {
         try
         {
             var result=snapshot.Check(attacker,defender,tile);
+            decimal budget=defender==null?NormalLimit:snapshot.LimitFor(attacker,defender);
+            AuditLog.Decision(entryPoint??CurrentEntryPoint,"map-route-check",attacker,defender,tile.tileId,result,budget,snapshot.OriginCount(attacker),defender!=null&&snapshot.HasWorldWar(attacker,defender));
+            if(defender!=null&&GwpSettings.CurrentAuditLevel>=3)
+                AuditLog.SearchSummary(entryPoint??CurrentEntryPoint,attacker,defender,tile.tileId,budget,snapshot.SearchDiagnostics(attacker,defender));
             if(!result.Allowed && GwpSettings.DebugLoggingEnabled)
                 Log.Message("[RimPacts GWP] Rejected map route: "+attacker+" -> "+defender+
                     "; tile="+tile.tileId+"; reason="+result.Reason+"; minimumCost="+(result.MinimumCost?.ToString()??"none"));
@@ -74,15 +87,16 @@ internal static class AuditHooks
         }
         catch(Exception ex)
         {
+            AuditLog.Event(1,"map-route-check-failed",ex.ToString());
             Log.ErrorOnce("RimPacts GWP map route check failed; rejecting this attack safely. "+ex, 0x47575003);
             return false;
         }
     }
-    internal static bool Allowed(object component,Faction attacker,Settlement target)
+    internal static bool Allowed(object component,Faction attacker,Settlement target,string? entryPoint=null)
     {
         if(attacker==null||target==null) return false;
         var snapshot=SnapshotFor(component);
-        return snapshot!=null&&Check(snapshot,attacker,target);
+        return snapshot!=null&&Check(snapshot,attacker,target,entryPoint);
     }
     internal static bool AllowedMap(object component,Faction attacker,Verse.Map map)
     {
@@ -94,9 +108,9 @@ internal static class AuditHooks
     }
     // Keep original CanTarget call and result; apply only additional qualification.
     // Native CanTarget already uses reject reason 7 as its default; no new array index.
-    private static bool Filter(bool original,object component,Faction attacker,Settlement target,ref int reason)
+    private static bool Filter(bool original,object component,Faction attacker,Settlement target,ref int reason,string entryPoint)
     {
-        if(!original||Allowed(component,attacker,target)) return original;
+        if(!original||Allowed(component,attacker,target,entryPoint)) return original;
         reason=7;return false;
     }
     internal static void PuppetPostfix(object __instance,Settlement __0,ref string __1,ref bool __result)
@@ -139,6 +153,7 @@ internal static class AuditHooks
                 throw new InvalidOperationException("ProcessOffensivePlans IL mismatch.");
             result.AddRange(new[]{new CodeInstruction(OpCodes.Ldarg_0),Copy(il[n-5]),new CodeInstruction(OpCodes.Ldfld,B.PlanAttacker),Copy(il[n-5]),Copy(il[n-4]),Copy(il[n-1])});
         }else throw new InvalidOperationException("Unsupported qualification caller.");
+        result.Add(new CodeInstruction(OpCodes.Ldstr,__originalMethod.Name));
         result.Add(new CodeInstruction(OpCodes.Call,filter));
         il.InsertRange(n+1,result);
         return il;

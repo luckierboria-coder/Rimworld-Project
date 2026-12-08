@@ -34,7 +34,9 @@ public sealed class GwpMod : Mod
     {
         if (!settings.EnableIntegration)
         {
+            bool wasInstalled=PatchInstaller.IsInstalled;
             PatchInstaller.Uninstall();
+            if(wasInstalled)AuditLog.Event(1,"integration-uninstalled","user disabled experimental integration");
             return;
         }
 
@@ -45,16 +47,19 @@ public sealed class GwpMod : Mod
                 .ToArray();
             if (candidates.Length != 1)
             {
+                AuditLog.Event(1,"integration-discovery-failed","expected exactly one RimPacts assembly; found "+candidates.Length);
                 Log.Warning("[RimPacts GWP] Integration remains disabled: expected exactly one loaded RimPacts assembly, found " + candidates.Length + ".");
                 return;
             }
 
             PatchInstaller.Install(candidates[0]);
+            AuditLog.Event(1,"integration-installed","fingerprint-verified hooks="+PatchInstaller.InstalledMethodCount);
             Log.Message("[RimPacts GWP] Distance eligibility hooks installed for the fingerprint-verified RimPacts/RimWorld build. Patched methods: " + PatchInstaller.InstalledMethodCount + ".");
         }
         catch (Exception ex)
         {
             PatchInstaller.Uninstall();
+            AuditLog.Event(1,"integration-failed-closed",ex.ToString());
             Log.Error("[RimPacts GWP] Integration failed closed; no GWP hooks remain installed. " + ex);
         }
     }

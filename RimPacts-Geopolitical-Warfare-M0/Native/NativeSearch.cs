@@ -1,4 +1,5 @@
 using GeopoliticalWarfare;
+using System.Globalization;
 using RimWorld;
 using RimWorld.Planet;
 using Verse;
@@ -23,16 +24,23 @@ public sealed class NativeSearch : IScopedNativeSearch
     private readonly Dictionary<int, TileContext> tileCache = new();
     private readonly Dictionary<int, float> difficultyCache = new();
     private readonly Dictionary<(int, int), int> edgeCache = new();
+    private readonly Action<string>? trace;
+    private long contextHits,contextMisses,difficultyHits,difficultyMisses,edgeHits,edgeMisses,floodCalls,settledTiles;
     private bool active;
+    public string DiagnosticsSummary => string.Format(CultureInfo.InvariantCulture,
+        "contextHits={0};contextMisses={1};difficultyHits={2};difficultyMisses={3};edgeHits={4};edgeMisses={5};floodCalls={6};settledTiles={7}",
+        contextHits,contextMisses,difficultyHits,difficultyMisses,edgeHits,edgeMisses,floodCalls,settledTiles);
+    private void Trace(string detail){try{trace?.Invoke(detail);}catch{}}
 
     public NativeSearch(PlanetLayer layer, decimal currentLimit, Func<int, TileContext> politics,
-        IEnumerable<int> enemySettlements, RuleOptions? rules=null)
+        IEnumerable<int> enemySettlements, RuleOptions? rules=null, Action<string>? trace=null)
     {
         this.layer = layer ?? throw new ArgumentNullException(nameof(layer));
         this.currentLimit = currentLimit;
         this.rules = (rules??RuleOptions.Default).Validated();
         this.politics = politics ?? throw new ArgumentNullException(nameof(politics));
         this.enemySettlements = new HashSet<int>(enemySettlements);
+        this.trace=trace;
         if (currentLimit <= 0 || currentLimit * UnitsPerCost > MaxBound)
             throw new ArgumentOutOfRangeException(nameof(currentLimit));
     }
@@ -52,57 +60,76 @@ public sealed class NativeSearch : IScopedNativeSearch
 
     private TileContext Context(PlanetTile tile)
     {
-        if (tileCache.TryGetValue(tile.tileId, out var c)) return c;
+        if (tileCache.TryGetValue(tile.tileId, out var c)){contextHits++;return c;}
+        contextMisses++;
         bool ocean = Find.WorldGrid[tile].PrimaryBiome == BiomeDefOf.Ocean;
         c = politics(tile.tileId) with { NativePassable = !Find.World.Impassable(tile), Ocean = ocean };
         tileCache.Add(tile.tileId, c);
+        Trace("tile-context|tile="+tile.tileId+"|passable="+c.NativePassable+"|ocean="+c.Ocean+
+            "|unowned="+c.Unowned+"|own="+c.Own+"|atWar="+c.AtWar+"|allyOfTarget="+c.AllyOfTarget+
+            "|allyOfAttacker="+c.AllyOfAttacker+"|sameBloc="+c.SameWorldWarBloc+"|friendly="+c.FriendlyTreaty);
         return c;
     }
 
     private float Difficulty(PlanetTile tile)
     {
-        if (difficultyCache.TryGetValue(tile.tileId, out float v)) return v;
+        if (difficultyCache.TryGetValue(tile.tileId, out float v)){difficultyHits++;return v;}
+        difficultyMisses++;
         // Exactly the cached tile movement difficulty used by vanilla FindPath on land.
         // No sea override: native impassable tiles must have been excluded before this call.
         v = Find.WorldPathGrid.PerceivedMovementDifficultyAt(tile);
         if (!float.IsFinite(v) || v <= 0 || v >= 1000)
             throw new InvalidOperationException("Invalid native movement difficulty: " + tile.tileId);
         difficultyCache.Add(tile.tileId, v);
+        Trace("native-difficulty|tile="+tile.tileId+"|value="+v.ToString(CultureInfo.InvariantCulture));
         return v;
     }
 
+    private void TraceEdge(PlanetTile from,PlanetTile to,TileContext c,string status,decimal? nativeCost,decimal? adjustedCost)
+    {
+        Trace("edge-eval|from="+from.tileId+"|to="+to.tileId+"|status="+status+
+            "|native="+(nativeCost?.ToString(CultureInfo.InvariantCulture)??"none")+
+            "|adjusted="+(adjustedCost?.ToString(CultureInfo.InvariantCulture)??"blocked")+
+            "|passable="+c.NativePassable+"|ocean="+c.Ocean+"|unowned="+c.Unowned+
+            "|own="+c.Own+"|atWar="+c.AtWar+"|allyOfTarget="+c.AllyOfTarget+
+            "|allyOfAttacker="+c.AllyOfAttacker+"|sameBloc="+c.SameWorldWarBloc+"|friendly="+c.FriendlyTreaty);
+    }
     private int Edge(PlanetTile from, PlanetTile to)
     {
         var key = (from.tileId, to.tileId);
-        if (edgeCache.TryGetValue(key, out int cached)) return cached;
+        if (edgeCache.TryGetValue(key, out int cached)){edgeHits++;return cached;}
+        edgeMisses++;
         TileContext context = Context(to);
         if (Policy.EdgeCost(1m, context, currentLimit,rules) is null)
         {
+            TraceEdge(from,to,context,"blocked-policy",null,null);
             edgeCache[key] = MaxBound + 1;
             return MaxBound + 1;
         }
-        // The cap-valued G19 replacement is independent of the underlying land/sea cost.
         bool fixedCost = Policy.UsesFixedCost(context,rules);
         if (fixedCost)
         {
             int value = decimal.ToInt32(decimal.Min(MaxBound+1m,decimal.Ceiling(currentLimit * rules.ThirdParty * UnitsPerCost)));
+            decimal adjusted=value/(decimal)UnitsPerCost;
+            TraceEdge(from,to,context,"fixed-third-party",null,adjusted);
             edgeCache[key] = value; return value;
         }
         float road = Find.WorldGrid.GetRoadMovementDifficultyMultiplier(from, to, null);
         float rawTicks = VanillaTicks * Difficulty(to) * road;
         if (!float.IsFinite(rawTicks) || rawTicks < 1 || rawTicks >= int.MaxValue)
             throw new InvalidOperationException("Invalid native edge cost.");
-        int baseTicks = (int)rawTicks; // vanilla FindPath truncates after road multiplier
-        decimal? cost = Policy.EdgeCost(baseTicks / (decimal)VanillaTicks, context, currentLimit,rules);
+        int baseTicks = (int)rawTicks;
+        decimal nativeCost=baseTicks/(decimal)VanillaTicks;
+        decimal? cost = Policy.EdgeCost(nativeCost, context, currentLimit,rules);
         if (cost is null)
         {
-            // FloodPathsWithCost's callback ordering is an engine detail; keep blocked edges
-            // safely above the active search ceiling even if the cost callback is reached first.
+            TraceEdge(from,to,context,"blocked-policy",nativeCost,null);
             edgeCache[key] = MaxBound + 1;
             return MaxBound + 1;
         }
         int encoded = (int)decimal.Min(MaxBound + 1m,
             decimal.Round(cost.Value * UnitsPerCost, 0, MidpointRounding.AwayFromZero));
+        TraceEdge(from,to,context,"native",nativeCost,cost);
         edgeCache.Add(key, encoded); return encoded;
     }
 
@@ -140,6 +167,7 @@ public sealed class NativeSearch : IScopedNativeSearch
             var pending = destinations.Where(id => !Blocked(new PlanetTile(id, layer))).ToHashSet();
             if (pending.Count == 0) return costs;
             active = true;
+            floodCalls++;
             try
             {
                 layer.Pather.FloodPathsWithCost(starts,
@@ -149,6 +177,9 @@ public sealed class NativeSearch : IScopedNativeSearch
                     (tile,cost) =>
                     {
                         if (cost > bound) return true;
+                        settledTiles++;
+                        Trace("tile-settled|tile="+tile.tileId+"|cost="+((int)cost/(decimal)UnitsPerCost).ToString(CultureInfo.InvariantCulture)+
+                            "|enemySettlement="+enemySettlements.Contains(tile.tileId));
                         if (pending.Remove(tile.tileId)) costs.Add(tile.tileId,(int)cost);
                         return pending.Count == 0;
                     });
@@ -165,7 +196,11 @@ public sealed class NativeSearch : IScopedNativeSearch
         {
             decimal? best = ordinary.TryGetValue(id,out int a) ? a/(decimal)UnitsPerCost : null;
             decimal? clean = clear.TryGetValue(id,out int c) ? c/(decimal)UnitsPerCost : null;
-            result.Add(id,Admission.FromCosts(best,clean,currentLimit));
+            var admission=Admission.FromCosts(best,clean,currentLimit);
+            result.Add(id,admission);
+            Trace("target-evaluation|tile="+id+"|best="+(best?.ToString(CultureInfo.InvariantCulture)??"none")+
+                "|clear="+(clean?.ToString(CultureInfo.InvariantCulture)??"none")+"|allowed="+admission.Allowed+
+                "|reason="+admission.Reason);
         }
         return result;
     }
@@ -186,6 +221,7 @@ public sealed class NativeSearch : IScopedNativeSearch
         if (Blocked(target)) return null;
         int? best = null;
         active = true;
+        floodCalls++;
         try
         {
             layer.Pather.FloodPathsWithCost(starts,
@@ -194,12 +230,18 @@ public sealed class NativeSearch : IScopedNativeSearch
                 (tile, cost) =>
                 {
                     if (cost > cap) return true;
+                    settledTiles++;
+                    Trace("tile-settled|tile="+tile.tileId+"|cost="+((int)cost/(decimal)UnitsPerCost).ToString(CultureInfo.InvariantCulture)+
+                        "|enemySettlement="+enemySettlements.Contains(tile.tileId));
                     if (tile.tileId != targetTile) return false;
                     best = (int)cost;
                     return true;
                 });
         }
         finally { active = false; }
-        return best.HasValue ? best.Value / (decimal)UnitsPerCost : null;
+        decimal? result=best.HasValue ? best.Value / (decimal)UnitsPerCost : null;
+        Trace("single-target-result|tile="+targetTile+"|cost="+(result?.ToString(CultureInfo.InvariantCulture)??"none")+
+            "|depthBlock="+excludeEnemySettlementIntermediates);
+        return result;
     }
 }

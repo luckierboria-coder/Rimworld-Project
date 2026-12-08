@@ -78,3 +78,14 @@ Persisted configurable ally/same-bloc, friendly treaty, ocean, world-war and thi
 
 ### Build 12 CI result
 Commit bab084b, run 47999366335: 55/55 core assertions, integration reference compilation 0 errors/0 warnings. Artifacts: [{"id":16140976141,"name":"GWP-M0-core-dev-NOT-A-MOD","size":7581,"expired":false},{"id":16139234338,"name":"RimPacts-GWP-M0-DEV-opt-in","size":46925,"expired":false}]. Advanced settings and read-only diagnostic are implemented, but not yet verified in actual RimWorld 1.7.9790. UI is English; no map route overlay, no exact over-budget route cost. Test settings persistence, reset behavior, world map gizmo, diagnostic with integration disabled/enabled, and policy equivalence with defaults before release.
+
+
+## Build 13 — dedicated military audit logging
+- Added a dedicated GWP audit directory under the RimWorld Config folder, separate from Player.log.
+- Added persisted audit levels: Off, Basic events, Military decision audit (default), and Detailed search trace.
+- Level 1 records integration install/uninstall, assembly discovery failures, fingerprint/Harmony failures and route-check exceptions.
+- Level 2 records each GWP route eligibility decision with the hook entry point when scoped, attacker/defender, target tile, allow/reject reason, minimum cost, configured budget, origin count and world-war context.
+- Level 3 adds native-search edge evaluations, tile political context, settled-tile costs, batch target/depth-block results and cache/flood counters. It is a bounded search trace, not a reconstructed final path polyline: RimWorld's FloodPathsWithCost callback does not expose a predecessor chain.
+- Audit writes are queued and flushed by a background worker. Queue is bounded; files roll by UTC date and 5 MiB, with retention capped to 14 files / 100 MiB. Overflow is counted and reported.
+- No route policy, movement cost, target ordering, random selection or war-resolution behavior is intentionally changed by the audit layer.
+- Build/CI and in-game verification pending.
