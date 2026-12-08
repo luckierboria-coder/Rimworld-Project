@@ -1,0 +1,24 @@
+# M0 development ledger — 2026-12-08
+## Approved scope
+Distance/route eligibility only. No declaration, combat, random-weight, scheduling, diplomacy or resolution redesign. Normal cap defaults to 60, world-war cap is twice configured normal cap. Native passability (including ocean) is authoritative; passable ocean x1.5. No new path engine. All RimPacts strategic attack entrances must be covered before release.
+## Verified CI
+- 0a588d4: core 25/25, run 47952922422.
+- 04ec504: native path adapter reference smoke build, run 47953486594, success.
+- e89e822: native sea policy, bridge, hook prototypes. Run 47954884189: 26/26 core assertions; integration build 0 errors, 1 warning (unbound prototype Bridge). These are reference builds, not live RimWorld 1.7.9790 tests.
+## Current development
+Build 04: special candidate filters and settings. No auto-installer or user-installable package until coverage and actual assembly checks complete.
+## IL coverage audit
+Reopened supplied RimPacts 1.7 DLL; call tokens and offsets refer to that binary, not source line numbers.
+- MpQueueOffensive: LINQ FirstOrDefault at IL_015f before new conquest IL_016a; actor local 0.enc.
+- MpPurgeQueue: FirstOrDefault IL_01a8 before purge creation IL_01b3; actor local 0.cus.
+- MlQueueCrusadeOffensive: FirstOrDefault IL_019e before conquest IL_01a9; actor component.mlImperium.
+- N6OffensiveNow: FirstOrDefault IL_007c before conquest IL_0087; actor arg 1.
+- YrFateTarget: RandomElementWithFallback IL_0041, candidate Where IL_003b; actor arg 1. Called as fallback by ProcessOffensivePlans at IL_0539.
+- WorldWarTreeQuarterAutoRetake: random faction selection IL_00c1, target local 4; queues offensive plan IL_0185.
+- WorldWarQuestPickAssault: OrderLikeReachable at IL_00d3, also calls CanOrderPuppetAttack; WorldWarLotBordersBuyer also calls OrderLikeReachable, so do NOT globally patch that helper (land purchase is not an attack).
+- RaceDipNextSysOffensiveBlocked is called from ResolveOffensiveInner; do not globally add new distance checks to combat settlement via that helper.
+- WorldWarRaidPickSender: candidate faction list add IL_0112, map arg 2; requires explicit map-target semantics before hooking.
+## Remaining coverage
+Direct PendingConquest construction callers (21 total): AtFrontRoll, AtFrontAttack, AtTargetStrike, MpQueueOffensive, MpPurgeQueue, MhOrderAttack, AxRaidOpen, N6OffensiveNow, AdRetakeTry, HyLandRequest, MlQueueCrusadeOffensive, MlSkyRequest, OsOrderAttack, NxDevSpectatePair, TtWarnChosen, RkPmcRogueStrike, RkSdPurgeStart, VnPunitiveRun, AnnounceOffensive, OrderPuppetAttack, ResolveConquestAfterDefendLoss. Last is resolution and needs distinction from new attacks. AnnounceOffensive callers: LgcRiseAnnounce, RlKnPurgeRaidStart, EpPendAnnounce, TtWarTry, WfAnnounce, Ft2StartTrack, TryRevertConquered, RunOffensiveDirection, ProcessOffensivePlans. Audit before resources, counters and announcements; do not cancel after side effects.
+## Unresolved
+Exact 1.7.9790 runtime, native callback semantics, candidate scope invalidation during ownership/treaty changes, explicit NPC bilateral treaty sources, CBF/VOE/EES coverage, direct player orders, world-war raids and special operations, save/TPS tests. Reference builds use 1.7.5028 / .NET 10 / Harmony 3.0.0-rc.10. Original game/mod binaries must remain outside public git.
