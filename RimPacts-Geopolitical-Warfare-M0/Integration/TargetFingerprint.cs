@@ -25,7 +25,22 @@ internal static class TargetFingerprint
         ("HyLandRequest",4424,"060547b07aab2bb79db4ade80488cc094ab15e69fbcd199bc048b2bcd6ec86a2"),
         ("OsOrderAttack",5124,"fc886edc3de4c702b2e172bae8bf8c5ea97164f4dc31906215a42191db4ad39b"),
         ("MlSkyRequest",4778,"ecf881bd9426b68c34c1b80e9061997e3a22b42550cbab6912bc6cad599c777d"),
-        ("WorldWarRaidPickSender",9856,"dc396a435d17294db14078de938610d07b836e9ac7e33c34f84ae27bbd90866c")
+        ("WorldWarRaidPickSender",9856,"dc396a435d17294db14078de938610d07b836e9ac7e33c34f84ae27bbd90866c"),
+        ("AtFrontAttack",975,"b5b6da1c9961d4bfd2ac90258e817b38cccde7e76650b7f5ab46ae3a8f975bcc"),
+        ("AtTargetStrike",977,"3e82aefd5fa7b7f340a8f53132a14679a702528aaef70b1e4047e2da1c207eac"),
+        ("AxRaidOpen",3214,"ca34bffd2a52a5fe06140fa1d4623698dbc97a3bc937deb39cdf15cec48ceb01"),
+        ("AdRetakeTry",3601,"60c2fd148d241be52aee3bd643e2936f3ea593b557878756fd1bca1a219f0737"),
+        ("NxDevSpectatePair",5415,"1c3b8f693feb954e03666ebf806fae3ebdb1883cdd7a72871a7e3fb3235adb0b"),
+        ("TtWarnChosen",5514,"affd9556051104d850d0310fc5f4408ecdd4c9fb8a7c8c7f00e8754f3b90013b"),
+        ("RkPmcRogueStrike",6089,"bbc0d0d75bd8939f40b2b5cf092615c3eb690b7e088219f51d7fdbd7e099bad1"),
+        ("RkSdPurgeStart",6141,"3c6ddec046725499fd878384d9685e38fbcf44068c6273a35b0bb2007a147cd"),
+        ("VnPunitiveRun",6331,"8f618ec4a8bf20faf1e9b0d2887b41f88451440d31106b40d017f41fbc627d62"),
+        ("AnnounceOffensive",9182,"c6d31e5a5894449908bd4097dd8975373500e782bb7a13cc3057067fa3683907"),
+        ("OrderPuppetAttack",9237,"61657e3ee57ad1bae91fd7752eb41e1bd7f884d3bad664f464482dbabcdaaab6"),
+        ("ResolveConquestAfterDefendLoss",9255,"ec4355c0eaf082422d19de49bde657db1630239371026d1535d779b137ea3933")
+    };
+    private static readonly (int Rid,string Hash)[] NestedExpected={
+        (20260,"d4dc0a2959304d690a10db915490d2b8afdb998d85e8c4a5f7d36de0c2e81cfc")
     };
     private static string Hash(byte[] bytes)=>Convert.ToHexString(SHA256.HashData(bytes));
     private static void CheckFile(Assembly assembly,string expected)
@@ -49,6 +64,17 @@ internal static class TargetFingerprint
             if(il==null||!Hash(il).Equals(entry.Hash,StringComparison.OrdinalIgnoreCase))
                 throw new InvalidOperationException("Target IL changed: "+entry.Name);
             resolved.Add(entry.Name,method);
+        }
+        foreach(var entry in NestedExpected)
+        {
+            var method=rimPacts.ManifestModule.ResolveMethod(0x06000000|entry.Rid) as MethodInfo;
+            if(method==null||method.Name!="<VnPunitiveRun>b__7"||
+               method.DeclaringType?.FullName!="RimPacts.WorldComponent_RimPacts+<>c__DisplayClass13206_2")
+                throw new InvalidOperationException("Nested target token mismatch: "+entry.Rid);
+            var il=method.GetMethodBody()?.GetILAsByteArray();
+            if(il==null||!Hash(il).Equals(entry.Hash,StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("Nested target IL changed: "+method.Name);
+            resolved.Add("VnPunitiveRun>b__7",method);
         }
         return resolved;
     }

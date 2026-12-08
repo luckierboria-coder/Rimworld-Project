@@ -72,16 +72,17 @@ internal static class DirectSpecialHooks
     {
         var go = generator.DefineLabel();
         var original = il[at];
+        var oldLabels=original.labels.ToList();
+        original.labels.Clear();
         var injected = condition.ToList();
+        injected[0].labels.AddRange(oldLabels);
         injected.Add(new CodeInstruction(OpCodes.Call, Check));
         injected.Add(new CodeInstruction(OpCodes.Brtrue, go));
         injected.AddRange(denied);
         original.labels.Add(go);
-        InsertBefore(il, at, injected);
+        if(original.blocks.Count!=0)throw new InvalidOperationException("Unexpected exception-region boundary.");
+        il.InsertRange(at, injected);
     }
-
-    private static IEnumerable<CodeInstruction> FilterTargets(IEnumerable<Settlement> original, object component, Faction attacker)
-        => SpecialCandidateHooks.FilterTargets(original, component, attacker);
 
     // AtFrontAttack chooses a target, then rolls a random delay before queueing.
     // Check before the RNG draw so rejected remote attacks do not perturb the world RNG.
@@ -132,7 +133,7 @@ internal static class DirectSpecialHooks
     // The stack already contains the log string; pop it only on the denied branch.
     internal static IEnumerable<CodeInstruction> AxRaidOpenTranspiler(IEnumerable<CodeInstruction> source, ILGenerator generator, MethodBase __originalMethod)
     {
-        if (!Token(__originalMethod, 3214) || __originalMethod.ReturnType != typeof(bool))
+        if (!Token(__originalMethod, 3214) || (__originalMethod as MethodInfo)?.ReturnType != typeof(bool))
             throw new InvalidOperationException("AxRaidOpen method mismatch.");
         var il = source.ToList();
         if (__originalMethod.GetMethodBody()!.LocalVariables[1].LocalType != typeof(Settlement))
@@ -141,14 +142,18 @@ internal static class DirectSpecialHooks
         int log = Single(il, c => IsCall(c, "RimPacts.RptLog", "Msg"), __originalMethod.Name);
         var go = generator.DefineLabel();
         var original = il[log];
+        var oldLabels=original.labels.ToList();
+        original.labels.Clear();
         var injected = new List<CodeInstruction>
         {
             new(OpCodes.Ldarg_0), new(OpCodes.Ldloc_0), new(OpCodes.Ldfld, attacker),
             new(OpCodes.Ldloc_1), new(OpCodes.Call, Check), new(OpCodes.Brtrue, go),
             new(OpCodes.Pop), new(OpCodes.Ldc_I4_0), new(OpCodes.Ret)
         };
+        injected[0].labels.AddRange(oldLabels);
         original.labels.Add(go);
-        InsertBefore(il, log, injected);
+        if(original.blocks.Count!=0)throw new InvalidOperationException("Unexpected exception-region boundary.");
+        il.InsertRange(log, injected);
         return il;
     }
 
@@ -222,7 +227,7 @@ internal static class DirectSpecialHooks
 
     internal static IEnumerable<CodeInstruction> RkSdPurgeStartTranspiler(IEnumerable<CodeInstruction> source, ILGenerator generator, MethodBase __originalMethod)
     {
-        if (!Token(__originalMethod, 6141) || __originalMethod.ReturnType != typeof(bool) ||
+        if (!Token(__originalMethod, 6141) || (__originalMethod as MethodInfo)?.ReturnType != typeof(bool) ||
             __originalMethod.GetMethodBody()!.LocalVariables[1].LocalType != typeof(Settlement))
             throw new InvalidOperationException("RkSdPurgeStart method mismatch.");
         var il = source.ToList();
@@ -247,8 +252,10 @@ internal static class DirectSpecialHooks
             ?? throw new MissingFieldException(nested.GetType().FullName, "emp");
         var attacker = attackerField.GetValue(nested) as Faction;
         if (attacker == null) return false;
+        var snapshot=AuditHooks.SnapshotFor(component);
+        if(snapshot==null)return false;
         foreach (var settlement in Find.WorldObjects.Settlements)
-            if (originalPredicate(settlement) && AuditHooks.Allowed(component, attacker, settlement))
+            if (originalPredicate(settlement) && AuditHooks.Check(snapshot,attacker,settlement))
                 return true;
         return false;
     }

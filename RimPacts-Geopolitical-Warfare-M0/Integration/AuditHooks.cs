@@ -3,6 +3,7 @@ using System.Reflection.Emit;
 using HarmonyLib;
 using RimWorld;
 using RimWorld.Planet;
+using Verse;
 
 namespace GeopoliticalWarfare.Integration;
 
@@ -30,22 +31,51 @@ internal static class AuditHooks
     {
         scope=__state;return __exception;
     }
+    internal static RimPactsBridge.Snapshot? SnapshotFor(object component)
+    {
+        try
+        {
+            return scope!=null&&ReferenceEquals(scope.Component,component)
+                ? scope.Snapshot??=new RimPactsBridge.Snapshot(B,component,NormalLimit)
+                : new RimPactsBridge.Snapshot(B,component,NormalLimit);
+        }
+        catch(Exception ex)
+        {
+            Log.ErrorOnce("RimPacts GWP could not build a current political snapshot; rejecting this attack safely. "+ex, 0x47575001);
+            return null;
+        }
+    }
+    internal static bool Check(RimPactsBridge.Snapshot snapshot,Faction attacker,Settlement target)
+    {
+        try { return snapshot.Check(attacker,target).Allowed; }
+        catch(Exception ex)
+        {
+            Log.ErrorOnce("RimPacts GWP route check failed; rejecting this attack safely. "+ex, 0x47575002);
+            return false;
+        }
+    }
+    internal static bool Check(RimPactsBridge.Snapshot snapshot,Faction attacker,Faction? defender,PlanetTile tile)
+    {
+        try { return snapshot.Check(attacker,defender,tile).Allowed; }
+        catch(Exception ex)
+        {
+            Log.ErrorOnce("RimPacts GWP map route check failed; rejecting this attack safely. "+ex, 0x47575003);
+            return false;
+        }
+    }
     internal static bool Allowed(object component,Faction attacker,Settlement target)
     {
         if(attacker==null||target==null) return false;
-        var snapshot=scope!=null&&ReferenceEquals(scope.Component,component)
-            ? scope.Snapshot??=new RimPactsBridge.Snapshot(B,component,NormalLimit)
-            : new RimPactsBridge.Snapshot(B,component,NormalLimit);
-        return snapshot.Check(attacker,target).Allowed;
+        var snapshot=SnapshotFor(component);
+        return snapshot!=null&&Check(snapshot,attacker,target);
     }
     internal static bool AllowedMap(object component,Faction attacker,Verse.Map map)
     {
         if(attacker==null || map==null || map.Parent==null) return false;
-        var snapshot=scope!=null&&ReferenceEquals(scope.Component,component)
-            ? scope.Snapshot??=new RimPactsBridge.Snapshot(B,component,NormalLimit)
-            : new RimPactsBridge.Snapshot(B,component,NormalLimit);
-        if(map.Parent is Settlement settlement) return snapshot.Check(attacker,settlement).Allowed;
-        return snapshot.Check(attacker,map.Parent.Faction,map.Tile).Allowed;
+        var snapshot=SnapshotFor(component);
+        if(snapshot==null)return false;
+        if(map.Parent is Settlement settlement) return Check(snapshot,attacker,settlement);
+        return Check(snapshot,attacker,map.Parent.Faction,map.Tile);
     }
     // Keep original CanTarget call and result; apply only additional qualification.
     // Native CanTarget already uses reject reason 7 as its default; no new array index.

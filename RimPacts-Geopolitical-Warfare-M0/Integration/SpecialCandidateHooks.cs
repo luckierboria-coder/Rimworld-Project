@@ -35,9 +35,15 @@ internal static class SpecialCandidateHooks
         il.InsertRange(at,injected);
     }
     internal static IEnumerable<Settlement> FilterTargets(IEnumerable<Settlement> original,object component,Faction attacker)
-        => original.Where(s=>s!=null&&AuditHooks.Allowed(component,attacker,s));
+    {
+        var snapshot=AuditHooks.SnapshotFor(component);
+        return snapshot==null?Enumerable.Empty<Settlement>():original.Where(s=>s!=null&&AuditHooks.Check(snapshot,attacker,s));
+    }
     private static IEnumerable<Faction> FilterAttackers(IEnumerable<Faction> original,object component,Settlement target)
-        => original.Where(a=>a!=null&&AuditHooks.Allowed(component,a,target));
+    {
+        var snapshot=AuditHooks.SnapshotFor(component);
+        return snapshot==null?Enumerable.Empty<Faction>():original.Where(a=>a!=null&&AuditHooks.Check(snapshot,a,target));
+    }
 
     // FirstOrDefault follows original OrderBy in all four audited methods. A lazy filter preserves
     // the original relative ordering and original null/no-target path; no extra random draw.

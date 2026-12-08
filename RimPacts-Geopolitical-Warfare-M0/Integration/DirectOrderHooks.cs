@@ -66,9 +66,15 @@ internal static class DirectOrderHooks
     }
 
     private static IEnumerable<Faction> EligibleAttackers(IEnumerable<Faction> original,object component,Settlement target)
-        => original.Where(f=>f!=null&&AuditHooks.Allowed(component,f,target));
+    {
+        var snapshot=AuditHooks.SnapshotFor(component);
+        return snapshot==null?Enumerable.Empty<Faction>():original.Where(f=>f!=null&&AuditHooks.Check(snapshot,f,target));
+    }
     private static IEnumerable<Settlement> EligibleTargets(IEnumerable<Settlement> original,object component,Faction attacker)
-        => original.Where(s=>s!=null&&AuditHooks.Allowed(component,attacker,s));
+    {
+        var snapshot=AuditHooks.SnapshotFor(component);
+        return snapshot==null?Enumerable.Empty<Settlement>():original.Where(s=>s!=null&&AuditHooks.Check(snapshot,attacker,s));
+    }
     private static bool FirstOf(CodeInstruction c,Type type)
         =>NamedCall(c,"System.Linq.Enumerable","FirstOrDefault")&&c.operand is MethodInfo m
           &&m.IsGenericMethod&&m.GetGenericArguments().SequenceEqual(new[]{type})&&m.GetParameters().Length==1;
