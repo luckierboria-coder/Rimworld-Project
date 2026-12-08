@@ -89,7 +89,13 @@ public sealed class NativeSearch : IScopedNativeSearch
             throw new InvalidOperationException("Invalid native edge cost.");
         int baseTicks = (int)rawTicks; // vanilla FindPath truncates after road multiplier
         decimal? cost = Policy.EdgeCost(baseTicks / (decimal)VanillaTicks, context, currentLimit);
-        if (cost is null) throw new InvalidOperationException("Native search called cost for a blocked tile.");
+        if (cost is null)
+        {
+            // FloodPathsWithCost's callback ordering is an engine detail; keep blocked edges
+            // safely above the active search ceiling even if the cost callback is reached first.
+            edgeCache[key] = MaxBound + 1;
+            return MaxBound + 1;
+        }
         int encoded = (int)decimal.Min(MaxBound + 1m,
             decimal.Round(cost.Value * UnitsPerCost, 0, MidpointRounding.AwayFromZero));
         edgeCache.Add(key, encoded); return encoded;

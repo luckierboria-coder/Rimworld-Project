@@ -10,7 +10,9 @@ Eq(Policy.Limit(60,true),120m,"world war limit");
 Eq(Policy.Limit(90,true),180m,"config scaling");
 Eq(Policy.EdgeCost(2,plain with { Own=true },60),2m,"own");
 Eq(Policy.EdgeCost(.5m,plain with { Unowned=true },60),.5m,"native fractional");
-Eq(Policy.EdgeCost(2,plain with { AtWar=true,AllyOfTarget=true },60),2m,"war overrides target ally");
+Eq(Policy.EdgeCost(2,plain with { AtWar=true,AllyOfTarget=true },60),2m,"declared war overrides target-ally block");
+Eq(Policy.EdgeCost(2,plain with { AllyOfAttacker=true,FriendlyTreaty=true },60),2m,"alliance uses normal cost");
+Eq(Policy.EdgeCost(2,plain with { AllyOfTarget=true,FriendlyTreaty=true },60),null,"target ally blocks despite friendly treaty");
 Eq(Policy.EdgeCost(2,plain with { AllyOfTarget=true,AllyOfAttacker=true },60),null,"protect target ally");
 Eq(Policy.EdgeCost(2,plain with { SameWorldWarBloc=true },120),2m,"same bloc");
 Eq(Policy.EdgeCost(2,plain with { FriendlyTreaty=true },60),3m,"friendly");
@@ -37,6 +39,10 @@ Eq(Check(null,null).Reason,AdmissionReason.NoRouteWithinLimit,"no route");
 Eq(Check(20,20).Allowed,true,"equal unblocked path");
 Eq(Check(20,25).Reason,AdmissionReason.EnemyDepthBlocked,"longer detour blocked");
 Eq(Check(20,null).Reason,AdmissionReason.EnemyDepthBlocked,"all optimal paths blocked");
+Eq(Check(20,20).Allowed,true,"equal-cost alternate route allowed");
+bool inconsistent=false;
+try { _=Check(20,19); } catch(InvalidOperationException) { inconsistent=true; }
+Eq(inconsistent,true,"inconsistent second search rejected");
 Eq(Admission.Evaluate(new Fake(null,null),Array.Empty<int>(),3,60).Reason,AdmissionReason.NoSource,"no sources");
 Console.WriteLine($"{count} assertions passed");
 sealed class Fake(decimal? best,decimal? clean) : IScopedNativeSearch {

@@ -50,7 +50,7 @@ public sealed class GwpMod : Mod
             }
 
             PatchInstaller.Install(candidates[0]);
-            Log.Message("[RimPacts GWP] Distance eligibility hooks installed for the fingerprint-verified RimPacts/RimWorld build.");
+            Log.Message("[RimPacts GWP] Distance eligibility hooks installed for the fingerprint-verified RimPacts/RimWorld build. Patched methods: " + PatchInstaller.InstalledMethodCount + ".");
         }
         catch (Exception ex)
         {

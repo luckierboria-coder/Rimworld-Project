@@ -46,3 +46,7 @@ Added exact early checks for LgcRiseAnnounce, EpPendAnnounce and WfAnnounce befo
 
 ## Build 09 — mod bootstrap and packaging
 Added GwpMod, persisted opt-in setting (disabled by default), safe assembly discovery, fingerprint-gated startup installation, explicit uninstall, Mod/About metadata, CI staging and ZIP artifact. Latest baseline before this change: commit db9563d, run 47988048645 success (core 31/31, integration 0 warnings/errors). This build is the first staged test package, not a release. No game runtime validation has been performed; keep integration disabled in normal saves.
+
+
+## Build 10 — diagnostics and path-safety hardening
+Added opt-in rejection diagnostics (off by default), a post-install invariant requiring every fingerprinted strategic target method to receive a GWP-owned patch, and safe above-cap edge cost if the native flood callback evaluates an edge before the impassability predicate. Expanded core policy tests for directional alliance precedence and inconsistent two-pass search results. Build 09 CI passed: core 31/31; integration 0 warnings/errors; opt-in Mod ZIP uploaded as artifact 16137657279. Runtime Harmony execution remains untested; package checkbox defaults OFF.

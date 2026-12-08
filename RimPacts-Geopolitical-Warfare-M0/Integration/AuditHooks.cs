@@ -49,7 +49,14 @@ internal static class AuditHooks
     }
     internal static bool Check(RimPactsBridge.Snapshot snapshot,Faction attacker,Settlement target)
     {
-        try { return snapshot.Check(attacker,target).Allowed; }
+        try
+        {
+            var result=snapshot.Check(attacker,target);
+            if(!result.Allowed && GwpSettings.DebugLogging)
+                Log.Message("[RimPacts GWP] Rejected route: "+attacker+" -> "+target.Faction+"; tile="+target.Tile.tileId+
+                    "; reason="+result.Reason+"; minimumCost="+(result.MinimumCost?.ToString()??"none"));
+            return result.Allowed;
+        }
         catch(Exception ex)
         {
             Log.ErrorOnce("RimPacts GWP route check failed; rejecting this attack safely. "+ex, 0x47575002);
@@ -58,7 +65,14 @@ internal static class AuditHooks
     }
     internal static bool Check(RimPactsBridge.Snapshot snapshot,Faction attacker,Faction? defender,PlanetTile tile)
     {
-        try { return snapshot.Check(attacker,defender,tile).Allowed; }
+        try
+        {
+            var result=snapshot.Check(attacker,defender,tile);
+            if(!result.Allowed && GwpSettings.DebugLogging)
+                Log.Message("[RimPacts GWP] Rejected map route: "+attacker+" -> "+defender+
+                    "; tile="+tile.tileId+"; reason="+result.Reason+"; minimumCost="+(result.MinimumCost?.ToString()??"none"));
+            return result.Allowed;
+        }
         catch(Exception ex)
         {
             Log.ErrorOnce("RimPacts GWP map route check failed; rejecting this attack safely. "+ex, 0x47575003);

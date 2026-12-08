@@ -11,6 +11,8 @@ internal static class PatchInstaller
     internal const string HarmonyId = "luckierboria.rimpacts.geopoliticalwarfare";
     private const BindingFlags All = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static;
     private static bool installed;
+    private static readonly HashSet<MethodInfo> patchedTargets = new();
+    internal static int InstalledMethodCount => patchedTargets.Count;
 
     private static MethodInfo Hook(Type owner,string name) =>
         owner.GetMethod(name,All) ?? throw new MissingMethodException(owner.FullName,name);
@@ -25,6 +27,7 @@ internal static class PatchInstaller
             postfix:postfix==null?null:new HarmonyMethod(postfix),
             transpiler:transpiler==null?null:new HarmonyMethod(transpiler),
             finalizer:finalizer==null?null:new HarmonyMethod(finalizer));
+        patchedTargets.Add(original);
     }
 
     private static void PatchScoped(Harmony harmony,MethodInfo original,MethodInfo transpiler)
@@ -42,6 +45,7 @@ internal static class PatchInstaller
         if (!installed) return;
         new Harmony(HarmonyId).UnpatchAll(HarmonyId);
         installed = false;
+        patchedTargets.Clear();
         AuditHooks.Unbind();
     }
 
@@ -100,11 +104,15 @@ internal static class PatchInstaller
             Patch(harmony,targets["Ft2StartTrack"],transpiler:Hook(typeof(DirectSpecialHooks),nameof(DirectSpecialHooks.Ft2StartTrackTranspiler)));
             Patch(harmony,targets["TryRevertConquered"],transpiler:Hook(typeof(DirectSpecialHooks),nameof(DirectSpecialHooks.TryRevertConqueredTranspiler)));
 
+            var expected=targets.Where(kv=>kv.Key!="VnPunitiveRun>b__7").Select(kv=>kv.Value).ToHashSet();
+            if(!expected.SetEquals(patchedTargets))
+                throw new InvalidOperationException("Not all fingerprinted strategic attack targets received GWP hooks.");
             installed=true;
         }
         catch
         {
             harmony.UnpatchAll(HarmonyId);
+            patchedTargets.Clear();
             AuditHooks.Unbind();
             throw;
         }
