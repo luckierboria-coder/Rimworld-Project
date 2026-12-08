@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../RimWorld17.props" />
+  <PropertyGroup>
+    <AssemblyName>RimWorld17.CompileProbe</AssemblyName>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+</Project>
