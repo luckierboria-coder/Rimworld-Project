@@ -1,0 +1,19 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RimWorldRefVersion Condition="'$(RimWorldRefVersion)' == ''">1.7.5028</RimWorldRefVersion>
+    <HarmonyRefVersion Condition="'$(HarmonyRefVersion)' == ''">3.0.0-rc.2</HarmonyRefVersion>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(RimWorldReferenceDir)' == ''">
+    <PackageReference Include="Krafs.Rimworld.Ref" Version="$(RimWorldRefVersion)" PrivateAssets="all" IncludeAssets="compile" />
+    <PackageReference Include="Lib.Harmony" Version="$(HarmonyRefVersion)" PrivateAssets="all" IncludeAssets="compile" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(RimWorldReferenceDir)' != ''">
+    <Reference Include="Assembly-CSharp" HintPath="$(RimWorldReferenceDir)/Assembly-CSharp.dll" Private="false" />
+    <Reference Include="Waylith" HintPath="$(RimWorldReferenceDir)/Waylith.dll" Private="false" />
+    <Reference Include="UnityStubs" HintPath="$(RimWorldReferenceDir)/UnityStubs.dll" Private="false" />
+    <Reference Include="0Harmony" HintPath="$(RimWorldReferenceDir)/0Harmony.dll" Private="false" />
+  </ItemGroup>
+</Project>
