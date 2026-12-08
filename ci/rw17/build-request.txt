@@ -1,0 +1,2 @@
+# Leave blank (or comments only) for API probe only.
+# Otherwise put one repository-relative .csproj path on its own line.
