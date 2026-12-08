@@ -1,0 +1,45 @@
+name: RimWorld 1.7 .NET build
+on:
+  push:
+    paths:
+      - '.github/actions/setup-rw17-dotnet/**'
+      - '.github/workflows/build-rw17-dotnet.yml'
+  workflow_dispatch:
+    inputs:
+      project:
+        description: 'Repository-relative net10.0 csproj path (empty = SDK smoke test only)'
+        required: false
+        type: string
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-rw17-dotnet
+      - name: Compile SDK smoke test
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP 'rw17-smoke'
+          dotnet new classlib -f net10.0 -o $dir
+          if ($LASTEXITCODE -ne 0) { throw 'Project creation failed' }
+          dotnet build $dir -c Release
+          if ($LASTEXITCODE -ne 0) { throw 'SDK smoke test failed' }
+      - name: Build selected project
+        if: inputs.project != ''
+        shell: pwsh
+        env:
+          PROJECT_PATH: ${{ inputs.project }}
+        run: |
+          $root = [IO.Path]::GetFullPath($env:GITHUB_WORKSPACE)
+          $project = [IO.Path]::GetFullPath((Join-Path $root $env:PROJECT_PATH))
+          if (-not $project.StartsWith($root + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase) -or -not $project.EndsWith('.csproj') -or -not (Test-Path -LiteralPath $project -PathType Leaf)) { throw 'Invalid project path' }
+          dotnet build $project -c Release -f net10.0 -o "$env:RUNNER_TEMP/rw17-output"
+          if ($LASTEXITCODE -ne 0) { throw 'Project build failed' }
+      - uses: actions/upload-artifact@v4
+        if: inputs.project != ''
+        with:
+          name: rw17-build
+          path: ${{ runner.temp }}/rw17-output
+          if-no-files-found: error
