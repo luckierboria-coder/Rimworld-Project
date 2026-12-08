@@ -54,3 +54,7 @@ Added opt-in rejection diagnostics (off by default), a post-install invariant re
 
 ## Build 10 follow-up
 Added optional route-rejection diagnostics, runtime patch-count invariant (all 35 fingerprinted strategic methods must receive a GWP hook), safe blocked-edge sentinel in the native search adapter, and expanded policy assertions. Added a disposable-save test protocol. The latest CI for commit 750015e is running; do not call this build validated until that run completes.
+
+
+### Build 10 CI result
+Commit 7d4dfa0, [run 47992743280](https://github.com/luckierboria-coder/Rimworld-Project/actions/runs/47992743280): core 35/35 assertions passed; integration build 0 warnings/0 errors; staged opt-in ZIP artifact ID 16137982060 (37,727 bytes). Earlier attempt bf1fc73 failed on the debug setting's static reference; corrected in 750015e and the final build passed. The runtime smoke protocol is in RUNTIME_SMOKE_TEST.md. Still not runtime-validated in RimWorld; keep Enable experimental integration OFF in normal saves.
