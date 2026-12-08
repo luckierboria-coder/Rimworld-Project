@@ -52,7 +52,7 @@ internal static class AuditHooks
         try
         {
             var result=snapshot.Check(attacker,target);
-            if(!result.Allowed && GwpSettings.DebugLogging)
+            if(!result.Allowed && GwpSettings.DebugLoggingEnabled)
                 Log.Message("[RimPacts GWP] Rejected route: "+attacker+" -> "+target.Faction+"; tile="+target.Tile.tileId+
                     "; reason="+result.Reason+"; minimumCost="+(result.MinimumCost?.ToString()??"none"));
             return result.Allowed;
@@ -68,7 +68,7 @@ internal static class AuditHooks
         try
         {
             var result=snapshot.Check(attacker,defender,tile);
-            if(!result.Allowed && GwpSettings.DebugLogging)
+            if(!result.Allowed && GwpSettings.DebugLoggingEnabled)
                 Log.Message("[RimPacts GWP] Rejected map route: "+attacker+" -> "+defender+
                     "; tile="+tile.tileId+"; reason="+result.Reason+"; minimumCost="+(result.MinimumCost?.ToString()??"none"));
             return result.Allowed;
