@@ -11,8 +11,9 @@ namespace GeopoliticalWarfare.Integration;
 // the full bypass audit and actual-game smoke test.
 internal static class AuditHooks
 {
-    internal static RimPactsBridge? Bridge;
-    internal static decimal NormalLimit = Policy.DefaultLimit;
+    internal static RimPactsBridge? Bridge { get; private set; }
+    internal static void Bind(RimPactsBridge bridge) => Bridge = bridge ?? throw new ArgumentNullException(nameof(bridge));
+    internal static decimal NormalLimit => GwpSettings.CurrentLimit;
     [ThreadStatic] private static Scope? scope;
     internal sealed class Scope
     {
@@ -20,7 +21,7 @@ internal static class AuditHooks
         internal RimPactsBridge.Snapshot? Snapshot;
         internal Scope(object component) => Component=component;
     }
-    private static RimPactsBridge B => Bridge ?? throw new InvalidOperationException("Bridge not bound.");
+    internal static RimPactsBridge B => Bridge ?? throw new InvalidOperationException("Bridge not bound.");
     internal static void BeginScope(object __instance, out Scope? __state)
     {
         __state=scope;scope=new Scope(__instance);
@@ -29,7 +30,7 @@ internal static class AuditHooks
     {
         scope=__state;return __exception;
     }
-    private static bool Allowed(object component,Faction attacker,Settlement target)
+    internal static bool Allowed(object component,Faction attacker,Settlement target)
     {
         if(attacker==null||target==null) return false;
         var snapshot=scope!=null&&ReferenceEquals(scope.Component,component)

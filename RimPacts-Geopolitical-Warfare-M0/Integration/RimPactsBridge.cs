@@ -24,6 +24,7 @@ internal sealed class RimPactsBridge
     private static FieldInfo F(Type type, string name) =>
         type.GetField(name, All) ?? throw new MissingFieldException(type.FullName, name);
     internal MethodInfo Method(string name, params Type[] args) => M(Component, name, args);
+    internal FieldInfo Field(string name) => F(Component,name);
     internal RimPactsBridge(Assembly assembly)
     {
         Type T(string name) => assembly.GetType("RimPacts." + name, true)!;
