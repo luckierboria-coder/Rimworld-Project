@@ -82,6 +82,14 @@ internal static class PatchInstaller
             Patch(harmony,targets["ResolveConquestAfterDefendLoss"],prefix:Hook(typeof(DirectSpecialHooks),nameof(DirectSpecialHooks.ResolveConquestPrefix)));
             Patch(harmony,targets["CanOrderPuppetAttack"],postfix:Hook(typeof(AuditHooks),nameof(AuditHooks.PuppetPostfix)));
 
+            // Remaining AnnounceOffensive callers with upstream state/record side effects.
+            Patch(harmony,targets["LgcRiseAnnounce"],prefix:Hook(typeof(DirectSpecialHooks),nameof(DirectSpecialHooks.LgcRisePrefix)));
+            Patch(harmony,targets["EpPendAnnounce"],prefix:Hook(typeof(DirectSpecialHooks),nameof(DirectSpecialHooks.EpPendPrefix)));
+            Patch(harmony,targets["WfAnnounce"],prefix:Hook(typeof(DirectSpecialHooks),nameof(DirectSpecialHooks.WfAnnouncePrefix)));
+            Patch(harmony,targets["RlKnPurgeRaidStart"],transpiler:Hook(typeof(DirectSpecialHooks),nameof(DirectSpecialHooks.RlKnPurgeRaidStartTranspiler)));
+            Patch(harmony,targets["Ft2StartTrack"],transpiler:Hook(typeof(DirectSpecialHooks),nameof(DirectSpecialHooks.Ft2StartTrackTranspiler)));
+            Patch(harmony,targets["TryRevertConquered"],transpiler:Hook(typeof(DirectSpecialHooks),nameof(DirectSpecialHooks.TryRevertConqueredTranspiler)));
+
             installed=true;
         }
         catch

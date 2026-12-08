@@ -38,3 +38,7 @@ Commit f930bad, [run 47956227393](https://github.com/luckierboria-coder/Rimworld
 
 ## Build 06 update
 The first Build 06 integration smoke attempt exposed three C# compile errors in the new direct-special hook (one unused helper return type and two MethodBase/MethodInfo return-type checks). They were corrected in commit 42fef94. The corrected CI run 47986680018 succeeded: core 31/31 assertions; integration build 0 warnings and 0 errors. Added exact binary fingerprints for 12 direct-conquest callers and the nested VnPunitiveRun settlement predicate. Added pre-cost Vn punitive target preflight and filtered target pool. The installer remains deliberately uncalled pending runtime Harmony smoke tests.
+
+
+## Build 08 audit expansion
+Added exact early checks for LgcRiseAnnounce, EpPendAnnounce and WfAnnounce before their pending-event records; RlKnPurgeRaidStart rechecks PickTarget's selected target before creating its purge record; Ft2StartTrack checks the resolved attacker/target before creating the persistent track; TryRevertConquered checks the original-owner retake before revolt/corridor state changes. Added fingerprints for these six methods. Fixed MlSkyRequest's pre-silver guard to branch before loading the target/price arguments, preventing an invalid IL evaluation-stack return on rejection. Build 07 CI run 47987246049 succeeded: core 31/31, integration 0 warnings/0 errors. Build 08 compile pending.

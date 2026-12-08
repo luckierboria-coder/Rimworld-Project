@@ -310,6 +310,69 @@ internal static class DirectSpecialHooks
         return il;
     }
 
+    // The original-owner revolt path must be checked before it mutates corridor/revolt state.
+    internal static IEnumerable<CodeInstruction> TryRevertConqueredTranspiler(IEnumerable<CodeInstruction> source, ILGenerator generator, MethodBase __originalMethod)
+    {
+        if(!Token(__originalMethod,8963)||(__originalMethod as MethodInfo)?.ReturnType!=typeof(string))
+            throw new InvalidOperationException("TryRevertConquered method mismatch.");
+        var il=source.ToList();
+        var target=ClosureField(__originalMethod,0,"s",typeof(Settlement));
+        int blockers=Single(il,c=>IsCall(c,"RimPacts.WorldComponent_RimPacts","ConquestBlockersNow"),__originalMethod.Name);
+        int at=blockers-5;
+        if(at<0||il[at].opcode!=OpCodes.Ldloc_0||il[at+1].operand is not FieldInfo s||s.Name!="s"||
+           il[at+2].opcode!=OpCodes.Ldloc_2||LocalIndex(il[at+3])!=4||LocalIndex(il[at+4])!=5)
+            throw new InvalidOperationException("TryRevertConquered early-check anchor mismatch.");
+        GuardBefore(il,at,generator,new[]
+        {
+            new CodeInstruction(OpCodes.Ldarg_0),new CodeInstruction(OpCodes.Ldloc_2),
+            new CodeInstruction(OpCodes.Ldloc_0),new CodeInstruction(OpCodes.Ldfld,target)
+        },new[]{new CodeInstruction(OpCodes.Ldstr,"Geopolitical Warfare: no eligible military route."),new CodeInstruction(OpCodes.Ret)});
+        return il;
+    }
+
+    // Ft2StartTrack creates its persistent track before calling AnnounceOffensive.
+    // Check after it has resolved the actual attacker/target, but before any tracking state is written.
+    internal static IEnumerable<CodeInstruction> Ft2StartTrackTranspiler(IEnumerable<CodeInstruction> source, ILGenerator generator, MethodBase __originalMethod)
+    {
+        if(!Token(__originalMethod,8435)||(__originalMethod as MethodInfo)?.ReturnType.FullName!="RimPacts.Ft2Track")
+            throw new InvalidOperationException("Ft2StartTrack method mismatch.");
+        var il=source.ToList();
+        var locals=__originalMethod.GetMethodBody()!.LocalVariables;
+        if(locals[0].LocalType!=typeof(Settlement)||locals[1].LocalType!=typeof(Faction)||locals[2].LocalType!=typeof(Faction))
+            throw new InvalidOperationException("Ft2StartTrack local layout changed.");
+        int trackCtor=Single(il,c=>c.opcode==OpCodes.Newobj&&c.operand is ConstructorInfo ci&&ci.DeclaringType?.FullName=="RimPacts.Ft2Track",__originalMethod.Name);
+        GuardBefore(il,trackCtor,generator,new[]
+        {
+            new CodeInstruction(OpCodes.Ldarg_0),new CodeInstruction(OpCodes.Ldloc_1),
+            new CodeInstruction(OpCodes.Ldloc_0)
+        },new[]{new CodeInstruction(OpCodes.Ldnull),new CodeInstruction(OpCodes.Ret)});
+        return il;
+    }
+
+    // RlKnPurgeRaidStart uses PickTarget, but it also records the purge before announcing.
+    // Ensure a null/no-route result cannot leave a phantom purge record behind.
+    internal static IEnumerable<CodeInstruction> RlKnPurgeRaidStartTranspiler(IEnumerable<CodeInstruction> source, ILGenerator generator, MethodBase __originalMethod)
+    {
+        if(!Token(__originalMethod,2312)||(__originalMethod as MethodInfo)?.ReturnType!=typeof(string))
+            throw new InvalidOperationException("RlKnPurgeRaidStart method mismatch.");
+        var il=source.ToList();
+        var target=ClosureField(__originalMethod,0,"target",typeof(Settlement));
+        int store=Single(il,c=>c.opcode==OpCodes.Stfld&&c.operand is FieldInfo f&&f.DeclaringType==__originalMethod.GetMethodBody()!.LocalVariables[0].LocalType&&f.Name=="target",__originalMethod.Name);
+        GuardBefore(il,store+1,generator,new[]
+        {
+            new CodeInstruction(OpCodes.Ldarg_0),new CodeInstruction(OpCodes.Ldarg_1),
+            new CodeInstruction(OpCodes.Ldloc_0),new CodeInstruction(OpCodes.Ldfld,target)
+        },new[]{new CodeInstruction(OpCodes.Ldstr,"Geopolitical Warfare: no eligible military route."),new CodeInstruction(OpCodes.Ret)});
+        return il;
+    }
+
+    internal static bool LgcRisePrefix(object __instance,int __0,Faction __1,Faction __2,Settlement __3) =>
+        DirectOrderHooks.CheckOrder(__instance,__1,__3);
+    internal static bool EpPendPrefix(object __instance,int __0,Faction __1,Faction __2,Settlement __3) =>
+        DirectOrderHooks.CheckOrder(__instance,__1,__3);
+    internal static bool WfAnnouncePrefix(object __instance,int __0,Faction __1,Faction __2,Settlement __3) =>
+        DirectOrderHooks.CheckOrder(__instance,__1,__3);
+
     // MlSkyReqTarget is static and called from both MlSkyReqBlock and MlSkyRequest.
     // Filter only its second (enemy-target) Where; the first Where builds the attacker's own
     // settlement set used by the original ordering function.

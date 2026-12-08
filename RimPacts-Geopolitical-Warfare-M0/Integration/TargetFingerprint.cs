@@ -38,7 +38,13 @@ internal static class TargetFingerprint
         ("AnnounceOffensive",9182,"c6d31e5a5894449908bd4097dd8975373500e782bb7a13cc3057067fa3683907"),
         ("OrderPuppetAttack",9237,"61657e3ee57ad1bae91fd7752eb41e1bd7f884d3bad664f464482dbabcdaaab6"),
         ("ResolveConquestAfterDefendLoss",9255,"ec4355c0eaf082422d19de49bde657db1630239371026d1535d779b137ea3933"),
-        ("MlSkyReqTarget",4777,"47494583edb648a6029459e313a80f305f99d72642286739d8d91d2ed4e63e9e")
+        ("MlSkyReqTarget",4777,"47494583edb648a6029459e313a80f305f99d72642286739d8d91d2ed4e63e9e"),
+        ("LgcRiseAnnounce",2056,"0677ec9bc6be872689f4dd5b9781afdd65c40050451713318f475f135d79e22d"),
+        ("RlKnPurgeRaidStart",2312,"d3d1248ceabd543e3a6cd05e67a66bb90a1faa0e6a65a2a42b3eb9907e85f2eb"),
+        ("EpPendAnnounce",4162,"b7367bdbc4e6aa53e9f8c9740e56bb61bd9fa3c5798c63d075afa8571dbef7f3"),
+        ("WfAnnounce",6517,"a25055ad3606d7b7171bff39446158bca3d92c14d5ab83bb7c0aaff94179c757"),
+        ("Ft2StartTrack",8435,"cab07661ab47de51f6115a25528c2223ea366c915f2df8af584118225a8cdbf5"),
+        ("TryRevertConquered",8963,"9d8af2a57311f3f7d982b3a71081e4b1230f4eb06b3920b50205eafab53a902d")
     };
     private static readonly (int Rid,string Hash)[] NestedExpected={
         (20260,"d4dc0a2959304d690a10db915490d2b8afdb998d85e8c4a5f7d36de0c2e81cfc")
