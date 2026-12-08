@@ -4,6 +4,7 @@ on:
     paths:
       - '.github/actions/setup-rw17-dotnet/**'
       - '.github/workflows/build-rw17-dotnet.yml'
+      - 'ci/rw17/**'
   workflow_dispatch:
     inputs:
       project:
@@ -26,6 +27,20 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Project creation failed' }
           dotnet build $dir -c Release
           if ($LASTEXITCODE -ne 0) { throw 'SDK smoke test failed' }
+      - name: Compile RimWorld and Harmony API probe
+        shell: pwsh
+        run: |
+          dotnet build ci/rw17/SmokeTest/SmokeTest.csproj -c Release -o "$env:RUNNER_TEMP/rw17-probe"
+          if ($LASTEXITCODE -ne 0) { throw 'RimWorld API probe failed' }
+          if (-not (Test-Path "$env:RUNNER_TEMP/rw17-probe/RimWorld17.CompileProbe.dll")) { throw 'Probe DLL missing' }
+          foreach ($ref in @('Assembly-CSharp.dll','Waylith.dll','UnityStubs.dll','0Harmony.dll')) {
+            if (Test-Path "$env:RUNNER_TEMP/rw17-probe/$ref") { throw "Unexpected redistributed reference: $ref" }
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rw17-compile-probe
+          path: ${{ runner.temp }}/rw17-probe/RimWorld17.CompileProbe.dll
+          if-no-files-found: error
       - name: Build selected project
         if: inputs.project != ''
         shell: pwsh
