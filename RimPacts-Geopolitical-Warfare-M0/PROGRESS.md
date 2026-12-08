@@ -89,3 +89,7 @@ Commit bab084b, run 47999366335: 55/55 core assertions, integration reference co
 - Audit writes are queued and flushed by a background worker. Queue is bounded; files roll by UTC date and 5 MiB, with retention capped to 14 files / 100 MiB. Overflow is counted and reported.
 - No route policy, movement cost, target ordering, random selection or war-resolution behavior is intentionally changed by the audit layer.
 - Build/CI and in-game verification pending.
+
+
+### Build 13 CI result
+Commit 4e3c2a4, [run 48020915757](https://github.com/luckierboria-coder/Rimworld-Project/actions/runs/48020915757): core 55/55 assertions passed; integration compiled with 0 warnings and 0 errors; opt-in package artifact 16149982046 (53,514 bytes). This is a successful reference build, not a live RimWorld runtime validation. The audit file writer, queue/rotation behavior, and in-game settings persistence still need disposable-save testing.
