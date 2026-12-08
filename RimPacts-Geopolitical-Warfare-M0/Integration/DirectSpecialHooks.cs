@@ -310,6 +310,27 @@ internal static class DirectSpecialHooks
         return il;
     }
 
+    // MlSkyReqTarget is static and called from both MlSkyReqBlock and MlSkyRequest.
+    // Filter only its second (enemy-target) Where; the first Where builds the attacker's own
+    // settlement set used by the original ordering function.
+    internal static IEnumerable<CodeInstruction> MlSkyReqTargetTranspiler(IEnumerable<CodeInstruction> source, MethodBase __originalMethod)
+    {
+        if (!Token(__originalMethod, 4777)) throw new InvalidOperationException("MlSkyReqTarget method mismatch.");
+        var il=source.ToList();
+        var whereCalls=il.Select((c,i)=>(c,i)).Where(x=>x.c.operand is MethodInfo m &&
+            m.DeclaringType==typeof(Enumerable) && m.Name=="Where" && m.IsGenericMethod &&
+            m.GetGenericArguments().SequenceEqual(new[]{typeof(Settlement)}) && m.GetParameters().Length==2)
+            .Select(x=>x.i).ToArray();
+        if(whereCalls.Length!=2)throw new InvalidOperationException("MlSkyReqTarget candidate pipeline changed.");
+        int second=whereCalls[1];
+        InsertBefore(il,second+1,new List<CodeInstruction>
+        {
+            new(OpCodes.Ldarg_0),
+            new(OpCodes.Call,typeof(SpecialCandidateHooks).GetMethod(nameof(SpecialCandidateHooks.FilterTargetsCurrent),All)!)
+        });
+        return il;
+    }
+
     internal static bool AnnouncePrefix(object __instance, Faction __0, Faction __1, Settlement __2) =>
         DirectOrderHooks.CheckOrder(__instance, __0, __2);
 

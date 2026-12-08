@@ -39,6 +39,13 @@ internal static class SpecialCandidateHooks
         var snapshot=AuditHooks.SnapshotFor(component);
         return snapshot==null?Enumerable.Empty<Settlement>():original.Where(s=>s!=null&&AuditHooks.Check(snapshot,attacker,s));
     }
+    internal static IEnumerable<Settlement> FilterTargetsCurrent(IEnumerable<Settlement> original,Faction attacker)
+    {
+        var component=AuditHooks.CurrentComponent;
+        // MlSkyReqTarget is also queried by RimPacts' UI/block-reason method. Outside an
+        // actual MlSkyRequest scope, leave that non-action query untouched.
+        return component==null?original:FilterTargets(original,component,attacker);
+    }
     private static IEnumerable<Faction> FilterAttackers(IEnumerable<Faction> original,object component,Settlement target)
     {
         var snapshot=AuditHooks.SnapshotFor(component);

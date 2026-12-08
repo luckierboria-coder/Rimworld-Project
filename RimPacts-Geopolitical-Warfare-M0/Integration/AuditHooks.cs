@@ -23,6 +23,8 @@ internal static class AuditHooks
         internal Scope(object component) => Component=component;
     }
     internal static RimPactsBridge B => Bridge ?? throw new InvalidOperationException("Bridge not bound.");
+    internal static object? CurrentComponent => scope?.Component;
+    internal static void Unbind() => Bridge = null;
     internal static void BeginScope(object __instance, out Scope? __state)
     {
         __state=scope;scope=new Scope(__instance);

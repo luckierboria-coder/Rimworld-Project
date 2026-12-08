@@ -37,7 +37,8 @@ internal static class TargetFingerprint
         ("VnPunitiveRun",6331,"8f618ec4a8bf20faf1e9b0d2887b41f88451440d31106b40d017f41fbc627d62"),
         ("AnnounceOffensive",9182,"c6d31e5a5894449908bd4097dd8975373500e782bb7a13cc3057067fa3683907"),
         ("OrderPuppetAttack",9237,"61657e3ee57ad1bae91fd7752eb41e1bd7f884d3bad664f464482dbabcdaaab6"),
-        ("ResolveConquestAfterDefendLoss",9255,"ec4355c0eaf082422d19de49bde657db1630239371026d1535d779b137ea3933")
+        ("ResolveConquestAfterDefendLoss",9255,"ec4355c0eaf082422d19de49bde657db1630239371026d1535d779b137ea3933"),
+        ("MlSkyReqTarget",4777,"47494583edb648a6029459e313a80f305f99d72642286739d8d91d2ed4e63e9e")
     };
     private static readonly (int Rid,string Hash)[] NestedExpected={
         (20260,"d4dc0a2959304d690a10db915490d2b8afdb998d85e8c4a5f7d36de0c2e81cfc")
