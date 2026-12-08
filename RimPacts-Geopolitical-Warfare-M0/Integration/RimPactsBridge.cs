@@ -80,9 +80,11 @@ internal sealed class RimPactsBridge
         private readonly Dictionary<(Faction,Faction),NativeSearch> searches = new();
         private readonly Dictionary<(Faction,Faction,int),AdmissionResult> results = new();
         private readonly decimal normalLimit;
-        internal Snapshot(RimPactsBridge bridge, object component, decimal limit)
+        private readonly RuleOptions rules;
+        internal Snapshot(RimPactsBridge bridge, object component, decimal limit,RuleOptions? rules=null)
         {
             b=bridge; this.component=component; normalLimit=limit;
+            this.rules=(rules??RuleOptions.Default).Validated();
             worldWarActive=(bool)b.wwActive.Invoke(component,null)!;
             Layer=Find.WorldGrid.Surface;
             // Do not interpret a missing or dirty territory map as unowned land.
@@ -201,6 +203,9 @@ internal sealed class RimPactsBridge
             }
             return context;
         }
+        internal decimal LimitFor(Faction attacker,Faction defender) => Policy.Limit(normalLimit,WorldWarPair(attacker,defender),rules);
+        internal bool HasWorldWar(Faction attacker,Faction defender) => WorldWarPair(attacker,defender);
+        internal int OriginCount(Faction attacker) => origins.GetValueOrDefault(attacker)?.Length??0;
         internal AdmissionResult Check(Faction attacker, Settlement target)
         {
             return Check(attacker, EffectiveOwner(target), target.Tile);
@@ -211,7 +216,7 @@ internal sealed class RimPactsBridge
                 return new(false,AdmissionReason.NoRouteWithinLimit,null);
             var key=(attacker,defender,targetTile.tileId);
             if(results.TryGetValue(key,out var result)) return result;
-            decimal limit=Policy.Limit(normalLimit,WorldWarPair(attacker,defender));
+            decimal limit=LimitFor(attacker,defender);
             var pair=(attacker,defender);
             if(!searches.TryGetValue(pair,out var search)) {
                 if(!blockers.TryGetValue(attacker,out var enemyTiles))
@@ -219,7 +224,7 @@ internal sealed class RimPactsBridge
                     enemyTiles=settlements.Where(s=>AtWar(attacker,s.Owner)).Select(s=>s.Tile).Distinct().ToArray();
                     blockers.Add(attacker,enemyTiles);
                 }
-                search=new NativeSearch(Layer,limit,tile=>Politics(attacker,defender,tile),enemyTiles);
+                search=new NativeSearch(Layer,limit,tile=>Politics(attacker,defender,tile),enemyTiles,rules);
                 searches.Add(pair,search);
             }
             var starts=origins.GetValueOrDefault(attacker)??Array.Empty<int>();
@@ -238,7 +243,7 @@ internal sealed class RimPactsBridge
                     if(results.TryGetValue(key,out result)) return result;
                 }
             }
-            result=Admission.Evaluate(search,starts,targetTile.tileId,limit);
+            result=Admission.Evaluate(search,starts,targetTile.tileId,limit,rules.EnemyDepthBlock);
             results.Add(key,result);
             return result;
         }

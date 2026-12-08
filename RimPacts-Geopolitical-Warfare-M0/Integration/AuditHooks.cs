@@ -37,8 +37,8 @@ internal static class AuditHooks
         try
         {
             return scope!=null&&ReferenceEquals(scope.Component,component)
-                ? scope.Snapshot??=new RimPactsBridge.Snapshot(B,component,NormalLimit)
-                : new RimPactsBridge.Snapshot(B,component,NormalLimit);
+                ? scope.Snapshot??=new RimPactsBridge.Snapshot(B,component,NormalLimit,GwpSettings.CurrentRules)
+                : new RimPactsBridge.Snapshot(B,component,NormalLimit,GwpSettings.CurrentRules);
         }
         catch(Exception ex)
         {

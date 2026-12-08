@@ -54,6 +54,19 @@ Eq(Admission.FromCosts(61,61,60).Allowed,false,"batch above cap");
 bool invalidBatch=false;
 try { _=Admission.FromCosts(20,19,60); } catch(InvalidOperationException) { invalidBatch=true; }
 Eq(invalidBatch,true,"batch inconsistent search rejected");
+var custom=RuleOptions.Default with {AllyHalf=4,FriendlyHalf=5,OceanHalf=5,WorldWarHalf=6,ThirdPartyHalf=1};
+Eq(Policy.Limit(60,true,custom),180m,"custom WW multiplier");
+Eq(custom.MaxNormalLimit,200,"dynamic settings bound");
+Eq(Policy.EdgeCost(2,plain with {AllyOfAttacker=true},60,custom),4m,"custom ally multiplier");
+Eq(Policy.EdgeCost(2,plain with {FriendlyTreaty=true,Ocean=true},60,custom),12.5m,"custom stacked sea");
+Eq(Policy.EdgeCost(2,plain,60,custom),30m,"custom third-party cap fraction");
+Eq(Policy.EdgeCost(2,plain with {AllyOfTarget=true,AllyOfAttacker=true},60,custom with {TargetAllyBlock=false}),4m,"target ally override disabled");
+Eq(Policy.EdgeCost(2,plain with {AllyOfTarget=true},60,custom with {TargetAllyBlock=false}),30m,"target ally neutral when disabled");
+Eq(Policy.EdgeCost(2,plain with {Ocean=true,NativePassable=false},60,custom),null,"custom never overrides native passability");
+Eq(Admission.Evaluate(new Fake(20,null),sources,3,60,false).Allowed,true,"optional depth off");
+Eq(Admission.Evaluate(new Fake(20,null),sources,3,60,true).Allowed,false,"default depth on");
+Eq(Policy.UsesFixedCost(plain with {AllyOfTarget=true},custom with {TargetAllyBlock=false}),true,"native fixed cost classification");
+Eq(Policy.UsesFixedCost(plain with {AllyOfTarget=true},custom),false,"native blocked cost classification");
 Console.WriteLine($"{count} assertions passed");
 sealed class Fake(decimal? best,decimal? clean) : IScopedNativeSearch {
  public decimal? MinimumCost(IReadOnlyCollection<int> sources,int target,decimal ceiling,bool excludeEnemySettlementIntermediates) => excludeEnemySettlementIntermediates ? clean : best;

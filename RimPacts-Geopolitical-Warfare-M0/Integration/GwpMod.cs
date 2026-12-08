@@ -13,7 +13,7 @@ public sealed class GwpMod : Mod
     {
         settings = GetSettings<GwpSettings>();
         settings.Bind();
-        LongEventHandler.ExecuteWhenFinished(ApplyIntegrationSetting);
+        LongEventHandler.ExecuteWhenFinished(() => { DiagnosticGizmo.Install(); ApplyIntegrationSetting(); });
     }
 
     public override string SettingsCategory() => "RimPacts Geopolitical Warfare";

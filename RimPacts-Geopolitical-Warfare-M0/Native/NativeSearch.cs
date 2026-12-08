@@ -17,6 +17,7 @@ public sealed class NativeSearch : IScopedNativeSearch
     private const int MaxBound = (1 << 23) - 2;
     private readonly PlanetLayer layer;
     private readonly decimal currentLimit;
+    private readonly RuleOptions rules;
     private readonly Func<int, TileContext> politics;
     private readonly HashSet<int> enemySettlements;
     private readonly Dictionary<int, TileContext> tileCache = new();
@@ -25,10 +26,11 @@ public sealed class NativeSearch : IScopedNativeSearch
     private bool active;
 
     public NativeSearch(PlanetLayer layer, decimal currentLimit, Func<int, TileContext> politics,
-        IEnumerable<int> enemySettlements)
+        IEnumerable<int> enemySettlements, RuleOptions? rules=null)
     {
         this.layer = layer ?? throw new ArgumentNullException(nameof(layer));
         this.currentLimit = currentLimit;
+        this.rules = (rules??RuleOptions.Default).Validated();
         this.politics = politics ?? throw new ArgumentNullException(nameof(politics));
         this.enemySettlements = new HashSet<int>(enemySettlements);
         if (currentLimit <= 0 || currentLimit * UnitsPerCost > MaxBound)
@@ -74,18 +76,16 @@ public sealed class NativeSearch : IScopedNativeSearch
         var key = (from.tileId, to.tileId);
         if (edgeCache.TryGetValue(key, out int cached)) return cached;
         TileContext context = Context(to);
-        if (Policy.EdgeCost(1m, context, currentLimit) is null)
+        if (Policy.EdgeCost(1m, context, currentLimit,rules) is null)
         {
             edgeCache[key] = MaxBound + 1;
             return MaxBound + 1;
         }
         // The cap-valued G19 replacement is independent of the underlying land/sea cost.
-        bool fixedCost = !context.Unowned && !context.Own && !context.AtWar
-            && !context.AllyOfTarget && !context.AllyOfAttacker && !context.SameWorldWarBloc
-            && !context.FriendlyTreaty;
+        bool fixedCost = Policy.UsesFixedCost(context,rules);
         if (fixedCost)
         {
-            int value = decimal.ToInt32(decimal.Ceiling(currentLimit * UnitsPerCost));
+            int value = decimal.ToInt32(decimal.Min(MaxBound+1m,decimal.Ceiling(currentLimit * rules.ThirdParty * UnitsPerCost)));
             edgeCache[key] = value; return value;
         }
         float road = Find.WorldGrid.GetRoadMovementDifficultyMultiplier(from, to, null);
@@ -93,7 +93,7 @@ public sealed class NativeSearch : IScopedNativeSearch
         if (!float.IsFinite(rawTicks) || rawTicks < 1 || rawTicks >= int.MaxValue)
             throw new InvalidOperationException("Invalid native edge cost.");
         int baseTicks = (int)rawTicks; // vanilla FindPath truncates after road multiplier
-        decimal? cost = Policy.EdgeCost(baseTicks / (decimal)VanillaTicks, context, currentLimit);
+        decimal? cost = Policy.EdgeCost(baseTicks / (decimal)VanillaTicks, context, currentLimit,rules);
         if (cost is null)
         {
             // FloodPathsWithCost's callback ordering is an engine detail; keep blocked edges
@@ -123,13 +123,13 @@ public sealed class NativeSearch : IScopedNativeSearch
         }
         // A contradictory source/blocker set is not suitable for terminal-only batching.
         // Preserve the exact per-target semantics instead.
-        if (sourceTiles.Any(enemySettlements.Contains))
+        if (rules.EnemyDepthBlock && sourceTiles.Any(enemySettlements.Contains))
         {
-            foreach (int id in wanted) result.Add(id, Admission.Evaluate(this, sourceTiles, id, currentLimit));
+            foreach (int id in wanted) result.Add(id, Admission.Evaluate(this, sourceTiles, id, currentLimit,rules.EnemyDepthBlock));
             return result;
         }
         int cap = Bound(currentLimit);
-        bool Blocked(PlanetTile t) => Policy.EdgeCost(1m, Context(t), currentLimit) is null;
+        bool Blocked(PlanetTile t) => Policy.EdgeCost(1m, Context(t), currentLimit,rules) is null;
         var starts = sourceTiles.Distinct().Where(ValidId)
             .Select(id => new PlanetTile(id, layer)).Where(t => !Blocked(t)).ToList();
 
@@ -159,7 +159,7 @@ public sealed class NativeSearch : IScopedNativeSearch
 
         var ordinary = Flood(wanted, cap, false);
         var clear = ordinary.Count == 0 ? new Dictionary<int,int>() :
-            enemySettlements.Count == 0 ? ordinary :
+            (!rules.EnemyDepthBlock || enemySettlements.Count == 0) ? ordinary :
             Flood(ordinary.Keys.ToHashSet(), ordinary.Values.Max(), true);
         foreach (int id in wanted)
         {
@@ -178,7 +178,7 @@ public sealed class NativeSearch : IScopedNativeSearch
         int cap = Bound(ceiling);
         bool Blocked(PlanetTile tile) =>
             (excludeEnemySettlementIntermediates && tile.tileId != targetTile && enemySettlements.Contains(tile.tileId))
-            || Policy.EdgeCost(1m, Context(tile), currentLimit) is null;
+            || Policy.EdgeCost(1m, Context(tile), currentLimit,rules) is null;
         var starts = sourceTiles.Distinct().Where(ValidId)
             .Select(id => new PlanetTile(id, layer)).Where(t => !Blocked(t)).ToList();
         if (starts.Count == 0) return null;
