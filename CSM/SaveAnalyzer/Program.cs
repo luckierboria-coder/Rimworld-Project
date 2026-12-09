@@ -122,10 +122,15 @@ internal static class Program
         {
             var a = new HashSet<string>(sourceMods.ActiveMods, StringComparer.OrdinalIgnoreCase);
             var b = new HashSet<string>(targetMods.ActiveMods, StringComparer.OrdinalIgnoreCase);
+            var sourceExpansions = new HashSet<string>(sourceMods.KnownExpansions, StringComparer.OrdinalIgnoreCase);
+            var targetExpansions = new HashSet<string>(targetMods.KnownExpansions, StringComparer.OrdinalIgnoreCase);
             modDiff = new ModDiff(
                 a.Except(b, StringComparer.OrdinalIgnoreCase).OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList(),
                 b.Except(a, StringComparer.OrdinalIgnoreCase).OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList(),
-                sourceMods.ActiveMods.SequenceEqual(targetMods.ActiveMods, StringComparer.OrdinalIgnoreCase));
+                sourceMods.ActiveMods.SequenceEqual(targetMods.ActiveMods, StringComparer.OrdinalIgnoreCase),
+                sourceExpansions.Except(targetExpansions, StringComparer.OrdinalIgnoreCase).OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList(),
+                targetExpansions.Except(sourceExpansions, StringComparer.OrdinalIgnoreCase).OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList(),
+                sourceMods.KnownExpansions.SequenceEqual(targetMods.KnownExpansions, StringComparer.OrdinalIgnoreCase));
         }
 
         var warnings = new List<string>
@@ -336,6 +341,9 @@ internal static class Program
             b.AppendLine("- Load order identical: " + report.Mods?.LoadOrderEqual);
             b.AppendLine("- A-only PackageIds: " + string.Join(", ", report.Mods?.SourceOnly ?? []));
             b.AppendLine("- B-only PackageIds: " + string.Join(", ", report.Mods?.TargetOnly ?? []));
+            b.AppendLine("- Expansion list identical: " + report.Mods?.ExpansionListEqual);
+            b.AppendLine("- A-only expansions: " + string.Join(", ", report.Mods?.SourceOnlyExpansions ?? []));
+            b.AppendLine("- B-only expansions: " + string.Join(", ", report.Mods?.TargetOnlyExpansions ?? []));
         }
         b.AppendLine();
         b.AppendLine("## Reference indicators");
@@ -363,6 +371,16 @@ internal static class Program
         b.AppendLine("- Maximum XML depth: " + save.MaxDepth);
         b.AppendLine("- Distinct element names: " + save.ElementCounts.Count);
         b.AppendLine("- Version candidates: " + string.Join(", ", save.VersionCandidates.Select(x => x.Value).Distinct()));
+        b.AppendLine("- ID-like field values observed: " + save.IdFieldCounts.Values.Sum());
+        b.AppendLine("- Reference-shaped tokens observed: " + save.ReferencePrefixCounts.Values.Sum());
+        b.AppendLine("- Large/compressed-looking payload candidates: " + save.Payloads.Count);
+        b.AppendLine();
+        b.AppendLine("Top serialized Class attributes:");
+        b.AppendLine();
+        b.AppendLine("| Class | Count |");
+        b.AppendLine("|---|---:|");
+        foreach (var item in save.ClassCounts.OrderByDescending(x => x.Value).ThenBy(x => x.Key, StringComparer.OrdinalIgnoreCase).Take(15))
+            b.AppendLine($"| {item.Key} | {item.Value} |");
         b.AppendLine();
         b.AppendLine("| XML element | Count |");
         b.AppendLine("|---|---:|");
@@ -391,7 +409,7 @@ internal static class Program
             File.WriteAllText(a, "<savegame><meta><gameVersion>test-build-A</gameVersion></meta><game><tickManager><ticksGame>10</ticksGame></tickManager><researchManager><currentProj>Smithing</currentProj></researchManager><world><worldObjects><li>Map_12</li></worldObjects></world><maps><li><things><li Class=\"Pawn\"><id>Thing_Human123</id></li></things></li></maps></game></savegame>");
             File.WriteAllText(b, "<savegame><meta><gameVersion>test-build-B</gameVersion></meta><game><tickManager><ticksGame>20</ticksGame></tickManager><researchManager /><world><worldObjects /></world><maps><li /></maps></game></savegame>");
             File.WriteAllText(ma, "<ModsConfigData><activeMods><li>ludeon.rimworld</li><li>example.source</li></activeMods><knownExpansions><li>royalty</li></knownExpansions></ModsConfigData>");
-            File.WriteAllText(mb, "<ModsConfigData><activeMods><li>ludeon.rimworld</li><li>example.target</li></activeMods><knownExpansions><li>royalty</li></knownExpansions></ModsConfigData>");
+            File.WriteAllText(mb, "<ModsConfigData><activeMods><li>ludeon.rimworld</li><li>example.target</li></activeMods><knownExpansions><li>royalty</li><li>ideology</li></knownExpansions></ModsConfigData>");
 
             var beforeA = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(a)));
             var beforeB = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(b)));
@@ -400,7 +418,9 @@ internal static class Program
             if (!report.Source.SectionPaths.ContainsKey("researchManager")) throw new InvalidOperationException("ResearchManager detection failed.");
             if (!report.Source.ReferencePrefixCounts.ContainsKey("Thing")) throw new InvalidOperationException("Reference extraction failed.");
             if (report.Mods is null || !report.Mods.SourceOnly.Contains("example.source") || !report.Mods.TargetOnly.Contains("example.target"))
-                throw new InvalidOperationException("ModsConfig difference test failed.");
+                throw new InvalidOperationException("ModsConfig PackageId difference test failed.");
+            if (report.Mods is null || !report.Mods.TargetOnlyExpansions.Contains("ideology"))
+                throw new InvalidOperationException("Known expansion difference test failed.");
             if (beforeA != Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(a))) ||
                 beforeB != Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(b))))
                 throw new InvalidOperationException("An input fixture was modified.");
@@ -449,7 +469,8 @@ internal static class Program
     private sealed record VersionRow(string Path, string Value);
     private sealed record PayloadRow(string Path, string Element, int Characters, string Reason);
     private sealed record SectionRow(string Name, int SourceCount, int TargetCount);
-    private sealed record ModDiff(List<string> SourceOnly, List<string> TargetOnly, bool LoadOrderEqual);
+    private sealed record ModDiff(List<string> SourceOnly, List<string> TargetOnly, bool LoadOrderEqual,
+        List<string> SourceOnlyExpansions, List<string> TargetOnlyExpansions, bool ExpansionListEqual);
     private sealed record ModsSummary(string FileName, string Sha256, List<string> ActiveMods, List<string> KnownExpansions);
     private sealed record Report(DateTimeOffset GeneratedUtc, string AnalyzerVersion, string Scope,
         SaveSummary Source, SaveSummary Target, ModsSummary? SourceMods, ModsSummary? TargetMods,
