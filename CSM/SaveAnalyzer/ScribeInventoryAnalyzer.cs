@@ -544,7 +544,7 @@ internal static class ScribeInventoryAnalyzer
         catch (Exception ex) when (ex is FormatException or IOException or ArgumentException or OverflowException)
         {
             return new CompressedPayloadRecord(elementName, path, "failed", "unknown", 0, 0, null, width, verticalSize, height,
-                expectedCells, null, null, null, null, null, [], ex.Message);
+                expectedCells, null, null, null, null, [], ex.Message);
         }
     }
 
