@@ -251,8 +251,7 @@ internal static class ScribeInventoryAnalyzer
 
     private static string Classify(string className, string path)
     {
-        // Prefer structural list context where the runtime subtype name is not descriptive
-        // (for example, WorldObject subclasses such as sites and settlements).
+        // Prefer structural list context where the runtime subtype name is not descriptive.
         if (Regex.IsMatch(path, @"/worldObjects\[\d+\]/li\[\d+\]$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
             return "WorldObject";
         if (Regex.IsMatch(path, @"/factions\[\d+\]/li\[\d+\]$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
@@ -275,15 +274,28 @@ internal static class ScribeInventoryAnalyzer
         if (className.Contains("MapComponent", StringComparison.OrdinalIgnoreCase)) return "MapComponent";
         if (className.Contains("ThingComp", StringComparison.OrdinalIgnoreCase)) return "ThingComp";
         if (className.Contains("PawnComp", StringComparison.OrdinalIgnoreCase)) return "PawnComp";
+        if (className.Contains("HediffComp", StringComparison.OrdinalIgnoreCase)) return "HediffComp";
+        if (className.Contains("WorldObjectComp", StringComparison.OrdinalIgnoreCase)) return "WorldObjectComp";
+        if (className.EndsWith(".Lord", StringComparison.OrdinalIgnoreCase)) return "Lord";
+        if (className.EndsWith(".Quest", StringComparison.OrdinalIgnoreCase)) return "Quest";
+        if (className.EndsWith(".Gene", StringComparison.OrdinalIgnoreCase)) return "Gene";
+        if (className.EndsWith(".Ability", StringComparison.OrdinalIgnoreCase)) return "Ability";
+        if (className.EndsWith(".Tale", StringComparison.OrdinalIgnoreCase)) return "Tale";
+        if (className.EndsWith(".Battle", StringComparison.OrdinalIgnoreCase)) return "Battle";
+        if (className.EndsWith(".Plan", StringComparison.OrdinalIgnoreCase)) return "Plan";
+        if (className.Contains(".GameCondition_", StringComparison.OrdinalIgnoreCase) ||
+            className.EndsWith(".GameCondition", StringComparison.OrdinalIgnoreCase)) return "GameCondition";
+        if (className.Contains("Hediff", StringComparison.OrdinalIgnoreCase)) return "Hediff";
         if (className.Contains("Pawn", StringComparison.OrdinalIgnoreCase)) return "Pawn";
         if (className.EndsWith(".Map", StringComparison.OrdinalIgnoreCase) || className.Equals("Map", StringComparison.OrdinalIgnoreCase)) return "Map";
-        if (className.Contains("WorldObjectComp", StringComparison.OrdinalIgnoreCase)) return "WorldObjectComp";
         if (className.Contains("WorldObject", StringComparison.OrdinalIgnoreCase) || className.Contains("MapParent", StringComparison.OrdinalIgnoreCase)) return "WorldObject";
         if (className.EndsWith(".Faction", StringComparison.OrdinalIgnoreCase) || className.Equals("Faction", StringComparison.OrdinalIgnoreCase)) return "Faction";
         if ((className.Contains("Zone_", StringComparison.OrdinalIgnoreCase) || className.EndsWith(".Zone", StringComparison.OrdinalIgnoreCase)) &&
             !className.Contains("ZoneManager", StringComparison.OrdinalIgnoreCase)) return "Zone";
         if ((className.Contains("Area_", StringComparison.OrdinalIgnoreCase) || className.EndsWith(".Area", StringComparison.OrdinalIgnoreCase)) &&
             !className.Contains("AreaManager", StringComparison.OrdinalIgnoreCase)) return "Area";
+        if (className.Contains("Bill", StringComparison.OrdinalIgnoreCase) &&
+            !className.Contains("BillStack", StringComparison.OrdinalIgnoreCase)) return "Bill";
         if (className.EndsWith("Thing", StringComparison.OrdinalIgnoreCase) ||
             className.Contains("ThingWithComps", StringComparison.OrdinalIgnoreCase) ||
             className.Contains("Building_", StringComparison.OrdinalIgnoreCase) ||
@@ -337,8 +349,91 @@ internal static class ScribeInventoryAnalyzer
         else if (kind == "Area")
         {
             var id = GetValue(frame, "ID") ?? GetValue(frame, "id");
+            if (string.IsNullOrWhiteSpace(id)) return (null, null);
+            var typeName = frame.ClassName!.Split(',')[0].Trim();
+            var shortName = typeName[(typeName.LastIndexOf('.') + 1)..];
+            if (shortName.Equals("Area_Home", StringComparison.OrdinalIgnoreCase))
+                return ("Area_" + id + "_Home", "Area_Home.GetUniqueLoadID");
+            if (shortName.Equals("Area_BuildRoof", StringComparison.OrdinalIgnoreCase))
+                return ("Area_" + id + "_BuildRoof", "Area_BuildRoof.GetUniqueLoadID");
+            if (shortName.Equals("Area_NoRoof", StringComparison.OrdinalIgnoreCase))
+                return ("Area_" + id + "_NoRoof", "Area_NoRoof.GetUniqueLoadID");
+            if (shortName.Equals("Area_PollutionClear", StringComparison.OrdinalIgnoreCase))
+                return ("Area_" + id + "_PollutionClear", "Area_PollutionClear.GetUniqueLoadID");
+            if (shortName.Equals("Area_SnowOrSandClear", StringComparison.OrdinalIgnoreCase))
+                return ("Area_" + id + "_SnowClear", "Area_SnowOrSandClear.GetUniqueLoadID");
+            if (shortName.Equals("Area_Allowed", StringComparison.OrdinalIgnoreCase))
+            {
+                var label = GetValue(frame, "label");
+                if (!string.IsNullOrWhiteSpace(label))
+                    return ("Area_" + id + "_Named_" + label, "Area_Allowed.GetUniqueLoadID");
+            }
+            return (null, null);
+        }
+        else if (kind == "Bill")
+        {
+            var recipe = GetValue(frame, "recipe");
+            var id = GetValue(frame, "loadID");
+            if (!string.IsNullOrWhiteSpace(recipe) && !string.IsNullOrWhiteSpace(id))
+                return ("Bill_" + recipe + "_" + id, "Bill.GetUniqueLoadID from recipe and loadID");
+        }
+        else if (kind == "Lord")
+        {
+            var id = GetValue(frame, "loadID");
             if (!string.IsNullOrWhiteSpace(id))
-                return ("Area_" + id, "inferred Area identity; concrete subclass requires runtime verification");
+                return ("Lord_" + id, "Lord.GetUniqueLoadID from loadID");
+        }
+        else if (kind == "Quest")
+        {
+            var id = GetValue(frame, "id");
+            if (!string.IsNullOrWhiteSpace(id))
+                return ("Quest_" + id, "Quest.GetUniqueLoadID from id");
+        }
+        else if (kind == "Hediff")
+        {
+            var id = GetValue(frame, "loadID");
+            if (!string.IsNullOrWhiteSpace(id))
+                return ("Hediff_" + id, "Hediff.GetUniqueLoadID from loadID");
+        }
+        else if (kind == "Gene")
+        {
+            var id = GetValue(frame, "loadID");
+            if (!string.IsNullOrWhiteSpace(id))
+                return ("Gene_" + id, "Gene.GetUniqueLoadID from loadID");
+        }
+        else if (kind == "Ability")
+        {
+            var id = GetValue(frame, "Id");
+            if (!string.IsNullOrWhiteSpace(id))
+                return ("Ability_" + id, "Ability.GetUniqueLoadID from Id");
+        }
+        else if (kind == "Tale")
+        {
+            var id = GetValue(frame, "id");
+            if (!string.IsNullOrWhiteSpace(id))
+                return ("Tale_" + id, "Tale.GetUniqueLoadID from id");
+        }
+        else if (kind == "Battle")
+        {
+            var id = GetValue(frame, "loadID");
+            if (!string.IsNullOrWhiteSpace(id))
+                return ("Battle_" + id, "Battle.GetUniqueLoadID from loadID");
+        }
+        else if (kind == "GameCondition")
+        {
+            var id = GetValue(frame, "uniqueID");
+            if (!string.IsNullOrWhiteSpace(id))
+            {
+                var typeName = frame.ClassName!.Split(',')[0].Trim();
+                var shortName = typeName[(typeName.LastIndexOf('.') + 1)..];
+                return (shortName + "_" + id, "GameCondition.GetUniqueLoadID from runtime type name and uniqueID");
+            }
+        }
+        else if (kind == "Plan")
+        {
+            var id = GetValue(frame, "ID") ?? GetValue(frame, "id");
+            if (!string.IsNullOrWhiteSpace(id))
+                return ("Plan_" + id, "Plan.GetUniqueLoadID from ID");
         }
 
         return (null, null);
