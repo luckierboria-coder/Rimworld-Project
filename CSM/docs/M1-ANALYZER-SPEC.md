@@ -20,8 +20,7 @@ No input is modified. Each input receives a SHA-256 fingerprint before parsing.
 
 - JSON machine-readable report.
 - Markdown human-readable report.
-
-The report inventories file metadata, XML root/depth, element-name counts, Class attribute values, candidate section paths, version tokens, ID-like fields, reference-shaped tokens, large/compressed-looking text nodes and optional Mod package differences.
+- Optional .opaque sidecar directory containing non-core Class-typed XML subtrees, each with a SHA-256 and source path in the report.
 
 ## Analysis stages
 
@@ -32,7 +31,13 @@ The report inventories file metadata, XML root/depth, element-name counts, Class
 5. Candidate object/reference inventory.
 6. Optional ModsConfig active package and expansion comparison.
 7. A/B section-presence comparison.
-8. Explicit warnings and limitations.
+8. Scribe Class node inventory and coarse object-kind classification.
+9. Candidate LoadID definition reconstruction for known core identity patterns.
+10. LoadID-shaped reference candidate indexing, duplicate candidates and unresolved candidates.
+11. Base64/Deflate payload probing for compressedThingMapDeflate, compressedThingMap, and other *Deflate fields.
+12. For recognized compressed Thing-map fields, little-endian ushort per-cell grid analysis and map-size consistency checks.
+13. Preservation of non-core Class-typed XML subtrees to sidecar files.
+14. Explicit warnings and limitations.
 
 ## Version adaptability
 
@@ -47,12 +52,14 @@ The future Runtime Bridge must:
 
 ## Current alpha limitations
 
-- Does not decompress or semantically parse compressed map payloads.
-- Does not resolve Scribe cross-references.
-- Does not certify ID uniqueness.
+- Does not execute game Scribe ExposeData or PostLoadInit.
+- Does not resolve references through the runtime CrossRefHandler or LoadedObjectDirectory.
+- Does not map ThingDef short hashes to DefNames; this requires runtime DefDatabase and back-compat lookup.
+- Does not certify ID uniqueness for types whose identity pattern is not yet known.
 - Does not validate Def availability or instantiate Mod components.
 - Does not merge ResearchManager state.
 - Does not validate Mode B building placement.
+- Non-core Class subtree preservation does not capture arbitrary unknown fields embedded inside core Class nodes.
 - Does not produce migration-ready certification.
 
 ## Acceptance criteria
@@ -64,6 +71,8 @@ The future Runtime Bridge must:
 5. Candidate version fields include source paths; no patch version is hard-coded.
 6. XML sections and Class attributes are inventoried without assuming one fixed schema.
 7. Optional ModsConfig files produce active PackageId and expansion lists and A/B differences.
-8. JSON and Markdown reports are generated.
-9. Synthetic self-tests pass in CI.
-10. Report explicitly states it does not certify migration safety.
+8. Scribe object, LoadID, reference-candidate and compressed-payload inventory is emitted.
+9. Unknown non-core Class subtrees are preserved in sidecars and hashed.
+10. JSON and Markdown reports are generated.
+11. Synthetic self-tests pass in CI.
+12. Report explicitly states it does not certify migration safety.
