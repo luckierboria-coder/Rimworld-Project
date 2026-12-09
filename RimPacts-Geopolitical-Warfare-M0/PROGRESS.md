@@ -112,3 +112,7 @@ Commit 4e3c2a4, [run 48020915757](https://github.com/luckierboria-coder/Rimworld
 - Mod 设置、路线诊断、拒绝／错误提示、审计等级和日志头改为中英双语；安装、审计和运行测试文档完成双语化。
 - 增加 CI 静态契约测试，防止旧指纹门槛重新引入。
 - CI 编译及独立存档运行验证待完成。
+
+
+### Build 14 CI result / 构建 14 CI 结果
+Final package metadata commit `b79d8f4`, [CI run #25 / CI 运行 25](https://github.com/luckierboria-coder/Rimworld-Project/actions/runs/48206723638): compatibility-contract test passed; core policy tests 55/55 passed; integration compiled with 0 warnings and 0 errors; opt-in Mod ZIP artifact `16238558474` (53,767 bytes). This is a successful reference compile and package build, not a live RimWorld runtime validation. / 兼容性契约测试通过；核心规则测试 55/55 通过；集成程序集编译 0 警告、0 错误；Mod 测试包已生成。以上仅代表参考环境编译和打包成功，不代表已完成真实 RimWorld 运行验证。
