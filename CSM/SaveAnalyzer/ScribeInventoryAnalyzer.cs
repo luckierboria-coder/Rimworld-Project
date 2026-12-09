@@ -75,7 +75,7 @@ internal static class ScribeInventoryAnalyzer
         if (result.UnresolvedReferenceCandidateCount > 0)
             result.Warnings.Add("Unresolved LoadID values are candidates only. Some referenced types may not be indexed, may be outside the serialized object set, or may use version/Mod-specific identity rules.");
         if (result.OpaqueNodes.Count > 0)
-            result.Warnings.Add("Opaque XML sidecars preserve non-core Class-typed subtrees for later adapter work. This heuristic does not capture every unknown child element embedded inside a core Class node.");
+            result.Warnings.Add("Opaque sidecars contain standalone XML re-serializations of non-core Class-typed subtrees, not byte-for-byte source slices. The original .rws remains unchanged. This heuristic does not capture every unknown child element embedded inside a core Class node.");
         if (result.CompressedPayloads.Any(x => x.Status != "decoded"))
             result.Warnings.Add("One or more Deflate/base64 payload candidates could not be decoded. Their original save nodes remain untouched.");
         result.Warnings.Add("This static index does not execute Scribe ExposeData, PostLoadInit, BackCompatibility, DefDatabase lookup or CrossRefHandler. It is not a proof that references resolve in the game runtime.");
@@ -238,7 +238,7 @@ internal static class ScribeInventoryAnalyzer
         Increment(result.ClassCounts, className);
         result.SerializedObjectCount++;
 
-        var kind = Classify(className);
+        var kind = Classify(className, frame.Path);
         Increment(result.ObjectKindCounts, kind);
         var defName = GetValue(frame, "def") ?? GetValue(frame, "defName");
         var (loadId, basis) = DeriveLoadId(frame, kind, defName);
@@ -249,22 +249,48 @@ internal static class ScribeInventoryAnalyzer
             result.LoadIdDefinitions.Add(new LoadIdDefinitionRecord(loadId, kind, frame.Path, basis ?? "inferred identity"));
     }
 
-    private static string Classify(string className)
+    private static string Classify(string className, string path)
     {
+        // Prefer structural list context where the runtime subtype name is not descriptive
+        // (for example, WorldObject subclasses such as sites and settlements).
+        if (Regex.IsMatch(path, @"/worldObjects\[\d+\]/li\[\d+\]$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
+            return "WorldObject";
+        if (Regex.IsMatch(path, @"/factions\[\d+\]/li\[\d+\]$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
+            return "Faction";
+        if (Regex.IsMatch(path, @"/maps\[\d+\]/li\[\d+\]$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
+            return "Map";
+        if (Regex.IsMatch(path, @"/zones\[\d+\]/li\[\d+\]$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
+            return "Zone";
+        if (Regex.IsMatch(path, @"/areas\[\d+\]/li\[\d+\]$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
+            return "Area";
+        if (Regex.IsMatch(path, @"/things\[\d+\]/(?:thing|li)\[\d+\]$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
+        {
+            if (className.Contains("Pawn", StringComparison.OrdinalIgnoreCase) &&
+                !className.Contains("PawnComp", StringComparison.OrdinalIgnoreCase))
+                return "Pawn";
+            return "Thing";
+        }
+
         if (className.Contains("ResearchManager", StringComparison.OrdinalIgnoreCase)) return "ResearchManager";
-        if (className.Contains("Pawn", StringComparison.OrdinalIgnoreCase)) return "Pawn";
-        if (className.EndsWith(".Map", StringComparison.OrdinalIgnoreCase) || className.Equals("Map", StringComparison.OrdinalIgnoreCase)) return "Map";
-        if (className.Contains("WorldObject", StringComparison.OrdinalIgnoreCase) || className.Contains("MapParent", StringComparison.OrdinalIgnoreCase)) return "WorldObject";
-        if (className.EndsWith(".Faction", StringComparison.OrdinalIgnoreCase) || className.Equals("Faction", StringComparison.OrdinalIgnoreCase)) return "Faction";
-        if (className.Contains("Zone", StringComparison.OrdinalIgnoreCase)) return "Zone";
-        if (className.Contains("Area", StringComparison.OrdinalIgnoreCase)) return "Area";
         if (className.Contains("MapComponent", StringComparison.OrdinalIgnoreCase)) return "MapComponent";
         if (className.Contains("ThingComp", StringComparison.OrdinalIgnoreCase)) return "ThingComp";
         if (className.Contains("PawnComp", StringComparison.OrdinalIgnoreCase)) return "PawnComp";
-        if (className.Contains("Thing", StringComparison.OrdinalIgnoreCase) ||
-            className.Contains("Building", StringComparison.OrdinalIgnoreCase) ||
-            className.Contains("Plant", StringComparison.OrdinalIgnoreCase) ||
-            className.Contains("Corpse", StringComparison.OrdinalIgnoreCase))
+        if (className.Contains("Pawn", StringComparison.OrdinalIgnoreCase)) return "Pawn";
+        if (className.EndsWith(".Map", StringComparison.OrdinalIgnoreCase) || className.Equals("Map", StringComparison.OrdinalIgnoreCase)) return "Map";
+        if (className.Contains("WorldObjectComp", StringComparison.OrdinalIgnoreCase)) return "WorldObjectComp";
+        if (className.Contains("WorldObject", StringComparison.OrdinalIgnoreCase) || className.Contains("MapParent", StringComparison.OrdinalIgnoreCase)) return "WorldObject";
+        if (className.EndsWith(".Faction", StringComparison.OrdinalIgnoreCase) || className.Equals("Faction", StringComparison.OrdinalIgnoreCase)) return "Faction";
+        if ((className.Contains("Zone_", StringComparison.OrdinalIgnoreCase) || className.EndsWith(".Zone", StringComparison.OrdinalIgnoreCase)) &&
+            !className.Contains("ZoneManager", StringComparison.OrdinalIgnoreCase)) return "Zone";
+        if ((className.Contains("Area_", StringComparison.OrdinalIgnoreCase) || className.EndsWith(".Area", StringComparison.OrdinalIgnoreCase)) &&
+            !className.Contains("AreaManager", StringComparison.OrdinalIgnoreCase)) return "Area";
+        if (className.EndsWith("Thing", StringComparison.OrdinalIgnoreCase) ||
+            className.Contains("ThingWithComps", StringComparison.OrdinalIgnoreCase) ||
+            className.Contains("Building_", StringComparison.OrdinalIgnoreCase) ||
+            className.EndsWith(".Building", StringComparison.OrdinalIgnoreCase) ||
+            className.Contains("Plant_", StringComparison.OrdinalIgnoreCase) ||
+            className.Contains("Corpse", StringComparison.OrdinalIgnoreCase) ||
+            className.Contains("Filth", StringComparison.OrdinalIgnoreCase))
             return "Thing";
         return "Other";
     }
