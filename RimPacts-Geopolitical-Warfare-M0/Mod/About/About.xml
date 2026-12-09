@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ModMetaData>
-  <name>RimPacts Geopolitical Warfare M0</name>
+  <name>RimPacts Geopolitical Warfare M0 / RimPacts 地缘战争 M0</name>
   <author>Rimworld-Project</author>
   <packageId>allen.rimworld.rimpactsgeopoliticalwarfare</packageId>
   <modVersion>0.0.12-dev</modVersion>
@@ -21,5 +21,5 @@
     <li>brrainz.harmony</li>
     <li>wowgag.RimPacts</li>
   </loadAfter>
-  <description>Experimental distance-eligibility patch for RimPacts. Requires RimPacts. Integration is disabled by default and must only be enabled in a disposable test save. Exact audited RimWorld and RimPacts assembly fingerprints are required.</description>
+  <description>EN: Experimental RimPacts distance/route eligibility patch. Integration is OFF by default; test on a disposable save. No assembly hash allowlist is used; required API and live IL structure are checked before patching. CN: RimPacts 实验性距离／路线准入补丁。集成默认关闭，请仅在测试存档副本中启用。不使用程序集哈希白名单；补丁前检查必要 API 和实时 IL 结构。</description>
 </ModMetaData>
