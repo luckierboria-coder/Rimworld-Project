@@ -21,6 +21,8 @@ internal sealed class ScribeInventoryResult
     public Dictionary<string, int> ReferencePrefixCounts { get; } = new(StringComparer.OrdinalIgnoreCase);
     public List<LoadIdReferenceRecord> ReferenceCandidates { get; } = [];
     public List<LoadIdReferenceRecord> UnresolvedReferenceCandidates { get; } = [];
+    internal Dictionary<string, int> ReferenceCountsById { get; } = new(StringComparer.Ordinal);
+    internal Dictionary<string, string> ReferenceFirstPathById { get; } = new(StringComparer.Ordinal);
     public List<CompressedPayloadRecord> CompressedPayloads { get; } = [];
     public List<OpaqueNodeRecord> OpaqueNodes { get; } = [];
     public List<string> Warnings { get; } = [];
@@ -239,9 +241,6 @@ internal static class ScribeInventoryAnalyzer
         var kind = Classify(className);
         Increment(result.ObjectKindCounts, kind);
         var defName = GetValue(frame, "def") ?? GetValue(frame, "defName");
-        if (!string.IsNullOrWhiteSpace(defName))
-            Increment(result.DefNameCounts, defName);
-
         var (loadId, basis) = DeriveLoadId(frame, kind, defName);
         if (result.Objects.Count < MaxStoredObjects)
             result.Objects.Add(new ScribeObjectRecord(className, kind, frame.Path, defName, loadId, basis));
@@ -326,6 +325,8 @@ internal static class ScribeInventoryAnalyzer
     {
         result.CandidateReferenceCount++;
         Increment(result.ReferencePrefixCounts, prefix);
+        Increment(result.ReferenceCountsById, loadId);
+        result.ReferenceFirstPathById.TryAdd(loadId, path);
         if (result.ReferenceCandidates.Count < MaxStoredReferences)
             result.ReferenceCandidates.Add(new LoadIdReferenceRecord(loadId, prefix, path, false));
     }
@@ -345,17 +346,22 @@ internal static class ScribeInventoryAnalyzer
         }
 
         result.DuplicateLoadIds.Sort((a, b) => string.Compare(a.LoadId, b.LoadId, StringComparison.Ordinal));
-        var unresolvedSeen = new HashSet<string>(StringComparer.Ordinal);
         for (var i = 0; i < result.ReferenceCandidates.Count; i++)
         {
             var candidate = result.ReferenceCandidates[i];
-            var resolved = defined.Contains(candidate.LoadId);
-            result.ReferenceCandidates[i] = candidate with { Resolved = resolved };
-            if (!resolved && unresolvedSeen.Add(candidate.LoadId + "|" + candidate.Path))
+            result.ReferenceCandidates[i] = candidate with { Resolved = defined.Contains(candidate.LoadId) };
+        }
+
+        foreach (var item in result.ReferenceCountsById)
+        {
+            if (defined.Contains(item.Key)) continue;
+            result.UnresolvedReferenceCandidateCount += item.Value;
+            if (result.UnresolvedReferenceCandidates.Count < 500)
             {
-                result.UnresolvedReferenceCandidateCount++;
-                if (result.UnresolvedReferenceCandidates.Count < 500)
-                    result.UnresolvedReferenceCandidates.Add(candidate);
+                var match = LoadIdPattern.Match(item.Key);
+                var prefix = match.Success ? match.Groups["prefix"].Value : "Unknown";
+                var path = result.ReferenceFirstPathById.TryGetValue(item.Key, out var firstPath) ? firstPath : string.Empty;
+                result.UnresolvedReferenceCandidates.Add(new LoadIdReferenceRecord(item.Key, prefix, path, false));
             }
         }
     }
@@ -409,7 +415,7 @@ internal static class ScribeInventoryAnalyzer
                 matches == false ? "Decoded cell count does not match map width × height. Do not interpret this payload as a validated native map grid." :
                 "Short hashes are ThingDef.shortHash candidates. Resolving them to DefName requires the active runtime DefDatabase and back-compat table.");
         }
-        catch (Exception ex) when (ex is FormatException or InvalidDataException or IOException or ArgumentException or OverflowException)
+        catch (Exception ex) when (ex is FormatException or IOException or ArgumentException or OverflowException)
         {
             return new CompressedPayloadRecord(elementName, path, "failed", "unknown", 0, 0, null, width, height,
                 expectedCells, null, null, null, null, [], ex.Message);
@@ -427,7 +433,7 @@ internal static class ScribeInventoryAnalyzer
                 using var zlib = new ZLibStream(source, CompressionMode.Decompress);
                 return ReadLimited(zlib);
             }
-            catch (InvalidDataException)
+            catch (IOException)
             {
                 // Some legacy DeflateStream readers expect the raw stream after the two-byte zlib header.
             }
@@ -487,8 +493,6 @@ internal static class ScribeInventoryAnalyzer
         counts.TryGetValue(key, out var current);
         counts[key] = current + 1;
     }
-
-    private static bool IsNonCoreClassForTest(string className) => IsNonCoreClass(className);
 
     public static void RunSelfTests()
     {
