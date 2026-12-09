@@ -1,0 +1,582 @@
+using System.Buffers.Binary;
+using System.IO.Compression;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Xml;
+
+namespace CSM.SaveAnalyzer;
+
+internal sealed class ScribeInventoryResult
+{
+    public int SerializedObjectCount { get; set; }
+    public int CandidateReferenceCount { get; set; }
+    public int UnresolvedReferenceCandidateCount { get; set; }
+    public Dictionary<string, int> ClassCounts { get; } = new(StringComparer.OrdinalIgnoreCase);
+    public Dictionary<string, int> ObjectKindCounts { get; } = new(StringComparer.OrdinalIgnoreCase);
+    public Dictionary<string, int> DefNameCounts { get; } = new(StringComparer.OrdinalIgnoreCase);
+    public List<ScribeObjectRecord> Objects { get; } = [];
+    public List<LoadIdDefinitionRecord> LoadIdDefinitions { get; } = [];
+    public List<LoadIdDuplicateRecord> DuplicateLoadIds { get; } = [];
+    public Dictionary<string, int> ReferencePrefixCounts { get; } = new(StringComparer.OrdinalIgnoreCase);
+    public List<LoadIdReferenceRecord> ReferenceCandidates { get; } = [];
+    public List<LoadIdReferenceRecord> UnresolvedReferenceCandidates { get; } = [];
+    public List<CompressedPayloadRecord> CompressedPayloads { get; } = [];
+    public List<OpaqueNodeRecord> OpaqueNodes { get; } = [];
+    public List<string> Warnings { get; } = [];
+}
+
+internal sealed record ScribeObjectRecord(string ClassName, string Kind, string Path, string? DefName, string? CandidateLoadId, string? IdentityBasis);
+internal sealed record LoadIdDefinitionRecord(string LoadId, string Kind, string Path, string IdentityBasis);
+internal sealed record LoadIdDuplicateRecord(string LoadId, int DefinitionCount, List<string> Paths);
+internal sealed record LoadIdReferenceRecord(string LoadId, string Prefix, string Path, bool Resolved);
+internal sealed record OpaqueNodeRecord(string ClassName, string Path, string FileName, long Utf8Bytes, string Sha256);
+internal sealed record CompressedPayloadRecord(string ElementName, string Path, string Status, string Format, int EncodedBytes, int DecodedBytes, string? DecodedSha256, int? MapWidth, int? MapHeight, int? ExpectedCellCount, int? DecodedCellCount, int? NonZeroCellCount, int? UniqueShortHashCount, bool? LengthMatchesMapSize, List<ShortHashCount> TopShortHashes, string? Detail);
+internal sealed record ShortHashCount(ushort ShortHash, int Count);
+
+internal static class ScribeInventoryAnalyzer
+{
+    private const int MaxStoredObjects = 5000;
+    private const int MaxStoredReferences = 10000;
+    private const int MaxDecodedPayloadBytes = 128 * 1024 * 1024;
+
+    private static readonly Regex LoadIdPattern = new(
+        @"^(?<prefix>Thing|Map|WorldObject|Faction|Zone|Area|Lord|Bill|Quest|Hediff|Gene|Ability|Battle|Tale|Caravan|Job|Letter|Message|Log|Plan|StorageGroup|GameCondition|Ideo|Precept|RitualObligation|PassingShip|TransportShip|ShipJob|Room|StructureSketch|AnimalPen|CocoonGroup|TransporterGroup)_(?<suffix>[A-Za-z0-9_:-]+)$",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
+
+    private static readonly Regex Vec3SizePattern = new(
+        @"^\s*\(?\s*(?<x>\d+)\s*,\s*[-+]?\d+(?:\.\d+)?\s*,\s*(?<z>\d+)\s*\)?\s*$",
+        RegexOptions.CultureInvariant | RegexOptions.Compiled);
+
+    public static ScribeInventoryResult Analyze(string path, string sourceLabel, string? opaqueDirectory)
+    {
+        var result = new ScribeInventoryResult();
+        var settings = new XmlReaderSettings
+        {
+            DtdProcessing = DtdProcessing.Prohibit,
+            XmlResolver = null,
+            IgnoreComments = true,
+            IgnoreWhitespace = false,
+            MaxCharactersInDocument = 2_000_000_000,
+            MaxCharactersFromEntities = 1024
+        };
+
+        using var stream = new FileStream(Path.GetFullPath(path), FileMode.Open, FileAccess.Read, FileShare.Read);
+        using var reader = XmlReader.Create(stream, settings);
+        ScanReader(reader, [], null, result, sourceLabel, opaqueDirectory, allowOpaqueCapture: true);
+
+        BuildReferenceResolution(result);
+        if (result.SerializedObjectCount == 0)
+            result.Warnings.Add("No Scribe nodes with a Class attribute were identified. Object indexing may be incomplete for this save schema.");
+        if (result.LoadIdDefinitions.Count == 0)
+            result.Warnings.Add("No supported LoadID definitions could be reconstructed from serialized object fields.");
+        if (result.UnresolvedReferenceCandidateCount > 0)
+            result.Warnings.Add("Unresolved LoadID values are candidates only. Some referenced types may not be indexed, may be outside the serialized object set, or may use version/Mod-specific identity rules.");
+        if (result.OpaqueNodes.Count > 0)
+            result.Warnings.Add("Opaque XML sidecars preserve non-core Class-typed subtrees for later adapter work. This heuristic does not capture every unknown child element embedded inside a core Class node.");
+        if (result.CompressedPayloads.Any(x => x.Status != "decoded"))
+            result.Warnings.Add("One or more Deflate/base64 payload candidates could not be decoded. Their original save nodes remain untouched.");
+        result.Warnings.Add("This static index does not execute Scribe ExposeData, PostLoadInit, BackCompatibility, DefDatabase lookup or CrossRefHandler. It is not a proof that references resolve in the game runtime.");
+        return result;
+    }
+
+    private static void ScanReader(
+        XmlReader reader,
+        List<NodeFrame> stack,
+        string? rootPath,
+        ScribeInventoryResult result,
+        string sourceLabel,
+        string? opaqueDirectory,
+        bool allowOpaqueCapture)
+    {
+        while (reader.Read())
+        {
+            if (reader.NodeType == XmlNodeType.Element)
+            {
+                var name = reader.LocalName;
+                var parent = stack.Count > 0 ? stack[^1] : null;
+                var nodePath = parent is null ? (rootPath ?? "/" + name + "[1]") : parent.NextChildPath(name);
+                var className = reader.GetAttribute("Class");
+
+                if (allowOpaqueCapture && !string.IsNullOrWhiteSpace(className) && IsNonCoreClass(className))
+                {
+                    var xml = CaptureSubtree(reader);
+                    PreserveOpaqueNode(xml, className, nodePath, sourceLabel, opaqueDirectory, result);
+                    using var fragment = XmlReader.Create(new StringReader(xml), SecureReaderSettings());
+                    ScanReader(fragment, [], nodePath, result, sourceLabel, opaqueDirectory, allowOpaqueCapture: false);
+                    continue;
+                }
+
+                var frame = new NodeFrame(name, nodePath, className);
+                stack.Add(frame);
+                if (reader.IsEmptyElement)
+                {
+                    stack.RemoveAt(stack.Count - 1);
+                    CompleteFrame(frame, parent, result);
+                }
+            }
+            else if (reader.NodeType is XmlNodeType.Text or XmlNodeType.CDATA or XmlNodeType.SignificantWhitespace or XmlNodeType.Whitespace)
+            {
+                if (stack.Count > 0)
+                    stack[^1].DirectText.Append(reader.Value);
+            }
+            else if (reader.NodeType == XmlNodeType.EndElement && stack.Count > 0)
+            {
+                var frame = stack[^1];
+                stack.RemoveAt(stack.Count - 1);
+                var parent = stack.Count > 0 ? stack[^1] : null;
+                CompleteFrame(frame, parent, result);
+            }
+        }
+    }
+
+    private static XmlReaderSettings SecureReaderSettings() => new()
+    {
+        DtdProcessing = DtdProcessing.Prohibit,
+        XmlResolver = null,
+        IgnoreComments = true,
+        IgnoreWhitespace = false,
+        MaxCharactersInDocument = 2_000_000_000,
+        MaxCharactersFromEntities = 1024
+    };
+
+    private static string CaptureSubtree(XmlReader reader)
+    {
+        using var subtree = reader.ReadSubtree();
+        var builder = new StringBuilder();
+        using var writer = XmlWriter.Create(builder, new XmlWriterSettings
+        {
+            OmitXmlDeclaration = true,
+            ConformanceLevel = ConformanceLevel.Fragment,
+            Indent = false,
+            NewLineHandling = NewLineHandling.None
+        });
+        writer.WriteNode(subtree, defattr: true);
+        writer.Flush();
+        return builder.ToString();
+    }
+
+    private static void PreserveOpaqueNode(
+        string xml,
+        string className,
+        string path,
+        string sourceLabel,
+        string? opaqueDirectory,
+        ScribeInventoryResult result)
+    {
+        var bytes = Encoding.UTF8.GetBytes(xml);
+        var hash = Convert.ToHexString(SHA256.HashData(bytes));
+        var index = result.OpaqueNodes.Count + 1;
+        var fileName = sourceLabel + "-opaque-" + index.ToString("D5", System.Globalization.CultureInfo.InvariantCulture) + ".xml";
+
+        if (!string.IsNullOrWhiteSpace(opaqueDirectory))
+        {
+            Directory.CreateDirectory(opaqueDirectory);
+            File.WriteAllBytes(Path.Combine(opaqueDirectory, fileName), bytes);
+        }
+        else
+        {
+            result.Warnings.Add("Opaque class node was identified but no sidecar output directory was configured: " + path);
+        }
+
+        result.OpaqueNodes.Add(new OpaqueNodeRecord(className, path, fileName, bytes.LongLength, hash));
+    }
+
+    private static bool IsNonCoreClass(string className)
+    {
+        var typeName = className.Split(',')[0].Trim();
+        if (typeName.StartsWith("Verse.", StringComparison.Ordinal) || typeName.Equals("Verse", StringComparison.Ordinal))
+            return false;
+        if (typeName.StartsWith("RimWorld.", StringComparison.Ordinal) || typeName.Equals("RimWorld", StringComparison.Ordinal))
+            return false;
+        if (typeName.StartsWith("System.", StringComparison.Ordinal) || typeName.Equals("System", StringComparison.Ordinal))
+            return false;
+        if (typeName.StartsWith("UnityEngine.", StringComparison.Ordinal) || typeName.Equals("UnityEngine", StringComparison.Ordinal))
+            return false;
+        return true;
+    }
+
+    private static void CompleteFrame(NodeFrame frame, NodeFrame? parent, ScribeInventoryResult result)
+    {
+        var text = frame.DirectText.ToString().Trim();
+        if (parent is not null)
+            parent.DirectValues[frame.Name] = text;
+
+        if (frame.Name.Equals("mapInfo", StringComparison.OrdinalIgnoreCase) && parent is not null &&
+            frame.DirectValues.TryGetValue("size", out var sizeText) && TryParseMapSize(sizeText, out var width, out var height))
+        {
+            parent.MapWidth = width;
+            parent.MapHeight = height;
+        }
+
+        if (text.Length > 0)
+        {
+            if (frame.Name.Equals("def", StringComparison.OrdinalIgnoreCase) ||
+                frame.Name.Equals("defName", StringComparison.OrdinalIgnoreCase))
+                Increment(result.DefNameCounts, text);
+
+            var match = LoadIdPattern.Match(text);
+            if (match.Success)
+                AddReference(result, text, match.Groups["prefix"].Value, frame.Path);
+
+            if (frame.Name.EndsWith("Deflate", StringComparison.OrdinalIgnoreCase) ||
+                frame.Name.Equals("compressedThingMap", StringComparison.OrdinalIgnoreCase))
+            {
+                result.CompressedPayloads.Add(AnalyzePayload(frame.Name, frame.Path, text, parent));
+            }
+        }
+
+        if (!string.IsNullOrWhiteSpace(frame.ClassName))
+            IndexObject(frame, result);
+    }
+
+    private static void IndexObject(NodeFrame frame, ScribeInventoryResult result)
+    {
+        var className = frame.ClassName!.Split(',')[0].Trim();
+        Increment(result.ClassCounts, className);
+        result.SerializedObjectCount++;
+
+        var kind = Classify(className);
+        Increment(result.ObjectKindCounts, kind);
+        var defName = GetValue(frame, "def") ?? GetValue(frame, "defName");
+        if (!string.IsNullOrWhiteSpace(defName))
+            Increment(result.DefNameCounts, defName);
+
+        var (loadId, basis) = DeriveLoadId(frame, kind, defName);
+        if (result.Objects.Count < MaxStoredObjects)
+            result.Objects.Add(new ScribeObjectRecord(className, kind, frame.Path, defName, loadId, basis));
+
+        if (!string.IsNullOrWhiteSpace(loadId))
+            result.LoadIdDefinitions.Add(new LoadIdDefinitionRecord(loadId, kind, frame.Path, basis ?? "inferred identity"));
+    }
+
+    private static string Classify(string className)
+    {
+        if (className.Contains("ResearchManager", StringComparison.OrdinalIgnoreCase)) return "ResearchManager";
+        if (className.Contains("Pawn", StringComparison.OrdinalIgnoreCase)) return "Pawn";
+        if (className.EndsWith(".Map", StringComparison.OrdinalIgnoreCase) || className.Equals("Map", StringComparison.OrdinalIgnoreCase)) return "Map";
+        if (className.Contains("WorldObject", StringComparison.OrdinalIgnoreCase) || className.Contains("MapParent", StringComparison.OrdinalIgnoreCase)) return "WorldObject";
+        if (className.EndsWith(".Faction", StringComparison.OrdinalIgnoreCase) || className.Equals("Faction", StringComparison.OrdinalIgnoreCase)) return "Faction";
+        if (className.Contains("Zone", StringComparison.OrdinalIgnoreCase)) return "Zone";
+        if (className.Contains("Area", StringComparison.OrdinalIgnoreCase)) return "Area";
+        if (className.Contains("MapComponent", StringComparison.OrdinalIgnoreCase)) return "MapComponent";
+        if (className.Contains("ThingComp", StringComparison.OrdinalIgnoreCase)) return "ThingComp";
+        if (className.Contains("PawnComp", StringComparison.OrdinalIgnoreCase)) return "PawnComp";
+        if (className.Contains("Thing", StringComparison.OrdinalIgnoreCase) ||
+            className.Contains("Building", StringComparison.OrdinalIgnoreCase) ||
+            className.Contains("Plant", StringComparison.OrdinalIgnoreCase) ||
+            className.Contains("Corpse", StringComparison.OrdinalIgnoreCase))
+            return "Thing";
+        return "Other";
+    }
+
+    private static (string? LoadId, string? Basis) DeriveLoadId(NodeFrame frame, string kind, string? defName)
+    {
+        var explicitLoadId = GetValue(frame, "loadID");
+        if (!string.IsNullOrWhiteSpace(explicitLoadId) && LoadIdPattern.IsMatch(explicitLoadId))
+            return (explicitLoadId, "serialized loadID");
+
+        if (kind is "Thing" or "Pawn")
+        {
+            var thingId = GetValue(frame, "id");
+            if (!string.IsNullOrWhiteSpace(thingId))
+                return (thingId.StartsWith("Thing_", StringComparison.Ordinal) ? thingId : "Thing_" + thingId, "Thing.GetUniqueLoadID from serialized id");
+            var numericId = GetValue(frame, "thingIDNumber");
+            if (!string.IsNullOrWhiteSpace(numericId) && !string.IsNullOrWhiteSpace(defName))
+                return ("Thing_" + defName + numericId, "inferred from def and thingIDNumber");
+        }
+        else if (kind == "Map")
+        {
+            var uniqueId = GetValue(frame, "uniqueID");
+            if (!string.IsNullOrWhiteSpace(uniqueId))
+                return ("Map_" + uniqueId, "Map.GetUniqueLoadID from uniqueID");
+        }
+        else if (kind == "WorldObject")
+        {
+            var id = GetValue(frame, "ID") ?? GetValue(frame, "id");
+            if (!string.IsNullOrWhiteSpace(id))
+                return ("WorldObject_" + id, "WorldObject.GetUniqueLoadID from ID");
+        }
+        else if (kind == "Faction")
+        {
+            var id = GetValue(frame, "loadID");
+            if (!string.IsNullOrWhiteSpace(id))
+                return ("Faction_" + id, "Faction.GetUniqueLoadID from loadID");
+        }
+        else if (kind == "Zone")
+        {
+            var id = GetValue(frame, "ID") ?? GetValue(frame, "id");
+            if (!string.IsNullOrWhiteSpace(id))
+                return ("Zone_" + id, "Zone.GetUniqueLoadID from ID");
+        }
+        else if (kind == "Area")
+        {
+            var id = GetValue(frame, "ID") ?? GetValue(frame, "id");
+            if (!string.IsNullOrWhiteSpace(id))
+                return ("Area_" + id, "inferred Area identity; concrete subclass requires runtime verification");
+        }
+
+        return (null, null);
+    }
+
+    private static string? GetValue(NodeFrame frame, string name) =>
+        frame.DirectValues.TryGetValue(name, out var value) && !string.IsNullOrWhiteSpace(value) ? value : null;
+
+    private static void AddReference(ScribeInventoryResult result, string loadId, string prefix, string path)
+    {
+        result.CandidateReferenceCount++;
+        Increment(result.ReferencePrefixCounts, prefix);
+        if (result.ReferenceCandidates.Count < MaxStoredReferences)
+            result.ReferenceCandidates.Add(new LoadIdReferenceRecord(loadId, prefix, path, false));
+    }
+
+    private static void BuildReferenceResolution(ScribeInventoryResult result)
+    {
+        var definitionGroups = result.LoadIdDefinitions
+            .GroupBy(x => x.LoadId, StringComparer.Ordinal)
+            .ToList();
+
+        var defined = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var group in definitionGroups)
+        {
+            defined.Add(group.Key);
+            if (group.Count() > 1)
+                result.DuplicateLoadIds.Add(new LoadIdDuplicateRecord(group.Key, group.Count(), group.Select(x => x.Path).Take(20).ToList()));
+        }
+
+        result.DuplicateLoadIds.Sort((a, b) => string.Compare(a.LoadId, b.LoadId, StringComparison.Ordinal));
+        var unresolvedSeen = new HashSet<string>(StringComparer.Ordinal);
+        for (var i = 0; i < result.ReferenceCandidates.Count; i++)
+        {
+            var candidate = result.ReferenceCandidates[i];
+            var resolved = defined.Contains(candidate.LoadId);
+            result.ReferenceCandidates[i] = candidate with { Resolved = resolved };
+            if (!resolved && unresolvedSeen.Add(candidate.LoadId + "|" + candidate.Path))
+            {
+                result.UnresolvedReferenceCandidateCount++;
+                if (result.UnresolvedReferenceCandidates.Count < 500)
+                    result.UnresolvedReferenceCandidates.Add(candidate);
+            }
+        }
+    }
+
+    private static CompressedPayloadRecord AnalyzePayload(string elementName, string path, string text, NodeFrame? parent)
+    {
+        var width = parent?.MapWidth;
+        var height = parent?.MapHeight;
+        var expectedCells = width.HasValue && height.HasValue ? width.Value * height.Value : (int?)null;
+        try
+        {
+            var encoded = Convert.FromBase64String(text);
+            var isDeflate = elementName.EndsWith("Deflate", StringComparison.OrdinalIgnoreCase);
+            var decoded = isDeflate ? Inflate(encoded) : encoded;
+            var decodedHash = Convert.ToHexString(SHA256.HashData(decoded));
+            var isThingMap = elementName.Equals("compressedThingMap", StringComparison.OrdinalIgnoreCase) ||
+                             elementName.Equals("compressedThingMapDeflate", StringComparison.OrdinalIgnoreCase);
+
+            if (!isThingMap)
+                return new CompressedPayloadRecord(elementName, path, "decoded", "base64 + " + (isDeflate ? "Deflate" : "raw bytes"),
+                    encoded.Length, decoded.Length, decodedHash, width, height, expectedCells, null, null, null, null, [], null);
+
+            if (decoded.Length > 0 && decoded[0] == (byte)'<')
+                return new CompressedPayloadRecord(elementName, path, "decoded", "XML-like payload (not interpreted as native ushort grid)",
+                    encoded.Length, decoded.Length, decodedHash, width, height, expectedCells, null, null, null, null, [],
+                    "Payload begins with XML markup. Kept as opaque decoded bytes; no schema assumption was applied.");
+
+            if ((decoded.Length & 1) != 0)
+                return new CompressedPayloadRecord(elementName, path, "decoded", "binary; odd byte count, not a complete ushort grid",
+                    encoded.Length, decoded.Length, decodedHash, width, height, expectedCells, null, null, null, null, [],
+                    "Native MapFileCompressor uses ushort-per-cell data; decoded byte count is odd.");
+
+            var counts = new Dictionary<ushort, int>();
+            var nonZero = 0;
+            for (var offset = 0; offset < decoded.Length; offset += 2)
+            {
+                var value = BinaryPrimitives.ReadUInt16LittleEndian(decoded.AsSpan(offset, 2));
+                if (value == 0) continue;
+                nonZero++;
+                counts.TryGetValue(value, out var count);
+                counts[value] = count + 1;
+            }
+
+            var cellCount = decoded.Length / 2;
+            var matches = expectedCells.HasValue ? cellCount == expectedCells.Value : (bool?)null;
+            var topHashes = counts.OrderByDescending(x => x.Value).ThenBy(x => x.Key).Take(20)
+                .Select(x => new ShortHashCount(x.Key, x.Value)).ToList();
+            return new CompressedPayloadRecord(elementName, path, "decoded", "ushort little-endian per-cell grid candidate",
+                encoded.Length, decoded.Length, decodedHash, width, height, expectedCells, cellCount, nonZero, counts.Count,
+                matches, topHashes,
+                matches == false ? "Decoded cell count does not match map width × height. Do not interpret this payload as a validated native map grid." :
+                "Short hashes are ThingDef.shortHash candidates. Resolving them to DefName requires the active runtime DefDatabase and back-compat table.");
+        }
+        catch (Exception ex) when (ex is FormatException or InvalidDataException or IOException or ArgumentException or OverflowException)
+        {
+            return new CompressedPayloadRecord(elementName, path, "failed", "unknown", 0, 0, null, width, height,
+                expectedCells, null, null, null, null, [], ex.Message);
+        }
+    }
+
+    private static byte[] Inflate(byte[] input)
+    {
+        if (input.Length == 0) return [];
+        if (HasZlibHeader(input))
+        {
+            try
+            {
+                using var source = new MemoryStream(input, writable: false);
+                using var zlib = new ZLibStream(source, CompressionMode.Decompress);
+                return ReadLimited(zlib);
+            }
+            catch (InvalidDataException)
+            {
+                // Some legacy DeflateStream readers expect the raw stream after the two-byte zlib header.
+            }
+        }
+
+        try
+        {
+            using var source = new MemoryStream(input, writable: false);
+            using var deflate = new DeflateStream(source, CompressionMode.Decompress);
+            return ReadLimited(deflate);
+        }
+        catch (InvalidDataException) when (HasZlibHeader(input) && input.Length > 6)
+        {
+            using var source = new MemoryStream(input, 2, input.Length - 2, writable: false);
+            using var deflate = new DeflateStream(source, CompressionMode.Decompress);
+            return ReadLimited(deflate);
+        }
+    }
+
+    private static byte[] ReadLimited(Stream decompressor)
+    {
+        using var output = new MemoryStream();
+        var buffer = new byte[81920];
+        int read;
+        while ((read = decompressor.Read(buffer, 0, buffer.Length)) > 0)
+        {
+            if (output.Length + read > MaxDecodedPayloadBytes)
+                throw new InvalidDataException("Decoded payload exceeds the configured safety limit.");
+            output.Write(buffer, 0, read);
+        }
+        return output.ToArray();
+    }
+
+    private static bool HasZlibHeader(byte[] bytes)
+    {
+        if (bytes.Length < 2) return false;
+        var cmf = bytes[0];
+        var flg = bytes[1];
+        return (cmf & 0x0F) == 8 && (cmf >> 4) <= 7 && (((cmf << 8) | flg) % 31) == 0;
+    }
+
+    private static bool TryParseMapSize(string value, out int width, out int height)
+    {
+        var match = Vec3SizePattern.Match(value);
+        if (match.Success &&
+            int.TryParse(match.Groups["x"].Value, out width) &&
+            int.TryParse(match.Groups["z"].Value, out height))
+            return width > 0 && height > 0;
+
+        width = 0;
+        height = 0;
+        return false;
+    }
+
+    private static void Increment(Dictionary<string, int> counts, string key)
+    {
+        counts.TryGetValue(key, out var current);
+        counts[key] = current + 1;
+    }
+
+    private static bool IsNonCoreClassForTest(string className) => IsNonCoreClass(className);
+
+    public static void RunSelfTests()
+    {
+        var temp = Path.Combine(Path.GetTempPath(), "csm-scribe-test-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(temp);
+        try
+        {
+            var savePath = Path.Combine(temp, "synthetic.rws");
+            var opaquePath = Path.Combine(temp, "opaque");
+            var rawGrid = new byte[12];
+            BinaryPrimitives.WriteUInt16LittleEndian(rawGrid.AsSpan(0, 2), 0);
+            BinaryPrimitives.WriteUInt16LittleEndian(rawGrid.AsSpan(2, 2), 42);
+            BinaryPrimitives.WriteUInt16LittleEndian(rawGrid.AsSpan(4, 2), 42);
+            BinaryPrimitives.WriteUInt16LittleEndian(rawGrid.AsSpan(6, 2), 7);
+            BinaryPrimitives.WriteUInt16LittleEndian(rawGrid.AsSpan(8, 2), 0);
+            BinaryPrimitives.WriteUInt16LittleEndian(rawGrid.AsSpan(10, 2), 7);
+
+            byte[] compressed;
+            using (var output = new MemoryStream())
+            {
+                using (var zlib = new ZLibStream(output, CompressionLevel.Optimal, leaveOpen: true))
+                    zlib.Write(rawGrid, 0, rawGrid.Length);
+                compressed = output.ToArray();
+            }
+
+            var xml = "<savegame><game><maps><li Class=\"Verse.Map\"><uniqueID>7</uniqueID>" +
+                "<mapInfo Class=\"Verse.MapInfo\"><size>(3, 1, 2)</size></mapInfo>" +
+                "<compressedThingMapDeflate>" + Convert.ToBase64String(compressed) + "</compressedThingMapDeflate>" +
+                "<things><thing Class=\"Verse.Building\"><def>SteelWall</def><id>SteelWall42</id><faction>Faction_1</faction><map>Map_7</map></thing></things>" +
+                "<modComponent Class=\"MedievalOverhaul.SomeComponent\"><state>opaque-value</state></modComponent>" +
+                "</li></maps><factions><li Class=\"RimWorld.Faction\"><loadID>1</loadID></li></factions>" +
+                "<target>Thing_Missing999</target></game></savegame>";
+            File.WriteAllText(savePath, xml, new UTF8Encoding(false));
+
+            var before = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(savePath)));
+            var inventory = Analyze(savePath, "T", opaquePath);
+            var after = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(savePath)));
+
+            if (before != after) throw new InvalidOperationException("Scribe analyzer modified its input fixture.");
+            if (!inventory.LoadIdDefinitions.Any(x => x.LoadId == "Thing_SteelWall42"))
+                throw new InvalidOperationException("Thing LoadID reconstruction test failed.");
+            if (!inventory.LoadIdDefinitions.Any(x => x.LoadId == "Map_7"))
+                throw new InvalidOperationException("Map LoadID reconstruction test failed.");
+            if (!inventory.LoadIdDefinitions.Any(x => x.LoadId == "Faction_1"))
+                throw new InvalidOperationException("Faction LoadID reconstruction test failed.");
+            if (inventory.ReferenceCandidates.Count(x => x.Resolved) < 2)
+                throw new InvalidOperationException("Scribe reference resolution candidate test failed.");
+            if (inventory.UnresolvedReferenceCandidateCount < 1)
+                throw new InvalidOperationException("Unresolved reference candidate test failed.");
+            if (inventory.CompressedPayloads.Count != 1 ||
+                inventory.CompressedPayloads[0].DecodedCellCount != 6 ||
+                inventory.CompressedPayloads[0].NonZeroCellCount != 4 ||
+                inventory.CompressedPayloads[0].LengthMatchesMapSize != true)
+                throw new InvalidOperationException("Compressed ushort map payload decode test failed.");
+            if (inventory.OpaqueNodes.Count != 1 ||
+                !File.Exists(Path.Combine(opaquePath, inventory.OpaqueNodes[0].FileName)))
+                throw new InvalidOperationException("Unknown Mod XML sidecar preservation test failed.");
+
+            Console.WriteLine("CSM Scribe inventory self-test: PASS");
+            Console.WriteLine("- Thing/Map/Faction LoadID candidate indexing: PASS");
+            Console.WriteLine("- Resolved and unresolved reference candidates: PASS");
+            Console.WriteLine("- Base64 + zlib + ushort-grid decoding: PASS");
+            Console.WriteLine("- Unknown Mod Class subtree sidecar: PASS");
+            Console.WriteLine("- Input immutability: PASS");
+        }
+        finally
+        {
+            try { Directory.Delete(temp, recursive: true); } catch { }
+        }
+    }
+
+    private sealed class NodeFrame(string name, string path, string? className)
+    {
+        public string Name { get; } = name;
+        public string Path { get; } = path;
+        public string? ClassName { get; } = className;
+        public StringBuilder DirectText { get; } = new();
+        public Dictionary<string, string> DirectValues { get; } = new(StringComparer.OrdinalIgnoreCase);
+        public Dictionary<string, int> ChildCounts { get; } = new(StringComparer.OrdinalIgnoreCase);
+        public int? MapWidth { get; set; }
+        public int? MapHeight { get; set; }
+
+        public string NextChildPath(string childName)
+        {
+            ChildCounts.TryGetValue(childName, out var count);
+            count++;
+            ChildCounts[childName] = count;
+            return Path + "/" + childName + "[" + count.ToString(System.Globalization.CultureInfo.InvariantCulture) + "]";
+        }
+    }
+}
