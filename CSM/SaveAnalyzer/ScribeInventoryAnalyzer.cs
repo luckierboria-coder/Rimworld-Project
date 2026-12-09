@@ -33,7 +33,7 @@ internal sealed record LoadIdDefinitionRecord(string LoadId, string Kind, string
 internal sealed record LoadIdDuplicateRecord(string LoadId, int DefinitionCount, List<string> Paths);
 internal sealed record LoadIdReferenceRecord(string LoadId, string Prefix, string Path, bool Resolved);
 internal sealed record OpaqueNodeRecord(string ClassName, string Path, string FileName, long Utf8Bytes, string Sha256);
-internal sealed record CompressedPayloadRecord(string ElementName, string Path, string Status, string Format, int EncodedBytes, int DecodedBytes, string? DecodedSha256, int? MapWidth, int? MapHeight, int? ExpectedCellCount, int? DecodedCellCount, int? NonZeroCellCount, int? UniqueShortHashCount, bool? LengthMatchesMapSize, List<ShortHashCount> TopShortHashes, string? Detail);
+internal sealed record CompressedPayloadRecord(string ElementName, string Path, string Status, string Format, int EncodedBytes, int DecodedBytes, string? DecodedSha256, int? MapWidth, int? MapVerticalSize, int? MapHeight, int? ExpectedCellCount, int? DecodedCellCount, int? NonZeroCellCount, int? UniqueShortHashCount, bool? LengthMatchesMapSize, List<ShortHashCount> TopShortHashes, string? Detail);
 internal sealed record ShortHashCount(ushort ShortHash, int Count);
 
 internal static class ScribeInventoryAnalyzer
@@ -47,7 +47,7 @@ internal static class ScribeInventoryAnalyzer
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
     private static readonly Regex Vec3SizePattern = new(
-        @"^\s*\(?\s*(?<x>\d+)\s*,\s*[-+]?\d+(?:\.\d+)?\s*,\s*(?<z>\d+)\s*\)?\s*$",
+        @"^\s*\(?\s*(?<x>\d+)\s*,\s*(?<y>\d+)\s*,\s*(?<z>\d+)\s*\)?\s*$",
         RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
     public static ScribeInventoryResult Analyze(string path, string sourceLabel, string? opaqueDirectory)
@@ -205,9 +205,10 @@ internal static class ScribeInventoryAnalyzer
             parent.DirectValues[frame.Name] = text;
 
         if (frame.Name.Equals("mapInfo", StringComparison.OrdinalIgnoreCase) && parent is not null &&
-            frame.DirectValues.TryGetValue("size", out var sizeText) && TryParseMapSize(sizeText, out var width, out var height))
+            frame.DirectValues.TryGetValue("size", out var sizeText) && TryParseMapSize(sizeText, out var width, out var verticalSize, out var height))
         {
             parent.MapWidth = width;
+            parent.MapVerticalSize = verticalSize;
             parent.MapHeight = height;
         }
 
@@ -491,10 +492,13 @@ internal static class ScribeInventoryAnalyzer
     private static CompressedPayloadRecord AnalyzePayload(string elementName, string path, string text, NodeFrame? parent)
     {
         var width = parent?.MapWidth;
+        var verticalSize = parent?.MapVerticalSize;
         var height = parent?.MapHeight;
-        var expectedCells = width.HasValue && height.HasValue ? width.Value * height.Value : (int?)null;
+        int? expectedCells = null;
         try
         {
+            if (width.HasValue && verticalSize.HasValue && height.HasValue)
+                expectedCells = checked(width.Value * verticalSize.Value * height.Value);
             var encoded = Convert.FromBase64String(text);
             var isDeflate = elementName.EndsWith("Deflate", StringComparison.OrdinalIgnoreCase);
             var decoded = isDeflate ? Inflate(encoded) : encoded;
@@ -504,16 +508,16 @@ internal static class ScribeInventoryAnalyzer
 
             if (!isThingMap)
                 return new CompressedPayloadRecord(elementName, path, "decoded", "base64 + " + (isDeflate ? "Deflate" : "raw bytes"),
-                    encoded.Length, decoded.Length, decodedHash, width, height, expectedCells, null, null, null, null, [], null);
+                    encoded.Length, decoded.Length, decodedHash, width, verticalSize, height, expectedCells, null, null, null, null, [], null);
 
             if (decoded.Length > 0 && decoded[0] == (byte)'<')
                 return new CompressedPayloadRecord(elementName, path, "decoded", "XML-like payload (not interpreted as native ushort grid)",
-                    encoded.Length, decoded.Length, decodedHash, width, height, expectedCells, null, null, null, null, [],
+                    encoded.Length, decoded.Length, decodedHash, width, verticalSize, height, expectedCells, null, null, null, null, null, [],
                     "Payload begins with XML markup. Kept as opaque decoded bytes; no schema assumption was applied.");
 
             if ((decoded.Length & 1) != 0)
                 return new CompressedPayloadRecord(elementName, path, "decoded", "binary; odd byte count, not a complete ushort grid",
-                    encoded.Length, decoded.Length, decodedHash, width, height, expectedCells, null, null, null, null, [],
+                    encoded.Length, decoded.Length, decodedHash, width, verticalSize, height, expectedCells, null, null, null, null, null, [],
                     "Native MapFileCompressor uses ushort-per-cell data; decoded byte count is odd.");
 
             var counts = new Dictionary<ushort, int>();
@@ -532,15 +536,15 @@ internal static class ScribeInventoryAnalyzer
             var topHashes = counts.OrderByDescending(x => x.Value).ThenBy(x => x.Key).Take(20)
                 .Select(x => new ShortHashCount(x.Key, x.Value)).ToList();
             return new CompressedPayloadRecord(elementName, path, "decoded", "ushort little-endian per-cell grid candidate",
-                encoded.Length, decoded.Length, decodedHash, width, height, expectedCells, cellCount, nonZero, counts.Count,
+                encoded.Length, decoded.Length, decodedHash, width, verticalSize, height, expectedCells, cellCount, nonZero, counts.Count,
                 matches, topHashes,
-                matches == false ? "Decoded cell count does not match map width × height. Do not interpret this payload as a validated native map grid." :
+                matches == false ? "Decoded cell count does not match mapInfo.Size.x × Size.y × Size.z. Do not interpret this payload as a validated native map grid." :
                 "Short hashes are ThingDef.shortHash candidates. Resolving them to DefName requires the active runtime DefDatabase and back-compat table.");
         }
         catch (Exception ex) when (ex is FormatException or IOException or ArgumentException or OverflowException)
         {
-            return new CompressedPayloadRecord(elementName, path, "failed", "unknown", 0, 0, null, width, height,
-                expectedCells, null, null, null, null, [], ex.Message);
+            return new CompressedPayloadRecord(elementName, path, "failed", "unknown", 0, 0, null, width, verticalSize, height,
+                expectedCells, null, null, null, null, null, [], ex.Message);
         }
     }
 
@@ -597,15 +601,17 @@ internal static class ScribeInventoryAnalyzer
         return (cmf & 0x0F) == 8 && (cmf >> 4) <= 7 && (((cmf << 8) | flg) % 31) == 0;
     }
 
-    private static bool TryParseMapSize(string value, out int width, out int height)
+    private static bool TryParseMapSize(string value, out int width, out int verticalSize, out int height)
     {
         var match = Vec3SizePattern.Match(value);
         if (match.Success &&
             int.TryParse(match.Groups["x"].Value, out width) &&
+            int.TryParse(match.Groups["y"].Value, out verticalSize) &&
             int.TryParse(match.Groups["z"].Value, out height))
-            return width > 0 && height > 0;
+            return width > 0 && verticalSize > 0 && height > 0;
 
         width = 0;
+        verticalSize = 0;
         height = 0;
         return false;
     }
@@ -722,6 +728,7 @@ internal static class ScribeInventoryAnalyzer
         public Dictionary<string, string> DirectValues { get; } = new(StringComparer.OrdinalIgnoreCase);
         public Dictionary<string, int> ChildCounts { get; } = new(StringComparer.OrdinalIgnoreCase);
         public int? MapWidth { get; set; }
+        public int? MapVerticalSize { get; set; }
         public int? MapHeight { get; set; }
 
         public string NextChildPath(string childName)
