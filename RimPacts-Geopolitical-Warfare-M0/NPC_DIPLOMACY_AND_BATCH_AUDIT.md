@@ -1,6 +1,6 @@
 # Build 11: NPC diplomacy and bounded batch search audit
 
-Target RimPacts DLL SHA-256: 96435aec35c7bd84c435597a04aadf978bda985cec60b16cd0a2ac76878c8422. Reopened 1.7/Assemblies/RimPacts.dll from the supplied 3762723122.zip.
+Historical source note / 历史源码依据：the supplied RimPacts 1.7 assembly was used to inspect the APIs and IL patterns below. Its SHA-256 is not enforced by GWP; current compatibility is checked structurally at runtime. / 下列 API 和 IL 结构依据用户提供的 RimPacts 1.7 程序集分析；GWP 不再强制校验其 SHA-256，运行时按结构检查兼容性。
 
 ## Verified diplomacy evidence
 - MethodDef 4744 NpcTreatyBetween(Faction,Faction): IL 020328e91d000604fe012a = this.AllyOf(a)==b. No general NPC treaty index is consulted.
@@ -15,3 +15,9 @@ No new pathfinder. On repeated requests in a single scope (third distinct query,
 - Do not retain a scope across ProcessOffensivePlans, which may mutate ownership while iterating.
 - Reject hard-blocked edges before attempting native difficulty reads, including impassable oceans.
 - No cross-tick persistent route cache. No new tick processing. Live TPS improvements and same-tick mutation behavior still need testing; do not claim benchmark results.
+
+
+## 中文摘要 / Chinese summary
+- NPC 条约判定沿用 RimPacts 原生逻辑；仅将双方均处于有效状态的 NPC 贸易联盟视为友好关系（成本倍率 ×1.5），不将其视为军事同盟。
+- 批量寻路复用 RimWorld 原生 `FloodPathsWithCost`，仅在重复目标查询达到阈值后启用有界多目标搜索；敌方据点可作为终点，但不能作为中间通路。
+- 不跨 Tick 持久化外交或路线缓存，不新增 Tick 处理。TPS 和同 Tick 状态变化仍需在真实游戏中测试。

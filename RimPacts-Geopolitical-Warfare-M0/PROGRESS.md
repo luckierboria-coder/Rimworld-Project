@@ -93,3 +93,22 @@ Commit bab084b, run 47999366335: 55/55 core assertions, integration reference co
 
 ### Build 13 CI result
 Commit 4e3c2a4, [run 48020915757](https://github.com/luckierboria-coder/Rimworld-Project/actions/runs/48020915757): core 55/55 assertions passed; integration compiled with 0 warnings and 0 errors; opt-in package artifact 16149982046 (53,514 bytes). This is a successful reference build, not a live RimWorld runtime validation. The audit file writer, queue/rotation behavior, and in-game settings persistence still need disposable-save testing.
+
+
+## Build 14 — remove assembly fingerprint gate and bilingualize user-facing UI
+- Removed the RimWorld/RimPacts file SHA-256 allowlist and all pre-recorded target-method IL hashes.
+- Removed metadata-token/RID guards from direct and special transpilers; target entry points are resolved by declaring type + semantic method name.
+- Retained live structural checks in each transpiler (required call sites, local types, resource-charge anchors, branch labels and exception-region boundaries). Incompatible IL rolls back all GWP-owned patches with the concrete compatibility error.
+- Route diagnostic no longer invokes the retired fingerprint verifier.
+- Bilingualized Mod Settings, route diagnostic, rejection/error messages, audit levels and log headers; rewrote install, audit and runtime test documentation in English/Chinese.
+- Added CI static contract test to ensure the old fingerprint gate does not return.
+- CI and disposable-save runtime verification pending.
+
+## Build 14 / 构建 14：删除程序集指纹门槛并完成用户界面双语化
+- 删除 RimWorld／RimPacts DLL SHA-256 白名单及全部预记录目标方法 IL 哈希。
+- 删除直接命令和特殊军事入口中的 Metadata Token／RID 检查；改为按所属类型与语义方法名动态解析入口。
+- 保留每个 Transpiler 的实时结构检查（必要调用、局部变量类型、资源扣除锚点、分支标签及异常区域边界）。IL 不兼容时回滚 GWP 自己安装的全部补丁，并报告具体兼容性错误。
+- 路线诊断不再调用已删除的指纹验证器。
+- Mod 设置、路线诊断、拒绝／错误提示、审计等级和日志头改为中英双语；安装、审计和运行测试文档完成双语化。
+- 增加 CI 静态契约测试，防止旧指纹门槛重新引入。
+- CI 编译及独立存档运行验证待完成。

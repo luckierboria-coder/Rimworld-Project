@@ -1,6 +1,6 @@
 # RimPacts GWP M0 — military-entry coverage audit
 
-Target binaries: RimPacts SHA-256 `96435aec35c7bd84c435597a04aadf978bda985cec60b16cd0a2ac76878c8422`; RimWorld Assembly-CSharp SHA-256 `0be7a7ea4b3111d4430f45b36c234a5e43287880b0514b23915f2ef9a0629e16`.
+Compatibility note / 兼容性说明：these hashes are historical audit references only and are not checked by GWP. GWP resolves methods by name and validates live API/IL structure. / 这些哈希仅为历史审计参考，GWP 不再检查它们；GWP 按名称解析方法并检查实时 API／IL 结构。
 
 ## Direct PendingConquest construction call sites
 
@@ -47,5 +47,9 @@ Target binaries: RimPacts SHA-256 `96435aec35c7bd84c435597a04aadf978bda985cec60b
 
 - Runtime Harmony transpiler application and branch/exception-region verification have not yet been executed in RimWorld.
 - External CBF/VOE/EES or other mods may create independent military actions outside RimPacts; they are not silently claimed as covered.
-- The actual game version and RimPacts binary must match the recorded fingerprints. Any mismatch aborts installation.
+- GWP no longer requires an exact binary fingerprint. Required method/API discovery and live IL-anchor validation determine compatibility. / GWP 不再要求二进制指纹完全一致；兼容性由必要方法／API 发现和实时 IL 锚点验证决定。
 - Save compatibility, TPS overhead, long-run faction simulation and world-war regression testing remain release gates.
+
+
+## 中文说明 / Chinese summary
+本清单记录 GWP 当前覆盖的 RimPacts 军事入口，以及各入口执行距离准入检查的位置。它不代表这些入口已经在真实游戏中全部通过运行验证。任何缺失、歧义或 IL 结构不兼容的目标都会导致安装回滚，而不会继续盲目注入。程序集哈希变化本身不再构成拒绝理由。
