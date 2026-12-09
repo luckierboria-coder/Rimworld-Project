@@ -1,0 +1,35 @@
+name: CSM Save Analyzer
+
+on:
+  push:
+    paths:
+      - 'CSM/**'
+      - '.github/workflows/build-csm-save-analyzer.yml'
+  pull_request:
+    paths:
+      - 'CSM/**'
+      - '.github/workflows/build-csm-save-analyzer.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build analyzer
+        run: dotnet build CSM/SaveAnalyzer/CSM.SaveAnalyzer.csproj --configuration Release
+      - name: Run synthetic self-tests
+        run: dotnet run --project CSM/SaveAnalyzer/CSM.SaveAnalyzer.csproj --configuration Release --no-build -- --self-test
+      - name: Publish analyzer
+        run: dotnet publish CSM/SaveAnalyzer/CSM.SaveAnalyzer.csproj --configuration Release --no-build --output ./publish
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CSM-SaveAnalyzer-net10
+          path: ./publish/
+          if-no-files-found: error
