@@ -15,17 +15,28 @@ Requires the .NET 10 SDK. This project intentionally has no RimWorld assembly re
 
 Both ModsConfig arguments are optional. If either is missing, the report marks Mod/Def compatibility as incomplete.
 
+The command writes:
+- CSM-Report.json
+- CSM-Report.md
+- CSM-Report.opaque/ when non-core Class-typed XML subtrees are found
+
 ## Alpha scope
 
 - Opens two .rws files read-only.
 - Computes SHA-256 fingerprints.
 - Inventories XML element names, structural section paths, Class attributes, candidate version tokens, ID-like fields, reference-shaped tokens and large/compressed-looking text nodes.
-- Optionally compares active PackageIds, known expansions and load order from two ModsConfig.xml files.
+- Compares active PackageIds, known expansions and load order when two ModsConfig files are supplied.
+- Builds a Scribe Class-node index and coarse Pawn/Thing/Map/WorldObject/Faction/Zone/Area/ResearchManager categories.
+- Reconstructs candidate LoadIDs for selected core types, indexes LoadID-shaped reference values and reports duplicate/unresolved candidates.
+- Probes Base64/Deflate fields. For compressedThingMap payloads, it checks the native little-endian ushort-per-cell grid shape and map-size consistency where map dimensions are present.
+- Writes non-core Class-typed XML subtrees to .opaque sidecars with path, size and SHA-256.
 - Writes JSON and Markdown reports.
-- Includes synthetic self-tests.
+- Includes synthetic self-tests for XML inventory, Mod comparison, reference indexing, map payload decoding, opaque sidecars and input immutability.
 
 ## Limitations
 
-This is an inventory tool, not a migration engine. It does not decode compressed map payloads, resolve Scribe cross-references, certify ID uniqueness, validate Def availability, instantiate Mod components, merge research, validate Mode B placement or write saves. It must not be used to infer that a save is safe to migrate.
+This is an inventory tool, not a migration engine. It does not execute RimWorld Scribe, resolve cross-references through the game runtime, map ThingDef short hashes through DefDatabase, validate Def availability, instantiate Mod components, merge research, validate Mode B placement or write saves. Unknown Mod fields embedded inside core Class nodes may not be captured by the sidecar heuristic. It must not be used to infer that a save is safe to migrate.
 
 The analyzer records version tokens found in the save; it does not hard-code the current game patch. The future in-game Runtime Bridge will inspect the running game's version and assembly identity, then probe required types and members by capability. Unknown capability profiles remain read-only and cannot perform migration.
+
+See ../docs/M1.1-SCRIBE-AND-MAP-PAYLOADS.md for the evidence-based Scribe and map payload notes.
