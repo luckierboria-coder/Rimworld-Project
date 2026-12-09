@@ -1,0 +1,460 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using System.Xml;
+using System.Xml.Linq;
+
+namespace CSM.SaveAnalyzer;
+
+internal static class Program
+{
+    private static readonly string[] Sections =
+    [
+        "meta", "game", "world", "maps", "map", "mapInfo", "mapParent",
+        "uniqueIDsManager", "researchManager", "tickManager", "factionManager",
+        "worldPawns", "worldObjects", "questManager", "history", "storyWatcher",
+        "ideoManager", "terrainGrid", "roofGrid", "zoneManager", "areaManager",
+        "designationManager", "storageGroupManager", "planManager", "billStack"
+    ];
+
+    private static readonly HashSet<string> ScalarNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "gameVersion", "versionString", "currentProj", "ticksGame", "ticksAbs",
+        "gameStartAbsTick", "progress", "techprints", "anomalyKnowledge",
+        "thingIDNumber", "uniqueID", "mapID", "loadID", "def", "defName",
+        "packageId", "packageID", "name", "tile", "size"
+    };
+
+    private static readonly HashSet<string> IdNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "id", "loadID", "thingIDNumber", "uniqueID", "mapID", "worldObjectID",
+        "billID", "lordID", "zoneID", "areaID", "questID"
+    };
+
+    private static readonly Regex ReferencePattern = new(
+        @"\b(?<prefix>Thing|Map|WorldObject|Faction|Hediff|Gene|Bill|Zone|Area|Lord|Quest|Pawn|Battle|Tale)_[A-Za-z0-9_:-]+\b",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
+
+    public static int Main(string[] args)
+    {
+        if (args.Length == 0 || args[0] is "--help" or "-h")
+        {
+            PrintHelp();
+            return 0;
+        }
+
+        if (args[0].Equals("--self-test", StringComparison.OrdinalIgnoreCase))
+            return RunSelfTest();
+
+        if (!args[0].Equals("analyze", StringComparison.OrdinalIgnoreCase))
+        {
+            Console.Error.WriteLine("Unknown command: " + args[0]);
+            PrintHelp();
+            return 2;
+        }
+
+        try
+        {
+            var options = Parse(args.Skip(1).ToArray());
+            if (string.IsNullOrWhiteSpace(options.Source) || string.IsNullOrWhiteSpace(options.Target))
+                throw new ArgumentException("Both --source and --target are required.");
+
+            Console.WriteLine("CSM Save Analyzer — READ ONLY");
+            Console.WriteLine("The input save files will not be modified.");
+            var report = Compare(options);
+            var prefix = options.Output ?? Path.Combine(Environment.CurrentDirectory,
+                "CSM-Analysis-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss"));
+            var fullPrefix = Path.GetFullPath(prefix);
+            var directory = Path.GetDirectoryName(fullPrefix);
+            if (!string.IsNullOrWhiteSpace(directory)) Directory.CreateDirectory(directory);
+
+            var jsonPath = fullPrefix + ".json";
+            var markdownPath = fullPrefix + ".md";
+            File.WriteAllText(jsonPath, JsonSerializer.Serialize(report, new JsonSerializerOptions { WriteIndented = true }), new UTF8Encoding(false));
+            File.WriteAllText(markdownPath, ToMarkdown(report), new UTF8Encoding(false));
+
+            Console.WriteLine("Analysis complete.");
+            Console.WriteLine("JSON: " + jsonPath);
+            Console.WriteLine("Markdown: " + markdownPath);
+            Console.WriteLine("No migration or save modification was performed.");
+            return 0;
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine("Analysis failed: " + ex.Message);
+            return 2;
+        }
+    }
+
+    private static Options Parse(string[] args)
+    {
+        var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        for (var i = 0; i < args.Length; i++)
+        {
+            var key = args[i];
+            if (!key.StartsWith("--", StringComparison.Ordinal))
+                throw new ArgumentException("Unexpected argument: " + key);
+            if (i + 1 >= args.Length || args[i + 1].StartsWith("--", StringComparison.Ordinal))
+                throw new ArgumentException("Missing value for " + key);
+            values[key] = args[++i];
+        }
+        string? Get(string key) => values.TryGetValue(key, out var value) ? value : null;
+        return new Options(Get("--source"), Get("--target"), Get("--source-mods-config"), Get("--target-mods-config"), Get("--out"));
+    }
+
+    private static Report Compare(Options options)
+    {
+        var source = ScanSave(options.Source!);
+        var target = ScanSave(options.Target!);
+        var sourceMods = options.SourceMods is null ? null : ScanMods(options.SourceMods);
+        var targetMods = options.TargetMods is null ? null : ScanMods(options.TargetMods);
+
+        var sectionRows = Sections.Select(section =>
+        {
+            var a = source.SectionPaths.TryGetValue(section, out var ap) ? ap.Count : 0;
+            var b = target.SectionPaths.TryGetValue(section, out var bp) ? bp.Count : 0;
+            return new SectionRow(section, a, b);
+        }).ToList();
+
+        ModDiff? modDiff = null;
+        if (sourceMods is not null && targetMods is not null)
+        {
+            var a = new HashSet<string>(sourceMods.ActiveMods, StringComparer.OrdinalIgnoreCase);
+            var b = new HashSet<string>(targetMods.ActiveMods, StringComparer.OrdinalIgnoreCase);
+            modDiff = new ModDiff(
+                a.Except(b, StringComparer.OrdinalIgnoreCase).OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList(),
+                b.Except(a, StringComparer.OrdinalIgnoreCase).OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList(),
+                sourceMods.ActiveMods.SequenceEqual(targetMods.ActiveMods, StringComparer.OrdinalIgnoreCase));
+        }
+
+        var warnings = new List<string>
+        {
+            "Read-only structural scan only. This tool does not edit, merge, repair, or write either input save.",
+            "XML structure does not prove that a save can be loaded or safely migrated.",
+            "Compressed map payloads are only identified heuristically; this standalone analyzer does not decode them.",
+            "ID uniqueness, Scribe cross-reference resolution, Def availability and runtime component restoration are not certified."
+        };
+        if (sourceMods is null || targetMods is null)
+            warnings.Add("One or both ModsConfig.xml files were not supplied; Mod/Def compatibility analysis is incomplete.");
+        if (source.Payloads.Count + target.Payloads.Count > 0)
+            warnings.Add("Large or compressed-looking text nodes were found; their internal object data remains opaque in this pass.");
+        if (source.VersionCandidates.Count == 0 || target.VersionCandidates.Count == 0)
+            warnings.Add("A clear game-version token was not found in one or both saves.");
+        if (source.VersionCandidates.Count > 0 && target.VersionCandidates.Count > 0 &&
+            !source.VersionCandidates.Select(x => x.Value).Intersect(target.VersionCandidates.Select(x => x.Value), StringComparer.OrdinalIgnoreCase).Any())
+            warnings.Add("Source and target version-token samples differ; confirm compatibility before migration.");
+        if (!source.SectionPaths.ContainsKey("researchManager") || !target.SectionPaths.ContainsKey("researchManager"))
+            warnings.Add("ResearchManager was not identified in both saves; research merge analysis remains incomplete.");
+        if (!source.SectionPaths.ContainsKey("map") && !source.SectionPaths.ContainsKey("maps"))
+            warnings.Add("No obvious map section was identified in source A; a schema adapter may be needed.");
+        if (!target.SectionPaths.ContainsKey("map") && !target.SectionPaths.ContainsKey("maps"))
+            warnings.Add("No obvious map section was identified in target B; a schema adapter may be needed.");
+
+        return new Report(DateTimeOffset.UtcNow, "0.1.0-alpha",
+            "Static read-only XML inventory. Not a migration-readiness certification.",
+            source, target, sourceMods, targetMods, modDiff, sectionRows, warnings);
+    }
+
+    private static SaveSummary ScanSave(string path)
+    {
+        var fullPath = Path.GetFullPath(path);
+        var info = new FileInfo(fullPath);
+        if (!info.Exists) throw new FileNotFoundException("Save file not found.", fullPath);
+
+        string hash;
+        using (var hashStream = new FileStream(fullPath, FileMode.Open, FileAccess.Read, FileShare.Read))
+            hash = Convert.ToHexString(SHA256.HashData(hashStream));
+
+        var result = new SaveSummary(info.Name, info.Length, hash);
+        var settings = new XmlReaderSettings
+        {
+            DtdProcessing = DtdProcessing.Prohibit,
+            XmlResolver = null,
+            IgnoreComments = true,
+            IgnoreWhitespace = true,
+            MaxCharactersInDocument = 2_000_000_000,
+            MaxCharactersFromEntities = 1024
+        };
+
+        using var stream = new FileStream(fullPath, FileMode.Open, FileAccess.Read, FileShare.Read);
+        using var reader = XmlReader.Create(stream, settings);
+        var stack = new List<string>(64);
+
+        while (reader.Read())
+        {
+            if (reader.NodeType == XmlNodeType.Element)
+            {
+                var name = reader.LocalName;
+                if (reader.Depth == 0) result.Root ??= name;
+                result.MaxDepth = Math.Max(result.MaxDepth, reader.Depth);
+                Inc(result.ElementCounts, name);
+                var elementPath = string.Join("/", stack.Append(name));
+                if (Sections.Contains(name, StringComparer.OrdinalIgnoreCase))
+                    AddSample(result.SectionPaths, name, elementPath);
+
+                if (reader.HasAttributes)
+                {
+                    while (reader.MoveToNextAttribute())
+                    {
+                        if (reader.LocalName.Equals("Class", StringComparison.OrdinalIgnoreCase))
+                            Inc(result.ClassCounts, reader.Value);
+                        if (reader.LocalName.Contains("version", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(reader.Value))
+                            AddVersion(result, elementPath + "/@" + reader.LocalName, reader.Value);
+                    }
+                    reader.MoveToElement();
+                }
+                if (!reader.IsEmptyElement) stack.Add(name);
+            }
+            else if (reader.NodeType is XmlNodeType.Text or XmlNodeType.CDATA or XmlNodeType.SignificantWhitespace)
+            {
+                if (stack.Count == 0) continue;
+                var value = reader.Value;
+                if (string.IsNullOrWhiteSpace(value)) continue;
+                var leaf = stack[^1];
+                var currentPath = string.Join("/", stack);
+                var trimmed = value.Trim();
+
+                if (ScalarNames.Contains(leaf) && trimmed.Length <= 4096)
+                    AddSample(result.ScalarSamples, leaf, currentPath + " = " + Truncate(trimmed));
+                if ((leaf.Equals("gameVersion", StringComparison.OrdinalIgnoreCase) ||
+                     leaf.Equals("versionString", StringComparison.OrdinalIgnoreCase)) && trimmed.Length <= 128)
+                    AddVersion(result, currentPath, trimmed);
+
+                if (IdNames.Contains(leaf))
+                {
+                    Inc(result.IdFieldCounts, leaf);
+                    if (trimmed.Length <= 256) AddSample(result.IdFieldSamples, leaf, currentPath + " = " + Truncate(trimmed));
+                }
+
+                if (value.Length <= 16384)
+                {
+                    foreach (Match match in ReferencePattern.Matches(value))
+                    {
+                        Inc(result.ReferencePrefixCounts, match.Groups["prefix"].Value);
+                        if (result.ReferenceSamples.Count < 100 && !result.ReferenceSamples.Contains(match.Value, StringComparer.Ordinal))
+                            result.ReferenceSamples.Add(match.Value);
+                    }
+                }
+
+                if (value.Length >= 4096 && result.Payloads.Count < 100)
+                {
+                    var reason = leaf.Contains("compress", StringComparison.OrdinalIgnoreCase) ? "compressed-like element name" :
+                        leaf.Contains("data", StringComparison.OrdinalIgnoreCase) || leaf.Contains("grid", StringComparison.OrdinalIgnoreCase) ? "large data/grid text" :
+                        IsBase64Like(value) ? "large base64-like text" : null;
+                    if (reason is not null) result.Payloads.Add(new PayloadRow(currentPath, leaf, value.Length, reason));
+                }
+            }
+            else if (reader.NodeType == XmlNodeType.EndElement && stack.Count > 0)
+            {
+                stack.RemoveAt(stack.Count - 1);
+            }
+        }
+        return result;
+    }
+
+    private static ModsSummary ScanMods(string path)
+    {
+        var full = Path.GetFullPath(path);
+        if (!File.Exists(full)) throw new FileNotFoundException("ModsConfig file not found.", full);
+        string hash;
+        using (var stream = new FileStream(full, FileMode.Open, FileAccess.Read, FileShare.Read))
+            hash = Convert.ToHexString(SHA256.HashData(stream));
+        var settings = new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null };
+        using var input = new FileStream(full, FileMode.Open, FileAccess.Read, FileShare.Read);
+        using var reader = XmlReader.Create(input, settings);
+        var doc = XDocument.Load(reader);
+        return new ModsSummary(Path.GetFileName(full), hash, ReadList(doc, "activeMods"), ReadList(doc, "knownExpansions"));
+    }
+
+    private static List<string> ReadList(XDocument doc, string name)
+    {
+        var node = doc.Descendants().FirstOrDefault(x => x.Name.LocalName.Equals(name, StringComparison.OrdinalIgnoreCase));
+        return node?.Elements().Select(x => x.Value.Trim()).Where(x => x.Length > 0)
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToList() ?? [];
+    }
+
+    private static bool IsBase64Like(string value)
+    {
+        var sample = value.AsSpan(0, Math.Min(value.Length, 512)).Trim();
+        if (sample.Length < 128) return false;
+        var valid = 0;
+        foreach (var c in sample)
+            if (char.IsAsciiLetterOrDigit(c) || c is '+' or '/' or '=' or '\r' or '\n') valid++;
+        return valid >= sample.Length * 0.98;
+    }
+
+    private static void AddVersion(SaveSummary result, string path, string value)
+    {
+        if (result.VersionCandidates.Count >= 20) return;
+        if (!result.VersionCandidates.Any(x => x.Path == path && x.Value == value))
+            result.VersionCandidates.Add(new VersionRow(path, value.Length <= 128 ? value : value[..128]));
+    }
+
+    private static void AddSample(Dictionary<string, List<string>> target, string key, string value)
+    {
+        if (!target.TryGetValue(key, out var list)) target[key] = list = [];
+        if (list.Count < 20 && !list.Contains(value, StringComparer.Ordinal)) list.Add(value);
+    }
+
+    private static void Inc(Dictionary<string, int> target, string key)
+    {
+        target.TryGetValue(key, out var count);
+        target[key] = count + 1;
+    }
+
+    private static string Truncate(string value) => value.Length <= 240 ? value : value[..240] + "…";
+
+    private static string ToMarkdown(Report report)
+    {
+        var b = new StringBuilder();
+        b.AppendLine("# CSM Save Analysis Report");
+        b.AppendLine();
+        b.AppendLine("- Generated UTC: " + report.GeneratedUtc.ToString("O"));
+        b.AppendLine("- Analyzer: " + report.AnalyzerVersion);
+        b.AppendLine("- Scope: " + report.Scope);
+        b.AppendLine("- Migration safety: **not certified**");
+        AppendSave(b, "Source A", report.Source);
+        AppendSave(b, "Target B", report.Target);
+        b.AppendLine("## Section presence");
+        b.AppendLine();
+        b.AppendLine("| Section | A occurrences | B occurrences |");
+        b.AppendLine("|---|---:|---:|");
+        foreach (var row in report.Sections) b.AppendLine($"| {row.Name} | {row.SourceCount} | {row.TargetCount} |");
+        b.AppendLine();
+        b.AppendLine("## Mod configuration");
+        b.AppendLine();
+        if (report.SourceMods is null || report.TargetMods is null)
+            b.AppendLine("Incomplete: both ModsConfig.xml files are needed for a complete Mod comparison.");
+        else
+        {
+            b.AppendLine("- Source active Mods: " + report.SourceMods.ActiveMods.Count);
+            b.AppendLine("- Target active Mods: " + report.TargetMods.ActiveMods.Count);
+            b.AppendLine("- Load order identical: " + report.Mods?.LoadOrderEqual);
+            b.AppendLine("- A-only PackageIds: " + string.Join(", ", report.Mods?.SourceOnly ?? []));
+            b.AppendLine("- B-only PackageIds: " + string.Join(", ", report.Mods?.TargetOnly ?? []));
+        }
+        b.AppendLine();
+        b.AppendLine("## Reference indicators");
+        b.AppendLine();
+        AppendCounts(b, "Source A", report.Source.ReferencePrefixCounts);
+        AppendCounts(b, "Target B", report.Target.ReferencePrefixCounts);
+        b.AppendLine();
+        b.AppendLine("## Warnings");
+        b.AppendLine();
+        foreach (var warning in report.Warnings) b.AppendLine("- " + warning);
+        b.AppendLine();
+        b.AppendLine("> This is a preliminary structural inventory only. It does not authorize a migration or guarantee that Mod components can be restored.");
+        return b.ToString();
+    }
+
+    private static void AppendSave(StringBuilder b, string title, SaveSummary save)
+    {
+        b.AppendLine();
+        b.AppendLine("## " + title);
+        b.AppendLine();
+        b.AppendLine("- File: " + save.FileName);
+        b.AppendLine("- Size: " + save.SizeBytes.ToString("N0") + " bytes");
+        b.AppendLine("- SHA-256: " + save.Sha256);
+        b.AppendLine("- XML root: " + (save.Root ?? "unknown"));
+        b.AppendLine("- Maximum XML depth: " + save.MaxDepth);
+        b.AppendLine("- Distinct element names: " + save.ElementCounts.Count);
+        b.AppendLine("- Version candidates: " + string.Join(", ", save.VersionCandidates.Select(x => x.Value).Distinct()));
+        b.AppendLine();
+        b.AppendLine("| XML element | Count |");
+        b.AppendLine("|---|---:|");
+        foreach (var item in save.ElementCounts.OrderByDescending(x => x.Value).ThenBy(x => x.Key, StringComparer.OrdinalIgnoreCase).Take(30))
+            b.AppendLine($"| {item.Key} | {item.Value} |");
+    }
+
+    private static void AppendCounts(StringBuilder b, string title, Dictionary<string, int> counts)
+    {
+        b.AppendLine("### " + title);
+        if (counts.Count == 0) b.AppendLine("- No matching reference-shaped tokens found.");
+        foreach (var item in counts.OrderByDescending(x => x.Value).ThenBy(x => x.Key, StringComparer.OrdinalIgnoreCase))
+            b.AppendLine("- " + item.Key + "_…: " + item.Value);
+    }
+
+    private static int RunSelfTest()
+    {
+        var temp = Path.Combine(Path.GetTempPath(), "csm-analyzer-test-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(temp);
+        try
+        {
+            var a = Path.Combine(temp, "A.rws");
+            var b = Path.Combine(temp, "B.rws");
+            var ma = Path.Combine(temp, "A-ModsConfig.xml");
+            var mb = Path.Combine(temp, "B-ModsConfig.xml");
+            File.WriteAllText(a, "<savegame><meta><gameVersion>test-build-A</gameVersion></meta><game><tickManager><ticksGame>10</ticksGame></tickManager><researchManager><currentProj>Smithing</currentProj></researchManager><world><worldObjects><li>Map_12</li></worldObjects></world><maps><li><things><li Class=\"Pawn\"><id>Thing_Human123</id></li></things></li></maps></game></savegame>");
+            File.WriteAllText(b, "<savegame><meta><gameVersion>test-build-B</gameVersion></meta><game><tickManager><ticksGame>20</ticksGame></tickManager><researchManager /><world><worldObjects /></world><maps><li /></maps></game></savegame>");
+            File.WriteAllText(ma, "<ModsConfigData><activeMods><li>ludeon.rimworld</li><li>example.source</li></activeMods><knownExpansions><li>royalty</li></knownExpansions></ModsConfigData>");
+            File.WriteAllText(mb, "<ModsConfigData><activeMods><li>ludeon.rimworld</li><li>example.target</li></activeMods><knownExpansions><li>royalty</li></knownExpansions></ModsConfigData>");
+
+            var beforeA = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(a)));
+            var beforeB = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(b)));
+            var report = Compare(new Options(a, b, ma, mb, null));
+            if (report.Source.Root != "savegame") throw new InvalidOperationException("Root element test failed.");
+            if (!report.Source.SectionPaths.ContainsKey("researchManager")) throw new InvalidOperationException("ResearchManager detection failed.");
+            if (!report.Source.ReferencePrefixCounts.ContainsKey("Thing")) throw new InvalidOperationException("Reference extraction failed.");
+            if (report.Mods is null || !report.Mods.SourceOnly.Contains("example.source") || !report.Mods.TargetOnly.Contains("example.target"))
+                throw new InvalidOperationException("ModsConfig difference test failed.");
+            if (beforeA != Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(a))) ||
+                beforeB != Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(b))))
+                throw new InvalidOperationException("An input fixture was modified.");
+
+            Console.WriteLine("CSM Save Analyzer self-test: PASS");
+            Console.WriteLine("- XML inventory and section detection: PASS");
+            Console.WriteLine("- Reference-token extraction: PASS");
+            Console.WriteLine("- ModsConfig comparison: PASS");
+            Console.WriteLine("- Input immutability: PASS");
+            return 0;
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine("CSM Save Analyzer self-test: FAIL");
+            Console.Error.WriteLine(ex);
+            return 1;
+        }
+        finally
+        {
+            try { Directory.Delete(temp, true); } catch { }
+        }
+    }
+
+    private static void PrintHelp()
+    {
+        Console.WriteLine("CSM Save Analyzer (read-only)");
+        Console.WriteLine("  analyze --source A.rws --target B.rws [--source-mods-config A.xml] [--target-mods-config B.xml] [--out report-prefix]");
+        Console.WriteLine("  --self-test");
+        Console.WriteLine("This alpha inventories XML structure; it does not decode compressed map data or certify migration safety.");
+    }
+
+    private sealed record Options(string? Source, string? Target, string? SourceMods, string? TargetMods, string? Output);
+    private sealed record VersionRow(string Path, string Value);
+    private sealed record PayloadRow(string Path, string Element, int Characters, string Reason);
+    private sealed record SectionRow(string Name, int SourceCount, int TargetCount);
+    private sealed record ModDiff(List<string> SourceOnly, List<string> TargetOnly, bool LoadOrderEqual);
+    private sealed record ModsSummary(string FileName, string Sha256, List<string> ActiveMods, List<string> KnownExpansions);
+    private sealed record Report(DateTimeOffset GeneratedUtc, string AnalyzerVersion, string Scope,
+        SaveSummary Source, SaveSummary Target, ModsSummary? SourceMods, ModsSummary? TargetMods,
+        ModDiff? Mods, List<SectionRow> Sections, List<string> Warnings);
+
+    private sealed class SaveSummary(string fileName, long sizeBytes, string sha256)
+    {
+        public string FileName { get; } = fileName;
+        public long SizeBytes { get; } = sizeBytes;
+        public string Sha256 { get; } = sha256;
+        public string? Root { get; set; }
+        public int MaxDepth { get; set; }
+        public Dictionary<string, int> ElementCounts { get; } = new(StringComparer.OrdinalIgnoreCase);
+        public Dictionary<string, int> ClassCounts { get; } = new(StringComparer.OrdinalIgnoreCase);
+        public Dictionary<string, List<string>> SectionPaths { get; } = new(StringComparer.OrdinalIgnoreCase);
+        public Dictionary<string, List<string>> ScalarSamples { get; } = new(StringComparer.OrdinalIgnoreCase);
+        public Dictionary<string, int> IdFieldCounts { get; } = new(StringComparer.OrdinalIgnoreCase);
+        public Dictionary<string, List<string>> IdFieldSamples { get; } = new(StringComparer.OrdinalIgnoreCase);
+        public List<VersionRow> VersionCandidates { get; } = [];
+        public Dictionary<string, int> ReferencePrefixCounts { get; } = new(StringComparer.OrdinalIgnoreCase);
+        public List<string> ReferenceSamples { get; } = [];
+        public List<PayloadRow> Payloads { get; } = [];
+    }
+}
