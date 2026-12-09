@@ -39,4 +39,6 @@ This is an inventory tool, not a migration engine. It does not execute RimWorld 
 
 The analyzer records version tokens found in the save; it does not hard-code the current game patch. The future in-game Runtime Bridge will inspect the running game's version and assembly identity, then probe required types and members by capability. Unknown capability profiles remain read-only and cannot perform migration.
 
+See ../docs/PROGRESS.md for the current project checkpoint and next development steps.
+
 See ../docs/M1.1-SCRIBE-AND-MAP-PAYLOADS.md for the evidence-based Scribe and map payload notes.
