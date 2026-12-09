@@ -433,7 +433,7 @@ internal static class ScribeInventoryAnalyzer
                 using var zlib = new ZLibStream(source, CompressionMode.Decompress);
                 return ReadLimited(zlib);
             }
-            catch (IOException)
+            catch (Exception ex) when (ex is InvalidDataException || ex is IOException)
             {
                 // Some legacy DeflateStream readers expect the raw stream after the two-byte zlib header.
             }
@@ -445,7 +445,7 @@ internal static class ScribeInventoryAnalyzer
             using var deflate = new DeflateStream(source, CompressionMode.Decompress);
             return ReadLimited(deflate);
         }
-        catch (InvalidDataException) when (HasZlibHeader(input) && input.Length > 6)
+        catch (Exception ex) when (HasZlibHeader(input) && input.Length > 6 && (ex is InvalidDataException || ex is IOException))
         {
             using var source = new MemoryStream(input, 2, input.Length - 2, writable: false);
             using var deflate = new DeflateStream(source, CompressionMode.Decompress);
