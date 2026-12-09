@@ -518,12 +518,20 @@ internal static class ScribeInventoryAnalyzer
                 compressed = output.ToArray();
             }
 
-            var xml = "<savegame><game><maps><li Class=\"Verse.Map\"><uniqueID>7</uniqueID>" +
+            var legacyDeflate = compressed.Length > 6 ? compressed[2..] : compressed;
+            var xml = "<savegame><game><maps>" +
+                "<li Class=\"Verse.Map\"><uniqueID>7</uniqueID>" +
                 "<mapInfo Class=\"Verse.MapInfo\"><size>(3, 1, 2)</size></mapInfo>" +
                 "<compressedThingMapDeflate>" + Convert.ToBase64String(compressed) + "</compressedThingMapDeflate>" +
                 "<things><thing Class=\"Verse.Building\"><def>SteelWall</def><id>SteelWall42</id><faction>Faction_1</faction><map>Map_7</map></thing></things>" +
                 "<modComponent Class=\"MedievalOverhaul.SomeComponent\"><state>opaque-value</state></modComponent>" +
-                "</li></maps><factions><li Class=\"RimWorld.Faction\"><loadID>1</loadID></li></factions>" +
+                "</li>" +
+                "<li Class=\"Verse.Map\"><uniqueID>8</uniqueID><mapInfo Class=\"Verse.MapInfo\"><size>(3, 1, 2)</size></mapInfo>" +
+                "<compressedThingMap>" + Convert.ToBase64String(rawGrid) + "</compressedThingMap></li>" +
+                "<li Class=\"Verse.Map\"><uniqueID>9</uniqueID><mapInfo Class=\"Verse.MapInfo\"><size>(3, 1, 2)</size></mapInfo>" +
+                "<compressedThingMapDeflate>" + Convert.ToBase64String(legacyDeflate) + "</compressedThingMapDeflate></li>" +
+                "</maps><factions><li Class=\"RimWorld.Faction\"><loadID>1</loadID></li>" +
+                "<li Class=\"RimWorld.Faction\"><loadID>1</loadID></li></factions>" +
                 "<target>Thing_Missing999</target></game></savegame>";
             File.WriteAllText(savePath, xml, new UTF8Encoding(false));
 
@@ -542,19 +550,23 @@ internal static class ScribeInventoryAnalyzer
                 throw new InvalidOperationException("Scribe reference resolution candidate test failed.");
             if (inventory.UnresolvedReferenceCandidateCount < 1)
                 throw new InvalidOperationException("Unresolved reference candidate test failed.");
-            if (inventory.CompressedPayloads.Count != 1 ||
-                inventory.CompressedPayloads[0].DecodedCellCount != 6 ||
-                inventory.CompressedPayloads[0].NonZeroCellCount != 4 ||
-                inventory.CompressedPayloads[0].LengthMatchesMapSize != true)
-                throw new InvalidOperationException("Compressed ushort map payload decode test failed.");
+            if (inventory.DuplicateLoadIds.Count != 1 || inventory.DuplicateLoadIds[0].LoadId != "Faction_1")
+                throw new InvalidOperationException("Duplicate LoadID detection test failed.");
+            if (inventory.CompressedPayloads.Count != 3 ||
+                inventory.CompressedPayloads.Any(x => x.DecodedCellCount != 6 || x.NonZeroCellCount != 4 || x.LengthMatchesMapSize != true))
+                throw new InvalidOperationException("Compressed/raw ushort map payload decode test failed.");
+            if (inventory.CompressedPayloads.Any(x => x.Status != "decoded"))
+                throw new InvalidOperationException("A supported map payload encoding failed to decode.");
             if (inventory.OpaqueNodes.Count != 1 ||
-                !File.Exists(Path.Combine(opaquePath, inventory.OpaqueNodes[0].FileName)))
+                !File.Exists(Path.Combine(opaquePath, inventory.OpaqueNodes[0].FileName)) ||
+                !File.ReadAllText(Path.Combine(opaquePath, inventory.OpaqueNodes[0].FileName)).Contains("opaque-value", StringComparison.Ordinal))
                 throw new InvalidOperationException("Unknown Mod XML sidecar preservation test failed.");
 
             Console.WriteLine("CSM Scribe inventory self-test: PASS");
             Console.WriteLine("- Thing/Map/Faction LoadID candidate indexing: PASS");
             Console.WriteLine("- Resolved and unresolved reference candidates: PASS");
-            Console.WriteLine("- Base64 + zlib + ushort-grid decoding: PASS");
+            Console.WriteLine("- Duplicate LoadID detection: PASS");
+            Console.WriteLine("- Base64 + zlib/raw Deflate + raw Base64 ushort-grid decoding: PASS");
             Console.WriteLine("- Unknown Mod Class subtree sidecar: PASS");
             Console.WriteLine("- Input immutability: PASS");
         }
