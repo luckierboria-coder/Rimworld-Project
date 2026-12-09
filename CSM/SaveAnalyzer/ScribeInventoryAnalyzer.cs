@@ -280,7 +280,8 @@ internal static class ScribeInventoryAnalyzer
         if (className.EndsWith(".Quest", StringComparison.OrdinalIgnoreCase)) return "Quest";
         if (className.EndsWith(".Gene", StringComparison.OrdinalIgnoreCase)) return "Gene";
         if (className.EndsWith(".Ability", StringComparison.OrdinalIgnoreCase)) return "Ability";
-        if (className.EndsWith(".Tale", StringComparison.OrdinalIgnoreCase)) return "Tale";
+        if (className.EndsWith(".Tale", StringComparison.OrdinalIgnoreCase) ||
+            className.Contains(".Tale_", StringComparison.OrdinalIgnoreCase)) return "Tale";
         if (className.EndsWith(".Battle", StringComparison.OrdinalIgnoreCase)) return "Battle";
         if (className.EndsWith(".Plan", StringComparison.OrdinalIgnoreCase)) return "Plan";
         if (className.Contains(".GameCondition_", StringComparison.OrdinalIgnoreCase) ||
@@ -659,7 +660,7 @@ internal static class ScribeInventoryAnalyzer
                 "<hediffSet><hediffs><li Class=\"Verse.HediffWithComps\"><loadID>5</loadID></li></hediffs></hediffSet>" +
                 "<geneSet><genes><li Class=\"Verse.Gene\"><loadID>6</loadID></li></genes></geneSet>" +
                 "<abilities><li Class=\"RimWorld.Ability\"><Id>7</Id></li></abilities>" +
-                "<tales><li Class=\"RimWorld.Tale\"><id>8</id></li></tales>" +
+                "<tales><li Class=\"RimWorld.Tale_DoublePawn\"><id>8</id></li></tales>" +
                 "<battles><li Class=\"Verse.Battle\"><loadID>9</loadID></li></battles>" +
                 "<activeConditions><li Class=\"RimWorld.GameCondition_ToxicFallout\"><uniqueID>10</uniqueID></li></activeConditions>" +
                 "<plans><li Class=\"Verse.Plan\"><ID>11</ID></li></plans>" +
