@@ -512,12 +512,12 @@ internal static class ScribeInventoryAnalyzer
 
             if (decoded.Length > 0 && decoded[0] == (byte)'<')
                 return new CompressedPayloadRecord(elementName, path, "decoded", "XML-like payload (not interpreted as native ushort grid)",
-                    encoded.Length, decoded.Length, decodedHash, width, verticalSize, height, expectedCells, null, null, null, null, null, [],
+                    encoded.Length, decoded.Length, decodedHash, width, verticalSize, height, expectedCells, null, null, null, null, [],
                     "Payload begins with XML markup. Kept as opaque decoded bytes; no schema assumption was applied.");
 
             if ((decoded.Length & 1) != 0)
                 return new CompressedPayloadRecord(elementName, path, "decoded", "binary; odd byte count, not a complete ushort grid",
-                    encoded.Length, decoded.Length, decodedHash, width, verticalSize, height, expectedCells, null, null, null, null, null, [],
+                    encoded.Length, decoded.Length, decodedHash, width, verticalSize, height, expectedCells, null, null, null, null, [],
                     "Native MapFileCompressor uses ushort-per-cell data; decoded byte count is odd.");
 
             var counts = new Dictionary<ushort, int>();
