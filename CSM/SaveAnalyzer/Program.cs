@@ -112,8 +112,8 @@ internal static class Program
 
         var sectionRows = Sections.Select(section =>
         {
-            var a = source.SectionPaths.TryGetValue(section, out var ap) ? ap.Count : 0;
-            var b = target.SectionPaths.TryGetValue(section, out var bp) ? bp.Count : 0;
+            var a = source.SectionCounts.TryGetValue(section, out var ac) ? ac : 0;
+            var b = target.SectionCounts.TryGetValue(section, out var bc) ? bc : 0;
             return new SectionRow(section, a, b);
         }).ToList();
 
@@ -191,7 +191,10 @@ internal static class Program
                 Inc(result.ElementCounts, name);
                 var elementPath = string.Join("/", stack.Append(name));
                 if (Sections.Contains(name, StringComparer.OrdinalIgnoreCase))
+                {
                     AddSample(result.SectionPaths, name, elementPath);
+                    Inc(result.SectionCounts, name);
+                }
 
                 if (reader.HasAttributes)
                 {
@@ -402,6 +405,19 @@ internal static class Program
                 beforeB != Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(b))))
                 throw new InvalidOperationException("An input fixture was modified.");
 
+            var outputPrefix = Path.Combine(temp, "self-test-report");
+            File.WriteAllText(outputPrefix + ".json", JsonSerializer.Serialize(report));
+            File.WriteAllText(outputPrefix + ".md", ToMarkdown(report));
+            if (!File.Exists(outputPrefix + ".json") || !File.Exists(outputPrefix + ".md"))
+                throw new InvalidOperationException("Report output test failed.");
+
+            var malformed = Path.Combine(temp, "malformed.rws");
+            File.WriteAllText(malformed, "<savegame><broken></savegame>");
+            var malformedRejected = false;
+            try { _ = ScanSave(malformed); }
+            catch (XmlException) { malformedRejected = true; }
+            if (!malformedRejected) throw new InvalidOperationException("Malformed XML was not rejected.");
+
             Console.WriteLine("CSM Save Analyzer self-test: PASS");
             Console.WriteLine("- XML inventory and section detection: PASS");
             Console.WriteLine("- Reference-token extraction: PASS");
@@ -448,6 +464,7 @@ internal static class Program
         public int MaxDepth { get; set; }
         public Dictionary<string, int> ElementCounts { get; } = new(StringComparer.OrdinalIgnoreCase);
         public Dictionary<string, int> ClassCounts { get; } = new(StringComparer.OrdinalIgnoreCase);
+        public Dictionary<string, int> SectionCounts { get; } = new(StringComparer.OrdinalIgnoreCase);
         public Dictionary<string, List<string>> SectionPaths { get; } = new(StringComparer.OrdinalIgnoreCase);
         public Dictionary<string, List<string>> ScalarSamples { get; } = new(StringComparer.OrdinalIgnoreCase);
         public Dictionary<string, int> IdFieldCounts { get; } = new(StringComparer.OrdinalIgnoreCase);
