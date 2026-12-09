@@ -62,12 +62,13 @@ internal static class Program
 
             Console.WriteLine("CSM Save Analyzer — READ ONLY");
             Console.WriteLine("The input save files will not be modified.");
-            var report = Compare(options);
             var prefix = options.Output ?? Path.Combine(Environment.CurrentDirectory,
                 "CSM-Analysis-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss"));
             var fullPrefix = Path.GetFullPath(prefix);
             var directory = Path.GetDirectoryName(fullPrefix);
             if (!string.IsNullOrWhiteSpace(directory)) Directory.CreateDirectory(directory);
+            var opaqueDirectory = fullPrefix + ".opaque";
+            var report = Compare(options, opaqueDirectory);
 
             var jsonPath = fullPrefix + ".json";
             var markdownPath = fullPrefix + ".md";
@@ -77,6 +78,8 @@ internal static class Program
             Console.WriteLine("Analysis complete.");
             Console.WriteLine("JSON: " + jsonPath);
             Console.WriteLine("Markdown: " + markdownPath);
+            if (Directory.Exists(opaqueDirectory))
+                Console.WriteLine("Opaque Mod XML sidecars: " + opaqueDirectory);
             Console.WriteLine("No migration or save modification was performed.");
             return 0;
         }
@@ -103,10 +106,12 @@ internal static class Program
         return new Options(Get("--source"), Get("--target"), Get("--source-mods-config"), Get("--target-mods-config"), Get("--out"));
     }
 
-    private static Report Compare(Options options)
+    private static Report Compare(Options options, string opaqueDirectory)
     {
         var source = ScanSave(options.Source!);
         var target = ScanSave(options.Target!);
+        source.ScribeInventory = ScribeInventoryAnalyzer.Analyze(options.Source!, "A", opaqueDirectory);
+        target.ScribeInventory = ScribeInventoryAnalyzer.Analyze(options.Target!, "B", opaqueDirectory);
         var sourceMods = options.SourceMods is null ? null : ScanMods(options.SourceMods);
         var targetMods = options.TargetMods is null ? null : ScanMods(options.TargetMods);
 
@@ -351,6 +356,11 @@ internal static class Program
         AppendCounts(b, "Source A", report.Source.ReferencePrefixCounts);
         AppendCounts(b, "Target B", report.Target.ReferencePrefixCounts);
         b.AppendLine();
+        b.AppendLine("## Scribe object and reference inventory");
+        b.AppendLine();
+        AppendScribeInventory(b, "Source A", report.Source.ScribeInventory);
+        AppendScribeInventory(b, "Target B", report.Target.ScribeInventory);
+        b.AppendLine();
         b.AppendLine("## Warnings");
         b.AppendLine();
         foreach (var warning in report.Warnings) b.AppendLine("- " + warning);
@@ -374,6 +384,10 @@ internal static class Program
         b.AppendLine("- ID-like field values observed: " + save.IdFieldCounts.Values.Sum());
         b.AppendLine("- Reference-shaped tokens observed: " + save.ReferencePrefixCounts.Values.Sum());
         b.AppendLine("- Large/compressed-looking payload candidates: " + save.Payloads.Count);
+        b.AppendLine("- Scribe serialized objects indexed: " + (save.ScribeInventory?.SerializedObjectCount ?? 0));
+        b.AppendLine("- LoadID definitions indexed: " + (save.ScribeInventory?.LoadIdDefinitions.Count ?? 0));
+        b.AppendLine("- Unresolved reference candidates: " + (save.ScribeInventory?.UnresolvedReferenceCandidateCount ?? 0));
+        b.AppendLine("- Opaque Mod Class subtrees preserved: " + (save.ScribeInventory?.OpaqueNodes.Count ?? 0));
         b.AppendLine();
         b.AppendLine("Top serialized Class attributes:");
         b.AppendLine();
@@ -413,7 +427,7 @@ internal static class Program
 
             var beforeA = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(a)));
             var beforeB = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(b)));
-            var report = Compare(new Options(a, b, ma, mb, null));
+            var report = Compare(new Options(a, b, ma, mb, null), Path.Combine(temp, "self-test-opaque"));
             if (report.Source.Root != "savegame") throw new InvalidOperationException("Root element test failed.");
             if (!report.Source.SectionPaths.ContainsKey("researchManager")) throw new InvalidOperationException("ResearchManager detection failed.");
             if (!report.Source.ReferencePrefixCounts.ContainsKey("Thing")) throw new InvalidOperationException("Reference extraction failed.");
@@ -443,6 +457,7 @@ internal static class Program
             Console.WriteLine("- Reference-token extraction: PASS");
             Console.WriteLine("- ModsConfig comparison: PASS");
             Console.WriteLine("- Input immutability: PASS");
+            ScribeInventoryAnalyzer.RunSelfTests();
             return 0;
         }
         catch (Exception ex)
@@ -494,5 +509,59 @@ internal static class Program
         public Dictionary<string, int> ReferencePrefixCounts { get; } = new(StringComparer.OrdinalIgnoreCase);
         public List<string> ReferenceSamples { get; } = [];
         public List<PayloadRow> Payloads { get; } = [];
+        public ScribeInventoryResult? ScribeInventory { get; set; }
+    }
+
+    private static void AppendScribeInventory(StringBuilder b, string title, ScribeInventoryResult? inventory)
+    {
+        b.AppendLine("### " + title);
+        if (inventory is null)
+        {
+            b.AppendLine("- Scribe inventory unavailable.");
+            return;
+        }
+
+        b.AppendLine("- Serialized Class nodes: " + inventory.SerializedObjectCount);
+        b.AppendLine("- Candidate LoadID definitions: " + inventory.LoadIdDefinitions.Count);
+        b.AppendLine("- Candidate reference values: " + inventory.CandidateReferenceCount);
+        b.AppendLine("- Unresolved reference candidates: " + inventory.UnresolvedReferenceCandidateCount);
+        b.AppendLine("- Duplicate LoadID candidates: " + inventory.DuplicateLoadIds.Count);
+        b.AppendLine("- Opaque Mod XML nodes: " + inventory.OpaqueNodes.Count);
+        b.AppendLine();
+
+        b.AppendLine("| Object kind | Count |");
+        b.AppendLine("|---|---:|");
+        foreach (var item in inventory.ObjectKindCounts.OrderByDescending(x => x.Value).ThenBy(x => x.Key, StringComparer.OrdinalIgnoreCase))
+            b.AppendLine($"| {item.Key} | {item.Value} |");
+        b.AppendLine();
+
+        if (inventory.DuplicateLoadIds.Count > 0)
+        {
+            b.AppendLine("Duplicate LoadID candidates:");
+            foreach (var item in inventory.DuplicateLoadIds.Take(20))
+                b.AppendLine("- " + item.LoadId + " (" + item.DefinitionCount + " definitions)");
+            b.AppendLine();
+        }
+
+        if (inventory.CompressedPayloads.Count > 0)
+        {
+            b.AppendLine("| Payload | Status | Format | Decoded bytes | Cells | Non-zero cells | Map-size match |");
+            b.AppendLine("|---|---|---|---:|---:|---:|---|");
+            foreach (var item in inventory.CompressedPayloads)
+                b.AppendLine($"| {item.ElementName} | {item.Status} | {item.Format} | {item.DecodedBytes} | {item.DecodedCellCount?.ToString() ?? "—"} | {item.NonZeroCellCount?.ToString() ?? "—"} | {item.LengthMatchesMapSize?.ToString() ?? "—"} |");
+            b.AppendLine();
+        }
+
+        if (inventory.OpaqueNodes.Count > 0)
+        {
+            b.AppendLine("Opaque Mod XML sidecars:");
+            foreach (var item in inventory.OpaqueNodes.Take(20))
+                b.AppendLine("- " + item.ClassName + " — " + item.FileName + " (SHA-256 " + item.Sha256 + ")");
+            b.AppendLine();
+        }
+
+        foreach (var warning in inventory.Warnings)
+            b.AppendLine("- " + warning);
+        b.AppendLine();
     }
 }
