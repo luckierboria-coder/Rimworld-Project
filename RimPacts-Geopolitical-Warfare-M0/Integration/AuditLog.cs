@@ -32,26 +32,35 @@ internal static class AuditLog
 
     internal static string LevelName(int level)=>level switch
     {
-        0=>"Off",1=>"Basic events",2=>"Military decision audit",3=>"Detailed search trace",_=>"Unknown"
+        0=>"Off / 关闭",1=>"Basic events / 基础事件",2=>"Military decision audit / 军事决策审计",3=>"Detailed search trace / 详细搜索追踪",_=>"Unknown / 未知"
     };
 
     internal static void Event(int minimumLevel,string eventName,string detail="")
         =>Write(minimumLevel,eventName,"-","-","-","-","-","-","-","-","-","-","-",detail);
 
+    private static string ReasonName(AdmissionReason reason)=>reason switch
+    {
+        AdmissionReason.Allowed=>"Allowed / 允许",
+        AdmissionReason.NoSource=>"NoSource / 没有可用进攻据点",
+        AdmissionReason.NoRouteWithinLimit=>"NoRouteWithinLimit / 预算内无合法路线",
+        AdmissionReason.EnemyDepthBlocked=>"EnemyDepthBlocked / 最短路线被中间敌方据点阻断",
+        _=>reason.ToString()
+    };
+
     internal static void Decision(string entryPoint,string action,Faction attacker,Faction? defender,
         int targetTile,AdmissionResult result,decimal budget,int originCount,bool worldWar)
-        =>Write(2,"route-decision",entryPoint,action,Name(attacker),Name(defender),
-            targetTile.ToString(CultureInfo.InvariantCulture),result.Allowed?"true":"false",result.Reason.ToString(),
+        =>Write(2,"route-decision / 路线判定",entryPoint,action,Name(attacker),Name(defender),
+            targetTile.ToString(CultureInfo.InvariantCulture),result.Allowed?"true / 允许":"false / 拒绝",ReasonName(result.Reason),
             result.MinimumCost?.ToString(CultureInfo.InvariantCulture)??"none",
             budget.ToString(CultureInfo.InvariantCulture),originCount.ToString(CultureInfo.InvariantCulture),
             worldWar?"true":"false","");
 
     internal static void SearchSummary(string entryPoint,Faction attacker,Faction defender,int targetTile,decimal budget,string summary)
-        =>Write(3,"search-summary",entryPoint,"native-search",Name(attacker),Name(defender),
+        =>Write(3,"search-summary / 搜索摘要",entryPoint,"native-search / 原生寻路",Name(attacker),Name(defender),
             targetTile.ToString(CultureInfo.InvariantCulture),"-","-","-",budget.ToString(CultureInfo.InvariantCulture),"-","-",summary);
 
     internal static void TraceSearch(Faction attacker,Faction defender,string detail)
-        =>Write(3,"search-trace","native-search","edge-and-tile-evaluation",Name(attacker),Name(defender),
+        =>Write(3,"search-trace / 搜索追踪","native-search / 原生寻路","edge-and-tile-evaluation / 边与地块评估",Name(attacker),Name(defender),
             "-","-","-","-","-","-","-",detail);
 
     private static string Name(Faction? faction)=>faction?.Name??"<none>";
@@ -90,7 +99,7 @@ internal static class AuditLog
             }
             int lost=Interlocked.Exchange(ref dropped,0);
             if(lost>0)batch.Add(string.Join("\t",new[]{
-                DateTime.UtcNow.ToString("O",CultureInfo.InvariantCulture),"-1","1","records-dropped","-","-","-","-","-","-","-","-","-","-","-",
+                DateTime.UtcNow.ToString("O",CultureInfo.InvariantCulture),"-1","1","records-dropped / 日志记录丢弃","-","-","-","-","-","-","-","-","-","-","-",
                 lost.ToString(CultureInfo.InvariantCulture)
             }));
             if(batch.Count==0)continue;
@@ -107,7 +116,11 @@ internal static class AuditLog
         bool fresh=!File.Exists(path);
         using(var writer=new StreamWriter(path,true,new UTF8Encoding(false)))
         {
-            if(fresh)writer.WriteLine("# RimPacts GWP audit schema v1; tab-separated; UTC timestamps");
+            if(fresh)
+            {
+                writer.WriteLine("# RimPacts GWP audit schema v2 / GWP 审计日志格式 v2; tab-separated / 制表符分隔; UTC timestamps / UTC 时间");
+                writer.WriteLine("# Columns / 字段: utc/UTC时间, tick/游戏刻, level/级别, event/事件, entryPoint/入口方法, action/操作, attacker/进攻方, defender/防守方, targetTile/目标地块, allowed/是否允许, reason/原因, minimumCost/最低成本, budget/预算, originCount/进攻据点数, worldWar/世界大战, detail/详情");
+            }
             foreach(string line in batch)writer.WriteLine(line);
         }
         if(fresh)Prune(directory);
@@ -121,7 +134,7 @@ internal static class AuditLog
             string path=Path.Combine(directory,"gwp-audit-"+date+suffix+".log");
             if(!File.Exists(path)||new FileInfo(path).Length+incomingBytes<=MaxFileBytes)return path;
         }
-        throw new IOException("GWP audit daily file rotation limit reached.");
+        throw new IOException("GWP audit daily file rotation limit reached / GWP 审计日志每日分卷数量已达上限。");
     }
 
     private static void Prune(string directory)
