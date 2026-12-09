@@ -14,7 +14,6 @@ internal static class DirectSpecialHooks
     private const BindingFlags All = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance;
     private static MethodInfo Check => typeof(DirectOrderHooks).GetMethod(nameof(DirectOrderHooks.CheckOrder), All)!;
     private static MethodInfo Own(string name) => typeof(DirectSpecialHooks).GetMethod(name, All)!;
-    private static bool Token(MethodBase method, int rid) => method.MetadataToken == (0x06000000 | rid);
 
     private static int Single(List<CodeInstruction> il, Func<CodeInstruction, bool> predicate, string name)
     {
@@ -88,7 +87,7 @@ internal static class DirectSpecialHooks
     // Check before the RNG draw so rejected remote attacks do not perturb the world RNG.
     internal static IEnumerable<CodeInstruction> AtFrontAttackTranspiler(IEnumerable<CodeInstruction> source, ILGenerator generator, MethodBase __originalMethod)
     {
-        if (!Token(__originalMethod, 975)) throw new InvalidOperationException("AtFrontAttack method mismatch.");
+        if (__originalMethod.Name!="AtFrontAttack") throw new InvalidOperationException("Unexpected AtFrontAttack target / AtFrontAttack 目标方法不匹配。");
         var il = source.ToList();
         var body = __originalMethod.GetMethodBody()!;
         if (body.LocalVariables[7].LocalType != typeof(Faction) || body.LocalVariables[16].LocalType != typeof(Settlement))
@@ -112,7 +111,7 @@ internal static class DirectSpecialHooks
     // AtTargetStrike selects an attacker and target owner before changing the active target state.
     internal static IEnumerable<CodeInstruction> AtTargetStrikeTranspiler(IEnumerable<CodeInstruction> source, ILGenerator generator, MethodBase __originalMethod)
     {
-        if (!Token(__originalMethod, 977)) throw new InvalidOperationException("AtTargetStrike method mismatch.");
+        if (__originalMethod.Name!="AtTargetStrike") throw new InvalidOperationException("Unexpected AtTargetStrike target / AtTargetStrike 目标方法不匹配。");
         var il = source.ToList();
         if (__originalMethod.GetMethodBody()!.LocalVariables[4].LocalType != typeof(Faction) ||
             __originalMethod.GetMethodBody()!.LocalVariables[5].LocalType != typeof(Faction))
@@ -133,7 +132,7 @@ internal static class DirectSpecialHooks
     // The stack already contains the log string; pop it only on the denied branch.
     internal static IEnumerable<CodeInstruction> AxRaidOpenTranspiler(IEnumerable<CodeInstruction> source, ILGenerator generator, MethodBase __originalMethod)
     {
-        if (!Token(__originalMethod, 3214) || (__originalMethod as MethodInfo)?.ReturnType != typeof(bool))
+        if (__originalMethod.Name!="AxRaidOpen" || (__originalMethod as MethodInfo)?.ReturnType != typeof(bool))
             throw new InvalidOperationException("AxRaidOpen method mismatch.");
         var il = source.ToList();
         if (__originalMethod.GetMethodBody()!.LocalVariables[1].LocalType != typeof(Settlement))
@@ -160,7 +159,7 @@ internal static class DirectSpecialHooks
     // AdRetakeTry chooses its delay with RangeInclusive. Reject before consuming RNG.
     internal static IEnumerable<CodeInstruction> AdRetakeTryTranspiler(IEnumerable<CodeInstruction> source, ILGenerator generator, MethodBase __originalMethod)
     {
-        if (!Token(__originalMethod, 3601)) throw new InvalidOperationException("AdRetakeTry method mismatch.");
+        if (__originalMethod.Name!="AdRetakeTry") throw new InvalidOperationException("Unexpected AdRetakeTry target / AdRetakeTry 目标方法不匹配。");
         var il = source.ToList();
         var target = ClosureField(__originalMethod, 0, "holy", typeof(Settlement));
         int range = Single(il, c => IsCall(c, "Verse.Rand", "RangeInclusive"), __originalMethod.Name);
@@ -178,7 +177,7 @@ internal static class DirectSpecialHooks
     // Developer spectate command: filter the selected target before any conquest object is created.
     internal static IEnumerable<CodeInstruction> NxDevSpectatePairTranspiler(IEnumerable<CodeInstruction> source, ILGenerator generator, MethodBase __originalMethod)
     {
-        if (!Token(__originalMethod, 5415) || __originalMethod.GetMethodBody()!.LocalVariables[3].LocalType != typeof(Settlement))
+        if (__originalMethod.Name!="NxDevSpectatePair" || __originalMethod.GetMethodBody()!.LocalVariables[3].LocalType != typeof(Settlement))
             throw new InvalidOperationException("NxDevSpectatePair method mismatch.");
         var il = source.ToList();
         int ctor = Single(il, IsPendingCtor, __originalMethod.Name);
@@ -192,7 +191,7 @@ internal static class DirectSpecialHooks
 
     internal static IEnumerable<CodeInstruction> TtWarnChosenTranspiler(IEnumerable<CodeInstruction> source, ILGenerator generator, MethodBase __originalMethod)
     {
-        if (!Token(__originalMethod, 5514) ||
+        if (__originalMethod.Name!="TtWarnChosen" ||
             __originalMethod.GetMethodBody()!.LocalVariables[1].LocalType != typeof(Faction) ||
             __originalMethod.GetMethodBody()!.LocalVariables[2].LocalType != typeof(Settlement))
             throw new InvalidOperationException("TtWarnChosen method mismatch.");
@@ -208,7 +207,7 @@ internal static class DirectSpecialHooks
 
     internal static IEnumerable<CodeInstruction> RkPmcRogueStrikeTranspiler(IEnumerable<CodeInstruction> source, ILGenerator generator, MethodBase __originalMethod)
     {
-        if (!Token(__originalMethod, 6089) ||
+        if (__originalMethod.Name!="RkPmcRogueStrike" ||
             __originalMethod.GetMethodBody()!.LocalVariables[5].LocalType != typeof(Settlement))
             throw new InvalidOperationException("RkPmcRogueStrike method mismatch.");
         var il = source.ToList();
@@ -227,7 +226,7 @@ internal static class DirectSpecialHooks
 
     internal static IEnumerable<CodeInstruction> RkSdPurgeStartTranspiler(IEnumerable<CodeInstruction> source, ILGenerator generator, MethodBase __originalMethod)
     {
-        if (!Token(__originalMethod, 6141) || (__originalMethod as MethodInfo)?.ReturnType != typeof(bool) ||
+        if (__originalMethod.Name!="RkSdPurgeStart" || (__originalMethod as MethodInfo)?.ReturnType != typeof(bool) ||
             __originalMethod.GetMethodBody()!.LocalVariables[1].LocalType != typeof(Settlement))
             throw new InvalidOperationException("RkSdPurgeStart method mismatch.");
         var il = source.ToList();
@@ -245,11 +244,15 @@ internal static class DirectSpecialHooks
 
     private static bool HasLegalVnTarget(object component, object closure, Func<Settlement, bool> originalPredicate)
     {
-        var nestedField = closure.GetType().GetField("CS$<>8__locals2", All)
-            ?? throw new MissingFieldException(closure.GetType().FullName, "CS$<>8__locals2");
-        var nested = nestedField.GetValue(closure) ?? throw new InvalidOperationException("Vn punitive closure missing.");
-        var attackerField = nested.GetType().GetField("emp", All)
-            ?? throw new MissingFieldException(nested.GetType().FullName, "emp");
+        var nestedFields = closure.GetType().GetFields(All).Where(field =>
+            field.FieldType.GetFields(All).Count(candidate=>candidate.FieldType==typeof(Faction))==1).ToArray();
+        if(nestedFields.Length!=1)
+            throw new InvalidOperationException("Vn punitive nested closure is missing or ambiguous / Vn 惩罚行动的嵌套闭包缺失或不唯一。");
+        var nested = nestedFields[0].GetValue(closure) ?? throw new InvalidOperationException("Vn punitive closure missing / Vn 惩罚行动闭包为空。");
+        var attackerFields = nested.GetType().GetFields(All).Where(field=>field.FieldType==typeof(Faction)).ToArray();
+        if(attackerFields.Length!=1)
+            throw new InvalidOperationException("Vn punitive attacker field is missing or ambiguous / Vn 惩罚行动进攻方字段缺失或不唯一。");
+        var attackerField = attackerFields[0];
         var attacker = attackerField.GetValue(nested) as Faction;
         if (attacker == null) return false;
         var snapshot=AuditHooks.SnapshotFor(component);
@@ -264,17 +267,19 @@ internal static class DirectSpecialHooks
     // First preflight the exact original eligibility predicate; then filter the later ordered pool.
     internal static IEnumerable<CodeInstruction> VnPunitiveRunTranspiler(IEnumerable<CodeInstruction> source, ILGenerator generator, MethodBase __originalMethod)
     {
-        if (!Token(__originalMethod, 6331)) throw new InvalidOperationException("VnPunitiveRun method mismatch.");
+        if (__originalMethod.Name!="VnPunitiveRun") throw new InvalidOperationException("Unexpected VnPunitiveRun target / VnPunitiveRun 目标方法不匹配。");
         var il = source.ToList();
         var locals = __originalMethod.GetMethodBody()!.LocalVariables;
-        if (locals[5].LocalType.GetField("CS$<>8__locals2", All)?.FieldType == null ||
+        if (locals[5].LocalType.GetFields(All).Count(field =>
+                field.FieldType.GetFields(All).Any(candidate=>candidate.FieldType==typeof(Faction))) != 1 ||
             locals[12].LocalType != typeof(Settlement))
-            throw new InvalidOperationException("VnPunitiveRun closure/local layout changed.");
+            throw new InvalidOperationException("VnPunitiveRun closure/local layout changed / VnPunitiveRun 闭包或局部变量结构已变化。");
         var closure = locals[5].LocalType;
-        var predicate = closure.GetMethod("<VnPunitiveRun>b__7", All);
-        if (predicate == null || predicate.ReturnType != typeof(bool) ||
-            predicate.GetParameters().Length != 1 || predicate.GetParameters()[0].ParameterType != typeof(Settlement))
-            throw new InvalidOperationException("VnPunitiveRun original candidate predicate changed.");
+        var predicates = closure.GetMethods(All).Where(method => method.ReturnType == typeof(bool) &&
+            method.GetParameters().Select(p=>p.ParameterType).SequenceEqual(new[]{typeof(Settlement)})).ToArray();
+        if (predicates.Length != 1)
+            throw new InvalidOperationException("VnPunitiveRun candidate predicate is missing or ambiguous / VnPunitiveRun 候选谓词缺失或不唯一。");
+        var predicate = predicates[0];
         var delegateCtor = typeof(Func<Settlement, bool>).GetConstructor(new[] { typeof(object), typeof(IntPtr) })
             ?? throw new MissingMethodException("Func<Settlement,bool> delegate constructor.");
 
@@ -298,9 +303,9 @@ internal static class DirectSpecialHooks
             m.DeclaringType == typeof(Enumerable) && m.Name == "Where" && m.IsGenericMethod &&
             m.GetGenericArguments().SequenceEqual(new[] { typeof(Settlement) }) && m.GetParameters().Length == 2,
             __originalMethod.Name);
-        var nested = closure.GetField("CS$<>8__locals2", All)!;
-        var attacker = nested.FieldType.GetField("emp", All)!;
-        if (attacker.FieldType != typeof(Faction)) throw new InvalidOperationException("VnPunitiveRun attacker field changed.");
+        var nested = closure.GetFields(All).Single(field =>
+            field.FieldType.GetFields(All).Count(candidate=>candidate.FieldType==typeof(Faction))==1);
+        var attacker = nested.FieldType.GetFields(All).Single(field=>field.FieldType==typeof(Faction));
         InsertBefore(il, where + 1, new List<CodeInstruction>
         {
             new(OpCodes.Ldarg_0), new(OpCodes.Ldloc_S, (byte)5),
@@ -313,7 +318,7 @@ internal static class DirectSpecialHooks
     // The original-owner revolt path must be checked before it mutates corridor/revolt state.
     internal static IEnumerable<CodeInstruction> TryRevertConqueredTranspiler(IEnumerable<CodeInstruction> source, ILGenerator generator, MethodBase __originalMethod)
     {
-        if(!Token(__originalMethod,8963)||(__originalMethod as MethodInfo)?.ReturnType!=typeof(string))
+        if(__originalMethod.Name!="TryRevertConquered"||(__originalMethod as MethodInfo)?.ReturnType!=typeof(string))
             throw new InvalidOperationException("TryRevertConquered method mismatch.");
         var il=source.ToList();
         var target=ClosureField(__originalMethod,0,"s",typeof(Settlement));
@@ -326,7 +331,7 @@ internal static class DirectSpecialHooks
         {
             new CodeInstruction(OpCodes.Ldarg_0),new CodeInstruction(OpCodes.Ldloc_2),
             new CodeInstruction(OpCodes.Ldloc_0),new CodeInstruction(OpCodes.Ldfld,target)
-        },new[]{new CodeInstruction(OpCodes.Ldstr,"Geopolitical Warfare: no eligible military route."),new CodeInstruction(OpCodes.Ret)});
+        },new[]{new CodeInstruction(OpCodes.Ldstr,"Geopolitical Warfare: no eligible military route. / 地缘战争：没有符合条件的军事路线。"),new CodeInstruction(OpCodes.Ret)});
         return il;
     }
 
@@ -334,7 +339,7 @@ internal static class DirectSpecialHooks
     // Check after it has resolved the actual attacker/target, but before any tracking state is written.
     internal static IEnumerable<CodeInstruction> Ft2StartTrackTranspiler(IEnumerable<CodeInstruction> source, ILGenerator generator, MethodBase __originalMethod)
     {
-        if(!Token(__originalMethod,8435)||(__originalMethod as MethodInfo)?.ReturnType.FullName!="RimPacts.Ft2Track")
+        if(__originalMethod.Name!="Ft2StartTrack"||(__originalMethod as MethodInfo)?.ReturnType.FullName!="RimPacts.Ft2Track")
             throw new InvalidOperationException("Ft2StartTrack method mismatch.");
         var il=source.ToList();
         var locals=__originalMethod.GetMethodBody()!.LocalVariables;
@@ -353,7 +358,7 @@ internal static class DirectSpecialHooks
     // Ensure a null/no-route result cannot leave a phantom purge record behind.
     internal static IEnumerable<CodeInstruction> RlKnPurgeRaidStartTranspiler(IEnumerable<CodeInstruction> source, ILGenerator generator, MethodBase __originalMethod)
     {
-        if(!Token(__originalMethod,2312)||(__originalMethod as MethodInfo)?.ReturnType!=typeof(string))
+        if(__originalMethod.Name!="RlKnPurgeRaidStart"||(__originalMethod as MethodInfo)?.ReturnType!=typeof(string))
             throw new InvalidOperationException("RlKnPurgeRaidStart method mismatch.");
         var il=source.ToList();
         var target=ClosureField(__originalMethod,0,"target",typeof(Settlement));
@@ -378,7 +383,7 @@ internal static class DirectSpecialHooks
     // settlement set used by the original ordering function.
     internal static IEnumerable<CodeInstruction> MlSkyReqTargetTranspiler(IEnumerable<CodeInstruction> source, MethodBase __originalMethod)
     {
-        if (!Token(__originalMethod, 4777)) throw new InvalidOperationException("MlSkyReqTarget method mismatch.");
+        if (__originalMethod.Name!="MlSkyReqTarget") throw new InvalidOperationException("Unexpected MlSkyReqTarget target / MlSkyReqTarget 目标方法不匹配。");
         var il=source.ToList();
         var whereCalls=il.Select((c,i)=>(c,i)).Where(x=>x.c.operand is MethodInfo m &&
             m.DeclaringType==typeof(Enumerable) && m.Name=="Where" && m.IsGenericMethod &&

@@ -45,7 +45,7 @@ internal static class AuditHooks
         catch(Exception ex)
         {
             AuditLog.Event(1,"snapshot-build-failed",ex.ToString());
-            Log.ErrorOnce("RimPacts GWP could not build a current political snapshot; rejecting this attack safely. "+ex, 0x47575001);
+            Log.ErrorOnce("[RimPacts GWP] Could not build the current political snapshot; this attack is rejected / 无法构建当前政治快照；本次攻击已拒绝。 "+ex, 0x47575001);
             return null;
         }
     }
@@ -60,14 +60,14 @@ internal static class AuditHooks
             if(defender!=null&&GwpSettings.CurrentAuditLevel>=3)
                 AuditLog.SearchSummary(entryPoint??CurrentEntryPoint,attacker,defender,target.Tile.tileId,budget,snapshot.SearchDiagnostics(attacker,defender));
             if(!result.Allowed && GwpSettings.DebugLoggingEnabled)
-                Log.Message("[RimPacts GWP] Rejected route: "+attacker+" -> "+target.Faction+"; tile="+target.Tile.tileId+
-                    "; reason="+result.Reason+"; minimumCost="+(result.MinimumCost?.ToString()??"none"));
+                Log.Message("[RimPacts GWP] Rejected route / 路线已拒绝: "+attacker+" -> "+target.Faction+"; tile / 地块="+target.Tile.tileId+
+                    "; reason / 原因="+result.Reason+"; minimumCost / 最低成本="+(result.MinimumCost?.ToString()??"none"));
             return result.Allowed;
         }
         catch(Exception ex)
         {
             AuditLog.Event(1,"settlement-route-check-failed",ex.ToString());
-            Log.ErrorOnce("RimPacts GWP route check failed; rejecting this attack safely. "+ex, 0x47575002);
+            Log.ErrorOnce("[RimPacts GWP] Route check failed; this attack is rejected / 路线检查失败；本次攻击已拒绝。 "+ex, 0x47575002);
             return false;
         }
     }
@@ -81,14 +81,14 @@ internal static class AuditHooks
             if(defender!=null&&GwpSettings.CurrentAuditLevel>=3)
                 AuditLog.SearchSummary(entryPoint??CurrentEntryPoint,attacker,defender,tile.tileId,budget,snapshot.SearchDiagnostics(attacker,defender));
             if(!result.Allowed && GwpSettings.DebugLoggingEnabled)
-                Log.Message("[RimPacts GWP] Rejected map route: "+attacker+" -> "+defender+
-                    "; tile="+tile.tileId+"; reason="+result.Reason+"; minimumCost="+(result.MinimumCost?.ToString()??"none"));
+                Log.Message("[RimPacts GWP] Rejected map route / 地图路线已拒绝: "+attacker+" -> "+defender+
+                    "; tile / 地块="+tile.tileId+"; reason / 原因="+result.Reason+"; minimumCost / 最低成本="+(result.MinimumCost?.ToString()??"none"));
             return result.Allowed;
         }
         catch(Exception ex)
         {
             AuditLog.Event(1,"map-route-check-failed",ex.ToString());
-            Log.ErrorOnce("RimPacts GWP map route check failed; rejecting this attack safely. "+ex, 0x47575003);
+            Log.ErrorOnce("[RimPacts GWP] Map route check failed; this attack is rejected / 地图路线检查失败；本次攻击已拒绝。 "+ex, 0x47575003);
             return false;
         }
     }
@@ -118,12 +118,12 @@ internal static class AuditHooks
         if(!__result) return;
         var attacker=B.Puppet(__instance);
         if(attacker!=null&&Allowed(__instance,attacker,__0)) return;
-        __result=false;__1="Geopolitical Warfare: no eligible military route.";
+        __result=false;__1="Geopolitical Warfare: no eligible military route. / 地缘战争：没有符合条件的军事路线。";
     }
     internal static void SpecialBlockedPostfix(object __instance,Faction __0,Faction __1,Settlement __2,ref string __result)
     {
         if(string.IsNullOrEmpty(__result)&&!Allowed(__instance,__0,__2))
-            __result="Geopolitical Warfare: no eligible military route.";
+            __result="Geopolitical Warfare: no eligible military route. / 地缘战争：没有符合条件的军事路线。";
     }
     private static CodeInstruction Copy(CodeInstruction c) => new(c.opcode,c.operand);
     // Verified local load sequences in the 1.7 RimPacts binary. Reject changed shapes,

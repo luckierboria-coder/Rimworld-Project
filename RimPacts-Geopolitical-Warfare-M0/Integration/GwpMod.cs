@@ -16,7 +16,7 @@ public sealed class GwpMod : Mod
         LongEventHandler.ExecuteWhenFinished(() => { DiagnosticGizmo.Install(); ApplyIntegrationSetting(); });
     }
 
-    public override string SettingsCategory() => "RimPacts Geopolitical Warfare";
+    public override string SettingsCategory() => "RimPacts Geopolitical Warfare / RimPacts 地缘战争";
 
     public override void DoSettingsWindowContents(UnityEngine.Rect inRect)
     {
@@ -47,20 +47,20 @@ public sealed class GwpMod : Mod
                 .ToArray();
             if (candidates.Length != 1)
             {
-                AuditLog.Event(1,"integration-discovery-failed","expected exactly one RimPacts assembly; found "+candidates.Length);
-                Log.Warning("[RimPacts GWP] Integration remains disabled: expected exactly one loaded RimPacts assembly, found " + candidates.Length + ".");
+                AuditLog.Event(1,"integration-discovery-failed","expected exactly one RimPacts assembly / 预期恰好加载一个 RimPacts 程序集；found / 实际数量="+candidates.Length);
+                Log.Warning("[RimPacts GWP] Integration remains disabled / 集成未启用：expected exactly one loaded RimPacts assembly / 预期恰好加载一个 RimPacts 程序集，found / 实际数量 " + candidates.Length + ".");
                 return;
             }
 
             PatchInstaller.Install(candidates[0]);
-            AuditLog.Event(1,"integration-installed","fingerprint-verified hooks="+PatchInstaller.InstalledMethodCount);
-            Log.Message("[RimPacts GWP] Distance eligibility hooks installed for the fingerprint-verified RimPacts/RimWorld build. Patched methods: " + PatchInstaller.InstalledMethodCount + ".");
+            AuditLog.Event(1,"integration-installed","structurally resolved hooks / 已按结构解析并安装钩子="+PatchInstaller.InstalledMethodCount);
+            Log.Message("[RimPacts GWP] Distance eligibility hooks installed / 距离准入补丁已安装。Patched methods / 已补丁方法数: " + PatchInstaller.InstalledMethodCount + ".");
         }
         catch (Exception ex)
         {
             PatchInstaller.Uninstall();
             AuditLog.Event(1,"integration-failed-closed",ex.ToString());
-            Log.Error("[RimPacts GWP] Integration failed closed; no GWP hooks remain installed. " + ex);
+            Log.Error("[RimPacts GWP] Integration could not be installed; all GWP-owned hooks were rolled back / 集成安装失败；已回滚全部由 GWP 安装的钩子。 " + ex);
         }
     }
 }

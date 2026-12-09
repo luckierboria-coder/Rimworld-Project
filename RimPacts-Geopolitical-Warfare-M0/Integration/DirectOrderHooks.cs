@@ -11,7 +11,6 @@ namespace GeopoliticalWarfare.Integration;
 internal static class DirectOrderHooks
 {
     private static MethodInfo Own(string name)=>typeof(DirectOrderHooks).GetMethod(name,BindingFlags.Static|BindingFlags.NonPublic)!;
-    private static bool Token(MethodBase method,int rid)=>method.MetadataToken==(0x06000000|rid);
     private static int Single(List<CodeInstruction> il,Func<CodeInstruction,bool> test)
     {
         var matches=il.Select((c,i)=>(c,i)).Where(x=>test(x.c)).Select(x=>x.i).ToArray();
@@ -30,7 +29,7 @@ internal static class DirectOrderHooks
     internal static bool CheckOrder(object component,Faction attacker,Settlement target)
     {
         if(AuditHooks.Allowed(component,attacker,target))return true;
-        Messages.Message("Geopolitical Warfare: no eligible military route.",MessageTypeDefOf.RejectInput,false);
+        Messages.Message("Geopolitical Warfare: no eligible military route. / 地缘战争：没有符合条件的军事路线。",MessageTypeDefOf.RejectInput,false);
         return false;
     }
     // Both methods have void return, no exception region at the anchor and empty evaluation
@@ -39,13 +38,13 @@ internal static class DirectOrderHooks
     {
         var il=source.ToList();
         int at; OpCode attacker;
-        if(Token(__originalMethod,2618)) // MhOrderAttack: IL_008b -> TryConsumeSilver
+        if(__originalMethod.Name=="MhOrderAttack") // Live silver-charge IL anchor is checked below.
         {
             at=Single(il,c=>NamedCall(c,"RimPacts.RptSilverUtility","TryConsumeSilver"))-1;
             if(at<0||il[at].opcode!=OpCodes.Ldc_I4||!Equals(il[at].operand,500))throw new InvalidOperationException("Silver anchor mismatch.");
             attacker=OpCodes.Ldloc_1;
         }
-        else if(Token(__originalMethod,4424)) // HyLandRequest: IL_002e -> TryRemoveFavor
+        else if(__originalMethod.Name=="HyLandRequest") // Live royal-favor IL anchor is checked below.
         {
             at=Single(il,c=>NamedCall(c,"RimWorld.Pawn_RoyaltyTracker","TryRemoveFavor"))-4;
             if(at<0||il[at].opcode!=OpCodes.Ldloc_1||il[at+1].opcode!=OpCodes.Ldfld||
@@ -82,7 +81,7 @@ internal static class DirectOrderHooks
     // checking only the first picked faction or changing native ordering.
     internal static IEnumerable<CodeInstruction> OsCandidates(IEnumerable<CodeInstruction> source,MethodBase __originalMethod)
     {
-        if(!Token(__originalMethod,5124))throw new InvalidOperationException("Os caller mismatch.");
+        if(__originalMethod.Name!="OsOrderAttack")throw new InvalidOperationException("Unexpected OsOrderAttack target / OsOrderAttack 目标方法不匹配。");
         var il=source.ToList();
         var indices=il.Select((c,i)=>(c,i)).Where(x=>FirstOf(x.c,typeof(Faction))).Select(x=>x.i).ToArray();
         if(indices.Length!=2||indices.Any(i=>i==0||!NamedCall(il[i-1],"System.Linq.Enumerable","OrderByDescending")))
@@ -96,7 +95,7 @@ internal static class DirectOrderHooks
     // move the filter into its candidate pool once component context is verified.
     internal static IEnumerable<CodeInstruction> SkyBeforeCharge(IEnumerable<CodeInstruction> source,ILGenerator generator,MethodBase __originalMethod)
     {
-        if(!Token(__originalMethod,4778))throw new InvalidOperationException("Sky caller mismatch.");
+        if(__originalMethod.Name!="MlSkyRequest")throw new InvalidOperationException("Unexpected MlSkyRequest target / MlSkyRequest 目标方法不匹配。");
         var il=source.ToList();
         int charge=Single(il,c=>NamedCall(c,"RimPacts.RptSilverUtility","TryConsumeSilver"));
         int at=charge-2;
@@ -116,7 +115,7 @@ internal static class DirectOrderHooks
     // Replace only the Add call; keep native random choice and all native reject checks.
     internal static IEnumerable<CodeInstruction> RaidCandidates(IEnumerable<CodeInstruction> source,MethodBase __originalMethod)
     {
-        if(!Token(__originalMethod,9856))throw new InvalidOperationException("Raid caller mismatch.");
+        if(__originalMethod.Name!="WorldWarRaidPickSender")throw new InvalidOperationException("Unexpected WorldWarRaidPickSender target / 世界大战袭击派遣者目标方法不匹配。");
         var il=source.ToList();
         int at=Single(il,c=>c.operand is MethodInfo m&&m.DeclaringType==typeof(List<Faction>)&&m.Name=="Add");
         if(il[at].opcode!=OpCodes.Callvirt||at<2||il[at-2].opcode!=OpCodes.Ldloc_3)

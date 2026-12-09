@@ -4,7 +4,7 @@ using RimWorld;
 
 namespace GeopoliticalWarfare.Integration;
 
-// Explicit opt-in installer. Exact binary and IL fingerprints are checked before any patch.
+// Explicit opt-in installer. Required targets are resolved structurally; transpilers validate live IL anchors.
 internal static class PatchInstaller
 {
     internal const string HarmonyId = "luckierboria.rimpacts.geopoliticalwarfare";
@@ -51,8 +51,8 @@ internal static class PatchInstaller
     internal static void Install(Assembly rimPacts)
     {
         if(installed)return;
-        // Verify both exact binaries and every target method before changing any live method.
-        var targets=TargetFingerprint.Verify(rimPacts,typeof(Faction).Assembly);
+        // Resolve all required methods before changing any live method. No binary fingerprint allowlist is consulted.
+        var targets=TargetResolver.Resolve(rimPacts);
         var bridge=new RimPactsBridge(rimPacts);
         AuditHooks.Bind(bridge);
         var harmony=new Harmony(HarmonyId);
@@ -105,9 +105,9 @@ internal static class PatchInstaller
             Patch(harmony,targets["Ft2StartTrack"],transpiler:Hook(typeof(DirectSpecialHooks),nameof(DirectSpecialHooks.Ft2StartTrackTranspiler)));
             Patch(harmony,targets["TryRevertConquered"],transpiler:Hook(typeof(DirectSpecialHooks),nameof(DirectSpecialHooks.TryRevertConqueredTranspiler)));
 
-            var expected=targets.Where(kv=>kv.Key!="VnPunitiveRun>b__7").Select(kv=>kv.Value).ToHashSet();
+            var expected=targets.Values.ToHashSet();
             if(!expected.SetEquals(patchedTargets))
-                throw new InvalidOperationException("Not all fingerprinted strategic attack targets received GWP hooks.");
+                throw new InvalidOperationException("Not all resolved strategic attack targets received GWP hooks / 并非所有已解析的战略攻击入口都安装了 GWP 补丁。");
             installed=true;
         }
         catch
