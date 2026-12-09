@@ -653,6 +653,17 @@ internal static class ScribeInventoryAnalyzer
                 "<compressedThingMapDeflate>" + Convert.ToBase64String(legacyDeflate) + "</compressedThingMapDeflate></li>" +
                 "</maps><factions><li Class=\"RimWorld.Faction\"><loadID>1</loadID></li>" +
                 "<li Class=\"RimWorld.Faction\"><loadID>1</loadID></li></factions>" +
+                "<billStack><bills><li Class=\"RimWorld.Bill_Production\"><recipe>MakeSteel</recipe><loadID>2</loadID></li></bills></billStack>" +
+                "<lordManager><lords><li Class=\"Verse.AI.Group.Lord\"><loadID>3</loadID></li></lords></lordManager>" +
+                "<questManager><quests><li Class=\"RimWorld.Quest\"><id>4</id></li></quests></questManager>" +
+                "<hediffSet><hediffs><li Class=\"Verse.HediffWithComps\"><loadID>5</loadID></li></hediffs></hediffSet>" +
+                "<geneSet><genes><li Class=\"Verse.Gene\"><loadID>6</loadID></li></genes></geneSet>" +
+                "<abilities><li Class=\"RimWorld.Ability\"><Id>7</Id></li></abilities>" +
+                "<tales><li Class=\"RimWorld.Tale\"><id>8</id></li></tales>" +
+                "<battles><li Class=\"Verse.Battle\"><loadID>9</loadID></li></battles>" +
+                "<activeConditions><li Class=\"RimWorld.GameCondition_ToxicFallout\"><uniqueID>10</uniqueID></li></activeConditions>" +
+                "<plans><li Class=\"Verse.Plan\"><ID>11</ID></li></plans>" +
+                "<areas><li Class=\"RimWorld.Area_Home\"><ID>12</ID></li></areas>" +
                 "<target>Thing_Missing999</target></game></savegame>";
             File.WriteAllText(savePath, xml, new UTF8Encoding(false));
 
@@ -667,6 +678,10 @@ internal static class ScribeInventoryAnalyzer
                 throw new InvalidOperationException("Map LoadID reconstruction test failed.");
             if (!inventory.LoadIdDefinitions.Any(x => x.LoadId == "Faction_1"))
                 throw new InvalidOperationException("Faction LoadID reconstruction test failed.");
+            var extendedIds = new[] { "Bill_MakeSteel_2", "Lord_3", "Quest_4", "Hediff_5", "Gene_6", "Ability_7", "Tale_8", "Battle_9", "GameCondition_ToxicFallout_10", "Plan_11", "Area_12_Home" };
+            foreach (var expectedId in extendedIds)
+                if (!inventory.LoadIdDefinitions.Any(x => x.LoadId == expectedId))
+                    throw new InvalidOperationException("Extended LoadID reconstruction test failed for " + expectedId + ".");
             if (inventory.ReferenceCandidates.Count(x => x.Resolved) < 2)
                 throw new InvalidOperationException("Scribe reference resolution candidate test failed.");
             if (inventory.UnresolvedReferenceCandidateCount < 1)
