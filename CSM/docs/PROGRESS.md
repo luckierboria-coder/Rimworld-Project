@@ -203,3 +203,12 @@ feature/csm-m1-save-analyzer
 - Repeated links are not labelled as cycles; they may be cross-links or cycles and require runtime/graph interpretation.
 - Synthetic test fixture verifies structural children, a unique revisit, ambiguous faction references, unresolved target and incidental label candidate.
 - This graph is a review aid, not a safe migration closure or copy list. Runtime ownership and migration policy remain unverified.
+
+## M1.2.5 — Cross-save LoadID collision preflight (initial, in progress)
+
+- LoadID definitions now retain serialized Class name and DefName in addition to exact LoadID namespace, coarse kind, path and identity basis.
+- A/B analysis groups definitions by exact full LoadID, compares shared IDs, and reports A-only/B-only IDs plus duplicates within each save.
+- Unique A/B pairs compare Class name, coarse kind and DefName. If either save has duplicate definitions, the cross-save collision remains ambiguous and no object is selected.
+- Unique pairs are labelled as `Mode B source-overwrite candidate only`, aligning the frozen A-wins-conflict policy without performing any overwrite.
+- Synthetic A/B fixture verifies a Pawn in A colliding by LoadID with a Building in B and detects Class/kind/DefName mismatch.
+- This is static preflight only. Runtime ownership, semantic compatibility, and write-time conflict policy remain unimplemented.
