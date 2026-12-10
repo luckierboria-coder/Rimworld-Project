@@ -54,6 +54,12 @@ internal sealed class ScribeInventoryResult
         if (UniqueLoadIdDefinitions.TryGetValue(loadId, out var definition)) return new[] { definition };
         return Array.Empty<LoadIdDefinitionRecord>();
     }
+
+    internal void ReleaseLoadIdIdentityIndexes()
+    {
+        UniqueLoadIdDefinitions.Clear();
+        DuplicateLoadIdDefinitions.Clear();
+    }
     public int CandidateReferenceCount { get; set; }
     public int UnresolvedReferenceCandidateCount { get; set; }
     public int AmbiguousReferenceCandidateCount { get; set; }
@@ -2062,6 +2068,12 @@ internal static class ScribeInventoryAnalyzer
                 File.Exists(large.DefReferenceCandidateSpoolPath!) || File.Exists(large.ResolvedDefReferenceCandidateSpoolPath!) ||
                 File.Exists(large.OpaqueNodeSpoolPath!) || File.Exists(large.UnresolvedReferenceSpoolPath!))
                 throw new InvalidOperationException("Temporary JSONL index spool files were not cleaned up after analysis.");
+
+            if (large.UniqueLoadIdDefinitions.Count != 5001)
+                throw new InvalidOperationException("Synthetic large fixture did not retain its complete identity index before release.");
+            large.ReleaseLoadIdIdentityIndexes();
+            if (large.UniqueLoadIdDefinitions.Count != 0 || large.DuplicateLoadIdDefinitions.Count != 0)
+                throw new InvalidOperationException("LoadID identity indexes were not released on request.");
 
             var largeIndexDirectory = Path.Combine(temp, "large-index-output");
             var largeIndexed = Analyze(largeSave, "large-indexed", largeIndexDirectory);
