@@ -47,6 +47,9 @@ internal static class Program
         if (args[0].Equals("--self-test", StringComparison.OrdinalIgnoreCase))
             return RunSelfTest();
 
+        if (args[0].Equals("analyze-source", StringComparison.OrdinalIgnoreCase))
+            return RunSingleSource(args.Skip(1).ToArray());
+
         if (!args[0].Equals("analyze", StringComparison.OrdinalIgnoreCase))
         {
             Console.Error.WriteLine("Unknown command: " + args[0]);
@@ -228,6 +231,17 @@ internal static class Program
                 var currentPath = string.Join("/", stack);
                 var trimmed = value.Trim();
 
+                if (stack.Count >= 3 && stack[^3].Equals("meta", StringComparison.OrdinalIgnoreCase) &&
+                    stack[^1].Equals("li", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (stack[^2].Equals("modIds", StringComparison.OrdinalIgnoreCase))
+                        result.SaveModIds.Add(trimmed);
+                    else if (stack[^2].Equals("modSteamIds", StringComparison.OrdinalIgnoreCase))
+                        result.SaveModSteamIds.Add(trimmed);
+                    else if (stack[^2].Equals("modNames", StringComparison.OrdinalIgnoreCase))
+                        result.SaveModNames.Add(trimmed);
+                }
+
                 if (ScalarNames.Contains(leaf) && trimmed.Length <= 4096)
                     AddSample(result.ScalarSamples, leaf, currentPath + " = " + Truncate(trimmed));
                 if ((leaf.Equals("gameVersion", StringComparison.OrdinalIgnoreCase) ||
@@ -264,6 +278,112 @@ internal static class Program
             }
         }
         return result;
+    }
+
+    private static SingleReport AnalyzeSource(Options options, string opaqueDirectory)
+    {
+        var source = ScanSave(options.Source!);
+        source.ScribeInventory = ScribeInventoryAnalyzer.Analyze(options.Source!, "A", opaqueDirectory);
+        var sourceMods = options.SourceMods is null ? null : ScanMods(options.SourceMods);
+        ModSaveComparison? comparison = null;
+        var warnings = new List<string>
+        {
+            "Single-save structural analysis only. No target B save was supplied, so A/B compatibility and migration preflight are not evaluated.",
+            "This report does not certify that the save can be loaded, migrated or reconstructed without loss."
+        };
+
+        if (sourceMods is null)
+        {
+            warnings.Add("ModsConfig.xml was not supplied; the save's embedded Mod list cannot be cross-checked.");
+        }
+        else
+        {
+            var saveIds = new HashSet<string>(source.SaveModIds, StringComparer.OrdinalIgnoreCase);
+            var configIds = new HashSet<string>(sourceMods.ActiveMods, StringComparer.OrdinalIgnoreCase);
+            comparison = new ModSaveComparison(
+                source.SaveModIds.Count,
+                sourceMods.ActiveMods.Count,
+                source.SaveModIds.SequenceEqual(sourceMods.ActiveMods, StringComparer.OrdinalIgnoreCase),
+                configIds.Except(saveIds, StringComparer.OrdinalIgnoreCase).OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList(),
+                saveIds.Except(configIds, StringComparer.OrdinalIgnoreCase).OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList());
+            if (comparison.MissingFromSave.Count > 0 || comparison.MissingFromConfig.Count > 0)
+                warnings.Add("The embedded Mod list and supplied ModsConfig.xml differ. Verify the intended load order before using this save as a migration source.");
+        }
+
+        return new SingleReport(DateTimeOffset.UtcNow, "0.2.0-alpha",
+            "Read-only single-source inventory. Not a migration-readiness certification.",
+            source, sourceMods, comparison, warnings);
+    }
+
+    private static int RunSingleSource(string[] args)
+    {
+        try
+        {
+            var options = Parse(args);
+            if (string.IsNullOrWhiteSpace(options.Source))
+                throw new ArgumentException("--source is required for analyze-source.");
+
+            var prefix = options.Output ?? Path.Combine(Environment.CurrentDirectory,
+                "CSM-Source-Analysis-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss"));
+            var fullPrefix = Path.GetFullPath(prefix);
+            var directory = Path.GetDirectoryName(fullPrefix);
+            if (!string.IsNullOrWhiteSpace(directory)) Directory.CreateDirectory(directory);
+            var opaqueDirectory = fullPrefix + ".opaque";
+            var report = AnalyzeSource(options, opaqueDirectory);
+            File.WriteAllText(fullPrefix + ".json",
+                JsonSerializer.Serialize(report, new JsonSerializerOptions { WriteIndented = true }), new UTF8Encoding(false));
+            File.WriteAllText(fullPrefix + ".md", ToSingleMarkdown(report), new UTF8Encoding(false));
+
+            Console.WriteLine("CSM single-source analysis complete (READ ONLY).");
+            Console.WriteLine("JSON: " + fullPrefix + ".json");
+            Console.WriteLine("Markdown: " + fullPrefix + ".md");
+            if (Directory.Exists(opaqueDirectory))
+                Console.WriteLine("Opaque Mod XML sidecars: " + opaqueDirectory);
+            Console.WriteLine("No migration or save modification was performed.");
+            return 0;
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine("Single-source analysis failed: " + ex.Message);
+            return 2;
+        }
+    }
+
+    private static string ToSingleMarkdown(SingleReport report)
+    {
+        var b = new StringBuilder();
+        b.AppendLine("# CSM Single Save Analysis Report");
+        b.AppendLine();
+        b.AppendLine("- Generated UTC: " + report.GeneratedUtc.ToString("O"));
+        b.AppendLine("- Analyzer: " + report.AnalyzerVersion);
+        b.AppendLine("- Scope: " + report.Scope);
+        b.AppendLine("- Migration safety: **not certified**");
+        AppendSave(b, "Source A", report.Source);
+        b.AppendLine();
+        b.AppendLine("## Embedded Mod list vs ModsConfig.xml");
+        b.AppendLine();
+        if (report.SourceMods is null || report.ModComparison is null)
+        {
+            b.AppendLine("Not checked: provide --source-mods-config to compare the save's embedded Mod list.");
+        }
+        else
+        {
+            b.AppendLine("- Save meta PackageIds: " + report.ModComparison.SaveMetaCount);
+            b.AppendLine("- ModsConfig active PackageIds: " + report.ModComparison.ConfigCount);
+            b.AppendLine("- Exact load-order match: " + report.ModComparison.LoadOrderEqual);
+            b.AppendLine("- Present in config but missing from save meta: " + string.Join(", ", report.ModComparison.MissingFromSave));
+            b.AppendLine("- Present in save meta but missing from config: " + string.Join(", ", report.ModComparison.MissingFromConfig));
+        }
+        b.AppendLine();
+        b.AppendLine("## Scribe object and reference inventory");
+        b.AppendLine();
+        AppendScribeInventory(b, "Source A", report.Source.ScribeInventory);
+        b.AppendLine("## Warnings");
+        b.AppendLine();
+        foreach (var warning in report.Warnings) b.AppendLine("- " + warning);
+        b.AppendLine();
+        b.AppendLine("> This is a static single-save inventory. It does not authorize migration or guarantee runtime reference resolution.");
+        return b.ToString();
     }
 
     private static ModsSummary ScanMods(string path)
@@ -420,7 +540,7 @@ internal static class Program
             var b = Path.Combine(temp, "B.rws");
             var ma = Path.Combine(temp, "A-ModsConfig.xml");
             var mb = Path.Combine(temp, "B-ModsConfig.xml");
-            File.WriteAllText(a, "<savegame><meta><gameVersion>test-build-A</gameVersion></meta><game><tickManager><ticksGame>10</ticksGame></tickManager><researchManager><currentProj>Smithing</currentProj></researchManager><world><worldObjects><li>Map_12</li></worldObjects></world><maps><li><things><li Class=\"Pawn\"><id>Thing_Human123</id></li></things></li></maps></game></savegame>");
+            File.WriteAllText(a, "<savegame><meta><gameVersion>test-build-A</gameVersion><modIds><li>ludeon.rimworld</li><li>example.source</li></modIds></meta><game><tickManager><ticksGame>10</ticksGame></tickManager><researchManager><currentProj>Smithing</currentProj></researchManager><world><worldObjects><li>Map_12</li></worldObjects></world><maps><li><things><li Class=\"Pawn\"><id>Thing_Human123</id></li></things></li></maps></game></savegame>");
             File.WriteAllText(b, "<savegame><meta><gameVersion>test-build-B</gameVersion></meta><game><tickManager><ticksGame>20</ticksGame></tickManager><researchManager /><world><worldObjects /></world><maps><li /></maps></game></savegame>");
             File.WriteAllText(ma, "<ModsConfigData><activeMods><li>ludeon.rimworld</li><li>example.source</li></activeMods><knownExpansions><li>royalty</li></knownExpansions></ModsConfigData>");
             File.WriteAllText(mb, "<ModsConfigData><activeMods><li>ludeon.rimworld</li><li>example.target</li></activeMods><knownExpansions><li>royalty</li><li>ideology</li></knownExpansions></ModsConfigData>");
@@ -435,6 +555,11 @@ internal static class Program
                 throw new InvalidOperationException("ModsConfig PackageId difference test failed.");
             if (report.Mods is null || !report.Mods.TargetOnlyExpansions.Contains("ideology"))
                 throw new InvalidOperationException("Known expansion difference test failed.");
+
+            var single = AnalyzeSource(new Options(a, null, ma, null, null), Path.Combine(temp, "single-source-opaque"));
+            if (single.ModComparison is null || !single.ModComparison.LoadOrderEqual ||
+                single.ModComparison.SaveMetaCount != 2 || single.ModComparison.ConfigCount != 2)
+                throw new InvalidOperationException("Single-source embedded Mod list comparison test failed.");
             if (beforeA != Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(a))) ||
                 beforeB != Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(b))))
                 throw new InvalidOperationException("An input fixture was modified.");
@@ -475,6 +600,7 @@ internal static class Program
     private static void PrintHelp()
     {
         Console.WriteLine("CSM Save Analyzer (read-only)");
+        Console.WriteLine("  analyze-source --source A.rws [--source-mods-config A.xml] [--out report-prefix]");
         Console.WriteLine("  analyze --source A.rws --target B.rws [--source-mods-config A.xml] [--target-mods-config B.xml] [--out report-prefix]");
         Console.WriteLine("  --self-test");
         Console.WriteLine("This alpha inventories XML structure; it does not decode compressed map data or certify migration safety.");
@@ -490,6 +616,10 @@ internal static class Program
     private sealed record Report(DateTimeOffset GeneratedUtc, string AnalyzerVersion, string Scope,
         SaveSummary Source, SaveSummary Target, ModsSummary? SourceMods, ModsSummary? TargetMods,
         ModDiff? Mods, List<SectionRow> Sections, List<string> Warnings);
+    private sealed record ModSaveComparison(int SaveMetaCount, int ConfigCount, bool LoadOrderEqual,
+        List<string> MissingFromSave, List<string> MissingFromConfig);
+    private sealed record SingleReport(DateTimeOffset GeneratedUtc, string AnalyzerVersion, string Scope,
+        SaveSummary Source, ModsSummary? SourceMods, ModSaveComparison? ModComparison, List<string> Warnings);
 
     private sealed class SaveSummary(string fileName, long sizeBytes, string sha256)
     {
@@ -509,6 +639,9 @@ internal static class Program
         public Dictionary<string, int> ReferencePrefixCounts { get; } = new(StringComparer.OrdinalIgnoreCase);
         public List<string> ReferenceSamples { get; } = [];
         public List<PayloadRow> Payloads { get; } = [];
+        public List<string> SaveModIds { get; } = [];
+        public List<string> SaveModSteamIds { get; } = [];
+        public List<string> SaveModNames { get; } = [];
         public ScribeInventoryResult? ScribeInventory { get; set; }
     }
 
