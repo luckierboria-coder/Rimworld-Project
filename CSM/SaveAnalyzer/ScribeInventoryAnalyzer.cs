@@ -36,6 +36,7 @@ internal sealed class ScribeInventoryResult
     public int DependencyEdgeCandidateCount { get; set; }
     public int UnownedReferenceCandidateCount { get; set; }
     public List<DependencyEdgeRecord> DependencyEdges { get; } = [];
+    public List<DependencyClosureRecord> DependencyClosures { get; } = [];
     public Dictionary<string, int> DependencySeverityCounts { get; } = new(StringComparer.OrdinalIgnoreCase);
     public Dictionary<string, int> DependencyScopeCounts { get; } = new(StringComparer.OrdinalIgnoreCase);
     public Dictionary<string, int> DependencyGroupCounts { get; } = new(StringComparer.OrdinalIgnoreCase);
@@ -86,6 +87,10 @@ internal sealed record DependencyEdgeRecord(string? SourceLoadId, string? Source
     public string SourceMigrationDomain { get; init; } = "Unknown";
     public string SourceSubsystemCandidate { get; init; } = "UnclassifiedRequiresAudit";
 }
+internal sealed record DependencyClosureRecord(string RootObjectPath, string RootClassName, string? RootLoadId,
+    int ReachableObjectCount, int StructuralContainmentEdgeCount, int UniqueReferenceEdgeCount,
+    int AmbiguousReferenceEdgeCount, int UnresolvedReferenceEdgeCount, int IncidentalReferenceCandidateCount,
+    int RepeatedNodeLinkCount, string Evidence);
 internal sealed record OpaqueNodeRecord(string ClassName, string Path, string FileName, long Utf8Bytes, string Sha256);
 internal sealed record CompressedPayloadRecord(string ElementName, string Path, string Status, string Format, int EncodedBytes, int DecodedBytes, string? DecodedSha256, int? MapWidth, int? MapVerticalSize, int? MapHeight, int? ExpectedCellCount, int? DecodedCellCount, int? NonZeroCellCount, int? UniqueShortHashCount, bool? LengthMatchesMapSize, List<ShortHashCount> TopShortHashes, string? Detail);
 internal sealed record ShortHashCount(ushort ShortHash, int Count);
@@ -149,6 +154,7 @@ internal static class ScribeInventoryAnalyzer
         }
 
         BuildReferenceResolution(result);
+        BuildDependencyClosures(result);
         if (result.SerializedObjectCount == 0)
             result.Warnings.Add("No Scribe nodes with a Class attribute were identified. Object indexing may be incomplete for this save schema.");
         if (result.LoadIdDefinitions.Count == 0)
@@ -737,6 +743,105 @@ internal static class ScribeInventoryAnalyzer
         if (fieldName.EndsWith("Def", StringComparison.OrdinalIgnoreCase))
             return char.ToUpperInvariant(fieldName[0]) + fieldName[1..] + " (field-name hint)";
         return "Unknown Def type";
+    }
+
+    private static void BuildDependencyClosures(ScribeInventoryResult result)
+    {
+        var objectByPath = result.Objects
+            .GroupBy(x => x.Path, StringComparer.Ordinal)
+            .ToDictionary(x => x.Key, x => x.First(), StringComparer.Ordinal);
+        var childrenByParent = result.StructuralContainment
+            .GroupBy(x => x.ParentClassPath, StringComparer.Ordinal)
+            .ToDictionary(x => x.Key, x => x.OrderBy(y => y.ChildClassPath, StringComparer.Ordinal).ToList(), StringComparer.Ordinal);
+        var edgesBySource = result.DependencyEdges
+            .Where(x => x.SourcePath is not null)
+            .GroupBy(x => x.SourcePath!, StringComparer.Ordinal)
+            .ToDictionary(x => x.Key, x => x.OrderBy(y => y.FieldName, StringComparer.Ordinal)
+                .ThenBy(y => y.TargetLoadId, StringComparer.Ordinal).ToList(), StringComparer.Ordinal);
+
+        var roots = result.Objects
+            .Where(x => x.Kind == "Map" && x.MigrationDomain == "MapContainer")
+            .OrderBy(x => x.Path, StringComparer.Ordinal);
+
+        foreach (var root in roots)
+        {
+            var pending = new Queue<string>();
+            var visited = new HashSet<string>(StringComparer.Ordinal);
+            pending.Enqueue(root.Path);
+            var structuralCount = 0;
+            var uniqueCount = 0;
+            var ambiguousCount = 0;
+            var unresolvedCount = 0;
+            var incidentalCount = 0;
+            var repeatedCount = 0;
+
+            while (pending.Count > 0)
+            {
+                var currentPath = pending.Dequeue();
+                if (!visited.Add(currentPath))
+                {
+                    repeatedCount++;
+                    continue;
+                }
+
+                if (childrenByParent.TryGetValue(currentPath, out var children))
+                {
+                    foreach (var child in children)
+                    {
+                        structuralCount++;
+                        if (!visited.Contains(child.ChildClassPath))
+                            pending.Enqueue(child.ChildClassPath);
+                        else
+                            repeatedCount++;
+                    }
+                }
+
+                if (!edgesBySource.TryGetValue(currentPath, out var edges))
+                    continue;
+
+                foreach (var edge in edges)
+                {
+                    if (edge.FieldEvidence == "Likely incidental scalar text")
+                    {
+                        incidentalCount++;
+                        continue;
+                    }
+
+                    if (edge.TargetDefinitionCount == 0)
+                    {
+                        unresolvedCount++;
+                        continue;
+                    }
+
+                    if (edge.TargetDefinitionCount > 1)
+                    {
+                        ambiguousCount++;
+                        continue;
+                    }
+
+                    uniqueCount++;
+                    if (edge.TargetObjectPath is null || !objectByPath.ContainsKey(edge.TargetObjectPath))
+                        continue;
+                    if (!visited.Contains(edge.TargetObjectPath))
+                        pending.Enqueue(edge.TargetObjectPath);
+                    else
+                        repeatedCount++;
+                }
+            }
+
+            result.DependencyClosures.Add(new DependencyClosureRecord(
+                root.Path,
+                root.ClassName,
+                root.CandidateLoadId,
+                visited.Count,
+                structuralCount,
+                uniqueCount,
+                ambiguousCount,
+                unresolvedCount,
+                incidentalCount,
+                repeatedCount,
+                "Map-rooted static closure over structural Class containment and unique LoadID-shaped reference candidates; not runtime ownership or Scribe cross-reference proof."));
+        }
     }
 
     private static string GetLoadIdNamespace(string loadId)
