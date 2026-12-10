@@ -33,6 +33,7 @@ internal sealed class ScribeInventoryResult
     public Dictionary<string, int> AmbiguousClassCounts { get; } = new(StringComparer.OrdinalIgnoreCase);
     public List<CompressedPayloadRecord> CompressedPayloads { get; } = [];
     public List<OpaqueNodeRecord> OpaqueNodes { get; } = [];
+    public string? OpaqueArchiveFileName { get; set; }
     public List<string> Warnings { get; } = [];
 }
 
@@ -77,7 +78,19 @@ internal static class ScribeInventoryAnalyzer
 
         using var stream = new FileStream(Path.GetFullPath(path), FileMode.Open, FileAccess.Read, FileShare.Read);
         using var reader = XmlReader.Create(stream, settings);
-        ScanReader(reader, [], null, result, sourceLabel, opaqueDirectory, allowOpaqueCapture: true);
+        if (!string.IsNullOrWhiteSpace(opaqueDirectory))
+        {
+            Directory.CreateDirectory(opaqueDirectory);
+            var archivePath = Path.Combine(opaqueDirectory, sourceLabel + "-opaque-nodes.zip");
+            result.OpaqueArchiveFileName = Path.GetFileName(archivePath);
+            using var archiveStream = new FileStream(archivePath, FileMode.Create, FileAccess.Write, FileShare.None);
+            using var archive = new ZipArchive(archiveStream, ZipArchiveMode.Create);
+            ScanReader(reader, [], null, result, sourceLabel, opaqueDirectory, archive, allowOpaqueCapture: true);
+        }
+        else
+        {
+            ScanReader(reader, [], null, result, sourceLabel, opaqueDirectory, null, allowOpaqueCapture: true);
+        }
 
         BuildReferenceResolution(result);
         if (result.SerializedObjectCount == 0)
@@ -103,6 +116,7 @@ internal static class ScribeInventoryAnalyzer
         ScribeInventoryResult result,
         string sourceLabel,
         string? opaqueDirectory,
+        ZipArchive? opaqueArchive,
         bool allowOpaqueCapture)
     {
         while (reader.Read())
@@ -124,9 +138,9 @@ internal static class ScribeInventoryAnalyzer
                 if (allowOpaqueCapture && !string.IsNullOrWhiteSpace(className) && IsNonCoreClass(className))
                 {
                     var xml = CaptureSubtree(reader);
-                    PreserveOpaqueNode(xml, className, nodePath, sourceLabel, opaqueDirectory, result);
+                    PreserveOpaqueNode(xml, className, nodePath, sourceLabel, opaqueDirectory, opaqueArchive, result);
                     using var fragment = XmlReader.Create(new StringReader(xml), SecureReaderSettings());
-                    ScanReader(fragment, [], nodePath, result, sourceLabel, opaqueDirectory, allowOpaqueCapture: false);
+                    ScanReader(fragment, [], nodePath, result, sourceLabel, opaqueDirectory, opaqueArchive, allowOpaqueCapture: false);
                     continue;
                 }
 
@@ -185,6 +199,7 @@ internal static class ScribeInventoryAnalyzer
         string path,
         string sourceLabel,
         string? opaqueDirectory,
+        ZipArchive? opaqueArchive,
         ScribeInventoryResult result)
     {
         var bytes = Encoding.UTF8.GetBytes(xml);
@@ -192,14 +207,15 @@ internal static class ScribeInventoryAnalyzer
         var index = result.OpaqueNodes.Count + 1;
         var fileName = sourceLabel + "-opaque-" + index.ToString("D5", System.Globalization.CultureInfo.InvariantCulture) + ".xml";
 
-        if (!string.IsNullOrWhiteSpace(opaqueDirectory))
+        if (opaqueArchive is not null)
         {
-            Directory.CreateDirectory(opaqueDirectory);
-            File.WriteAllBytes(Path.Combine(opaqueDirectory, fileName), bytes);
+            var entry = opaqueArchive.CreateEntry(fileName, CompressionLevel.Optimal);
+            using var entryStream = entry.Open();
+            entryStream.Write(bytes, 0, bytes.Length);
         }
         else
         {
-            result.Warnings.Add("Opaque class node was identified but no sidecar output directory was configured: " + path);
+            result.Warnings.Add("Opaque class node was identified but no sidecar archive was configured: " + path);
         }
 
         result.OpaqueNodes.Add(new OpaqueNodeRecord(className, path, fileName, bytes.LongLength, hash));
@@ -931,10 +947,21 @@ internal static class ScribeInventoryAnalyzer
             if (!inventory.CompressedPayloads.Any(x => x.ElementName == "topGridDeflate" && x.ExpectedCellCount == 6 &&
                 x.Format.Contains("2 bytes per cell size candidate", StringComparison.Ordinal)))
                 throw new InvalidOperationException("Map dimensions or nested grid shape detection failed.");
-            if (inventory.OpaqueNodes.Count != 1 ||
-                !File.Exists(Path.Combine(opaquePath, inventory.OpaqueNodes[0].FileName)) ||
-                !File.ReadAllText(Path.Combine(opaquePath, inventory.OpaqueNodes[0].FileName)).Contains("opaque-value", StringComparison.Ordinal))
-                throw new InvalidOperationException("Unknown Mod XML sidecar preservation test failed.");
+            if (inventory.OpaqueNodes.Count != 1 || string.IsNullOrWhiteSpace(inventory.OpaqueArchiveFileName))
+                throw new InvalidOperationException("Unknown Mod XML archive metadata test failed.");
+            var archivePath = Path.Combine(opaquePath, inventory.OpaqueArchiveFileName);
+            if (!File.Exists(archivePath))
+                throw new InvalidOperationException("Unknown Mod XML archive file test failed.");
+            using (var archiveStream = new FileStream(archivePath, FileMode.Open, FileAccess.Read, FileShare.Read))
+            using (var archive = new ZipArchive(archiveStream, ZipArchiveMode.Read))
+            {
+                var entry = archive.GetEntry(inventory.OpaqueNodes[0].FileName)
+                    ?? throw new InvalidOperationException("Unknown Mod XML archive entry missing.");
+                using var entryStream = entry.Open();
+                using var entryReader = new StreamReader(entryStream);
+                if (!entryReader.ReadToEnd().Contains("opaque-value", StringComparison.Ordinal))
+                    throw new InvalidOperationException("Unknown Mod XML archive entry content test failed.");
+            }
 
             Console.WriteLine("CSM Scribe inventory self-test: PASS");
             Console.WriteLine("- Thing/Map/Faction LoadID candidate indexing: PASS");
@@ -943,7 +970,7 @@ internal static class ScribeInventoryAnalyzer
             Console.WriteLine("- Unqualified Class ambiguity handling: PASS");
             Console.WriteLine("- Duplicate LoadID detection: PASS");
             Console.WriteLine("- Base64 + zlib/raw Deflate + raw Base64 ushort-grid decoding: PASS");
-            Console.WriteLine("- Unknown Mod Class subtree sidecar: PASS");
+            Console.WriteLine("- Unknown Mod Class subtree archive: PASS");
             Console.WriteLine("- Input immutability: PASS");
         }
         finally
