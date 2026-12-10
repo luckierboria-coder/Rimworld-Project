@@ -123,3 +123,11 @@ feature/csm-m1-save-analyzer
 - CLI help and warnings now reflect that supported map payloads are decoded for structural inspection; grid semantics and shortHash-to-Def resolution remain unverified without the exact game runtime.
 - README now states that Save Analyzer is the read-only analysis foundation for the migration engine, not an unrelated standalone end product.
 - README documents uncapped in-memory indexing and the current memory-scaling limitation.
+
+### M1.2.2 object relationship model — 2026-12-10
+
+- Indexed objects now retain their nearest enclosing serialized Class path and Class name.
+- Added static relationship candidates for container children, components, map residents, WorldPawns registry members, world-object registry members, faction registry members, nested serialized objects and top-level serialized objects.
+- Added synthetic coverage for a ThingOwner-nested Thing and a ThingComp nested under a Thing-like parent.
+- Relationship labels remain XML structure heuristics, not proof of actual ThingOwner ownership, component lifecycle or runtime registry membership.
+- Markdown reports now include object relationship candidate counts.
