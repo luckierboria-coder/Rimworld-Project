@@ -104,6 +104,17 @@ internal static class ScribeInventoryAnalyzer
         "def", "defName", "recipe"
     };
 
+    private static readonly HashSet<string> ReferenceLikeFieldNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "pawn", "otherPawn", "faction", "map", "mapParent", "worldObject", "parent", "parentHolder",
+        "owner", "holder", "holdingOwner", "thingOwner", "innerContainer", "heldThings",
+        "thing", "containedThing", "containedThings", "target", "destination", "caravan",
+        "transportShip", "passingShip", "quest", "lord", "bill", "job", "currentJob",
+        "trader", "giver", "host", "guest", "zone", "area", "storageGroup",
+        "gameCondition", "condition", "tale", "battle", "hediff", "gene", "ability",
+        "ideo", "ideology", "precept", "ritualObligation", "researchProject"
+    };
+
     private static readonly Regex Vec3SizePattern = new(
         @"^\s*\(?\s*(?<x>\d+)\s*,\s*(?<y>\d+)\s*,\s*(?<z>\d+)\s*\)?\s*$",
         RegexOptions.CultureInvariant | RegexOptions.Compiled);
@@ -877,11 +888,10 @@ internal static class ScribeInventoryAnalyzer
             return "Ambiguous identity-like field";
         if (field.Equals("li", StringComparison.OrdinalIgnoreCase) || field.Equals("key", StringComparison.OrdinalIgnoreCase) || field.Equals("value", StringComparison.OrdinalIgnoreCase))
             return "Collection entry candidate; lookup mode unknown";
-        if (field.Equals("pawn", StringComparison.OrdinalIgnoreCase) || field.Equals("faction", StringComparison.OrdinalIgnoreCase) ||
-            field.Equals("map", StringComparison.OrdinalIgnoreCase) || field.Equals("parent", StringComparison.OrdinalIgnoreCase) ||
-            field.Equals("owner", StringComparison.OrdinalIgnoreCase) || field.Equals("target", StringComparison.OrdinalIgnoreCase) ||
-            field.Equals("thing", StringComparison.OrdinalIgnoreCase) || field.Equals("otherPawn", StringComparison.OrdinalIgnoreCase))
+        if (ReferenceLikeFieldNames.Contains(field))
             return "Reference-like field name; runtime unverified";
+        if (field.EndsWith("ID", StringComparison.OrdinalIgnoreCase) || field.EndsWith("LoadID", StringComparison.OrdinalIgnoreCase))
+            return "Identity/reference-like suffix; runtime unverified";
         return "LoadID-shaped text only";
     }
 
@@ -912,15 +922,29 @@ internal static class ScribeInventoryAnalyzer
         if (field.Equals("map", StringComparison.OrdinalIgnoreCase) ||
             field.Equals("faction", StringComparison.OrdinalIgnoreCase) ||
             field.Equals("pawn", StringComparison.OrdinalIgnoreCase) ||
+            field.Equals("otherPawn", StringComparison.OrdinalIgnoreCase) ||
             field.Equals("thing", StringComparison.OrdinalIgnoreCase) ||
             field.Equals("parent", StringComparison.OrdinalIgnoreCase) ||
+            field.Equals("parentHolder", StringComparison.OrdinalIgnoreCase) ||
             field.Equals("owner", StringComparison.OrdinalIgnoreCase) ||
+            field.Equals("holder", StringComparison.OrdinalIgnoreCase) ||
+            field.Equals("holdingOwner", StringComparison.OrdinalIgnoreCase) ||
+            field.Equals("thingOwner", StringComparison.OrdinalIgnoreCase) ||
             field.Equals("innerContainer", StringComparison.OrdinalIgnoreCase) ||
             field.Equals("heldThings", StringComparison.OrdinalIgnoreCase) ||
+            field.Equals("containedThing", StringComparison.OrdinalIgnoreCase) ||
+            field.Equals("containedThings", StringComparison.OrdinalIgnoreCase) ||
             field.Equals("claimant", StringComparison.OrdinalIgnoreCase) ||
             field.Equals("target", StringComparison.OrdinalIgnoreCase) ||
+            field.Equals("destination", StringComparison.OrdinalIgnoreCase) ||
+            field.Equals("caravan", StringComparison.OrdinalIgnoreCase) ||
+            field.Equals("transportShip", StringComparison.OrdinalIgnoreCase) ||
+            field.Equals("passingShip", StringComparison.OrdinalIgnoreCase) ||
             field.Equals("job", StringComparison.OrdinalIgnoreCase) ||
+            field.Equals("currentJob", StringComparison.OrdinalIgnoreCase) ||
+            field.Equals("quest", StringComparison.OrdinalIgnoreCase) ||
             field.Equals("lord", StringComparison.OrdinalIgnoreCase) ||
+            field.Equals("bill", StringComparison.OrdinalIgnoreCase) ||
             field.Equals("mapParent", StringComparison.OrdinalIgnoreCase))
             return "High-potential-impact";
 
