@@ -197,6 +197,8 @@ internal static class Program
         var targetSaveModComparison = targetMods is null ? null : CompareSaveMods(target, targetMods);
 
         var loadIdDiff = CompareLoadIds(source.ScribeInventory, target.ScribeInventory);
+        source.ScribeInventory.ReleaseLoadIdIdentityIndexes();
+        target.ScribeInventory.ReleaseLoadIdIdentityIndexes();
         var sourceDefNames = source.ScribeInventory.DefNameCounts.Keys.ToHashSet(StringComparer.Ordinal);
         var targetDefNames = target.ScribeInventory.DefNameCounts.Keys.ToHashSet(StringComparer.Ordinal);
         var defUsageDiff = new DefUsageDiff(
@@ -981,6 +983,7 @@ internal static class Program
         }
 
         ScribeInventoryAnalyzer.TrimForReport(source.ScribeInventory);
+        source.ScribeInventory.ReleaseLoadIdIdentityIndexes();
         return new SingleReport(DateTimeOffset.UtcNow, "0.4.0-alpha",
             "Read-only single-source inventory. Not a migration-readiness certification.",
             source, sourceMods, comparison, warnings);
