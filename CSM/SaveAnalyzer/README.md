@@ -51,6 +51,7 @@ The command writes:
 - Sorts dependency edges deterministically and reports unique, ambiguous and unresolved candidate counts separately.
 - Adds subsystem candidates for Pawn trackers/state, ThingOwner containers, BillStack, zones/areas, storage groups, map/world/game components and world/faction registries. These are routing hints for later semantic adapters, not copy-authority decisions.
 - Indexes serialized `def`, `defName`, `recipe` and `*Def` scalar candidates with owner paths and field-name type hints. These values are not checked against the active runtime DefDatabase.
+- Compares the exact-case serialized Def-name candidate sets found in A and B, labelling A-only/B-only/shared usage. These differences are not evidence of runtime Def availability or absence.
 - Treats unqualified Class names as ambiguous instead of assuming they are Mod classes; only fully qualified non-core Class nodes are written to opaque sidecars.
 - Probes Base64/Deflate fields. For compressedThingMap payloads, it checks the native little-endian ushort-per-cell grid shape and map-size consistency. Other nested map payloads receive conservative byte-width or packed-bit size candidates when their decoded lengths match the map dimensions.
 - Writes fully qualified non-core Class-typed XML subtrees as entries in one compressed ZIP archive under the .opaque directory, with path, size and SHA-256.
