@@ -778,6 +778,16 @@ internal static class Program
         b.AppendLine("- Object subsystem candidates:");
         foreach (var item in inventory.ObjectSubsystemCounts.OrderBy(x => x.Key, StringComparer.OrdinalIgnoreCase))
             b.AppendLine("  - " + item.Key + ": " + item.Value);
+        if (inventory.DependencyClosures.Count > 0)
+        {
+            b.AppendLine();
+            b.AppendLine("Map-rooted candidate dependency closure (not runtime-verified):");
+            b.AppendLine();
+            b.AppendLine("| Map root | Reachable objects | Structural edges | Unique refs | Ambiguous refs | Unresolved refs | Incidental refs excluded | Repeated links |");
+            b.AppendLine("|---|---:|---:|---:|---:|---:|---:|---:|");
+            foreach (var item in inventory.DependencyClosures)
+                b.AppendLine($"| {item.RootClassName} {item.RootLoadId ?? item.RootObjectPath} | {item.ReachableObjectCount} | {item.StructuralContainmentEdgeCount} | {item.UniqueReferenceEdgeCount} | {item.AmbiguousReferenceEdgeCount} | {item.UnresolvedReferenceEdgeCount} | {item.IncidentalReferenceCandidateCount} | {item.RepeatedNodeLinkCount} |");
+        }
         if (inventory.Objects.Count > 0)
         {
             b.AppendLine();
