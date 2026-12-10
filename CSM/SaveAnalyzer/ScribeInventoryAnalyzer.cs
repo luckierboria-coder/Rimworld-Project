@@ -744,8 +744,7 @@ internal static class ScribeInventoryAnalyzer
         var typeName = (className ?? string.Empty).Split(',')[0].Trim();
         var parentType = (parentClassName ?? string.Empty).Split(',')[0].Trim();
 
-        if (kind == "Map" || path.Contains("/maps[", StringComparison.OrdinalIgnoreCase) &&
-            Regex.IsMatch(path, @"/maps\\[\\d+\\]/li\\[\\d+\\]$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
+        if (kind == "Map")
             return "MapContainers";
         if (path.Contains("/worldPawns[", StringComparison.OrdinalIgnoreCase))
             return "WorldPawnsRegistry";
@@ -769,9 +768,11 @@ internal static class ScribeInventoryAnalyzer
         if (path.Contains("/storageGroup", StringComparison.OrdinalIgnoreCase) ||
             typeName.Contains("StorageGroup", StringComparison.OrdinalIgnoreCase))
             return "StorageGroups";
-        if (typeName.Contains("MapComponent", StringComparison.OrdinalIgnoreCase) ||
+        if (kind == "MapComponent" || typeName.Contains("MapComponent", StringComparison.OrdinalIgnoreCase) ||
             path.Contains("/mapComponents[", StringComparison.OrdinalIgnoreCase))
             return "MapComponents";
+        if (kind is "ThingComp" or "PawnComp" or "HediffComp" or "WorldObjectComp")
+            return "ThingAndPawnComponents";
         if (typeName.Contains("WorldComponent", StringComparison.OrdinalIgnoreCase) ||
             typeName.Contains("GameComponent", StringComparison.OrdinalIgnoreCase) ||
             path.Contains("/gameComponents[", StringComparison.OrdinalIgnoreCase) ||
@@ -795,7 +796,7 @@ internal static class ScribeInventoryAnalyzer
             path.Contains("/innerList[", StringComparison.OrdinalIgnoreCase) ||
             path.Contains("/contents[", StringComparison.OrdinalIgnoreCase))
             return "ThingOwnerContainers";
-        if (path.Contains("/maps[", StringComparison.OrdinalIgnoreCase) && kind is "Thing" or "Pawn")
+        if (path.Contains("/maps[", StringComparison.OrdinalIgnoreCase) && (kind is "Thing" or "Pawn"))
             return "MapThingsAndPawns";
         return "UnclassifiedRequiresAudit";
     }
