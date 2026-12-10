@@ -20,6 +20,8 @@ internal sealed class ScribeInventoryResult
     public Dictionary<string, int> ObjectRelationshipCounts { get; } = new(StringComparer.OrdinalIgnoreCase);
     public Dictionary<string, int> ObjectSubsystemCounts { get; } = new(StringComparer.OrdinalIgnoreCase);
     public Dictionary<string, int> DefNameCounts { get; } = new(StringComparer.OrdinalIgnoreCase);
+    public Dictionary<string, int> DefTypeHintCounts { get; } = new(StringComparer.OrdinalIgnoreCase);
+    public List<DefReferenceCandidateRecord> DefReferenceCandidates { get; } = [];
     public List<ScribeObjectRecord> Objects { get; } = [];
     public List<StructuralContainmentRecord> StructuralContainment { get; } = [];
     public Dictionary<string, int> ReferenceEvidenceCounts { get; } = new(StringComparer.OrdinalIgnoreCase);
@@ -55,6 +57,11 @@ internal sealed record ScribeObjectRecord(string ClassName, string Kind, string 
     public string RelationshipEvidence { get; init; } = "Structural XML containment only; not verified Scribe ownership";
     public string CandidateLoadIdNamespace { get; init; } = "Unknown";
     public string SubsystemCandidate { get; init; } = "UnclassifiedRequiresAudit";
+}
+internal sealed record DefReferenceCandidateRecord(string DefName, string FieldName, string DefTypeHint, string Path,
+    string? OwnerClassName, string? OwnerKind, string? OwnerPath, string Evidence)
+{
+    public string? OwnerLoadId { get; init; }
 }
 internal sealed record LoadIdDefinitionRecord(string LoadId, string LoadIdNamespace, string Kind, string Path, string IdentityBasis);
 internal sealed record LoadIdDuplicateRecord(string LoadId, int DefinitionCount, List<string> Paths);
@@ -294,9 +301,15 @@ internal static class ScribeInventoryAnalyzer
 
         if (text.Length > 0)
         {
-            if (frame.Name.Equals("def", StringComparison.OrdinalIgnoreCase) ||
-                frame.Name.Equals("defName", StringComparison.OrdinalIgnoreCase))
+            if (IsDefReferenceField(frame.Name))
+            {
+                var typeHint = InferDefTypeHint(frame.Name);
                 Increment(result.DefNameCounts, text);
+                Increment(result.DefTypeHintCounts, typeHint);
+                result.DefReferenceCandidates.Add(new DefReferenceCandidateRecord(
+                    text, frame.Name, typeHint, frame.Path, frame.OwnerClassName, frame.OwnerKind, frame.OwnerPath,
+                    "Serialized scalar field-name candidate; not validated against DefDatabase."));
+            }
 
             // Direct identity fields belong to the owning Class node; they define an object,
             // they are not outgoing references from that object.
@@ -597,6 +610,15 @@ internal static class ScribeInventoryAnalyzer
             .GroupBy(x => x.Path, StringComparer.Ordinal)
             .ToDictionary(x => x.Key, x => x.First().LoadId, StringComparer.Ordinal);
 
+        for (var i = 0; i < result.DefReferenceCandidates.Count; i++)
+        {
+            var candidate = result.DefReferenceCandidates[i];
+            var ownerLoadId = candidate.OwnerPath is not null && definitionsByPath.TryGetValue(candidate.OwnerPath, out var id)
+                ? id
+                : null;
+            result.DefReferenceCandidates[i] = candidate with { OwnerLoadId = ownerLoadId };
+        }
+
         for (var i = 0; i < result.ReferenceCandidates.Count; i++)
         {
             var candidate = result.ReferenceCandidates[i];
@@ -681,6 +703,27 @@ internal static class ScribeInventoryAnalyzer
             if (compare != 0) return compare;
             return StringComparer.Ordinal.Compare(left.TargetObjectPath, right.TargetObjectPath);
         });
+    }
+
+    private static bool IsDefReferenceField(string fieldName)
+    {
+        if (fieldName.Equals("def", StringComparison.OrdinalIgnoreCase) ||
+            fieldName.Equals("defName", StringComparison.OrdinalIgnoreCase) ||
+            fieldName.Equals("recipe", StringComparison.OrdinalIgnoreCase))
+            return true;
+        return fieldName.EndsWith("Def", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static string InferDefTypeHint(string fieldName)
+    {
+        if (fieldName.Equals("recipe", StringComparison.OrdinalIgnoreCase))
+            return "RecipeDef (field-name hint)";
+        if (fieldName.Equals("def", StringComparison.OrdinalIgnoreCase) ||
+            fieldName.Equals("defName", StringComparison.OrdinalIgnoreCase))
+            return "Unspecified Def type";
+        if (fieldName.EndsWith("Def", StringComparison.OrdinalIgnoreCase))
+            return char.ToUpperInvariant(fieldName[0]) + fieldName[1..] + " (field-name hint)";
+        return "Unknown Def type";
     }
 
     private static string GetLoadIdNamespace(string loadId)
