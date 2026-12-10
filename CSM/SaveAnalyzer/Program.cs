@@ -146,7 +146,7 @@ internal static class Program
         {
             "Read-only structural scan only. This tool does not edit, merge, repair, or write either input save.",
             "XML structure does not prove that a save can be loaded or safely migrated.",
-            "Compressed map payloads are only identified heuristically; this standalone analyzer does not decode them.",
+            "Supported compressed map payloads are decoded for structural inspection; grid semantics and shortHash-to-Def resolution are not runtime-verified.",
             "ID uniqueness, Scribe cross-reference resolution, Def availability and runtime component restoration are not certified."
         };
         if (sourceMods is null || targetMods is null)
@@ -165,7 +165,7 @@ internal static class Program
         if (!target.SectionPaths.ContainsKey("map") && !target.SectionPaths.ContainsKey("maps"))
             warnings.Add("No obvious map section was identified in target B; a schema adapter may be needed.");
 
-        return new Report(DateTimeOffset.UtcNow, "0.2.0-alpha",
+        return new Report(DateTimeOffset.UtcNow, "0.3.0-alpha",
             "Static read-only XML inventory. Not a migration-readiness certification.",
             source, target, sourceMods, targetMods, modDiff, sectionRows, warnings);
     }
@@ -605,7 +605,7 @@ internal static class Program
         Console.WriteLine("  analyze-source --source A.rws [--source-mods-config A.xml] [--out report-prefix]");
         Console.WriteLine("  analyze --source A.rws --target B.rws [--source-mods-config A.xml] [--target-mods-config B.xml] [--out report-prefix]");
         Console.WriteLine("  --self-test");
-        Console.WriteLine("This alpha inventories XML structure; it does not decode compressed map data or certify migration safety.");
+        Console.WriteLine("This alpha inventories XML/Scribe structure, decodes supported map payloads and builds static migration-domain candidates; it does not certify migration safety.");
     }
 
     private sealed record Options(string? Source, string? Target, string? SourceMods, string? TargetMods, string? Output);
