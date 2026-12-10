@@ -240,3 +240,9 @@ feature/csm-m1-save-analyzer
 - B world-authoritative objects and B destination Map containers are explicitly preserved; research collisions require a merge adapter; shared ideology and WorldPawns dependencies require explicit adapters; unclassified domains block output.
 - Added synthetic `Faction_99` collision to verify that a world-authoritative faction in B is preserved, alongside the map-local Pawn-vs-Building conflict and ambiguous duplicate target case.
 - This corrects the earlier generic overwrite-candidate label to match the frozen M0 ownership matrix and Source Override's future M2 scope. No overwrite is implemented.
+
+### M1.2.6 follow-up — exact method/field signature decoding
+
+- The PE metadata audit now decodes method signatures (return type, parameter types, attributes) and field signatures/attributes for the selected migration-critical types.
+- This enables exact overload/signature inspection for Scribe, cross-reference, object-directory and DefDatabase APIs without executing the assembly.
+- CI for the signature decoder is in progress; the API audit remains metadata-only, not runtime proof.
