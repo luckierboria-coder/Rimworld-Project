@@ -641,7 +641,8 @@ internal static class ScribeInventoryAnalyzer
                              elementName.Equals("compressedThingMapDeflate", StringComparison.OrdinalIgnoreCase);
 
             if (!isThingMap)
-                return new CompressedPayloadRecord(elementName, path, "decoded", "base64 + " + (isDeflate ? "Deflate" : "raw bytes"),
+                return new CompressedPayloadRecord(elementName, path, "decoded",
+                    "base64 + " + (isDeflate ? "Deflate" : "raw bytes") + "; " + DescribeGridShape(decoded.Length, expectedCells),
                     encoded.Length, decoded.Length, decodedHash, width, verticalSize, height, expectedCells, null, null, null, null, [], null);
 
             if (decoded.Length > 0 && decoded[0] == (byte)'<')
@@ -680,6 +681,26 @@ internal static class ScribeInventoryAnalyzer
             return new CompressedPayloadRecord(elementName, path, "failed", "unknown", 0, 0, null, width, verticalSize, height,
                 expectedCells, null, null, null, null, [], ex.Message);
         }
+    }
+
+    private static string DescribeGridShape(int decodedBytes, int? expectedCells)
+    {
+        if (!expectedCells.HasValue || expectedCells.Value <= 0)
+            return "map dimensions unavailable; payload layout unknown";
+
+        var cells = (long)expectedCells.Value;
+        if (decodedBytes == cells)
+            return "1 byte per cell size candidate";
+        if (decodedBytes == cells * 2)
+            return "2 bytes per cell size candidate";
+        if (decodedBytes == cells * 4)
+            return "4 bytes per cell size candidate";
+        if (decodedBytes == cells * 8)
+            return "8 bytes per cell size candidate";
+        if (decodedBytes == (cells + 7) / 8)
+            return "packed bit-grid size candidate";
+
+        return "decoded length does not match common per-cell or packed-bit sizes";
     }
 
     private static byte[] Inflate(byte[] input)
@@ -845,8 +866,9 @@ internal static class ScribeInventoryAnalyzer
                 throw new InvalidOperationException("Compressed/raw ushort map payload decode test failed.");
             if (inventory.CompressedPayloads.Any(x => x.Status != "decoded"))
                 throw new InvalidOperationException("A supported map payload encoding failed to decode.");
-            if (!inventory.CompressedPayloads.Any(x => x.ElementName == "topGridDeflate" && x.ExpectedCellCount == 6))
-                throw new InvalidOperationException("Map dimensions were not propagated to nested grid payloads.");
+            if (!inventory.CompressedPayloads.Any(x => x.ElementName == "topGridDeflate" && x.ExpectedCellCount == 6 &&
+                x.Format.Contains("2 bytes per cell size candidate", StringComparison.Ordinal)))
+                throw new InvalidOperationException("Map dimensions or nested grid shape detection failed.");
             if (inventory.OpaqueNodes.Count != 1 ||
                 !File.Exists(Path.Combine(opaquePath, inventory.OpaqueNodes[0].FileName)) ||
                 !File.ReadAllText(Path.Combine(opaquePath, inventory.OpaqueNodes[0].FileName)).Contains("opaque-value", StringComparison.Ordinal))
