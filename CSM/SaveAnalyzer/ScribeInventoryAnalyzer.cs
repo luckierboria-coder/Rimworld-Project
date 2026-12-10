@@ -826,9 +826,6 @@ internal static class ScribeInventoryAnalyzer
         TrimSample(result.DependencyEdges);
         TrimSample(result.UnresolvedReferenceCandidates);
         TrimSample(result.OpaqueNodes);
-        result.ReferenceCountsById.Clear();
-        result.ReferenceFirstPathById.Clear();
-        result.ReferenceFirstCandidateById.Clear();
     }
 
     public static void TrimForReport(ScribeInventoryResult result)
@@ -1504,11 +1501,7 @@ internal static class ScribeInventoryAnalyzer
             }
         }
 
-        // These maps are only needed while resolving references and writing the unresolved spool.
-        // Release them before map-closure construction and before a caller begins the next save.
-        result.ReferenceCountsById.Clear();
-        result.ReferenceFirstPathById.Clear();
-        result.ReferenceFirstCandidateById.Clear();
+        // Owner-path lookup is no longer needed once Def/reference candidates and edges are resolved.
         result.LoadIdByObjectPath.Clear();
     }
 
