@@ -179,3 +179,10 @@ feature/csm-m1-save-analyzer
 - Synthetic A/B fixtures include an embedded duplicate and verify that a matching set does not hide a list-order/duplicate mismatch.
 - This is still metadata consistency checking; it does not prove that every Mod assembly or Def is actually loaded.
 - The latest code commits are undergoing CI; wait for Linux and Windows jobs before marking this increment validated.
+
+### M1.2.3 follow-up — reference-field provenance
+
+- Expanded field-name evidence classification for parent/holder/container, pawn/faction/map, quest/lord/bill/job, caravan/transport, zone/area/storage, ideology and related relationship-shaped fields.
+- Expanded high-potential-impact scoring for ownership, parent-holder, container and map/world dependencies.
+- Added a synthetic `parentHolder` edge from a building to a ThingOwner-contained Thing; test verifies field provenance, high impact tier and unique target object path.
+- This remains a static name-based heuristic, not runtime Scribe_References proof.
