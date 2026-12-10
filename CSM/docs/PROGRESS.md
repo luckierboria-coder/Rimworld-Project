@@ -116,3 +116,10 @@ feature/csm-m1-save-analyzer
 - Migration-domain labels are structural heuristics only, not runtime-confirmed ownership or final A/B migration decisions.
 - Next: semantic adapters for Pawn/Thing/Map/World and manager ownership; Def/ShortHash resolution design; then disk-backed index/streaming report and large-save stress tests.
 - No migration engine or save-writing code added. Source and target saves remain read-only.
+
+### M1.2.2 follow-up — documentation and CLI consistency
+
+- Analyzer version advanced to 0.3.0-alpha.
+- CLI help and warnings now reflect that supported map payloads are decoded for structural inspection; grid semantics and shortHash-to-Def resolution remain unverified without the exact game runtime.
+- README now states that Save Analyzer is the read-only analysis foundation for the migration engine, not an unrelated standalone end product.
+- README documents uncapped in-memory indexing and the current memory-scaling limitation.
