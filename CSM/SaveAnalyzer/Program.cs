@@ -309,11 +309,11 @@ internal static class Program
                 configIds.Except(saveIds, StringComparer.OrdinalIgnoreCase).OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList(),
                 saveIds.Except(configIds, StringComparer.OrdinalIgnoreCase).OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList(),
                 FindDuplicates(source.SaveModIds), FindDuplicates(sourceMods.ActiveMods));
-            if (comparison.MissingFromSave.Count > 0 || comparison.MissingFromConfig.Count > 0)
-                warnings.Add("The embedded Mod list and supplied ModsConfig.xml differ. Verify the intended load order before using this save as a migration source.");
+            if (comparison.MissingFromSave.Count > 0 || comparison.MissingFromConfig.Count > 0 || comparison.DuplicateInSave.Count > 0 || comparison.DuplicateInConfig.Count > 0)
+                warnings.Add("The embedded Mod list and supplied ModsConfig.xml differ or contain duplicate PackageIds. Verify the intended load order before using this save as a migration source.");
         }
 
-        return new SingleReport(DateTimeOffset.UtcNow, "0.2.0-alpha",
+        return new SingleReport(DateTimeOffset.UtcNow, "0.3.0-alpha",
             "Read-only single-source inventory. Not a migration-readiness certification.",
             source, sourceMods, comparison, warnings);
     }
@@ -419,7 +419,6 @@ internal static class Program
         .Select(x => x.Key)
         .OrderBy(x => x, StringComparer.OrdinalIgnoreCase)
         .ToList();
-    }
 
     private static bool IsBase64Like(string value)
     {
