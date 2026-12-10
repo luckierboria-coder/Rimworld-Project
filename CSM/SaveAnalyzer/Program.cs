@@ -54,8 +54,8 @@ internal static class Program
             "Do not replace B ideology wholesale."),
         new("WorldPawnCandidate", "A Pawn candidate + registry adapter", "Transfer colony Pawns while reconciling WorldPawns registration and references.",
             "Requires runtime Pawn ownership and registry validation."),
-        new("SharedOrGlobalDependencyCandidate", "B default", "Preserve B shared/global state; map required A dependencies explicitly.",
-            "Requires a verified adapter before changing B state."),
+        new("SharedOrGlobalDependencyCandidate", "Source object/raw payload candidate", "Preserve source data where possible; classify and report unknown Mod components/references.",
+            "Block output if loss may corrupt the save; do not assume source or target authority without an adapter."),
         new("UnclassifiedRequiresAudit", "None", "Do not write output until classified.",
             "Unknown ownership or semantics block migration.")
     ];
