@@ -1,0 +1,22 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<ModMetaData>
+  <name>Medieval Overhaul - Old World Conversion</name>
+  <author>Allen</author>
+  <packageId>Allen.MOOWC</packageId>
+  <modVersion>0.1.0</modVersion>
+  <supportedVersions>
+    <li>1.7</li>
+  </supportedVersions>
+  <loadAfter>
+    <li>DankPyon.Medieval.Overhaul</li>
+  </loadAfter>
+  <modDependencies>
+    <li>
+      <packageId>DankPyon.Medieval.Overhaul</packageId>
+      <displayName>Medieval Overhaul</displayName>
+      <steamWorkshopUrl>https://steamcommunity.com/sharedfiles/filedetails/?id=3219596926</steamWorkshopUrl>
+    </li>
+  </modDependencies>
+  <description>Phase 1A: four cultivated crops, presentation-only. Existing Def identities, recipes and balance are preserved.
+第一阶段A：四种耕作植物的表现层替换，保留原有Def、食谱及平衡。</description>
+</ModMetaData>

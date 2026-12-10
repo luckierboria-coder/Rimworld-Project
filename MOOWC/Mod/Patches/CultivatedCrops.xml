@@ -1,0 +1,507 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<Patch>
+  <Operation Class="PatchOperationConditional">
+    <xpath>Defs/ThingDef[defName="Plant_Potato"]</xpath>
+    <match Class="PatchOperationConditional">
+      <xpath>Defs/ThingDef[defName="Plant_Potato"]/label</xpath>
+      <match Class="PatchOperationReplace">
+        <xpath>Defs/ThingDef[defName="Plant_Potato"]/label</xpath>
+        <value>
+          <label>turnip plant</label>
+        </value>
+      </match>
+      <nomatch Class="PatchOperationAdd">
+        <xpath>Defs/ThingDef[defName="Plant_Potato"]</xpath>
+        <value>
+          <label>turnip plant</label>
+        </value>
+      </nomatch>
+    </match>
+  </Operation>
+  <Operation Class="PatchOperationConditional">
+    <xpath>Defs/ThingDef[defName="Plant_Potato"]</xpath>
+    <match Class="PatchOperationConditional">
+      <xpath>Defs/ThingDef[defName="Plant_Potato"]/description</xpath>
+      <match Class="PatchOperationReplace">
+        <xpath>Defs/ThingDef[defName="Plant_Potato"]/description</xpath>
+        <value>
+          <description>A leafy root crop with a pale, purple-tinged edible root.</description>
+        </value>
+      </match>
+      <nomatch Class="PatchOperationAdd">
+        <xpath>Defs/ThingDef[defName="Plant_Potato"]</xpath>
+        <value>
+          <description>A leafy root crop with a pale, purple-tinged edible root.</description>
+        </value>
+      </nomatch>
+    </match>
+  </Operation>
+  <Operation Class="PatchOperationConditional">
+    <xpath>Defs/ThingDef[defName="RawPotatoes"]</xpath>
+    <match Class="PatchOperationConditional">
+      <xpath>Defs/ThingDef[defName="RawPotatoes"]/label</xpath>
+      <match Class="PatchOperationReplace">
+        <xpath>Defs/ThingDef[defName="RawPotatoes"]/label</xpath>
+        <value>
+          <label>turnips</label>
+        </value>
+      </match>
+      <nomatch Class="PatchOperationAdd">
+        <xpath>Defs/ThingDef[defName="RawPotatoes"]</xpath>
+        <value>
+          <label>turnips</label>
+        </value>
+      </nomatch>
+    </match>
+  </Operation>
+  <Operation Class="PatchOperationConditional">
+    <xpath>Defs/ThingDef[defName="RawPotatoes"]</xpath>
+    <match Class="PatchOperationConditional">
+      <xpath>Defs/ThingDef[defName="RawPotatoes"]/description</xpath>
+      <match Class="PatchOperationReplace">
+        <xpath>Defs/ThingDef[defName="RawPotatoes"]/description</xpath>
+        <value>
+          <description>Fresh turnip roots.</description>
+        </value>
+      </match>
+      <nomatch Class="PatchOperationAdd">
+        <xpath>Defs/ThingDef[defName="RawPotatoes"]</xpath>
+        <value>
+          <description>Fresh turnip roots.</description>
+        </value>
+      </nomatch>
+    </match>
+  </Operation>
+  <Operation Class="PatchOperationConditional">
+    <xpath>Defs/ThingDef[defName="Plant_Potato"]</xpath>
+    <match Class="PatchOperationConditional">
+      <xpath>Defs/ThingDef[defName="Plant_Potato"]/graphicData/texPath</xpath>
+      <match Class="PatchOperationReplace">
+        <xpath>Defs/ThingDef[defName="Plant_Potato"]/graphicData/texPath</xpath>
+        <value>
+          <texPath>MOOWC/Plants/Turnip/Mature</texPath>
+        </value>
+      </match>
+      <nomatch Class="PatchOperationAdd">
+        <xpath>Defs/ThingDef[defName="Plant_Potato"]/graphicData</xpath>
+        <value>
+          <texPath>MOOWC/Plants/Turnip/Mature</texPath>
+        </value>
+      </nomatch>
+    </match>
+  </Operation>
+  <Operation Class="PatchOperationConditional">
+    <xpath>Defs/ThingDef[defName="Plant_Potato"]</xpath>
+    <match Class="PatchOperationConditional">
+      <xpath>Defs/ThingDef[defName="Plant_Potato"]/plant/immatureGraphicPath</xpath>
+      <match Class="PatchOperationReplace">
+        <xpath>Defs/ThingDef[defName="Plant_Potato"]/plant/immatureGraphicPath</xpath>
+        <value>
+          <immatureGraphicPath>MOOWC/Plants/Turnip/Immature</immatureGraphicPath>
+        </value>
+      </match>
+      <nomatch Class="PatchOperationAdd">
+        <xpath>Defs/ThingDef[defName="Plant_Potato"]/plant</xpath>
+        <value>
+          <immatureGraphicPath>MOOWC/Plants/Turnip/Immature</immatureGraphicPath>
+        </value>
+      </nomatch>
+    </match>
+  </Operation>
+  <Operation Class="PatchOperationConditional">
+    <xpath>Defs/ThingDef[defName="RawPotatoes"]</xpath>
+    <match Class="PatchOperationConditional">
+      <xpath>Defs/ThingDef[defName="RawPotatoes"]/graphicData/texPath</xpath>
+      <match Class="PatchOperationReplace">
+        <xpath>Defs/ThingDef[defName="RawPotatoes"]/graphicData/texPath</xpath>
+        <value>
+          <texPath>MOOWC/Items/Turnip</texPath>
+        </value>
+      </match>
+      <nomatch Class="PatchOperationAdd">
+        <xpath>Defs/ThingDef[defName="RawPotatoes"]/graphicData</xpath>
+        <value>
+          <texPath>MOOWC/Items/Turnip</texPath>
+        </value>
+      </nomatch>
+    </match>
+  </Operation>
+  <Operation Class="PatchOperationConditional">
+    <xpath>Defs/ThingDef[defName="Plant_Corn"]</xpath>
+    <match Class="PatchOperationConditional">
+      <xpath>Defs/ThingDef[defName="Plant_Corn"]/label</xpath>
+      <match Class="PatchOperationReplace">
+        <xpath>Defs/ThingDef[defName="Plant_Corn"]/label</xpath>
+        <value>
+          <label>sorghum plant</label>
+        </value>
+      </match>
+      <nomatch Class="PatchOperationAdd">
+        <xpath>Defs/ThingDef[defName="Plant_Corn"]</xpath>
+        <value>
+          <label>sorghum plant</label>
+        </value>
+      </nomatch>
+    </match>
+  </Operation>
+  <Operation Class="PatchOperationConditional">
+    <xpath>Defs/ThingDef[defName="Plant_Corn"]</xpath>
+    <match Class="PatchOperationConditional">
+      <xpath>Defs/ThingDef[defName="Plant_Corn"]/description</xpath>
+      <match Class="PatchOperationReplace">
+        <xpath>Defs/ThingDef[defName="Plant_Corn"]/description</xpath>
+        <value>
+          <description>A tall cereal crop bearing dense heads of edible grain.</description>
+        </value>
+      </match>
+      <nomatch Class="PatchOperationAdd">
+        <xpath>Defs/ThingDef[defName="Plant_Corn"]</xpath>
+        <value>
+          <description>A tall cereal crop bearing dense heads of edible grain.</description>
+        </value>
+      </nomatch>
+    </match>
+  </Operation>
+  <Operation Class="PatchOperationConditional">
+    <xpath>Defs/ThingDef[defName="RawCorn"]</xpath>
+    <match Class="PatchOperationConditional">
+      <xpath>Defs/ThingDef[defName="RawCorn"]/label</xpath>
+      <match Class="PatchOperationReplace">
+        <xpath>Defs/ThingDef[defName="RawCorn"]/label</xpath>
+        <value>
+          <label>sorghum</label>
+        </value>
+      </match>
+      <nomatch Class="PatchOperationAdd">
+        <xpath>Defs/ThingDef[defName="RawCorn"]</xpath>
+        <value>
+          <label>sorghum</label>
+        </value>
+      </nomatch>
+    </match>
+  </Operation>
+  <Operation Class="PatchOperationConditional">
+    <xpath>Defs/ThingDef[defName="RawCorn"]</xpath>
+    <match Class="PatchOperationConditional">
+      <xpath>Defs/ThingDef[defName="RawCorn"]/description</xpath>
+      <match Class="PatchOperationReplace">
+        <xpath>Defs/ThingDef[defName="RawCorn"]/description</xpath>
+        <value>
+          <description>Harvested sorghum grain.</description>
+        </value>
+      </match>
+      <nomatch Class="PatchOperationAdd">
+        <xpath>Defs/ThingDef[defName="RawCorn"]</xpath>
+        <value>
+          <description>Harvested sorghum grain.</description>
+        </value>
+      </nomatch>
+    </match>
+  </Operation>
+  <Operation Class="PatchOperationConditional">
+    <xpath>Defs/ThingDef[defName="Plant_Corn"]</xpath>
+    <match Class="PatchOperationConditional">
+      <xpath>Defs/ThingDef[defName="Plant_Corn"]/graphicData/texPath</xpath>
+      <match Class="PatchOperationReplace">
+        <xpath>Defs/ThingDef[defName="Plant_Corn"]/graphicData/texPath</xpath>
+        <value>
+          <texPath>MOOWC/Plants/Sorghum/Mature</texPath>
+        </value>
+      </match>
+      <nomatch Class="PatchOperationAdd">
+        <xpath>Defs/ThingDef[defName="Plant_Corn"]/graphicData</xpath>
+        <value>
+          <texPath>MOOWC/Plants/Sorghum/Mature</texPath>
+        </value>
+      </nomatch>
+    </match>
+  </Operation>
+  <Operation Class="PatchOperationConditional">
+    <xpath>Defs/ThingDef[defName="Plant_Corn"]</xpath>
+    <match Class="PatchOperationConditional">
+      <xpath>Defs/ThingDef[defName="Plant_Corn"]/plant/immatureGraphicPath</xpath>
+      <match Class="PatchOperationReplace">
+        <xpath>Defs/ThingDef[defName="Plant_Corn"]/plant/immatureGraphicPath</xpath>
+        <value>
+          <immatureGraphicPath>MOOWC/Plants/Sorghum/Immature</immatureGraphicPath>
+        </value>
+      </match>
+      <nomatch Class="PatchOperationAdd">
+        <xpath>Defs/ThingDef[defName="Plant_Corn"]/plant</xpath>
+        <value>
+          <immatureGraphicPath>MOOWC/Plants/Sorghum/Immature</immatureGraphicPath>
+        </value>
+      </nomatch>
+    </match>
+  </Operation>
+  <Operation Class="PatchOperationConditional">
+    <xpath>Defs/ThingDef[defName="RawCorn"]</xpath>
+    <match Class="PatchOperationConditional">
+      <xpath>Defs/ThingDef[defName="RawCorn"]/graphicData/texPath</xpath>
+      <match Class="PatchOperationReplace">
+        <xpath>Defs/ThingDef[defName="RawCorn"]/graphicData/texPath</xpath>
+        <value>
+          <texPath>MOOWC/Items/Sorghum</texPath>
+        </value>
+      </match>
+      <nomatch Class="PatchOperationAdd">
+        <xpath>Defs/ThingDef[defName="RawCorn"]/graphicData</xpath>
+        <value>
+          <texPath>MOOWC/Items/Sorghum</texPath>
+        </value>
+      </nomatch>
+    </match>
+  </Operation>
+  <Operation Class="PatchOperationConditional">
+    <xpath>Defs/ThingDef[defName="DankPyon_Plant_Tomatoes"]</xpath>
+    <match Class="PatchOperationConditional">
+      <xpath>Defs/ThingDef[defName="DankPyon_Plant_Tomatoes"]/label</xpath>
+      <match Class="PatchOperationReplace">
+        <xpath>Defs/ThingDef[defName="DankPyon_Plant_Tomatoes"]/label</xpath>
+        <value>
+          <label>cucumber plant</label>
+        </value>
+      </match>
+      <nomatch Class="PatchOperationAdd">
+        <xpath>Defs/ThingDef[defName="DankPyon_Plant_Tomatoes"]</xpath>
+        <value>
+          <label>cucumber plant</label>
+        </value>
+      </nomatch>
+    </match>
+  </Operation>
+  <Operation Class="PatchOperationConditional">
+    <xpath>Defs/ThingDef[defName="DankPyon_Plant_Tomatoes"]</xpath>
+    <match Class="PatchOperationConditional">
+      <xpath>Defs/ThingDef[defName="DankPyon_Plant_Tomatoes"]/description</xpath>
+      <match Class="PatchOperationReplace">
+        <xpath>Defs/ThingDef[defName="DankPyon_Plant_Tomatoes"]/description</xpath>
+        <value>
+          <description>A leafy climbing vine bearing crisp green edible fruit.</description>
+        </value>
+      </match>
+      <nomatch Class="PatchOperationAdd">
+        <xpath>Defs/ThingDef[defName="DankPyon_Plant_Tomatoes"]</xpath>
+        <value>
+          <description>A leafy climbing vine bearing crisp green edible fruit.</description>
+        </value>
+      </nomatch>
+    </match>
+  </Operation>
+  <Operation Class="PatchOperationConditional">
+    <xpath>Defs/ThingDef[defName="DankPyon_RawTomatoes"]</xpath>
+    <match Class="PatchOperationConditional">
+      <xpath>Defs/ThingDef[defName="DankPyon_RawTomatoes"]/label</xpath>
+      <match Class="PatchOperationReplace">
+        <xpath>Defs/ThingDef[defName="DankPyon_RawTomatoes"]/label</xpath>
+        <value>
+          <label>cucumbers</label>
+        </value>
+      </match>
+      <nomatch Class="PatchOperationAdd">
+        <xpath>Defs/ThingDef[defName="DankPyon_RawTomatoes"]</xpath>
+        <value>
+          <label>cucumbers</label>
+        </value>
+      </nomatch>
+    </match>
+  </Operation>
+  <Operation Class="PatchOperationConditional">
+    <xpath>Defs/ThingDef[defName="DankPyon_RawTomatoes"]</xpath>
+    <match Class="PatchOperationConditional">
+      <xpath>Defs/ThingDef[defName="DankPyon_RawTomatoes"]/description</xpath>
+      <match Class="PatchOperationReplace">
+        <xpath>Defs/ThingDef[defName="DankPyon_RawTomatoes"]/description</xpath>
+        <value>
+          <description>Fresh cucumbers.</description>
+        </value>
+      </match>
+      <nomatch Class="PatchOperationAdd">
+        <xpath>Defs/ThingDef[defName="DankPyon_RawTomatoes"]</xpath>
+        <value>
+          <description>Fresh cucumbers.</description>
+        </value>
+      </nomatch>
+    </match>
+  </Operation>
+  <Operation Class="PatchOperationConditional">
+    <xpath>Defs/ThingDef[defName="DankPyon_Plant_Tomatoes"]</xpath>
+    <match Class="PatchOperationConditional">
+      <xpath>Defs/ThingDef[defName="DankPyon_Plant_Tomatoes"]/graphicData/texPath</xpath>
+      <match Class="PatchOperationReplace">
+        <xpath>Defs/ThingDef[defName="DankPyon_Plant_Tomatoes"]/graphicData/texPath</xpath>
+        <value>
+          <texPath>MOOWC/Plants/Cucumber/Mature</texPath>
+        </value>
+      </match>
+      <nomatch Class="PatchOperationAdd">
+        <xpath>Defs/ThingDef[defName="DankPyon_Plant_Tomatoes"]/graphicData</xpath>
+        <value>
+          <texPath>MOOWC/Plants/Cucumber/Mature</texPath>
+        </value>
+      </nomatch>
+    </match>
+  </Operation>
+  <Operation Class="PatchOperationConditional">
+    <xpath>Defs/ThingDef[defName="DankPyon_Plant_Tomatoes"]</xpath>
+    <match Class="PatchOperationConditional">
+      <xpath>Defs/ThingDef[defName="DankPyon_Plant_Tomatoes"]/plant/immatureGraphicPath</xpath>
+      <match Class="PatchOperationReplace">
+        <xpath>Defs/ThingDef[defName="DankPyon_Plant_Tomatoes"]/plant/immatureGraphicPath</xpath>
+        <value>
+          <immatureGraphicPath>MOOWC/Plants/Cucumber/Immature</immatureGraphicPath>
+        </value>
+      </match>
+      <nomatch Class="PatchOperationAdd">
+        <xpath>Defs/ThingDef[defName="DankPyon_Plant_Tomatoes"]/plant</xpath>
+        <value>
+          <immatureGraphicPath>MOOWC/Plants/Cucumber/Immature</immatureGraphicPath>
+        </value>
+      </nomatch>
+    </match>
+  </Operation>
+  <Operation Class="PatchOperationConditional">
+    <xpath>Defs/ThingDef[defName="DankPyon_RawTomatoes"]</xpath>
+    <match Class="PatchOperationConditional">
+      <xpath>Defs/ThingDef[defName="DankPyon_RawTomatoes"]/graphicData/texPath</xpath>
+      <match Class="PatchOperationReplace">
+        <xpath>Defs/ThingDef[defName="DankPyon_RawTomatoes"]/graphicData/texPath</xpath>
+        <value>
+          <texPath>MOOWC/Items/Cucumber</texPath>
+        </value>
+      </match>
+      <nomatch Class="PatchOperationAdd">
+        <xpath>Defs/ThingDef[defName="DankPyon_RawTomatoes"]/graphicData</xpath>
+        <value>
+          <texPath>MOOWC/Items/Cucumber</texPath>
+        </value>
+      </nomatch>
+    </match>
+  </Operation>
+  <Operation Class="PatchOperationConditional">
+    <xpath>Defs/ThingDef[defName="DankPyon_Plant_Pumpkins"]</xpath>
+    <match Class="PatchOperationConditional">
+      <xpath>Defs/ThingDef[defName="DankPyon_Plant_Pumpkins"]/label</xpath>
+      <match Class="PatchOperationReplace">
+        <xpath>Defs/ThingDef[defName="DankPyon_Plant_Pumpkins"]/label</xpath>
+        <value>
+          <label>winter melon plant</label>
+        </value>
+      </match>
+      <nomatch Class="PatchOperationAdd">
+        <xpath>Defs/ThingDef[defName="DankPyon_Plant_Pumpkins"]</xpath>
+        <value>
+          <label>winter melon plant</label>
+        </value>
+      </nomatch>
+    </match>
+  </Operation>
+  <Operation Class="PatchOperationConditional">
+    <xpath>Defs/ThingDef[defName="DankPyon_Plant_Pumpkins"]</xpath>
+    <match Class="PatchOperationConditional">
+      <xpath>Defs/ThingDef[defName="DankPyon_Plant_Pumpkins"]/description</xpath>
+      <match Class="PatchOperationReplace">
+        <xpath>Defs/ThingDef[defName="DankPyon_Plant_Pumpkins"]/description</xpath>
+        <value>
+          <description>A sprawling vine bearing large pale-green edible gourds.</description>
+        </value>
+      </match>
+      <nomatch Class="PatchOperationAdd">
+        <xpath>Defs/ThingDef[defName="DankPyon_Plant_Pumpkins"]</xpath>
+        <value>
+          <description>A sprawling vine bearing large pale-green edible gourds.</description>
+        </value>
+      </nomatch>
+    </match>
+  </Operation>
+  <Operation Class="PatchOperationConditional">
+    <xpath>Defs/ThingDef[defName="DankPyon_RawPumpkins"]</xpath>
+    <match Class="PatchOperationConditional">
+      <xpath>Defs/ThingDef[defName="DankPyon_RawPumpkins"]/label</xpath>
+      <match Class="PatchOperationReplace">
+        <xpath>Defs/ThingDef[defName="DankPyon_RawPumpkins"]/label</xpath>
+        <value>
+          <label>winter melons</label>
+        </value>
+      </match>
+      <nomatch Class="PatchOperationAdd">
+        <xpath>Defs/ThingDef[defName="DankPyon_RawPumpkins"]</xpath>
+        <value>
+          <label>winter melons</label>
+        </value>
+      </nomatch>
+    </match>
+  </Operation>
+  <Operation Class="PatchOperationConditional">
+    <xpath>Defs/ThingDef[defName="DankPyon_RawPumpkins"]</xpath>
+    <match Class="PatchOperationConditional">
+      <xpath>Defs/ThingDef[defName="DankPyon_RawPumpkins"]/description</xpath>
+      <match Class="PatchOperationReplace">
+        <xpath>Defs/ThingDef[defName="DankPyon_RawPumpkins"]/description</xpath>
+        <value>
+          <description>Fresh winter melons.</description>
+        </value>
+      </match>
+      <nomatch Class="PatchOperationAdd">
+        <xpath>Defs/ThingDef[defName="DankPyon_RawPumpkins"]</xpath>
+        <value>
+          <description>Fresh winter melons.</description>
+        </value>
+      </nomatch>
+    </match>
+  </Operation>
+  <Operation Class="PatchOperationConditional">
+    <xpath>Defs/ThingDef[defName="DankPyon_Plant_Pumpkins"]</xpath>
+    <match Class="PatchOperationConditional">
+      <xpath>Defs/ThingDef[defName="DankPyon_Plant_Pumpkins"]/graphicData/texPath</xpath>
+      <match Class="PatchOperationReplace">
+        <xpath>Defs/ThingDef[defName="DankPyon_Plant_Pumpkins"]/graphicData/texPath</xpath>
+        <value>
+          <texPath>MOOWC/Plants/WinterMelon/Mature</texPath>
+        </value>
+      </match>
+      <nomatch Class="PatchOperationAdd">
+        <xpath>Defs/ThingDef[defName="DankPyon_Plant_Pumpkins"]/graphicData</xpath>
+        <value>
+          <texPath>MOOWC/Plants/WinterMelon/Mature</texPath>
+        </value>
+      </nomatch>
+    </match>
+  </Operation>
+  <Operation Class="PatchOperationConditional">
+    <xpath>Defs/ThingDef[defName="DankPyon_Plant_Pumpkins"]</xpath>
+    <match Class="PatchOperationConditional">
+      <xpath>Defs/ThingDef[defName="DankPyon_Plant_Pumpkins"]/plant/immatureGraphicPath</xpath>
+      <match Class="PatchOperationReplace">
+        <xpath>Defs/ThingDef[defName="DankPyon_Plant_Pumpkins"]/plant/immatureGraphicPath</xpath>
+        <value>
+          <immatureGraphicPath>MOOWC/Plants/WinterMelon/Immature</immatureGraphicPath>
+        </value>
+      </match>
+      <nomatch Class="PatchOperationAdd">
+        <xpath>Defs/ThingDef[defName="DankPyon_Plant_Pumpkins"]/plant</xpath>
+        <value>
+          <immatureGraphicPath>MOOWC/Plants/WinterMelon/Immature</immatureGraphicPath>
+        </value>
+      </nomatch>
+    </match>
+  </Operation>
+  <Operation Class="PatchOperationConditional">
+    <xpath>Defs/ThingDef[defName="DankPyon_RawPumpkins"]</xpath>
+    <match Class="PatchOperationConditional">
+      <xpath>Defs/ThingDef[defName="DankPyon_RawPumpkins"]/graphicData/texPath</xpath>
+      <match Class="PatchOperationReplace">
+        <xpath>Defs/ThingDef[defName="DankPyon_RawPumpkins"]/graphicData/texPath</xpath>
+        <value>
+          <texPath>MOOWC/Items/WinterMelon</texPath>
+        </value>
+      </match>
+      <nomatch Class="PatchOperationAdd">
+        <xpath>Defs/ThingDef[defName="DankPyon_RawPumpkins"]/graphicData</xpath>
+        <value>
+          <texPath>MOOWC/Items/WinterMelon</texPath>
+        </value>
+      </nomatch>
+    </match>
+  </Operation>
+</Patch>

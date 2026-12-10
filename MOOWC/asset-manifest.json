@@ -1,0 +1,86 @@
+[
+  {
+    "crop": "Turnip",
+    "stage": "Immature",
+    "path": "Textures/MOOWC/Plants/Turnip/Immature/Immature_01.png",
+    "size": 256,
+    "sha256": "15c809bf14ad5324dc3bc8a791fe5c1643b80888bb9538353de6c36502850ecf"
+  },
+  {
+    "crop": "Turnip",
+    "stage": "Mature",
+    "path": "Textures/MOOWC/Plants/Turnip/Mature/Mature_01.png",
+    "size": 256,
+    "sha256": "2f6d6c109684f3e9dd89746411e84b0cbd19b9a7a8d9107f3b508ad077435940"
+  },
+  {
+    "crop": "Turnip",
+    "stage": "Harvest",
+    "path": "Textures/MOOWC/Items/Turnip.png",
+    "size": 256,
+    "sha256": "07783bf1b1d4941c4cbb1bf68ee2c5946a308185b2268da6cd461b193c8c3679"
+  },
+  {
+    "crop": "Sorghum",
+    "stage": "Immature",
+    "path": "Textures/MOOWC/Plants/Sorghum/Immature/Immature_01.png",
+    "size": 256,
+    "sha256": "ead012803de7bcc91eefad3dab58d238286120d317bff12d7aa456dbb78e42cd"
+  },
+  {
+    "crop": "Sorghum",
+    "stage": "Mature",
+    "path": "Textures/MOOWC/Plants/Sorghum/Mature/Mature_01.png",
+    "size": 256,
+    "sha256": "b046e5420fcd727ce4cb99749b4b3b97d506d92028332afc5fd8472c8705e8c7"
+  },
+  {
+    "crop": "Sorghum",
+    "stage": "Harvest",
+    "path": "Textures/MOOWC/Items/Sorghum.png",
+    "size": 256,
+    "sha256": "7b6ebfb261c793ee54490bcf6df524699c5a93b1be30f7a3e0cdbbddbc2c23de"
+  },
+  {
+    "crop": "Cucumber",
+    "stage": "Immature",
+    "path": "Textures/MOOWC/Plants/Cucumber/Immature/Immature_01.png",
+    "size": 128,
+    "sha256": "ab56188e88d4da8f7966a9b0117b1923cbca10c2374167c6879c6a3390756f6e"
+  },
+  {
+    "crop": "Cucumber",
+    "stage": "Mature",
+    "path": "Textures/MOOWC/Plants/Cucumber/Mature/Mature_01.png",
+    "size": 128,
+    "sha256": "31b9d60c1f20532d26f29d522412491549f60520d907c781296888d14493cab2"
+  },
+  {
+    "crop": "Cucumber",
+    "stage": "Harvest",
+    "path": "Textures/MOOWC/Items/Cucumber.png",
+    "size": 128,
+    "sha256": "6991d88f058413a6465a2567c6c82639d2868265fa2dee28e9e3526e92f09273"
+  },
+  {
+    "crop": "WinterMelon",
+    "stage": "Immature",
+    "path": "Textures/MOOWC/Plants/WinterMelon/Immature/Immature_01.png",
+    "size": 128,
+    "sha256": "3d2a01256a2bace9e2b488bfb684f69f00705f4a814ee203a6d8c4d9569dbcd7"
+  },
+  {
+    "crop": "WinterMelon",
+    "stage": "Mature",
+    "path": "Textures/MOOWC/Plants/WinterMelon/Mature/Mature_01.png",
+    "size": 128,
+    "sha256": "025111559018e2512041c2e7235273f8f53fa0ed4951fa504ec92f623620c8df"
+  },
+  {
+    "crop": "WinterMelon",
+    "stage": "Harvest",
+    "path": "Textures/MOOWC/Items/WinterMelon.png",
+    "size": 128,
+    "sha256": "15860696b932256f50cdf065a6035026d219e8a3301e2cde2dad018c25381f39"
+  }
+]

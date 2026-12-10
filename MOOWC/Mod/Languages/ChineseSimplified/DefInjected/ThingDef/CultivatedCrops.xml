@@ -1,0 +1,19 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<LanguageData>
+  <Plant_Potato.label>芜菁植株</Plant_Potato.label>
+  <Plant_Potato.description>一种长有绿叶的根茎作物，具有淡色、略带紫色的可食用根。</Plant_Potato.description>
+  <RawPotatoes.label>芜菁</RawPotatoes.label>
+  <RawPotatoes.description>新鲜芜菁根。</RawPotatoes.description>
+  <Plant_Corn.label>高粱植株</Plant_Corn.label>
+  <Plant_Corn.description>一种高秆谷物，结有密集的可食用籽粒。</Plant_Corn.description>
+  <RawCorn.label>高粱</RawCorn.label>
+  <RawCorn.description>收获的高粱谷粒。</RawCorn.description>
+  <DankPyon_Plant_Tomatoes.label>黄瓜植株</DankPyon_Plant_Tomatoes.label>
+  <DankPyon_Plant_Tomatoes.description>一种枝叶茂密的攀援藤本，结出清脆的绿色果实。</DankPyon_Plant_Tomatoes.description>
+  <DankPyon_RawTomatoes.label>黄瓜</DankPyon_RawTomatoes.label>
+  <DankPyon_RawTomatoes.description>新鲜黄瓜。</DankPyon_RawTomatoes.description>
+  <DankPyon_Plant_Pumpkins.label>冬瓜植株</DankPyon_Plant_Pumpkins.label>
+  <DankPyon_Plant_Pumpkins.description>一种蔓生藤本，结出大型淡绿色可食用瓜果。</DankPyon_Plant_Pumpkins.description>
+  <DankPyon_RawPumpkins.label>冬瓜</DankPyon_RawPumpkins.label>
+  <DankPyon_RawPumpkins.description>新鲜冬瓜。</DankPyon_RawPumpkins.description>
+</LanguageData>
