@@ -153,6 +153,7 @@ internal static class Program
         var sourceSaveModComparison = sourceMods is null ? null : CompareSaveMods(source, sourceMods);
         var targetSaveModComparison = targetMods is null ? null : CompareSaveMods(target, targetMods);
 
+        var loadIdDiff = CompareLoadIds(source.ScribeInventory, target.ScribeInventory);
         var sourceDefNames = source.ScribeInventory.DefReferenceCandidates.Select(x => x.DefName).ToHashSet(StringComparer.Ordinal);
         var targetDefNames = target.ScribeInventory.DefReferenceCandidates.Select(x => x.DefName).ToHashSet(StringComparer.Ordinal);
         var defUsageDiff = new DefUsageDiff(
@@ -173,6 +174,8 @@ internal static class Program
             warnings.Add("Source A embedded meta/modIds and ModsConfig.xml differ or contain duplicate PackageIds.");
         if (targetSaveModComparison is not null && (!targetSaveModComparison.LoadOrderEqual || targetSaveModComparison.DuplicateInSave.Count > 0 || targetSaveModComparison.DuplicateInConfig.Count > 0))
             warnings.Add("Target B embedded meta/modIds and ModsConfig.xml differ or contain duplicate PackageIds.");
+        if (loadIdDiff.SharedIdCollisions.Count > 0 || loadIdDiff.SourceDuplicateIds.Count > 0 || loadIdDiff.TargetDuplicateIds.Count > 0)
+            warnings.Add("Cross-save LoadID collisions and within-save duplicate IDs are static identity candidates only. No object replacement or conflict resolution was performed.");
         if (defUsageDiff.SourceOnly.Count > 0 || defUsageDiff.TargetOnly.Count > 0)
             warnings.Add("A/B Def-name usage differences are based only on serialized scalar candidates. They do not indicate whether a Def is loaded or missing from either runtime.");
         if (source.Payloads.Count + target.Payloads.Count > 0)
@@ -192,7 +195,7 @@ internal static class Program
         return new Report(DateTimeOffset.UtcNow, "0.3.0-alpha",
             "Static read-only XML inventory. Not a migration-readiness certification.",
             source, target, sourceMods, targetMods, modDiff, embeddedModDiff,
-            sourceSaveModComparison, targetSaveModComparison, defUsageDiff, sectionRows, warnings);
+            sourceSaveModComparison, targetSaveModComparison, loadIdDiff, defUsageDiff, sectionRows, warnings);
     }
 
     private static SaveSummary ScanSave(string path)
@@ -304,6 +307,62 @@ internal static class Program
             }
         }
         return result;
+    }
+
+    private static LoadIdDiff CompareLoadIds(ScribeInventoryResult source, ScribeInventoryResult target)
+    {
+        var sourceGroups = source.LoadIdDefinitions
+            .GroupBy(x => x.LoadId, StringComparer.Ordinal)
+            .ToDictionary(x => x.Key, x => x.OrderBy(y => y.Path, StringComparer.Ordinal).ToList(), StringComparer.Ordinal);
+        var targetGroups = target.LoadIdDefinitions
+            .GroupBy(x => x.LoadId, StringComparer.Ordinal)
+            .ToDictionary(x => x.Key, x => x.OrderBy(y => y.Path, StringComparer.Ordinal).ToList(), StringComparer.Ordinal);
+        var sourceIds = sourceGroups.Keys.ToHashSet(StringComparer.Ordinal);
+        var targetIds = targetGroups.Keys.ToHashSet(StringComparer.Ordinal);
+        var collisions = new List<LoadIdCollisionRecord>();
+
+        foreach (var id in sourceIds.Intersect(targetIds, StringComparer.Ordinal).OrderBy(x => x, StringComparer.Ordinal))
+        {
+            var a = sourceGroups[id];
+            var b = targetGroups[id];
+            var uniqueOnBothSides = a.Count == 1 && b.Count == 1;
+            var sameClass = uniqueOnBothSides ? string.Equals(a[0].ClassName, b[0].ClassName, StringComparison.Ordinal) : (bool?)null;
+            var sameKind = uniqueOnBothSides ? string.Equals(a[0].Kind, b[0].Kind, StringComparison.OrdinalIgnoreCase) : (bool?)null;
+            var sameDef = uniqueOnBothSides && a[0].DefName is not null && b[0].DefName is not null
+                ? string.Equals(a[0].DefName, b[0].DefName, StringComparison.Ordinal)
+                : (bool?)null;
+            var status = uniqueOnBothSides ? "Unique cross-save ID collision" : "Ambiguous within-save duplicate collision";
+            var overwrite = a.Count != 1
+                ? "Source A identity ambiguous; source object cannot be selected"
+                : b.Count != 1
+                    ? "Target B conflict set ambiguous; target object cannot be selected"
+                    : "Unique A and B nodes; Mode B source-overwrite candidate only";
+            collisions.Add(new LoadIdCollisionRecord(
+                id,
+                a[0].LoadIdNamespace,
+                a.Count,
+                b.Count,
+                a.Select(x => x.ClassName).Distinct(StringComparer.Ordinal).OrderBy(x => x, StringComparer.Ordinal).ToList(),
+                b.Select(x => x.ClassName).Distinct(StringComparer.Ordinal).OrderBy(x => x, StringComparer.Ordinal).ToList(),
+                a.Select(x => x.Kind).Distinct(StringComparer.Ordinal).OrderBy(x => x, StringComparer.Ordinal).ToList(),
+                b.Select(x => x.Kind).Distinct(StringComparer.Ordinal).OrderBy(x => x, StringComparer.Ordinal).ToList(),
+                a.Select(x => x.Path).ToList(),
+                b.Select(x => x.Path).ToList(),
+                sameClass,
+                sameKind,
+                sameDef,
+                status,
+                overwrite));
+        }
+
+        return new LoadIdDiff(
+            sourceGroups.Count(x => x.Value.Count == 1),
+            targetGroups.Count(x => x.Value.Count == 1),
+            sourceIds.Except(targetIds, StringComparer.Ordinal).OrderBy(x => x, StringComparer.Ordinal).ToList(),
+            targetIds.Except(sourceIds, StringComparer.Ordinal).OrderBy(x => x, StringComparer.Ordinal).ToList(),
+            sourceGroups.Where(x => x.Value.Count > 1).Select(x => x.Key).OrderBy(x => x, StringComparer.Ordinal).ToList(),
+            targetGroups.Where(x => x.Value.Count > 1).Select(x => x.Key).OrderBy(x => x, StringComparer.Ordinal).ToList(),
+            collisions);
     }
 
     private static ModSaveComparison CompareSaveMods(SaveSummary save, ModsSummary config)
@@ -536,6 +595,25 @@ internal static class Program
         AppendSaveModComparison(b, "A metadata vs A ModsConfig", report.SourceSaveModComparison);
         AppendSaveModComparison(b, "B metadata vs B ModsConfig", report.TargetSaveModComparison);
         b.AppendLine();
+        b.AppendLine("## Cross-save LoadID collision inventory");
+        b.AppendLine();
+        b.AppendLine("- A unique LoadID definitions: " + report.LoadIds.SourceUniqueIdCount);
+        b.AppendLine("- B unique LoadID definitions: " + report.LoadIds.TargetUniqueIdCount);
+        b.AppendLine("- A-only LoadIDs: " + report.LoadIds.SourceOnlyIds.Count);
+        b.AppendLine("- B-only LoadIDs: " + report.LoadIds.TargetOnlyIds.Count);
+        b.AppendLine("- Shared LoadID collisions: " + report.LoadIds.SharedIdCollisions.Count);
+        b.AppendLine("- Duplicate LoadIDs inside A: " + string.Join(", ", report.LoadIds.SourceDuplicateIds));
+        b.AppendLine("- Duplicate LoadIDs inside B: " + string.Join(", ", report.LoadIds.TargetDuplicateIds));
+        if (report.LoadIds.SharedIdCollisions.Count > 0)
+        {
+            b.AppendLine();
+            b.AppendLine("| LoadID | A class/kind | B class/kind | Same class | Same kind | Same DefName | Status | Mode B overwrite candidate |");
+            b.AppendLine("|---|---|---|---|---|---|---|---|");
+            foreach (var item in report.LoadIds.SharedIdCollisions.Take(50))
+                b.AppendLine($"| {item.LoadId} | {string.Join(", ", item.SourceClassNames)} / {string.Join(", ", item.SourceKinds)} | {string.Join(", ", item.TargetClassNames)} / {string.Join(", ", item.TargetKinds)} | {item.SameClassName?.ToString() ?? "unknown"} | {item.SameObjectKind?.ToString() ?? "unknown"} | {item.SameDefName?.ToString() ?? "unknown"} | {item.Status} | {item.OverwriteCandidateStatus} |");
+        }
+        b.AppendLine("> These are candidate identity collisions. They do not authorize overwriting B until runtime identity and ownership are validated.");
+        b.AppendLine();
         b.AppendLine("## Serialized Def-name usage comparison");
         b.AppendLine();
         b.AppendLine("- A-only serialized Def-name candidates: " + report.DefUsage.SourceOnly.Count);
@@ -615,7 +693,7 @@ internal static class Program
             var ma = Path.Combine(temp, "A-ModsConfig.xml");
             var mb = Path.Combine(temp, "B-ModsConfig.xml");
             File.WriteAllText(a, "<savegame><meta><gameVersion>test-build-A</gameVersion><modIds><li>ludeon.rimworld</li><li>example.source</li></modIds></meta><game><tickManager><ticksGame>10</ticksGame></tickManager><researchManager><currentProj>Smithing</currentProj></researchManager><world><worldObjects><li>Map_12</li></worldObjects></world><maps><li><things><li Class=\"Pawn\"><id>Thing_Human123</id><def>PawnKind_Human</def><thingDef>ThingDef_Common</thingDef></li></things></li></maps></game></savegame>");
-            File.WriteAllText(b, "<savegame><meta><gameVersion>test-build-B</gameVersion><modIds><li>ludeon.rimworld</li><li>example.target</li><li>example.target</li></modIds></meta><game><tickManager><ticksGame>20</ticksGame></tickManager><researchManager /><world><worldObjects /></world><maps><li><things><li Class=\"Pawn\"><id>Thing_Human999</id><def>PawnKind_Alien</def><thingDef>ThingDef_Common</thingDef></li></things></li></maps></game></savegame>");
+            File.WriteAllText(b, "<savegame><meta><gameVersion>test-build-B</gameVersion><modIds><li>ludeon.rimworld</li><li>example.target</li><li>example.target</li></modIds></meta><game><tickManager><ticksGame>20</ticksGame></tickManager><researchManager /><world><worldObjects /></world><maps><li><things><li Class=\"Verse.Building\"><id>Thing_Human123</id><def>ThingDef_TargetWall</def></li><li Class=\"Pawn\"><id>Thing_Human999</id><def>PawnKind_Alien</def><thingDef>ThingDef_Common</thingDef></li></things></li></maps></game></savegame>");
             File.WriteAllText(ma, "<ModsConfigData><activeMods><li>ludeon.rimworld</li><li>example.source</li></activeMods><knownExpansions><li>royalty</li></knownExpansions></ModsConfigData>");
             File.WriteAllText(mb, "<ModsConfigData><activeMods><li>ludeon.rimworld</li><li>example.target</li></activeMods><knownExpansions><li>royalty</li><li>ideology</li></knownExpansions></ModsConfigData>");
 
@@ -636,6 +714,12 @@ internal static class Program
                 report.TargetSaveModComparison?.LoadOrderEqual != false ||
                 !(report.TargetSaveModComparison?.DuplicateInSave.Contains("example.target", StringComparer.OrdinalIgnoreCase) ?? false))
                 throw new InvalidOperationException("A/B embedded Mod metadata and ModsConfig comparison test failed.");
+            var humanCollision = report.LoadIds.SharedIdCollisions.FirstOrDefault(x => x.LoadId == "Thing_Human123");
+            if (humanCollision is null || humanCollision.Status != "Unique cross-save ID collision" ||
+                humanCollision.SourceDefinitionCount != 1 || humanCollision.TargetDefinitionCount != 1 ||
+                humanCollision.SameClassName != false || humanCollision.SameObjectKind != false || humanCollision.SameDefName != false ||
+                !humanCollision.OverwriteCandidateStatus.Contains("Mode B source-overwrite candidate", StringComparison.Ordinal))
+                throw new InvalidOperationException("Cross-save LoadID collision and Mode B overwrite candidate test failed.");
             if (!report.DefUsage.SourceOnly.Contains("PawnKind_Human", StringComparer.Ordinal) ||
                 !report.DefUsage.TargetOnly.Contains("PawnKind_Alien", StringComparer.Ordinal) ||
                 !report.DefUsage.Shared.Contains("ThingDef_Common", StringComparer.Ordinal))
@@ -677,6 +761,7 @@ internal static class Program
             Console.WriteLine("- ModsConfig comparison: PASS");
             Console.WriteLine("- A/B serialized Def-name usage comparison (not runtime availability): PASS");
             Console.WriteLine("- Embedded A/B Mod metadata and per-save ModsConfig comparison: PASS");
+            Console.WriteLine("- Cross-save LoadID collision and conservative Mode B overwrite candidate analysis: PASS");
             Console.WriteLine("- Input immutability: PASS");
             ScribeInventoryAnalyzer.RunSelfTests();
             return 0;
@@ -706,6 +791,13 @@ internal static class Program
     private sealed record VersionRow(string Path, string Value);
     private sealed record PayloadRow(string Path, string Element, int Characters, string Reason);
     private sealed record SectionRow(string Name, int SourceCount, int TargetCount);
+    private sealed record LoadIdCollisionRecord(string LoadId, string LoadIdNamespace,
+        int SourceDefinitionCount, int TargetDefinitionCount, List<string> SourceClassNames, List<string> TargetClassNames,
+        List<string> SourceKinds, List<string> TargetKinds, List<string> SourcePaths, List<string> TargetPaths,
+        bool? SameClassName, bool? SameObjectKind, bool? SameDefName, string Status, string OverwriteCandidateStatus);
+    private sealed record LoadIdDiff(int SourceUniqueIdCount, int TargetUniqueIdCount,
+        List<string> SourceOnlyIds, List<string> TargetOnlyIds, List<string> SourceDuplicateIds,
+        List<string> TargetDuplicateIds, List<LoadIdCollisionRecord> SharedIdCollisions);
     private sealed record EmbeddedModDiff(List<string> SourceOnly, List<string> TargetOnly, bool LoadOrderEqual,
         List<string> SourceDuplicates, List<string> TargetDuplicates);
     private sealed record DefUsageDiff(List<string> SourceOnly, List<string> TargetOnly, List<string> Shared);
@@ -716,7 +808,7 @@ internal static class Program
     private sealed record Report(DateTimeOffset GeneratedUtc, string AnalyzerVersion, string Scope,
         SaveSummary Source, SaveSummary Target, ModsSummary? SourceMods, ModsSummary? TargetMods,
         ModDiff? Mods, EmbeddedModDiff EmbeddedMods, ModSaveComparison? SourceSaveModComparison,
-        ModSaveComparison? TargetSaveModComparison, DefUsageDiff DefUsage, List<SectionRow> Sections, List<string> Warnings);
+        ModSaveComparison? TargetSaveModComparison, LoadIdDiff LoadIds, DefUsageDiff DefUsage, List<SectionRow> Sections, List<string> Warnings);
     private sealed record ModSaveComparison(int SaveMetaCount, int ConfigCount, bool LoadOrderEqual,
         List<string> MissingFromSave, List<string> MissingFromConfig, List<string> DuplicateInSave, List<string> DuplicateInConfig);
     private sealed record SingleReport(DateTimeOffset GeneratedUtc, string AnalyzerVersion, string Scope,
