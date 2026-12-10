@@ -33,3 +33,22 @@ jobs:
           name: CSM-SaveAnalyzer-net10
           path: ./publish/
           if-no-files-found: error
+
+  windows-portable:
+    needs: build-and-test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Publish self-contained Windows x64 analyzer
+        run: dotnet publish CSM/SaveAnalyzer/CSM.SaveAnalyzer.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true --output ./publish-win-x64
+      - name: Run self-tests from Windows executable
+        shell: pwsh
+        run: '& .\publish-win-x64\CSM.SaveAnalyzer.exe --self-test'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CSM-SaveAnalyzer-win-x64-portable
+          path: ./publish-win-x64/
+          if-no-files-found: error
