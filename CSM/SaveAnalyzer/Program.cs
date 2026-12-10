@@ -139,7 +139,8 @@ internal static class Program
                 sourceMods.ActiveMods.SequenceEqual(targetMods.ActiveMods, StringComparer.OrdinalIgnoreCase),
                 sourceExpansions.Except(targetExpansions, StringComparer.OrdinalIgnoreCase).OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList(),
                 targetExpansions.Except(sourceExpansions, StringComparer.OrdinalIgnoreCase).OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList(),
-                sourceMods.KnownExpansions.SequenceEqual(targetMods.KnownExpansions, StringComparer.OrdinalIgnoreCase));
+                sourceMods.KnownExpansions.SequenceEqual(targetMods.KnownExpansions, StringComparer.OrdinalIgnoreCase),
+                FindDuplicates(sourceMods.ActiveMods), FindDuplicates(targetMods.ActiveMods));
         }
 
         var warnings = new List<string>
@@ -306,7 +307,8 @@ internal static class Program
                 sourceMods.ActiveMods.Count,
                 source.SaveModIds.SequenceEqual(sourceMods.ActiveMods, StringComparer.OrdinalIgnoreCase),
                 configIds.Except(saveIds, StringComparer.OrdinalIgnoreCase).OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList(),
-                saveIds.Except(configIds, StringComparer.OrdinalIgnoreCase).OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList());
+                saveIds.Except(configIds, StringComparer.OrdinalIgnoreCase).OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList(),
+                FindDuplicates(source.SaveModIds), FindDuplicates(sourceMods.ActiveMods));
             if (comparison.MissingFromSave.Count > 0 || comparison.MissingFromConfig.Count > 0)
                 warnings.Add("The embedded Mod list and supplied ModsConfig.xml differ. Verify the intended load order before using this save as a migration source.");
         }
@@ -375,6 +377,8 @@ internal static class Program
             b.AppendLine("- Exact load-order match: " + report.ModComparison.LoadOrderEqual);
             b.AppendLine("- Present in config but missing from save meta: " + string.Join(", ", report.ModComparison.MissingFromSave));
             b.AppendLine("- Present in save meta but missing from config: " + string.Join(", ", report.ModComparison.MissingFromConfig));
+            b.AppendLine("- Duplicate PackageIds in save meta: " + string.Join(", ", report.ModComparison.DuplicateInSave));
+            b.AppendLine("- Duplicate PackageIds in ModsConfig: " + string.Join(", ", report.ModComparison.DuplicateInConfig));
         }
         b.AppendLine();
         b.AppendLine("## Scribe object and reference inventory");
@@ -405,8 +409,16 @@ internal static class Program
     private static List<string> ReadList(XDocument doc, string name)
     {
         var node = doc.Descendants().FirstOrDefault(x => x.Name.LocalName.Equals(name, StringComparison.OrdinalIgnoreCase));
-        return node?.Elements().Select(x => x.Value.Trim()).Where(x => x.Length > 0)
-            .Distinct(StringComparer.OrdinalIgnoreCase).ToList() ?? [];
+        // Preserve source order and duplicates: they are evidence for diagnostics, not noise to normalize away.
+        return node?.Elements().Select(x => x.Value.Trim()).Where(x => x.Length > 0).ToList() ?? [];
+    }
+
+    private static List<string> FindDuplicates(IEnumerable<string> values) => values
+        .GroupBy(x => x, StringComparer.OrdinalIgnoreCase)
+        .Where(x => x.Count() > 1)
+        .Select(x => x.Key)
+        .OrderBy(x => x, StringComparer.OrdinalIgnoreCase)
+        .ToList();
     }
 
     private static bool IsBase64Like(string value)
@@ -467,6 +479,8 @@ internal static class Program
             b.AppendLine("- Target active Mods: " + report.TargetMods.ActiveMods.Count);
             b.AppendLine("- Load order identical: " + report.Mods?.LoadOrderEqual);
             b.AppendLine("- A-only PackageIds: " + string.Join(", ", report.Mods?.SourceOnly ?? []));
+            b.AppendLine("- Duplicate PackageIds in A ModsConfig: " + string.Join(", ", report.Mods?.SourceDuplicates ?? []));
+            b.AppendLine("- Duplicate PackageIds in B ModsConfig: " + string.Join(", ", report.Mods?.TargetDuplicates ?? []));
             b.AppendLine("- B-only PackageIds: " + string.Join(", ", report.Mods?.TargetOnly ?? []));
             b.AppendLine("- Expansion list identical: " + report.Mods?.ExpansionListEqual);
             b.AppendLine("- A-only expansions: " + string.Join(", ", report.Mods?.SourceOnlyExpansions ?? []));
@@ -572,6 +586,12 @@ internal static class Program
             if (!File.Exists(outputPrefix + ".json") || !File.Exists(outputPrefix + ".md"))
                 throw new InvalidOperationException("Report output test failed.");
 
+            var duplicateConfig = Path.Combine(temp, "duplicate-ModsConfig.xml");
+            File.WriteAllText(duplicateConfig, "<ModsConfigData><activeMods><li>ludeon.rimworld</li><li>example.dup</li><li>EXAMPLE.DUP</li></activeMods></ModsConfigData>");
+            var duplicateSummary = ScanMods(duplicateConfig);
+            if (!FindDuplicates(duplicateSummary.ActiveMods).Contains("example.dup", StringComparer.OrdinalIgnoreCase))
+                throw new InvalidOperationException("Duplicate ModsConfig PackageId detection test failed.");
+
             var malformed = Path.Combine(temp, "malformed.rws");
             File.WriteAllText(malformed, "<savegame><broken></savegame>");
             var malformedRejected = false;
@@ -613,13 +633,14 @@ internal static class Program
     private sealed record PayloadRow(string Path, string Element, int Characters, string Reason);
     private sealed record SectionRow(string Name, int SourceCount, int TargetCount);
     private sealed record ModDiff(List<string> SourceOnly, List<string> TargetOnly, bool LoadOrderEqual,
-        List<string> SourceOnlyExpansions, List<string> TargetOnlyExpansions, bool ExpansionListEqual);
+        List<string> SourceOnlyExpansions, List<string> TargetOnlyExpansions, bool ExpansionListEqual,
+        List<string> SourceDuplicates, List<string> TargetDuplicates);
     private sealed record ModsSummary(string FileName, string Sha256, List<string> ActiveMods, List<string> KnownExpansions);
     private sealed record Report(DateTimeOffset GeneratedUtc, string AnalyzerVersion, string Scope,
         SaveSummary Source, SaveSummary Target, ModsSummary? SourceMods, ModsSummary? TargetMods,
         ModDiff? Mods, List<SectionRow> Sections, List<string> Warnings);
     private sealed record ModSaveComparison(int SaveMetaCount, int ConfigCount, bool LoadOrderEqual,
-        List<string> MissingFromSave, List<string> MissingFromConfig);
+        List<string> MissingFromSave, List<string> MissingFromConfig, List<string> DuplicateInSave, List<string> DuplicateInConfig);
     private sealed record SingleReport(DateTimeOffset GeneratedUtc, string AnalyzerVersion, string Scope,
         SaveSummary Source, ModsSummary? SourceMods, ModSaveComparison? ModComparison, List<string> Warnings);
 
