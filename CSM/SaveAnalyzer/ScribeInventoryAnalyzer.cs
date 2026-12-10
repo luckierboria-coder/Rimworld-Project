@@ -217,6 +217,7 @@ internal static class ScribeInventoryAnalyzer
         WriteJsonLines(archive, "opaque-node-metadata.jsonl", result.OpaqueNodes);
         WriteJsonLines(archive, "compressed-payloads.jsonl", result.CompressedPayloads);
         WriteJsonLines(archive, "dependency-closures.jsonl", result.DependencyClosures);
+        WriteJsonLines(archive, "truncated-text-nodes.jsonl", result.TruncatedTextNodes);
 
         result.IndexArchiveFileName = Path.GetFileName(archivePath);
         result.IndexRecordCounts["objects"] = result.ObjectRecordCount;
@@ -230,6 +231,7 @@ internal static class ScribeInventoryAnalyzer
         result.IndexRecordCounts["opaqueNodes"] = result.OpaqueNodeCount;
         result.IndexRecordCounts["compressedPayloads"] = result.CompressedPayloads.Count;
         result.IndexRecordCounts["dependencyClosures"] = result.DependencyClosures.Count;
+        result.IndexRecordCounts["truncatedTextNodes"] = result.TruncatedTextNodeCount;
     }
 
     private static void WriteJsonLines<T>(ZipArchive archive, string entryName, IEnumerable<T> records)
