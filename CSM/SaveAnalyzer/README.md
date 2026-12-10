@@ -45,6 +45,8 @@ The command writes:
 - Builds a Scribe Class-node index and coarse Pawn/Thing/Map/WorldObject/Faction/Zone/Area/ResearchManager categories.
 - Reconstructs candidate LoadIDs for selected core types, indexes LoadID-shaped reference values and reports duplicate/unresolved candidates.
 - Associates each stored reference candidate with its nearest serialized Class owner and emits a static dependency-edge inventory with target-index status, dependency group, potential impact and migration scope. Direct identity fields are excluded from outgoing edges to prevent false self-dependencies.
+- Retains all indexed Scribe Class objects, LoadID reference candidates and dependency edges; the previous fixed 5,000-object and 10,000-reference sample caps have been removed. This is currently a complete in-memory index, not yet a disk-backed bounded-memory store.
+- Adds path-based migration-domain candidates to objects and dependency edges so later migration adapters can distinguish map-local colony content, world-authoritative data, research merge candidates, world pawns and shared/global dependencies. These are heuristics, not final migration authority.
 - Treats unqualified Class names as ambiguous instead of assuming they are Mod classes; only fully qualified non-core Class nodes are written to opaque sidecars.
 - Probes Base64/Deflate fields. For compressedThingMap payloads, it checks the native little-endian ushort-per-cell grid shape and map-size consistency. Other nested map payloads receive conservative byte-width or packed-bit size candidates when their decoded lengths match the map dimensions.
 - Writes fully qualified non-core Class-typed XML subtrees as entries in one compressed ZIP archive under the .opaque directory, with path, size and SHA-256.
@@ -53,7 +55,7 @@ The command writes:
 
 ## Limitations
 
-This is an inventory tool, not a migration engine. It does not execute RimWorld Scribe, resolve cross-references through the game runtime, map ThingDef short hashes through DefDatabase, validate Def availability, instantiate Mod components, merge research, validate Mode B placement or write saves. Unknown Mod fields embedded inside core Class nodes may not be captured by the sidecar heuristic. It must not be used to infer that a save is safe to migrate.
+This is the read-only analysis foundation for the future migration engine, not a standalone end product or a migration engine. It does not execute RimWorld Scribe, resolve cross-references through the game runtime, map ThingDef short hashes through DefDatabase, validate Def availability, instantiate Mod components, merge research, validate Mode B placement or write saves. Unknown Mod fields embedded inside core Class nodes may not be captured by the sidecar heuristic. It must not be used to infer that a save is safe to migrate.
 
 The analyzer records version tokens found in the save; it does not hard-code the current game patch. The future in-game Runtime Bridge will inspect the running game's version and assembly identity, then probe required types and members by capability. Unknown capability profiles remain read-only and cannot perform migration.
 
