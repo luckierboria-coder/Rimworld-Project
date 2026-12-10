@@ -393,3 +393,13 @@ feature/csm-m1-save-analyzer
 - GitHub Actions run `48491792290` passed Linux and Windows builds, synthetic self-tests, Linux/Windows portable executable self-tests and all three artifact uploads.
 - Latest code commit `929b850d748fa21a3358c794d8108e9d7a93284a`.
 - Per-save identity dictionaries remain in memory during parsing/reference resolution. Unresolved-reference aggregation, owner-path lookup, path-offset indexes and A/B report difference lists remain memory-scaled. No bounded-memory claim is made.
+
+## M1.4.9 — Resource profiling instrumentation (foundation added; acceptance pending)
+
+- Added per-save elapsed-time and phase samples for initialization, XML scan, reference sort/resolution, dependency closure, LoadID external sort and index archive generation.
+- Samples process working set and managed heap during XML traversal and external-sort chunk/merge work; records the process-lifetime OS peak working set separately from sampled per-stage working set.
+- Tracks temporary spool-directory bytes and file count at phase boundaries and after external-sort run/merge creation.
+- JSON reports now carry the structured resource profile; Markdown output includes the phase table and measurement caveats.
+- Synthetic large-index tests assert nonzero elapsed/resource/temp-disk telemetry and required phase samples. This is instrumentation validation, not real-save performance acceptance.
+- Latest telemetry implementation commit: `0b6a02150ead959e0596ea54837b287fe86e4444`; its Linux and Windows CI run `48493482399` passed. Follow-up test and Markdown commits are being validated separately.
+- Measurement limits are explicit: process peak working set is process-lifetime, managed heap is sampled rather than a GC event trace, and temporary disk excludes the final output ZIP archives. No bounded-memory claim is made.
