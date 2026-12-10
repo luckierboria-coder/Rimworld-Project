@@ -163,3 +163,10 @@ feature/csm-m1-save-analyzer
 - Synthetic tests cover `def`, `thingDef`, `recipe`, owner LoadID linkage and case-variant preservation.
 - No DefDatabase, active assembly or BackCompatibility lookup is performed. These values must not be treated as proof that a Def is loaded or missing.
 - Current Def-name indexing code is undergoing CI. Real user saves remain deferred until the parser and synthetic regression suite are complete.
+
+### M1.2.3 follow-up — A/B Def usage comparison
+
+- The A/B report compares exact-case sets of serialized Def-name candidates and exposes A-only, B-only and shared values.
+- Complete sorted sets are retained in JSON; Markdown displays counts and a limited sample.
+- The report explicitly warns that A-only/B-only serialized values do not prove DefDatabase availability or absence. This requires a runtime probe against the active game and Mod environment.
+- Synthetic A/B fixtures verify source-only, target-only and shared Def-name candidates.
