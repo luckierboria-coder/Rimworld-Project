@@ -20,6 +20,10 @@ Preserve B's destination environment: terrain, coastline, rivers, natural rock, 
 
 Destination placement is previewed before application. The player can move the whole layout and adjust individual objects. Multi-cell objects remain atomic. Re-run legality checks after adjustments. No conflicting object may be silently discarded.
 
+### Mode B — Source Override (approved requirement)
+
+In addition to automatic and manual placement, the player may explicitly choose Source Override for all or selected conflicts. A's colony objects and their serialized state take placement priority. Replace only the conflicting B terrain layers and roof cells with corresponding A data where needed, and remove conflicting B map-local objects atomically. Preserve non-conflicting B natural environment and all B world-level authority. Keep multi-cell objects atomic; report removed B objects, changed cells and affected references, then revalidate placement, connectivity and dependencies. Out-of-bounds placement is not solved by override. Never modify either original save; apply only to the new output after preview and preflight. This is a future M2 feature, not implemented in the read-only analyzer.
+
 ## Data ownership matrix
 
 | Data | Authority | Policy |
