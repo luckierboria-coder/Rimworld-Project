@@ -9,6 +9,14 @@ Requires the .NET 10 SDK. This project intentionally has no RimWorld assembly re
     dotnet build CSM/SaveAnalyzer/CSM.SaveAnalyzer.csproj -c Release
     dotnet run --project CSM/SaveAnalyzer/CSM.SaveAnalyzer.csproj -c Release -- --self-test
 
+## Analyze one source save
+
+Useful when A is available but the destination save B has not yet been created or supplied:
+
+    dotnet run --project CSM/SaveAnalyzer/CSM.SaveAnalyzer.csproj -c Release -- analyze-source --source A.rws --source-mods-config A-ModsConfig.xml --out CSM-Source-Report
+
+The single-source report compares the save's embedded meta/modIds list with the supplied ModsConfig activeMods list, including load order. It does not claim A/B compatibility.
+
 ## Analyze two saves
 
     dotnet run --project CSM/SaveAnalyzer/CSM.SaveAnalyzer.csproj -c Release -- analyze --source A.rws --target B.rws --source-mods-config A-ModsConfig.xml --target-mods-config B-ModsConfig.xml --out CSM-Report
@@ -28,6 +36,8 @@ The command writes:
 - Compares active PackageIds, known expansions and load order when two ModsConfig files are supplied.
 - Builds a Scribe Class-node index and coarse Pawn/Thing/Map/WorldObject/Faction/Zone/Area/ResearchManager categories.
 - Reconstructs candidate LoadIDs for selected core types, indexes LoadID-shaped reference values and reports duplicate/unresolved candidates.
+- Associates each stored reference candidate with its nearest serialized Class owner and emits a static dependency-edge inventory with target-index status, potential impact and migration scope.
+- Treats unqualified Class names as ambiguous instead of assuming they are Mod classes; only fully qualified non-core Class nodes are written to opaque sidecars.
 - Probes Base64/Deflate fields. For compressedThingMap payloads, it checks the native little-endian ushort-per-cell grid shape and map-size consistency where map dimensions are present.
 - Writes non-core Class-typed XML subtrees to .opaque sidecars with path, size and SHA-256.
 - Writes JSON and Markdown reports.
