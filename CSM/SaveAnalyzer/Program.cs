@@ -158,7 +158,9 @@ internal static class Program
         var target = ScanSave(options.Target!);
         source.ScribeInventory = ScribeInventoryAnalyzer.Analyze(options.Source!, "A", opaqueDirectory);
         ScribeInventoryAnalyzer.TrimTransientRecordsForComparison(source.ScribeInventory);
+        source.ScribeInventory.ReleaseLoadIdIdentityIndexes();
         target.ScribeInventory = ScribeInventoryAnalyzer.Analyze(options.Target!, "B", opaqueDirectory);
+        target.ScribeInventory.ReleaseLoadIdIdentityIndexes();
         var sourceMods = options.SourceMods is null ? null : ScanMods(options.SourceMods);
         var targetMods = options.TargetMods is null ? null : ScanMods(options.TargetMods);
 
@@ -564,25 +566,52 @@ internal static class Program
 
     private static LoadIdDiff CompareLoadIds(ScribeInventoryResult source, ScribeInventoryResult target)
     {
+        var sourceArchivePath = source.IndexArchivePath
+            ?? throw new InvalidOperationException("Source LoadID index archive path is unavailable for streaming comparison.");
+        var targetArchivePath = target.IndexArchivePath
+            ?? throw new InvalidOperationException("Target LoadID index archive path is unavailable for streaming comparison.");
+
+        using var sourceArchiveStream = new FileStream(sourceArchivePath, FileMode.Open, FileAccess.Read, FileShare.Read);
+        using var targetArchiveStream = new FileStream(targetArchivePath, FileMode.Open, FileAccess.Read, FileShare.Read);
+        using var sourceArchive = new ZipArchive(sourceArchiveStream, ZipArchiveMode.Read);
+        using var targetArchive = new ZipArchive(targetArchiveStream, ZipArchiveMode.Read);
+        var sourceEntry = sourceArchive.GetEntry("loadid-definitions-sorted.jsonl")
+            ?? throw new InvalidDataException("Source sorted LoadID definition entry is missing.");
+        var targetEntry = targetArchive.GetEntry("loadid-definitions-sorted.jsonl")
+            ?? throw new InvalidDataException("Target sorted LoadID definition entry is missing.");
+        using var sourceEntryStream = sourceEntry.Open();
+        using var targetEntryStream = targetEntry.Open();
+        using var sourceGroups = ReadLoadIdDefinitionGroups(sourceEntryStream).GetEnumerator();
+        using var targetGroups = ReadLoadIdDefinitionGroups(targetEntryStream).GetEnumerator();
+
         var sourceOnly = new List<string>();
         var targetOnly = new List<string>();
         var collisions = new List<LoadIdCollisionRecord>();
+        var hasSource = sourceGroups.MoveNext();
+        var hasTarget = targetGroups.MoveNext();
 
-        // The identity dictionaries already provide O(1) membership checks. Do not duplicate
-        // every LoadID into two additional HashSets just to compute the A/B set difference.
-        var orderedSourceIds = source.UniqueLoadIdDefinitions.Keys
-            .Concat(source.DuplicateLoadIdDefinitions.Keys)
-            .OrderBy(x => x, StringComparer.Ordinal);
-        foreach (var id in orderedSourceIds)
+        // Both archives are sorted by LoadID and object path. Merge them in one pass without
+        // keeping A's identity dictionary alive while B is scanned or duplicating both key sets.
+        while (hasSource && hasTarget)
         {
-            var a = source.GetLoadIdDefinitions(id);
-            var b = target.GetLoadIdDefinitions(id);
-            if (b.Count == 0)
+            var sourceGroup = sourceGroups.Current;
+            var targetGroup = targetGroups.Current;
+            var compare = StringComparer.Ordinal.Compare(sourceGroup.LoadId, targetGroup.LoadId);
+            if (compare < 0)
             {
-                sourceOnly.Add(id);
+                sourceOnly.Add(sourceGroup.LoadId);
+                hasSource = sourceGroups.MoveNext();
+                continue;
+            }
+            if (compare > 0)
+            {
+                targetOnly.Add(targetGroup.LoadId);
+                hasTarget = targetGroups.MoveNext();
                 continue;
             }
 
+            var a = sourceGroup.Definitions;
+            var b = targetGroup.Definitions;
             var uniqueOnBothSides = a.Count == 1 && b.Count == 1;
             var sameClass = uniqueOnBothSides ? string.Equals(a[0].ClassName, b[0].ClassName, StringComparison.Ordinal) : (bool?)null;
             var sameKind = uniqueOnBothSides ? string.Equals(a[0].Kind, b[0].Kind, StringComparison.OrdinalIgnoreCase) : (bool?)null;
@@ -592,7 +621,7 @@ internal static class Program
             var status = uniqueOnBothSides ? "Unique cross-save ID collision" : "Ambiguous within-save duplicate collision";
             var modeBDisposition = ClassifyModeBConflictDisposition(a, b, uniqueOnBothSides);
             collisions.Add(new LoadIdCollisionRecord(
-                id,
+                sourceGroup.LoadId,
                 a[0].LoadIdNamespace,
                 a.Count,
                 b.Count,
@@ -609,26 +638,62 @@ internal static class Program
                 sameDef,
                 status,
                 modeBDisposition));
+            hasSource = sourceGroups.MoveNext();
+            hasTarget = targetGroups.MoveNext();
         }
 
-        var orderedTargetIds = target.UniqueLoadIdDefinitions.Keys
-            .Concat(target.DuplicateLoadIdDefinitions.Keys)
-            .OrderBy(x => x, StringComparer.Ordinal);
-        foreach (var id in orderedTargetIds)
+        while (hasSource)
         {
-            if (!source.UniqueLoadIdDefinitions.ContainsKey(id) &&
-                !source.DuplicateLoadIdDefinitions.ContainsKey(id))
-                targetOnly.Add(id);
+            sourceOnly.Add(sourceGroups.Current.LoadId);
+            hasSource = sourceGroups.MoveNext();
+        }
+        while (hasTarget)
+        {
+            targetOnly.Add(targetGroups.Current.LoadId);
+            hasTarget = targetGroups.MoveNext();
         }
 
         return new LoadIdDiff(
-            source.UniqueLoadIdDefinitions.Count,
-            target.UniqueLoadIdDefinitions.Count,
+            source.UniqueLoadIdDefinitionIdCount,
+            target.UniqueLoadIdDefinitionIdCount,
             sourceOnly,
             targetOnly,
-            source.DuplicateLoadIdDefinitions.Keys.OrderBy(x => x, StringComparer.Ordinal).ToList(),
-            target.DuplicateLoadIdDefinitions.Keys.OrderBy(x => x, StringComparer.Ordinal).ToList(),
+            source.DuplicateLoadIds.Select(x => x.LoadId).OrderBy(x => x, StringComparer.Ordinal).ToList(),
+            target.DuplicateLoadIds.Select(x => x.LoadId).OrderBy(x => x, StringComparer.Ordinal).ToList(),
             collisions);
+    }
+
+    private static IEnumerable<(string LoadId, List<LoadIdDefinitionRecord> Definitions)> ReadLoadIdDefinitionGroups(Stream stream)
+    {
+        using var reader = new StreamReader(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: false, bufferSize: 81920, leaveOpen: true);
+        string? line;
+        string? currentLoadId = null;
+        List<LoadIdDefinitionRecord>? currentDefinitions = null;
+        while ((line = reader.ReadLine()) is not null)
+        {
+            if (line.Length == 0) continue;
+            var definition = JsonSerializer.Deserialize<LoadIdDefinitionRecord>(line)
+                ?? throw new InvalidDataException("Sorted LoadID definition stream contains a null record.");
+            if (currentLoadId is null)
+            {
+                currentLoadId = definition.LoadId;
+                currentDefinitions = [definition];
+                continue;
+            }
+
+            if (StringComparer.Ordinal.Equals(currentLoadId, definition.LoadId))
+            {
+                currentDefinitions!.Add(definition);
+                continue;
+            }
+
+            yield return (currentLoadId, currentDefinitions!);
+            currentLoadId = definition.LoadId;
+            currentDefinitions = [definition];
+        }
+
+        if (currentLoadId is not null)
+            yield return (currentLoadId, currentDefinitions!);
     }
 
     private static string? GetNamedArgument(string[] args, string name)
