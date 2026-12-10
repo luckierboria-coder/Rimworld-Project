@@ -226,3 +226,9 @@ feature/csm-m1-save-analyzer
 - Reports assembly identity/version/culture, MVID, SHA-256, assembly references, and relevant type/base-type/method/field metadata for Scribe, CrossRefHandler, LoadedObjectDirectory, DefDatabase, ThingOwner, Thing/Pawn/Map/World, components, research, ideology and related systems.
 - Added a synthetic self-test that inspects the analyzer's own managed assembly and verifies the ScribeInventoryAnalyzer type/method metadata.
 - This prepares exact-build verification of LoadID reconstruction and Scribe APIs once the matching Assembly-CSharp.dll is available; it does not certify runtime behavior.
+
+### M1.2.6 CI correction
+
+- The first PE metadata audit build and normal self-tests passed, but single-file Linux publish failed because `Assembly.Location` triggers IL3000 under warnings-as-errors.
+- Replaced the location lookup with `AppContext.BaseDirectory` plus the expected DLL path; the PE self-test now runs when the normal assembly file exists and skips cleanly for single-file hosts.
+- Re-run the full Linux and Windows portable CI before considering the assembly-audit increment validated.
