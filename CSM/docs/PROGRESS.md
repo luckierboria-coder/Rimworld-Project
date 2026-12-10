@@ -232,3 +232,11 @@ feature/csm-m1-save-analyzer
 - The first PE metadata audit build and normal self-tests passed, but single-file Linux publish failed because `Assembly.Location` triggers IL3000 under warnings-as-errors.
 - Replaced the location lookup with `AppContext.BaseDirectory` plus the expected DLL path; the PE self-test now runs when the normal assembly file exists and skips cleanly for single-file hosts.
 - Re-run the full Linux and Windows portable CI before considering the assembly-audit increment validated.
+
+### M1.2.5 policy correction — enforce M0 data ownership matrix
+
+- LoadID definition records now retain candidate migration domain and subsystem, not only class/kind/DefName.
+- Cross-save collision disposition is domain-aware. Source Override is only a candidate when both A and B objects are classified as colony map content.
+- B world-authoritative objects and B destination Map containers are explicitly preserved; research collisions require a merge adapter; shared ideology and WorldPawns dependencies require explicit adapters; unclassified domains block output.
+- Added synthetic `Faction_99` collision to verify that a world-authoritative faction in B is preserved, alongside the map-local Pawn-vs-Building conflict and ambiguous duplicate target case.
+- This corrects the earlier generic overwrite-candidate label to match the frozen M0 ownership matrix and Source Override's future M2 scope. No overwrite is implemented.
