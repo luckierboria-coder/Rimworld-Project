@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Diagnostics;
 using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text;
@@ -25,6 +26,13 @@ internal sealed class ScribeInventoryResult
     public string? IndexManifestSha256 { get; set; }
     public string? IndexArchiveSha256 { get; set; }
     public bool IndexArchiveVerified { get; set; }
+    public AnalysisResourceProfile? ResourceProfile { get; set; }
+    internal long ResourceMemorySampleCount { get; set; }
+    internal long PeakSampledManagedHeapBytes { get; set; }
+    internal long PeakSampledWorkingSetBytes { get; set; }
+    internal long PeakTemporaryDiskBytes { get; set; }
+    internal int PeakTemporaryFileCount { get; set; }
+    internal List<ResourceStageSample> ResourceStageSamples { get; } = [];
     public IndexArchiveManifest? IndexManifest { get; set; }
     public Dictionary<string, int> IndexRecordCounts { get; } = new(StringComparer.OrdinalIgnoreCase);
     public int TruncatedTextNodeCount { get; set; }
@@ -99,6 +107,12 @@ internal sealed class ScribeInventoryResult
     public List<string> Warnings { get; } = [];
 }
 
+internal sealed record AnalysisResourceProfile(long ElapsedMilliseconds, long ProcessPeakWorkingSetBytes,
+    long PeakSampledWorkingSetBytes, long PeakSampledManagedHeapBytes, long PeakTemporaryDiskBytes,
+    int PeakTemporaryFileCount, long MemorySampleCount, List<ResourceStageSample> StageSamples,
+    string MeasurementNotes);
+internal sealed record ResourceStageSample(string Stage, long ElapsedMilliseconds, long WorkingSetBytes,
+    long ManagedHeapBytes, long TemporaryDiskBytes, int TemporaryFileCount);
 internal sealed record StructuralContainmentRecord(string ParentClassPath, string ChildClassPath, string ChildKind, string? ChildLoadId, string Evidence);
 internal sealed record MapRootCandidate(string Path, string ClassName, string? CandidateLoadId);
 internal sealed record ScribeObjectRecord(string ClassName, string Kind, string Path, string? DefName, string? CandidateLoadId, string? IdentityBasis)
@@ -193,6 +207,7 @@ internal static class ScribeInventoryAnalyzer
     public static ScribeInventoryResult Analyze(string path, string sourceLabel, string? opaqueDirectory)
     {
         var result = new ScribeInventoryResult();
+        var analysisTimer = Stopwatch.StartNew();
         var spoolDirectory = Path.Combine(Path.GetTempPath(), "CSM-Scribe-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(spoolDirectory);
         result.ReferenceCandidateSpoolPath = Path.Combine(spoolDirectory, "reference-candidates.raw.jsonl");
@@ -210,6 +225,7 @@ internal static class ScribeInventoryAnalyzer
 
         try
         {
+            SampleResourceStage(result, "initialized", spoolDirectory, analysisTimer);
             var settings = new XmlReaderSettings
             {
                 DtdProcessing = DtdProcessing.Prohibit,
@@ -268,13 +284,21 @@ internal static class ScribeInventoryAnalyzer
             result.LoadIdDefinitionWriter = null;
             result.DefReferenceCandidateWriter = null;
             result.OpaqueNodeWriter = null;
-            SortLoadIdReferences(result.ReferenceCandidateSpoolPath!, result.SortedReferenceCandidateSpoolPath!, spoolDirectory);
+            SampleResourceStage(result, "xml-scan-complete", spoolDirectory, analysisTimer);
+            SortLoadIdReferences(result.ReferenceCandidateSpoolPath!, result.SortedReferenceCandidateSpoolPath!, spoolDirectory,
+                profileResult: result);
+            SampleResourceStage(result, "reference-sort-complete", spoolDirectory, analysisTimer);
             BuildReferenceResolution(result);
+            SampleResourceStage(result, "reference-resolution-complete", spoolDirectory, analysisTimer);
             BuildDependencyClosures(result);
+            SampleResourceStage(result, "dependency-closure-complete", spoolDirectory, analysisTimer);
             if (!string.IsNullOrWhiteSpace(opaqueDirectory))
             {
-                SortLoadIdDefinitions(result.LoadIdDefinitionSpoolPath!, result.SortedLoadIdDefinitionSpoolPath!, spoolDirectory);
+                SortLoadIdDefinitions(result.LoadIdDefinitionSpoolPath!, result.SortedLoadIdDefinitionSpoolPath!, spoolDirectory,
+                    profileResult: result);
+                SampleResourceStage(result, "loadid-external-sort-complete", spoolDirectory, analysisTimer);
                 WriteIndexArchive(result, opaqueDirectory, sourceLabel);
+                SampleResourceStage(result, "index-archive-complete", spoolDirectory, analysisTimer);
             }
             if (result.SerializedObjectCount == 0)
                 result.Warnings.Add("No Scribe nodes with a Class attribute were identified. Object indexing may be incomplete for this save schema.");
@@ -293,6 +317,8 @@ internal static class ScribeInventoryAnalyzer
             if (result.DefReferenceCandidates.Count > 0)
                 result.Warnings.Add("Def-name entries are static scalar-field candidates with field-name hints only. No DefDatabase lookup, Mod assembly availability check or BackCompatibility resolution was performed.");
             result.Warnings.Add("This static index does not execute Scribe ExposeData, PostLoadInit, BackCompatibility, DefDatabase lookup or CrossRefHandler. It is not a proof that references resolve in the game runtime.");
+            SampleResourceStage(result, "analysis-complete-before-cleanup", spoolDirectory, analysisTimer);
+            result.ResourceProfile = BuildResourceProfile(result, analysisTimer);
             return result;
         }
         finally
@@ -459,7 +485,8 @@ internal static class ScribeInventoryAnalyzer
     private const int LoadIdSortMergeFanIn = 32;
 
     private static void SortLoadIdDefinitions(string inputPath, string outputPath, string tempDirectory,
-        int chunkSize = LoadIdSortChunkSize, int mergeFanIn = LoadIdSortMergeFanIn)
+        int chunkSize = LoadIdSortChunkSize, int mergeFanIn = LoadIdSortMergeFanIn,
+        ScribeInventoryResult? profileResult = null)
     {
         if (chunkSize < 1) throw new ArgumentOutOfRangeException(nameof(chunkSize));
         if (mergeFanIn < 2) throw new ArgumentOutOfRangeException(nameof(mergeFanIn));
@@ -474,6 +501,11 @@ internal static class ScribeInventoryAnalyzer
             var runPath = Path.Combine(tempDirectory, "loadid-definitions-sort-" + (runIndex++).ToString("D5", System.Globalization.CultureInfo.InvariantCulture) + ".jsonl");
             WriteSortedLoadIdRun(batch, runPath);
             runs.Add(runPath);
+            if (profileResult is not null)
+            {
+                SampleMemory(profileResult);
+                SampleTemporaryDisk(profileResult, tempDirectory);
+            }
             batch.Clear();
         }
 
@@ -482,6 +514,11 @@ internal static class ScribeInventoryAnalyzer
             var runPath = Path.Combine(tempDirectory, "loadid-definitions-sort-" + (runIndex++).ToString("D5", System.Globalization.CultureInfo.InvariantCulture) + ".jsonl");
             WriteSortedLoadIdRun(batch, runPath);
             runs.Add(runPath);
+            if (profileResult is not null)
+            {
+                SampleMemory(profileResult);
+                SampleTemporaryDisk(profileResult, tempDirectory);
+            }
             batch.Clear();
         }
 
@@ -508,6 +545,11 @@ internal static class ScribeInventoryAnalyzer
                     "loadid-definitions-merge-" + pass.ToString("D2", System.Globalization.CultureInfo.InvariantCulture) +
                     "-" + nextRuns.Count.ToString("D5", System.Globalization.CultureInfo.InvariantCulture) + ".jsonl");
                 MergeSortedLoadIdRuns(group, mergedPath);
+                if (profileResult is not null)
+                {
+                    SampleMemory(profileResult);
+                    SampleTemporaryDisk(profileResult, tempDirectory);
+                }
                 foreach (var runPath in group)
                     File.Delete(runPath);
                 nextRuns.Add(mergedPath);
@@ -582,7 +624,8 @@ internal static class ScribeInventoryAnalyzer
             ?? throw new InvalidDataException("A sorted LoadID definition run contains a null record.");
     }
 
-    private static void SortLoadIdReferences(string inputPath, string outputPath, string tempDirectory)
+    private static void SortLoadIdReferences(string inputPath, string outputPath, string tempDirectory,
+        ScribeInventoryResult? profileResult = null)
     {
         var runs = new List<string>();
         var batch = new List<LoadIdReferenceRecord>(LoadIdSortChunkSize);
@@ -595,6 +638,11 @@ internal static class ScribeInventoryAnalyzer
                 (runIndex++).ToString("D5", System.Globalization.CultureInfo.InvariantCulture) + ".jsonl");
             WriteSortedLoadIdReferenceRun(batch, runPath);
             runs.Add(runPath);
+            if (profileResult is not null)
+            {
+                SampleMemory(profileResult);
+                SampleTemporaryDisk(profileResult, tempDirectory);
+            }
             batch.Clear();
         }
 
@@ -604,6 +652,11 @@ internal static class ScribeInventoryAnalyzer
                 (runIndex++).ToString("D5", System.Globalization.CultureInfo.InvariantCulture) + ".jsonl");
             WriteSortedLoadIdReferenceRun(batch, runPath);
             runs.Add(runPath);
+            if (profileResult is not null)
+            {
+                SampleMemory(profileResult);
+                SampleTemporaryDisk(profileResult, tempDirectory);
+            }
             batch.Clear();
         }
 
@@ -846,6 +899,68 @@ internal static class ScribeInventoryAnalyzer
         records.TrimExcess();
     }
 
+    private static void SampleMemory(ScribeInventoryResult result)
+    {
+        using var process = Process.GetCurrentProcess();
+        process.Refresh();
+        var workingSet = process.WorkingSet64;
+        var managedHeap = GC.GetTotalMemory(forceFullCollection: false);
+        result.ResourceMemorySampleCount++;
+        if (workingSet > result.PeakSampledWorkingSetBytes)
+            result.PeakSampledWorkingSetBytes = workingSet;
+        if (managedHeap > result.PeakSampledManagedHeapBytes)
+            result.PeakSampledManagedHeapBytes = managedHeap;
+    }
+
+    private static (long Bytes, int FileCount) MeasureTemporaryFiles(string directory)
+    {
+        long bytes = 0;
+        var count = 0;
+        if (!Directory.Exists(directory)) return (0, 0);
+        foreach (var path in Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories))
+        {
+            try
+            {
+                bytes += new FileInfo(path).Length;
+                count++;
+            }
+            catch (FileNotFoundException) { }
+        }
+        return (bytes, count);
+    }
+
+    private static void SampleTemporaryDisk(ScribeInventoryResult result, string spoolDirectory)
+    {
+        var (bytes, count) = MeasureTemporaryFiles(spoolDirectory);
+        if (bytes > result.PeakTemporaryDiskBytes)
+            result.PeakTemporaryDiskBytes = bytes;
+        if (count > result.PeakTemporaryFileCount)
+            result.PeakTemporaryFileCount = count;
+    }
+
+    private static void SampleResourceStage(ScribeInventoryResult result, string stage,
+        string spoolDirectory, Stopwatch timer)
+    {
+        SampleMemory(result);
+        SampleTemporaryDisk(result, spoolDirectory);
+        using var process = Process.GetCurrentProcess();
+        process.Refresh();
+        var (diskBytes, fileCount) = MeasureTemporaryFiles(spoolDirectory);
+        result.ResourceStageSamples.Add(new ResourceStageSample(stage, timer.ElapsedMilliseconds,
+            process.WorkingSet64, GC.GetTotalMemory(forceFullCollection: false), diskBytes, fileCount));
+    }
+
+    private static AnalysisResourceProfile BuildResourceProfile(ScribeInventoryResult result, Stopwatch timer)
+    {
+        using var process = Process.GetCurrentProcess();
+        process.Refresh();
+        return new AnalysisResourceProfile(timer.ElapsedMilliseconds, process.PeakWorkingSet64,
+            result.PeakSampledWorkingSetBytes, result.PeakSampledManagedHeapBytes,
+            result.PeakTemporaryDiskBytes, result.PeakTemporaryFileCount, result.ResourceMemorySampleCount,
+            result.ResourceStageSamples.ToList(),
+            "Working-set peak is the process-lifetime OS high-water mark, not isolated per-save memory. Managed heap is the maximum sampled value, sampled at XML/reference scan intervals and phase boundaries, not a GC event trace. Temporary disk is sampled from the analyzer's per-save spool directory; output ZIP archives are reported separately.");
+    }
+
     private static void ScanReader(
         XmlReader reader,
         List<NodeFrame> stack,
@@ -856,8 +971,11 @@ internal static class ScribeInventoryAnalyzer
         ZipArchive? opaqueArchive,
         bool allowOpaqueCapture, NodeFrame? fragmentParent = null)
     {
+        var memorySampleNodeCounter = 0;
         while (reader.Read())
         {
+            if ((++memorySampleNodeCounter & 2047) == 0)
+                SampleMemory(result);
             if (reader.NodeType == XmlNodeType.Element)
             {
                 var name = reader.LocalName;
