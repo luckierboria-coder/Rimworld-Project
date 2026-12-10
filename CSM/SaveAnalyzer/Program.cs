@@ -562,20 +562,18 @@ internal static class Program
 
     private static LoadIdDiff CompareLoadIds(ScribeInventoryResult source, ScribeInventoryResult target)
     {
-        var sourceGroups = source.LoadIdDefinitions
-            .GroupBy(x => x.LoadId, StringComparer.Ordinal)
-            .ToDictionary(x => x.Key, x => x.OrderBy(y => y.Path, StringComparer.Ordinal).ToList(), StringComparer.Ordinal);
-        var targetGroups = target.LoadIdDefinitions
-            .GroupBy(x => x.LoadId, StringComparer.Ordinal)
-            .ToDictionary(x => x.Key, x => x.OrderBy(y => y.Path, StringComparer.Ordinal).ToList(), StringComparer.Ordinal);
-        var sourceIds = sourceGroups.Keys.ToHashSet(StringComparer.Ordinal);
-        var targetIds = targetGroups.Keys.ToHashSet(StringComparer.Ordinal);
+        var sourceIds = source.UniqueLoadIdDefinitions.Keys
+            .Concat(source.DuplicateLoadIdDefinitions.Keys)
+            .ToHashSet(StringComparer.Ordinal);
+        var targetIds = target.UniqueLoadIdDefinitions.Keys
+            .Concat(target.DuplicateLoadIdDefinitions.Keys)
+            .ToHashSet(StringComparer.Ordinal);
         var collisions = new List<LoadIdCollisionRecord>();
 
         foreach (var id in sourceIds.Intersect(targetIds, StringComparer.Ordinal).OrderBy(x => x, StringComparer.Ordinal))
         {
-            var a = sourceGroups[id];
-            var b = targetGroups[id];
+            var a = source.GetLoadIdDefinitions(id);
+            var b = target.GetLoadIdDefinitions(id);
             var uniqueOnBothSides = a.Count == 1 && b.Count == 1;
             var sameClass = uniqueOnBothSides ? string.Equals(a[0].ClassName, b[0].ClassName, StringComparison.Ordinal) : (bool?)null;
             var sameKind = uniqueOnBothSides ? string.Equals(a[0].Kind, b[0].Kind, StringComparison.OrdinalIgnoreCase) : (bool?)null;
@@ -605,12 +603,12 @@ internal static class Program
         }
 
         return new LoadIdDiff(
-            sourceGroups.Count(x => x.Value.Count == 1),
-            targetGroups.Count(x => x.Value.Count == 1),
+            source.UniqueLoadIdDefinitions.Count,
+            target.UniqueLoadIdDefinitions.Count,
             sourceIds.Except(targetIds, StringComparer.Ordinal).OrderBy(x => x, StringComparer.Ordinal).ToList(),
             targetIds.Except(sourceIds, StringComparer.Ordinal).OrderBy(x => x, StringComparer.Ordinal).ToList(),
-            sourceGroups.Where(x => x.Value.Count > 1).Select(x => x.Key).OrderBy(x => x, StringComparer.Ordinal).ToList(),
-            targetGroups.Where(x => x.Value.Count > 1).Select(x => x.Key).OrderBy(x => x, StringComparer.Ordinal).ToList(),
+            source.DuplicateLoadIdDefinitions.Keys.OrderBy(x => x, StringComparer.Ordinal).ToList(),
+            target.DuplicateLoadIdDefinitions.Keys.OrderBy(x => x, StringComparer.Ordinal).ToList(),
             collisions);
     }
 
@@ -913,8 +911,8 @@ internal static class Program
     }
 
     private static string ClassifyModeBConflictDisposition(
-        List<LoadIdDefinitionRecord> sourceDefinitions,
-        List<LoadIdDefinitionRecord> targetDefinitions,
+        IReadOnlyList<LoadIdDefinitionRecord> sourceDefinitions,
+        IReadOnlyList<LoadIdDefinitionRecord> targetDefinitions,
         bool uniqueOnBothSides)
     {
         if (!uniqueOnBothSides)
