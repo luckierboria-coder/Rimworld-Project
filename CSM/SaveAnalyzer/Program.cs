@@ -40,6 +40,26 @@ internal static class Program
         @"\b(?<prefix>Thing|Map|WorldObject|Faction|Hediff|Gene|Bill|Zone|Area|Lord|Quest|Pawn|Battle|Tale)_[A-Za-z0-9_:-]+\b",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
+    private static readonly List<MigrationDomainPolicy> ModeBMigrationPolicy =
+    [
+        new("MapContainer", "B", "Preserve B's destination Map and natural environment.",
+            "Do not replace the B Map container in Mode B."),
+        new("ColonyMapContentCandidate", "A candidate", "Transfer selected colony/artificial content from A.",
+            "Path classification is not enough: verify Thing/Def properties, natural-vs-player-created state, ownership, placement and dependencies."),
+        new("WorldAuthorityCandidate", "B", "Preserve B's world, factions, diplomacy, quests, history and world objects.",
+            "Do not import A world-level authority into B."),
+        new("ResearchMergeCandidate", "A + B", "Merge completed research and preserve unfinished progress from both saves.",
+            "Verify exact runtime research fields and merge semantics before writing."),
+        new("SharedIdeologyDependency", "B pending adapter", "Preserve B ideology/precepts unless an explicit colony dependency adapter is required.",
+            "Do not replace B ideology wholesale."),
+        new("WorldPawnCandidate", "A Pawn candidate + registry adapter", "Transfer colony Pawns while reconciling WorldPawns registration and references.",
+            "Requires runtime Pawn ownership and registry validation."),
+        new("SharedOrGlobalDependencyCandidate", "B default", "Preserve B shared/global state; map required A dependencies explicitly.",
+            "Requires a verified adapter before changing B state."),
+        new("UnclassifiedRequiresAudit", "None", "Do not write output until classified.",
+            "Unknown ownership or semantics block migration.")
+    ];
+
     private static readonly string[] AssemblyAuditTypeTokens =
     [
         "LoadedObjectDirectory", "CrossRefHandler", "Scribe", "DefDatabase", "ThingOwner",
@@ -211,7 +231,7 @@ internal static class Program
         return new Report(DateTimeOffset.UtcNow, "0.3.0-alpha",
             "Static read-only XML inventory. Not a migration-readiness certification.",
             source, target, sourceMods, targetMods, modDiff, embeddedModDiff,
-            sourceSaveModComparison, targetSaveModComparison, loadIdDiff, defUsageDiff, sectionRows, warnings);
+            sourceSaveModComparison, targetSaveModComparison, loadIdDiff, ModeBMigrationPolicy.ToList(), defUsageDiff, sectionRows, warnings);
     }
 
     private static SaveSummary ScanSave(string path)
@@ -925,6 +945,13 @@ internal static class Program
         }
         b.AppendLine("> These are candidate identity collisions. They do not authorize overwriting B until runtime identity and ownership are validated.");
         b.AppendLine();
+        b.AppendLine("## Mode B data ownership policy (frozen M0)");
+        b.AppendLine();
+        b.AppendLine("| Data domain | Default authority | Required action | Safety gate |");
+        b.AppendLine("|---|---|---|---|");
+        foreach (var policy in report.ModeBPolicy)
+            b.AppendLine($"| {policy.Domain} | {policy.ModeBDefaultAuthority} | {policy.RequiredAction} | {policy.SafetyGate} |");
+        b.AppendLine();
         b.AppendLine("## Serialized Def-name usage comparison");
         b.AppendLine();
         b.AppendLine("- A-only serialized Def-name candidates: " + report.DefUsage.SourceOnly.Count);
@@ -1025,6 +1052,10 @@ internal static class Program
                 report.TargetSaveModComparison?.LoadOrderEqual != false ||
                 !(report.TargetSaveModComparison?.DuplicateInSave.Contains("example.target", StringComparer.OrdinalIgnoreCase) ?? false))
                 throw new InvalidOperationException("A/B embedded Mod metadata and ModsConfig comparison test failed.");
+            if (!report.ModeBPolicy.Any(x => x.Domain == "WorldAuthorityCandidate" && x.ModeBDefaultAuthority == "B") ||
+                !report.ModeBPolicy.Any(x => x.Domain == "ResearchMergeCandidate" && x.ModeBDefaultAuthority == "A + B") ||
+                !report.ModeBPolicy.Any(x => x.Domain == "UnclassifiedRequiresAudit" && x.ModeBDefaultAuthority == "None"))
+                throw new InvalidOperationException("Frozen Mode B data ownership policy report test failed.");
             var humanCollision = report.LoadIds.SharedIdCollisions.FirstOrDefault(x => x.LoadId == "Thing_Human123");
             if (humanCollision is null || humanCollision.Status != "Unique cross-save ID collision" ||
                 humanCollision.SourceDefinitionCount != 1 || humanCollision.TargetDefinitionCount != 1 ||
@@ -1102,7 +1133,8 @@ internal static class Program
             Console.WriteLine("- ModsConfig comparison: PASS");
             Console.WriteLine("- A/B serialized Def-name usage comparison (not runtime availability): PASS");
             Console.WriteLine("- Embedded A/B Mod metadata and per-save ModsConfig comparison: PASS");
-            Console.WriteLine("- Cross-save LoadID collision and conservative Mode B overwrite candidate analysis: PASS");
+            Console.WriteLine("- Cross-save LoadID collision and domain-aware Mode B conflict policy: PASS");
+            Console.WriteLine("- Frozen Mode B data ownership policy report: PASS");
             Console.WriteLine("- Input immutability: PASS");
             ScribeInventoryAnalyzer.RunSelfTests();
             return 0;
@@ -1142,6 +1174,7 @@ internal static class Program
     private sealed record VersionRow(string Path, string Value);
     private sealed record PayloadRow(string Path, string Element, int Characters, string Reason);
     private sealed record SectionRow(string Name, int SourceCount, int TargetCount);
+    private sealed record MigrationDomainPolicy(string Domain, string ModeBDefaultAuthority, string RequiredAction, string SafetyGate);
     private sealed record LoadIdCollisionRecord(string LoadId, string LoadIdNamespace,
         int SourceDefinitionCount, int TargetDefinitionCount, List<string> SourceClassNames, List<string> TargetClassNames,
         List<string> SourceKinds, List<string> TargetKinds, List<string> SourcePaths, List<string> TargetPaths,
@@ -1160,7 +1193,8 @@ internal static class Program
     private sealed record Report(DateTimeOffset GeneratedUtc, string AnalyzerVersion, string Scope,
         SaveSummary Source, SaveSummary Target, ModsSummary? SourceMods, ModsSummary? TargetMods,
         ModDiff? Mods, EmbeddedModDiff EmbeddedMods, ModSaveComparison? SourceSaveModComparison,
-        ModSaveComparison? TargetSaveModComparison, LoadIdDiff LoadIds, DefUsageDiff DefUsage, List<SectionRow> Sections, List<string> Warnings);
+        ModSaveComparison? TargetSaveModComparison, LoadIdDiff LoadIds, List<MigrationDomainPolicy> ModeBPolicy,
+        DefUsageDiff DefUsage, List<SectionRow> Sections, List<string> Warnings);
     private sealed record ModSaveComparison(int SaveMetaCount, int ConfigCount, bool LoadOrderEqual,
         List<string> MissingFromSave, List<string> MissingFromConfig, List<string> DuplicateInSave, List<string> DuplicateInConfig);
     private sealed record SingleReport(DateTimeOffset GeneratedUtc, string AnalyzerVersion, string Scope,
