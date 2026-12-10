@@ -98,3 +98,15 @@ Unresolved-reference candidates and opaque-node metadata are streamed to tempora
 Each save analysis writes a ZIP sidecar into the output `.opaque` directory. It contains JSONL entries for all indexed objects, LoadID definitions/references, dependency edges, structural containment, Def candidates, unresolved/duplicate IDs, opaque metadata, compressed payloads, dependency closures and text-truncation evidence. The main JSON/Markdown report keeps up to 500 sample records per large collection and records the full counts and archive name.
 
 In A/B mode, the full high-cardinality record spools are archived before target B is scanned; compact LoadID identity indexes remain until cross-save collision comparison finishes. This reduces duplicate record retention, but the remaining lookup maps and closure adjacency still prevent a bounded peak-memory claim.
+
+## Full serialized XML inventory (M1.5.1)
+
+`analyze-source` now also writes `A-full-xml.zip` in the report's .opaque directory. The independent command is:
+
+```
+CSM.SaveAnalyzer inventory-xml --source A.rws --out new-inventory.zip
+```
+
+The archive contains exact input bytes (`source.rws`), a streaming node/value event inventory (`xml-events.jsonl`), and a manifest with SHA-256, byte counts, event counts and node-type statistics. Node IDs and parent IDs preserve hierarchy and record order; large text is split into value chunks. No Class allowlist is required. The archive is reopened and its raw/event entries checked against their hashes and counts. Existing full-XML archives are not overwritten; choose a fresh output prefix. The raw input is private: keep the generated archive local; never publish it to the repository. Extra disk space and processing time are required.
+
+XML events reflect XML parser normalization, not lexical bytes; the raw input preserves lexical data. This does not resolve runtime types, DefDatabase, custom Scribe semantics, or information never serialized in the save. Real-save semantic acceptance remains pending.
