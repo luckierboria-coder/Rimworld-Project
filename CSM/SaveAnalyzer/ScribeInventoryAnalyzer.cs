@@ -709,13 +709,14 @@ internal static class ScribeInventoryAnalyzer
             ?? throw new InvalidDataException("A sorted LoadID reference run contains a null record.");
     }
 
-    private static IEnumerable<(string LoadId, List<LoadIdReferenceRecord> Candidates)> ReadLoadIdReferenceGroups(string path)
+    private static IEnumerable<(string LoadId, LoadIdReferenceRecord FirstCandidate, int Count)> ReadLoadIdReferenceGroups(string path)
     {
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, FileOptions.SequentialScan);
         using var reader = new StreamReader(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: false);
         string? line;
         string? currentLoadId = null;
-        List<LoadIdReferenceRecord>? currentCandidates = null;
+        LoadIdReferenceRecord? firstCandidate = null;
+        var candidateCount = 0;
         while ((line = reader.ReadLine()) is not null)
         {
             if (line.Length == 0) continue;
@@ -724,23 +725,25 @@ internal static class ScribeInventoryAnalyzer
             if (currentLoadId is null)
             {
                 currentLoadId = candidate.LoadId;
-                currentCandidates = [candidate];
+                firstCandidate = candidate;
+                candidateCount = 1;
                 continue;
             }
 
             if (StringComparer.Ordinal.Equals(currentLoadId, candidate.LoadId))
             {
-                currentCandidates!.Add(candidate);
+                candidateCount++;
                 continue;
             }
 
-            yield return (currentLoadId, currentCandidates!);
+            yield return (currentLoadId, firstCandidate!, candidateCount);
             currentLoadId = candidate.LoadId;
-            currentCandidates = [candidate];
+            firstCandidate = candidate;
+            candidateCount = 1;
         }
 
         if (currentLoadId is not null)
-            yield return (currentLoadId, currentCandidates!);
+            yield return (currentLoadId, firstCandidate!, candidateCount);
     }
 
     private static IEnumerable<T> ReadJsonLines<T>(string path)
@@ -1491,8 +1494,8 @@ internal static class ScribeInventoryAnalyzer
                     : result.UniqueLoadIdDefinitions.ContainsKey(group.LoadId) ? 1 : 0;
                 if (definitionCount > 0) continue;
 
-                result.UnresolvedReferenceCandidateCount += group.Candidates.Count;
-                var unresolved = group.Candidates[0] with { Resolved = false, TargetDefinitionCount = 0 };
+                result.UnresolvedReferenceCandidateCount += group.Count;
+                var unresolved = group.FirstCandidate with { Resolved = false, TargetDefinitionCount = 0 };
                 unresolvedWriter.Write(JsonSerializer.Serialize(unresolved));
                 unresolvedWriter.Write((char)10);
                 result.UnresolvedReferenceRecordCount++;
