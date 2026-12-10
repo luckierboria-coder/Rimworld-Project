@@ -394,6 +394,25 @@ feature/csm-m1-save-analyzer
 - Latest code commit `929b850d748fa21a3358c794d8108e9d7a93284a`.
 - Per-save identity dictionaries remain in memory during parsing/reference resolution. Unresolved-reference aggregation, owner-path lookup, path-offset indexes and A/B report difference lists remain memory-scaled. No bounded-memory claim is made.
 
+## M1.4.8 — External-sort unresolved-reference aggregation (partially complete)
+
+- LoadID reference candidates are externally sorted by target LoadID/path/field using bounded chunks and multi-pass merge.
+- Unresolved-reference aggregation now walks grouped sorted records and retains only the current LoadID group/first candidate; the full per-ID count and first-candidate dictionaries were removed.
+- The unresolved-reference JSONL contains one candidate per unresolved LoadID while the report count preserves the total number of unresolved reference occurrences.
+- Synthetic tests cover repeated unresolved IDs, correct occurrence counts, sorted order, multi-pass sorting and bounded report samples.
+- Remaining M1.4.8 work: remove the scan-wide object-path-to-LoadID dictionary used to populate Def-reference owners and dependency-edge SourceLoadID, then stream/bound A/B difference output lists.
+- Latest unresolved-reference implementation commits: `35164192bd7b1efc8ad4ef90ab7b78fe88086068` and `c45b1567c1c8526192d920e268697976094acbe7`. The later resource-profile CI run `48494093271` passed the complete branch through `bb811b3d` on Linux and Windows.
+
+## M1.4.9 — Resource profiling instrumentation (foundation added; real-save acceptance pending)
+
+- Added per-save elapsed-time and phase samples for initialization, XML scan, reference sort/resolution, dependency closure, LoadID external sort and index archive generation.
+- Samples process working set and managed heap during XML traversal and external-sort chunk/merge work; records process-lifetime OS peak working set separately from sampled per-stage working set.
+- Tracks temporary spool-directory bytes and file count at phase boundaries and after external-sort run/merge creation.
+- JSON reports carry the structured resource profile; Markdown reports include a phase table and measurement caveats.
+- Synthetic large-index tests assert nonzero elapsed/resource/temp-disk telemetry and required phase samples. This validates instrumentation only; no representative real-save performance acceptance has been completed.
+- Implementation commits `0b6a02150ead959e0596ea54837b287fe86e4444`, `7e23b63add2c5f2e756fa0185ddedba2076189f0` and `3fd5c517654f962a738ad9bdd856269f78ac36da`; final CI run `48494093271` passed Linux/Windows builds, synthetic tests, portable executable self-tests and all three artifacts.
+- Measurement limits are explicit: process peak working set is process-lifetime, managed heap is sampled rather than a GC event trace, and temporary disk excludes final output ZIP archives. No bounded-memory claim is made.
+
 ## M1.4.9 — Resource profiling instrumentation (foundation implemented; real-save acceptance pending)
 
 - Added per-save elapsed-time and phase samples for initialization, XML scan, reference sort/resolution, dependency closure, LoadID external sort and index archive generation.
