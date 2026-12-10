@@ -245,7 +245,7 @@ internal static class ScribeInventoryAnalyzer
         }
     }
 
-    public static void TrimForReport(ScribeInventoryResult result)
+    public static void TrimTransientRecordsForComparison(ScribeInventoryResult result)
     {
         TrimSample(result.Objects);
         TrimSample(result.StructuralContainment);
@@ -254,10 +254,15 @@ internal static class ScribeInventoryAnalyzer
         TrimSample(result.DependencyEdges);
         TrimSample(result.UnresolvedReferenceCandidates);
         TrimSample(result.OpaqueNodes);
-        TrimSample(result.LoadIdDefinitions);
         result.ReferenceCountsById.Clear();
         result.ReferenceFirstPathById.Clear();
         result.ReferenceFirstCandidateById.Clear();
+    }
+
+    public static void TrimForReport(ScribeInventoryResult result)
+    {
+        TrimTransientRecordsForComparison(result);
+        TrimSample(result.LoadIdDefinitions);
     }
 
     private static void TrimSample<T>(List<T> records)
