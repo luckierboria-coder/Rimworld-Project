@@ -131,3 +131,10 @@ feature/csm-m1-save-analyzer
 - Added synthetic coverage for a ThingOwner-nested Thing and a ThingComp nested under a Thing-like parent.
 - Relationship labels remain XML structure heuristics, not proof of actual ThingOwner ownership, component lifecycle or runtime registry membership.
 - Markdown reports now include object relationship candidate counts.
+
+### M1.2.2 ModConfig comparison refinement — 2026-12-10
+
+- ModsConfig activeMods and knownExpansions lists now preserve original order and duplicate entries instead of de-duplicating during parsing.
+- Single-source and A/B reports expose duplicate PackageIds separately from missing/extra PackageIds and load-order differences.
+- Added synthetic regression coverage for duplicate PackageIds and their appearance in the single-source comparison result.
+- Analyzer version is 0.3.0-alpha.
