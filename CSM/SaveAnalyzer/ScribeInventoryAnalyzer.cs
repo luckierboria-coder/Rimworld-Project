@@ -809,6 +809,13 @@ internal static class ScribeInventoryAnalyzer
         if (path.Contains("/factionManager[", StringComparison.OrdinalIgnoreCase) ||
             path.Contains("/factions[", StringComparison.OrdinalIgnoreCase))
             return "FactionRegistry";
+        if (path.Contains("/ideoManager[", StringComparison.OrdinalIgnoreCase) ||
+            path.Contains("/ideologyManager[", StringComparison.OrdinalIgnoreCase) ||
+            path.Contains("/precepts[", StringComparison.OrdinalIgnoreCase) ||
+            path.Contains("/ritualObligations[", StringComparison.OrdinalIgnoreCase) ||
+            typeName.Contains("Ideo", StringComparison.OrdinalIgnoreCase) ||
+            typeName.Contains("Precept", StringComparison.OrdinalIgnoreCase))
+            return "IdeologyAndPrecepts";
         if (path.Contains("/researchManager[", StringComparison.OrdinalIgnoreCase))
             return "ResearchManager";
         if (path.Contains("/billStack[", StringComparison.OrdinalIgnoreCase) ||
@@ -980,6 +987,14 @@ internal static class ScribeInventoryAnalyzer
 
         if (ownerPath.Contains("/worldPawns[", StringComparison.OrdinalIgnoreCase))
             return "World-pawn references";
+
+        if (ownerPath.Contains("/ideoManager[", StringComparison.OrdinalIgnoreCase) ||
+            ownerPath.Contains("/ideologyManager[", StringComparison.OrdinalIgnoreCase) ||
+            ownerPath.Contains("/precepts[", StringComparison.OrdinalIgnoreCase) ||
+            ownerPath.Contains("/ritualObligations[", StringComparison.OrdinalIgnoreCase) ||
+            className.Contains("Ideo", StringComparison.OrdinalIgnoreCase) ||
+            className.Contains("Precept", StringComparison.OrdinalIgnoreCase))
+            return "Ideology/precept state";
 
         if (ownerKind == "Pawn" ||
             ownerPath.Contains("/needs[", StringComparison.OrdinalIgnoreCase) ||
