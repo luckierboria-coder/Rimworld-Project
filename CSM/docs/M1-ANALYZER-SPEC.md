@@ -39,6 +39,15 @@ No input is modified. Each input receives a SHA-256 fingerprint before parsing.
 13. Preservation of non-core Class-typed XML subtrees to sidecar files.
 14. Explicit warnings and limitations.
 
+## Migration preflight risk matrix
+
+The A/B report includes a structured, evidence-linked preflight matrix in JSON and Markdown. Each finding records a stable code, severity, scope, count, evidence summary and required follow-up action.
+
+- **Blocker candidate**: duplicate LoadID definitions, ambiguous cross-save duplicate collisions, unclassified serialized objects, or missing map/research roots.
+- **Manual review**: Mod metadata/load-order differences, unresolved or ambiguous reference candidates, incomplete map-rooted closure, opaque or ambiguous Mod data, unverified colony-content classification, research/WorldPawns/ideology/shared-state adapters, DefDatabase checks, undecoded payloads, version uncertainty and Source Override preview requirements.
+
+These severities are static evidence priorities, not runtime diagnoses. The analyzer must always set `MigrationCertified=false` and `MigrationOutputAllowed=false`; an empty risk matrix does not authorize migration. Runtime capability validation and semantic adapters remain mandatory.
+
 ## Version adaptability
 
 The analyzer has no RimWorld assembly reference and does not compile against a specific game patch. It records version tokens as evidence but does not decide runtime compatibility.
