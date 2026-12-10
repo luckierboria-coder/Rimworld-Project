@@ -90,7 +90,7 @@ Mode B safety note: a map-local A/B collision is not an automatic Source Overrid
 
 The analyzer retains only identity/Def scalar fields needed for LoadID reconstruction in parent frames. Ordinary text fields are capped at 4 KiB; recognized compressed map payload text is capped at 16 MiB and decoded payloads at 64 MiB. Oversize fields are listed by exact XML path and are flagged in the preflight report rather than silently treated as complete.
 
-This does not yet make total index memory bounded. Unique/duplicate LoadID lookup maps, object-path and parent-child indexes, reference lookup dictionaries, and the closure-time dependency adjacency still scale with save size. Unresolved-reference and opaque-node metadata lists also need streaming. Disk-backed lookup/closure storage and representative large-save profiling remain M1.4 work.
+Unresolved-reference candidates and opaque-node metadata are now streamed to temporary JSONL files and copied into the verified index ZIP; the report retains at most 500 samples of each. This still does not make total index memory bounded: unique/duplicate LoadID lookup maps, object-path and parent-child indexes, reference lookup dictionaries (including unresolved-ID aggregation), and the closure-time dependency adjacency still scale with save size. Compressed-payload, dependency-closure and truncated-text metadata collections also remain in memory. Disk-backed lookup/closure storage and representative large-save profiling remain M1.4 work.
 
 
 ## Complete index sidecars
