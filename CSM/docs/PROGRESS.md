@@ -11,11 +11,11 @@ feature/csm-m1-save-analyzer
 - M1.3 static migration preflight is implemented. It always fails closed (`MigrationCertified=false`, `MigrationOutputAllowed=false`). Mode B map-local conflicts still require exact runtime natural-vs-player-created classification before Source Override can be considered.
 - Analyzer version remains `0.4.0-alpha`; the analyzer is read-only and patch-version independent.
 - M1.4 streams high-cardinality records to temporary JSONL files during parsing/resolution: objects, LoadID definitions, structural containment, Def-reference candidates, raw/resolved LoadID references, dependency edges, unresolved-reference records and opaque-node metadata. Complete JSONL files are copied into the verified index ZIP; JSON/Markdown retain at most 500 samples per large collection.
-- LoadID identity handling uses a unique-definition dictionary plus a duplicate-only dictionary while resolution/comparison needs them. Temporary owner-path/reference maps are released after resolution; identity dictionaries are explicitly released after A/B comparison or single-save report preparation. Map closure reads structural-containment and dependency-edge JSONL records on demand through compact parent/source-path-to-byte-offset indexes; it no longer builds a full object-path set or parent-to-child path lists.
-- Latest code commit: `2266b95f4858436f2797593170297d037216134b`. GitHub Actions run `48489981691` passed Linux build, synthetic tests, Linux portable publish/self-test, Windows portable publish/self-test, and all three artifact uploads.
+- LoadID identity handling uses unique/duplicate dictionaries during per-save reference resolution, then writes an externally sorted LoadID definition stream into each verified index ZIP. In A/B mode, A's identity dictionaries are released before B is scanned; B's dictionaries are released before collision comparison, which merge-joins the two sorted archive streams. Map closure reads structural-containment and dependency-edge JSONL records on demand through compact parent/source-path-to-byte-offset indexes.
+- Latest code commit: `929b850d748fa21a3358c794d8108e9d7a93284a`. GitHub Actions run `48491792290` passed Linux build, synthetic tests, Linux portable publish/self-test, Windows portable publish/self-test, and all three artifact uploads.
 - Synthetic coverage includes 5,001 object records, 5,001 LoadID definitions, 5,001 Def-reference candidates, 15,003 LoadID reference/dependency-edge records, 5,001 unresolved-reference records and a separate 501-node Mod-class opaque fixture. Report samples remain bounded while complete records are archived.
 - Temporary JSONL spool cleanup is tested. Index ZIP entries are re-opened and verified by record count, uncompressed byte count and SHA-256; the embedded manifest and whole-archive hash are also verified/reported.
-- Important remaining limitation: the analyzer is not yet bounded-memory. Unique/duplicate LoadID identity dictionaries remain live while the second save is scanned and through A/B comparison; they are cleared only after their final consumer. Unresolved-ID aggregation maps, the temporary object-path-to-LoadID owner lookup, and compact parent/source-path-to-offset indexes still scale with save size. A/B collision/difference report lists and compressed-payload/dependency-closure/truncated-text metadata also remain in memory. Large real-save memory profiling remains outstanding.
+- Important remaining limitation: the analyzer is not yet bounded-memory. Each individual save still uses unique/duplicate LoadID dictionaries during reference resolution. Unresolved-ID aggregation maps, the temporary object-path-to-LoadID owner lookup, and compact parent/source-path-to-offset indexes still scale with save size. A/B collision/source-only/target-only report lists and compressed-payload/dependency-closure/truncated-text metadata also remain in memory. Large real-save memory profiling remains outstanding.
 - A private source save and matching ModsConfig.xml were inspected locally in an earlier workflow. Neither file, its hashes, colony identifiers nor its Mod list are committed to this public repository.
 - The C# analyzer has not yet completed the user's private real-save functional acceptance test. That test must compare embedded save Mod metadata with the matching ModsConfig and validate parser/report behavior; it is not intended to extract migration data. No target B save has been supplied.
 - Original saves remain read-only. No migration engine or save-writing code has been started; this analyzer remains the foundation for the future migration Mod.
@@ -81,15 +81,14 @@ feature/csm-m1-save-analyzer
 
 ## Next
 
-### M1.4.7 — Disk-backed identity comparison
+### M1.4.8 — Bound unresolved-reference and owner-path lookup
 
-- Replace the unique/duplicate LoadID dictionaries and unresolved-reference aggregation maps with a disk-backed sorted/indexed store or external-sort/merge strategy.
-- Avoid retaining A's full identity dictionary while B is scanned; perform cross-save collision comparison by streaming sorted identity records.
-- Stream collision, source-only and target-only outputs or retain bounded report samples with complete counts and archive entries.
+- Replace unresolved-ID aggregation/first-candidate dictionaries with external sorting and streaming group aggregation.
 - Replace the temporary object-path-to-LoadID owner lookup with a disk-backed path index or a scan-time owner-resolution strategy.
 - Reduce parent/source-path-to-offset dictionaries further if profiling shows they remain dominant.
+- Stream collision, source-only and target-only report outputs or retain bounded report samples with complete counts and archive entries.
 
-### M1.4.8 — Large-save profiling and acceptance
+### M1.4.9 — Large-save profiling and acceptance
 
 - Add repeatable large-save profiling for peak working set, managed heap, elapsed time and temporary disk use.
 - Include saves with many maps, many Mod classes, dense references, and large compressed map payloads.
@@ -382,4 +381,15 @@ feature/csm-m1-save-analyzer
 - Refactored `CompareLoadIds` to use the existing source/target identity dictionaries for membership tests rather than duplicating every LoadID into two additional full-size HashSets.
 - GitHub Actions run `48489981691` passed Linux and Windows builds, synthetic self-tests, portable executable self-tests and all three artifact uploads.
 - Latest code commit `2266b95f4858436f2797593170297d037216134b`.
-- The identity dictionaries are still required during parsing, reference resolution and A/B comparison; A's index remains resident while B is scanned. A disk-backed sorted identity comparison is the next major memory-boundary task. No bounded-memory claim is made.
+- Identity dictionaries are still required during each individual save's reference resolution, but A's full dictionary is released before B is scanned and neither side's dictionary is retained during the A/B merge comparison. Unresolved-reference and owner-path lookup maps remain the next major memory-boundary tasks. No bounded-memory claim is made.
+
+## M1.4.7 — External sorted LoadID index and streaming A/B merge comparison (implemented; CI passed)
+
+- Added a bounded external sort for the complete LoadID definition spool. It sorts chunks of 50,000 records and performs multi-pass merges with a maximum fan-in of 32; the self-test forces small chunk/fan-in values to exercise multiple merge passes.
+- The verified index ZIP now contains `loadid-definitions-sorted.jsonl`, ordered by LoadID and then object path. Its record count, byte count and SHA-256 are included in the normal index manifest and post-write verification.
+- A/B LoadID comparison now merge-joins the sorted definition streams from the two index ZIPs. It no longer constructs duplicate full-size source/target ID HashSets or requires either full identity dictionary during comparison.
+- In A/B mode, source A's identity dictionaries are released immediately after its index archive is created and before target B is scanned. Target B's dictionaries are released after its archive is created and before the streaming comparison begins.
+- The existing A/B synthetic acceptance fixture still verifies unique collisions, duplicate target groups, Mode B conflict classification, source-only IDs and target-only IDs. The external sort test verifies multi-pass order; archive tests verify sorted entry count and order.
+- GitHub Actions run `48491792290` passed Linux and Windows builds, synthetic self-tests, Linux/Windows portable executable self-tests and all three artifact uploads.
+- Latest code commit `929b850d748fa21a3358c794d8108e9d7a93284a`.
+- Per-save identity dictionaries remain in memory during parsing/reference resolution. Unresolved-reference aggregation, owner-path lookup, path-offset indexes and A/B report difference lists remain memory-scaled. No bounded-memory claim is made.
