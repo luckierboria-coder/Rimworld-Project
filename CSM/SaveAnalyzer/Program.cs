@@ -526,8 +526,44 @@ internal static class Program
         b.AppendLine("- Candidate reference values: " + inventory.CandidateReferenceCount);
         b.AppendLine("- Unresolved reference candidates: " + inventory.UnresolvedReferenceCandidateCount);
         b.AppendLine("- Duplicate LoadID candidates: " + inventory.DuplicateLoadIds.Count);
+        b.AppendLine("- Candidate dependency edges with a Class owner: " + inventory.DependencyEdgeCandidateCount);
+        b.AppendLine("- Stored dependency edges for inspection: " + inventory.DependencyEdges.Count);
+        b.AppendLine("- Reference candidates without a Class owner: " + inventory.UnownedReferenceCandidateCount);
+        b.AppendLine("- Ambiguous unqualified Class nodes: " + inventory.AmbiguousClassCounts.Values.Sum());
         b.AppendLine("- Opaque Mod XML nodes: " + inventory.OpaqueNodes.Count);
         b.AppendLine();
+
+        if (inventory.DependencyScopeCounts.Count > 0 || inventory.DependencySeverityCounts.Count > 0)
+        {
+            b.AppendLine("Static dependency candidate summary (heuristic, not runtime-confirmed):");
+            b.AppendLine();
+            b.AppendLine("| Category | Candidate edges |");
+            b.AppendLine("|---|---:|");
+            foreach (var item in inventory.DependencyScopeCounts.OrderBy(x => x.Key, StringComparer.OrdinalIgnoreCase))
+                b.AppendLine($"| Scope: {item.Key} | {item.Value} |");
+            foreach (var item in inventory.DependencySeverityCounts.OrderBy(x => x.Key, StringComparer.OrdinalIgnoreCase))
+                b.AppendLine($"| Potential impact: {item.Key} | {item.Value} |");
+            b.AppendLine();
+        }
+
+        if (inventory.AmbiguousClassCounts.Count > 0)
+        {
+            b.AppendLine("Unqualified Class names (ambiguous core-vs-Mod identity; not copied as Mod sidecars):");
+            foreach (var item in inventory.AmbiguousClassCounts.OrderByDescending(x => x.Value).ThenBy(x => x.Key, StringComparer.OrdinalIgnoreCase).Take(15))
+                b.AppendLine("- " + item.Key + ": " + item.Value);
+            b.AppendLine();
+        }
+
+        if (inventory.DependencyEdges.Count > 0)
+        {
+            b.AppendLine("Sample owner-associated dependency candidates:");
+            b.AppendLine();
+            b.AppendLine("| Owner class | Field | Target LoadID | Indexed target | Potential impact | Scope |");
+            b.AppendLine("|---|---|---|---|---|---|");
+            foreach (var edge in inventory.DependencyEdges.Take(25))
+                b.AppendLine($"| {edge.SourceClassName ?? "unknown"} | {edge.FieldName} | {edge.TargetLoadId} | {edge.TargetResolved} ({edge.TargetDefinitionCount}) | {edge.Severity} | {edge.MigrationScope} |");
+            b.AppendLine();
+        }
 
         b.AppendLine("| Object kind | Count |");
         b.AppendLine("|---|---:|");
