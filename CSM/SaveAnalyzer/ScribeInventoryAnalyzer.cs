@@ -784,6 +784,7 @@ internal static class ScribeInventoryAnalyzer
             var xml = "<savegame><game><maps>" +
                 "<li Class=\"Verse.Map\"><uniqueID>7</uniqueID>" +
                 "<mapInfo Class=\"Verse.MapInfo\"><size>(3, 1, 2)</size></mapInfo>" +
+                "<terrainGrid><topGridDeflate>" + Convert.ToBase64String(compressed) + "</topGridDeflate></terrainGrid>" +
                 "<compressedThingMapDeflate>" + Convert.ToBase64String(compressed) + "</compressedThingMapDeflate>" +
                 "<things><thing Class=\"Verse.Building\"><def>SteelWall</def><id>SteelWall42</id><faction>Faction_1</faction><map>Map_7</map><target>Thing_Missing998</target></thing><li Class=\"Pawn\"><id>Human77</id><faction>Faction_1</faction></li></things>" +
                 "<modComponent Class=\"MedievalOverhaul.SomeComponent\"><state>opaque-value</state></modComponent>" +
@@ -840,6 +841,8 @@ internal static class ScribeInventoryAnalyzer
                 throw new InvalidOperationException("Compressed/raw ushort map payload decode test failed.");
             if (inventory.CompressedPayloads.Any(x => x.Status != "decoded"))
                 throw new InvalidOperationException("A supported map payload encoding failed to decode.");
+            if (!inventory.CompressedPayloads.Any(x => x.ElementName == "topGridDeflate" && x.ExpectedCellCount == 6))
+                throw new InvalidOperationException("Map dimensions were not propagated to nested grid payloads.");
             if (inventory.OpaqueNodes.Count != 1 ||
                 !File.Exists(Path.Combine(opaquePath, inventory.OpaqueNodes[0].FileName)) ||
                 !File.ReadAllText(Path.Combine(opaquePath, inventory.OpaqueNodes[0].FileName)).Contains("opaque-value", StringComparison.Ordinal))
@@ -868,6 +871,9 @@ internal static class ScribeInventoryAnalyzer
             Name = name;
             Path = path;
             ClassName = className;
+            MapWidth = parent?.MapWidth;
+            MapVerticalSize = parent?.MapVerticalSize;
+            MapHeight = parent?.MapHeight;
             if (!string.IsNullOrWhiteSpace(className))
             {
                 OwnerClassName = className;
