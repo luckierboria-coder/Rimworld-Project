@@ -273,7 +273,7 @@ internal static class ScribeInventoryAnalyzer
         long byteCount = 0;
         foreach (var record in records)
         {
-            var line = JsonSerializer.Serialize(record) + "\\n";
+            var line = JsonSerializer.Serialize(record) + "\n";
             var bytes = Encoding.UTF8.GetBytes(line);
             writer.Write(line);
             hash.AppendData(bytes);
