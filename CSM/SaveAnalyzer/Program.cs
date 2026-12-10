@@ -118,8 +118,14 @@ internal static class Program
             Console.WriteLine("JSON: " + jsonPath);
             Console.WriteLine("Markdown: " + markdownPath);
             if (Directory.Exists(opaqueDirectory))
+            {
                 Console.WriteLine("Opaque Mod XML archive: " + Path.Combine(opaqueDirectory,
                     report.Source.ScribeInventory?.OpaqueArchiveFileName ?? (Path.GetFileName(opaqueDirectory) + "-opaque-nodes.zip")));
+                if (report.Source.ScribeInventory?.IndexArchiveFileName is { } sourceIndex)
+                    Console.WriteLine("Source A complete index archive: " + Path.Combine(opaqueDirectory, sourceIndex));
+                if (report.Target.ScribeInventory?.IndexArchiveFileName is { } targetIndex)
+                    Console.WriteLine("Target B complete index archive: " + Path.Combine(opaqueDirectory, targetIndex));
+            }
             Console.WriteLine("No migration or save modification was performed.");
             return 0;
         }
@@ -230,6 +236,8 @@ internal static class Program
 
         var preflight = BuildMigrationPreflight(source, target, sourceMods, targetMods,
             sourceSaveModComparison, targetSaveModComparison, modDiff, embeddedModDiff, loadIdDiff, defUsageDiff);
+        ScribeInventoryAnalyzer.TrimForReport(source.ScribeInventory);
+        ScribeInventoryAnalyzer.TrimForReport(target.ScribeInventory);
 
         return new Report(DateTimeOffset.UtcNow, "0.4.0-alpha",
             "Static read-only XML inventory. Not a migration-readiness certification.",
@@ -363,10 +371,10 @@ internal static class Program
             sourceInventory.TruncatedTextNodeCount + targetInventory.TruncatedTextNodeCount,
             string.Join(", ", sourceInventory.TruncatedTextNodes.Concat(targetInventory.TruncatedTextNodes).Take(20).Select(x => x.ElementName + "@" + x.Path)),
             "Inspect the affected fields/payloads in the original save and increase the capture limit or add a streaming field-specific decoder before relying on the affected identity/reference analysis.");
-        Add("SOURCE_OPAQUE_MOD_DATA", "Manual review", "Source A", sourceInventory.OpaqueNodes.Count,
+        Add("SOURCE_OPAQUE_MOD_DATA", "Manual review", "Source A", sourceInventory.OpaqueNodeCount,
             "Fully qualified non-core Class subtrees were archived as XML sidecars.",
             "Audit the opaque archive and verify that source Mod components can be restored; sidecars are XML re-serializations, not byte-for-byte source slices.");
-        Add("TARGET_OPAQUE_MOD_DATA", "Manual review", "Target B", targetInventory.OpaqueNodes.Count,
+        Add("TARGET_OPAQUE_MOD_DATA", "Manual review", "Target B", targetInventory.OpaqueNodeCount,
             "Fully qualified non-core Class subtrees were found in target B.",
             "Verify target Mod data that must remain authoritative and ensure destination state is not silently removed.");
         Add("AMBIGUOUS_UNQUALIFIED_CLASSES", "Manual review", "A/B",
@@ -399,7 +407,7 @@ internal static class Program
             "Shared/global component data is a static candidate and may contain unknown Mod state.",
             "Preserve source payload where possible; classify every component and block output if loss may corrupt the save.");
         Add("DEF_DATABASE_RUNTIME_CHECK_REQUIRED", "Manual review", "A/B",
-            sourceInventory.DefReferenceCandidates.Count + targetInventory.DefReferenceCandidates.Count,
+            sourceInventory.DefReferenceCandidateCount + targetInventory.DefReferenceCandidateCount,
             "A/B serialized Def-name usage differs; this is not proof that a Def is loaded or missing.",
             "Check each referenced Def against the exact active DefDatabase and BackCompatibility resolution in the game runtime.");
         var failedPayloads = sourceInventory.CompressedPayloads.Count(x => x.Status != "decoded") +
@@ -973,6 +981,7 @@ internal static class Program
                 warnings.Add("The embedded Mod list and supplied ModsConfig.xml differ or contain duplicate PackageIds. Verify the intended load order before using this save as a migration source.");
         }
 
+        ScribeInventoryAnalyzer.TrimForReport(source.ScribeInventory);
         return new SingleReport(DateTimeOffset.UtcNow, "0.4.0-alpha",
             "Read-only single-source inventory. Not a migration-readiness certification.",
             source, sourceMods, comparison, warnings);
@@ -1001,8 +1010,12 @@ internal static class Program
             Console.WriteLine("JSON: " + fullPrefix + ".json");
             Console.WriteLine("Markdown: " + fullPrefix + ".md");
             if (Directory.Exists(opaqueDirectory))
+            {
                 Console.WriteLine("Opaque Mod XML archive: " + Path.Combine(opaqueDirectory,
                     report.Source.ScribeInventory?.OpaqueArchiveFileName ?? (Path.GetFileName(opaqueDirectory) + "-opaque-nodes.zip")));
+                if (report.Source.ScribeInventory?.IndexArchiveFileName is { } indexName)
+                    Console.WriteLine("Complete source index archive: " + Path.Combine(opaqueDirectory, indexName));
+            }
             Console.WriteLine("No migration or save modification was performed.");
             return 0;
         }
@@ -1251,9 +1264,9 @@ internal static class Program
         b.AppendLine("- Reference-shaped tokens observed: " + save.ReferencePrefixCounts.Values.Sum());
         b.AppendLine("- Large/compressed-looking payload candidates: " + save.Payloads.Count);
         b.AppendLine("- Scribe serialized objects indexed: " + (save.ScribeInventory?.SerializedObjectCount ?? 0));
-        b.AppendLine("- LoadID definitions indexed: " + (save.ScribeInventory?.LoadIdDefinitions.Count ?? 0));
+        b.AppendLine("- LoadID definitions indexed: " + (save.ScribeInventory?.LoadIdDefinitionCount ?? 0));
         b.AppendLine("- Unresolved reference candidates: " + (save.ScribeInventory?.UnresolvedReferenceCandidateCount ?? 0));
-        b.AppendLine("- Opaque Mod Class subtrees preserved: " + (save.ScribeInventory?.OpaqueNodes.Count ?? 0));
+        b.AppendLine("- Opaque Mod Class subtrees preserved: " + (save.ScribeInventory?.OpaqueNodeCount ?? 0));
         b.AppendLine();
         b.AppendLine("Top serialized Class attributes:");
         b.AppendLine();
@@ -1521,7 +1534,10 @@ internal static class Program
         b.AppendLine("- XML text nodes skipped at bounded capture limit: " + inventory.TruncatedTextNodeCount);
         foreach (var truncated in inventory.TruncatedTextNodes.Take(20))
             b.AppendLine("  - " + truncated.ElementName + " at " + truncated.Path + " (" + truncated.CapturedCharacters + "/" + truncated.CaptureLimitCharacters + " chars" + (truncated.PayloadCandidate ? ", payload" : "") + ")");
-        b.AppendLine("- Candidate LoadID definitions: " + inventory.LoadIdDefinitions.Count);
+        b.AppendLine("- Candidate LoadID definitions: " + inventory.LoadIdDefinitionCount);
+        b.AppendLine("- Complete record index archive: " + (inventory.IndexArchiveFileName ?? "not generated"));
+        foreach (var item in inventory.IndexRecordCounts.OrderBy(x => x.Key, StringComparer.OrdinalIgnoreCase))
+            b.AppendLine("  - " + item.Key + ": " + item.Value);
         b.AppendLine("- Candidate reference values: " + inventory.CandidateReferenceCount);
         b.AppendLine("- Unresolved reference candidates: " + inventory.UnresolvedReferenceCandidateCount);
         b.AppendLine("- Ambiguous reference candidates: " + inventory.AmbiguousReferenceCandidateCount);
@@ -1529,10 +1545,12 @@ internal static class Program
             b.AppendLine("- Reference resolution (" + item.Key + "): " + item.Value);
         b.AppendLine("- Duplicate LoadID candidates: " + inventory.DuplicateLoadIds.Count);
         b.AppendLine("- Candidate dependency edges with a Class owner: " + inventory.DependencyEdgeCandidateCount);
-        b.AppendLine("- Stored dependency edges for inspection: " + inventory.DependencyEdges.Count);
-        b.AppendLine("- Structural Class containment records: " + inventory.StructuralContainment.Count);
-        b.AppendLine("- Stored object records: " + inventory.Objects.Count + " (complete in-memory index; no fixed 5,000-record truncation).");
-        b.AppendLine("- Stored reference candidates: " + inventory.ReferenceCandidates.Count + " (complete in-memory index; no fixed 10,000-record truncation).");
+        b.AppendLine("- Dependency-edge samples retained in JSON: " + inventory.DependencyEdges.Count + " / " + inventory.DependencyEdgeRecordCount);
+        b.AppendLine("- Structural Class containment samples retained in JSON: " + inventory.StructuralContainment.Count + " / " + inventory.StructuralContainmentCount);
+        b.AppendLine("- Object samples retained in JSON: " + inventory.Objects.Count + " / " + inventory.ObjectRecordCount);
+        b.AppendLine("- Reference candidate samples retained in JSON: " + inventory.ReferenceCandidates.Count + " / " + inventory.ReferenceCandidateRecordCount);
+        b.AppendLine("- Def reference samples retained in JSON: " + inventory.DefReferenceCandidates.Count + " / " + inventory.DefReferenceCandidateCount);
+        b.AppendLine("- Opaque Mod node samples retained in JSON: " + inventory.OpaqueNodes.Count + " / " + inventory.OpaqueNodeCount);
         b.AppendLine("- Structural containment is not proof of Scribe deep ownership.");
         b.AppendLine("- Migration data-domain candidates (path heuristic):");
         foreach (var item in inventory.MigrationDomainCounts.OrderBy(x => x.Key, StringComparer.OrdinalIgnoreCase))
