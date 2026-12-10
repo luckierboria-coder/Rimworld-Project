@@ -686,6 +686,11 @@ internal static class ScribeInventoryAnalyzer
                     "loadid-references-merge-" + pass.ToString("D2", System.Globalization.CultureInfo.InvariantCulture) +
                     "-" + nextRuns.Count.ToString("D5", System.Globalization.CultureInfo.InvariantCulture) + ".jsonl");
                 MergeSortedLoadIdReferenceRuns(group, mergedPath);
+                if (profileResult is not null)
+                {
+                    SampleMemory(profileResult);
+                    SampleTemporaryDisk(profileResult, tempDirectory);
+                }
                 foreach (var runPath in group)
                     File.Delete(runPath);
                 nextRuns.Add(mergedPath);
@@ -2515,6 +2520,17 @@ internal static class ScribeInventoryAnalyzer
                 largeWriter.Write("</things></li></maps></game></savegame>");
             }
             var large = Analyze(largeSave, "large", null);
+            if (large.ResourceProfile is not { } largeProfile ||
+                largeProfile.ElapsedMilliseconds < 0 ||
+                largeProfile.ProcessPeakWorkingSetBytes <= 0 ||
+                largeProfile.PeakSampledWorkingSetBytes <= 0 ||
+                largeProfile.PeakSampledManagedHeapBytes <= 0 ||
+                largeProfile.PeakTemporaryDiskBytes <= 0 ||
+                largeProfile.PeakTemporaryFileCount <= 0 ||
+                largeProfile.MemorySampleCount <= 0 ||
+                !largeProfile.StageSamples.Any(x => x.Stage == "xml-scan-complete") ||
+                !largeProfile.StageSamples.Any(x => x.Stage == "analysis-complete-before-cleanup"))
+                throw new InvalidOperationException("Large-save resource profiling did not capture elapsed time, memory and temporary-disk samples.");
             if (large.MapRoots.Count != 0 || large.LoadIdByObjectPath.Count != 0)
                 throw new InvalidOperationException("Transient object/reference lookup indexes were not released after analysis.");
             if (large.ObjectRecordCount != 5001 || large.Objects.Count != MaxReportSamples ||
