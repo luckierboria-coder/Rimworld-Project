@@ -458,16 +458,19 @@ internal static class ScribeInventoryAnalyzer
     private const int LoadIdSortChunkSize = 50000;
     private const int LoadIdSortMergeFanIn = 32;
 
-    private static void SortLoadIdDefinitions(string inputPath, string outputPath, string tempDirectory)
+    private static void SortLoadIdDefinitions(string inputPath, string outputPath, string tempDirectory,
+        int chunkSize = LoadIdSortChunkSize, int mergeFanIn = LoadIdSortMergeFanIn)
     {
+        if (chunkSize < 1) throw new ArgumentOutOfRangeException(nameof(chunkSize));
+        if (mergeFanIn < 2) throw new ArgumentOutOfRangeException(nameof(mergeFanIn));
         var runs = new List<string>();
-        var batch = new List<LoadIdDefinitionRecord>(LoadIdSortChunkSize);
+        var batch = new List<LoadIdDefinitionRecord>(chunkSize);
         var runIndex = 0;
 
         foreach (var definition in ReadJsonLines<LoadIdDefinitionRecord>(inputPath))
         {
             batch.Add(definition);
-            if (batch.Count < LoadIdSortChunkSize) continue;
+            if (batch.Count < chunkSize) continue;
             var runPath = Path.Combine(tempDirectory, "loadid-definitions-sort-" + (runIndex++).ToString("D5", System.Globalization.CultureInfo.InvariantCulture) + ".jsonl");
             WriteSortedLoadIdRun(batch, runPath);
             runs.Add(runPath);
@@ -492,9 +495,9 @@ internal static class ScribeInventoryAnalyzer
         while (runs.Count > 1)
         {
             var nextRuns = new List<string>();
-            for (var start = 0; start < runs.Count; start += LoadIdSortMergeFanIn)
+            for (var start = 0; start < runs.Count; start += mergeFanIn)
             {
-                var group = runs.Skip(start).Take(LoadIdSortMergeFanIn).ToList();
+                var group = runs.Skip(start).Take(mergeFanIn).ToList();
                 if (group.Count == 1)
                 {
                     nextRuns.Add(group[0]);
@@ -2167,6 +2170,29 @@ internal static class ScribeInventoryAnalyzer
                 !namespaces.LoadIdDefinitions.Any(x => x.LoadId == "WorldObject_42" && x.LoadIdNamespace == "WorldObject"))
                 throw new InvalidOperationException("LoadID namespace isolation and graph-node linking test failed.");
 
+            var sortInput = Path.Combine(temp, "loadid-sort-input.jsonl");
+            var sortOutput = Path.Combine(temp, "loadid-sort-output.jsonl");
+            var sortRecords = new[]
+            {
+                new LoadIdDefinitionRecord("Thing_9", "Thing", "Verse.Building", "Thing", "/z", null, "ColonyMapContentCandidate", "Things", "test"),
+                new LoadIdDefinitionRecord("Thing_2", "Thing", "Verse.Building", "Thing", "/c", null, "ColonyMapContentCandidate", "Things", "test"),
+                new LoadIdDefinitionRecord("Thing_2", "Thing", "Verse.Building", "Thing", "/a", null, "ColonyMapContentCandidate", "Things", "test"),
+                new LoadIdDefinitionRecord("Thing_1", "Thing", "Verse.Building", "Thing", "/b", null, "ColonyMapContentCandidate", "Things", "test"),
+                new LoadIdDefinitionRecord("Thing_8", "Thing", "Verse.Building", "Thing", "/x", null, "ColonyMapContentCandidate", "Things", "test"),
+                new LoadIdDefinitionRecord("Thing_3", "Thing", "Verse.Building", "Thing", "/d", null, "ColonyMapContentCandidate", "Things", "test"),
+                new LoadIdDefinitionRecord("Thing_7", "Thing", "Verse.Building", "Thing", "/y", null, "ColonyMapContentCandidate", "Things", "test")
+            };
+            using (var sortWriter = new StreamWriter(sortInput, false, new UTF8Encoding(false)))
+                foreach (var record in sortRecords)
+                    sortWriter.WriteLine(JsonSerializer.Serialize(record));
+            SortLoadIdDefinitions(sortInput, sortOutput, temp, chunkSize: 2, mergeFanIn: 2);
+            var sortedDefinitions = ReadJsonLines<LoadIdDefinitionRecord>(sortOutput).ToList();
+            var sortedKeys = sortedDefinitions.Select(x => (x.LoadId, x.Path)).ToList();
+            var expectedSortedKeys = sortRecords.OrderBy(x => x.LoadId, StringComparer.Ordinal)
+                .ThenBy(x => x.Path, StringComparer.Ordinal).Select(x => (x.LoadId, x.Path)).ToList();
+            if (!sortedKeys.SequenceEqual(expectedSortedKeys))
+                throw new InvalidOperationException("External LoadID definition sorting and multi-pass merge test failed.");
+
             var largeSave = Path.Combine(temp, "large-index.rws");
             using (var largeWriter = new StreamWriter(largeSave, false, new UTF8Encoding(false)))
             {
@@ -2254,6 +2280,24 @@ internal static class ScribeInventoryAnalyzer
                     CountLines(indexArchive, "dependency-edges.jsonl") != 15003 ||
                     CountLines(indexArchive, "unresolved-reference-candidates.jsonl") != 5001)
                     throw new InvalidOperationException("Full JSONL index archive completeness test failed.");
+                using (var sortedEntry = indexArchive.GetEntry("loadid-definitions-sorted.jsonl")!.Open())
+                using (var sortedReader = new StreamReader(sortedEntry))
+                {
+                    LoadIdDefinitionRecord? previous = null;
+                    string? line;
+                    while ((line = sortedReader.ReadLine()) is not null)
+                    {
+                        var current = JsonSerializer.Deserialize<LoadIdDefinitionRecord>(line)
+                            ?? throw new InvalidOperationException("Sorted LoadID definition entry contains a null record.");
+                        if (previous is not null)
+                        {
+                            var compare = StringComparer.Ordinal.Compare(previous.LoadId, current.LoadId);
+                            if (compare > 0 || (compare == 0 && StringComparer.Ordinal.Compare(previous.Path, current.Path) > 0))
+                                throw new InvalidOperationException("Sorted LoadID definition archive entry is not ordered.");
+                        }
+                        previous = current;
+                    }
+                }
             }
 
             // Exercise opaque metadata spooling beyond the report sample cap and verify that the
