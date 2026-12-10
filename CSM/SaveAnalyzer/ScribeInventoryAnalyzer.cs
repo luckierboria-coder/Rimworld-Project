@@ -625,15 +625,18 @@ internal static class ScribeInventoryAnalyzer
     }
 
     private static void SortLoadIdReferences(string inputPath, string outputPath, string tempDirectory,
+        int chunkSize = LoadIdSortChunkSize, int mergeFanIn = LoadIdSortMergeFanIn,
         ScribeInventoryResult? profileResult = null)
     {
+        if (chunkSize < 1) throw new ArgumentOutOfRangeException(nameof(chunkSize));
+        if (mergeFanIn < 2) throw new ArgumentOutOfRangeException(nameof(mergeFanIn));
         var runs = new List<string>();
-        var batch = new List<LoadIdReferenceRecord>(LoadIdSortChunkSize);
+        var batch = new List<LoadIdReferenceRecord>(chunkSize);
         var runIndex = 0;
         foreach (var candidate in ReadJsonLines<LoadIdReferenceRecord>(inputPath))
         {
             batch.Add(candidate);
-            if (batch.Count < LoadIdSortChunkSize) continue;
+            if (batch.Count < chunkSize) continue;
             var runPath = Path.Combine(tempDirectory, "loadid-references-sort-" +
                 (runIndex++).ToString("D5", System.Globalization.CultureInfo.InvariantCulture) + ".jsonl");
             WriteSortedLoadIdReferenceRun(batch, runPath);
@@ -670,9 +673,9 @@ internal static class ScribeInventoryAnalyzer
         while (runs.Count > 1)
         {
             var nextRuns = new List<string>();
-            for (var start = 0; start < runs.Count; start += LoadIdSortMergeFanIn)
+            for (var start = 0; start < runs.Count; start += mergeFanIn)
             {
-                var group = runs.Skip(start).Take(LoadIdSortMergeFanIn).ToList();
+                var group = runs.Skip(start).Take(mergeFanIn).ToList();
                 if (group.Count == 1)
                 {
                     nextRuns.Add(group[0]);
@@ -2453,6 +2456,34 @@ internal static class ScribeInventoryAnalyzer
                 .ThenBy(x => x.Path, StringComparer.Ordinal).Select(x => (x.LoadId, x.Path)).ToList();
             if (!sortedKeys.SequenceEqual(expectedSortedKeys))
                 throw new InvalidOperationException("External LoadID definition sorting and multi-pass merge test failed.");
+
+            var referenceSortInput = Path.Combine(temp, "reference-sort-input.jsonl");
+            var referenceSortOutput = Path.Combine(temp, "reference-sort-output.jsonl");
+            var referenceSortRecords = new[]
+            {
+                new LoadIdReferenceRecord("Thing_9", "Thing", "/z", false, null, null, null, "target", 0),
+                new LoadIdReferenceRecord("Thing_1", "Thing", "/z", false, null, null, null, "target", 0),
+                new LoadIdReferenceRecord("Thing_1", "Thing", "/a", false, null, null, null, "target", 0),
+                new LoadIdReferenceRecord("Thing_2", "Thing", "/b", false, null, null, null, "target", 0),
+                new LoadIdReferenceRecord("Thing_1", "Thing", "/a", false, null, null, null, "thing", 0),
+                new LoadIdReferenceRecord("Thing_8", "Thing", "/x", false, null, null, null, "target", 0),
+                new LoadIdReferenceRecord("Thing_3", "Thing", "/d", false, null, null, null, "target", 0)
+            };
+            using (var referenceSortWriter = new StreamWriter(referenceSortInput, false, new UTF8Encoding(false)))
+                foreach (var record in referenceSortRecords)
+                    referenceSortWriter.WriteLine(JsonSerializer.Serialize(record));
+            SortLoadIdReferences(referenceSortInput, referenceSortOutput, temp, chunkSize: 2, mergeFanIn: 2);
+            var sortedReferenceRecords = ReadJsonLines<LoadIdReferenceRecord>(referenceSortOutput).ToList();
+            var sortedReferenceKeys = sortedReferenceRecords.Select(x => (x.LoadId, x.Path, x.FieldName)).ToList();
+            var expectedReferenceKeys = referenceSortRecords.OrderBy(x => x.LoadId, StringComparer.Ordinal)
+                .ThenBy(x => x.Path, StringComparer.Ordinal).ThenBy(x => x.FieldName, StringComparer.Ordinal)
+                .Select(x => (x.LoadId, x.Path, x.FieldName)).ToList();
+            if (!sortedReferenceKeys.SequenceEqual(expectedReferenceKeys))
+                throw new InvalidOperationException("External LoadID reference sorting and multi-pass merge test failed.");
+            var referenceGroups = ReadLoadIdReferenceGroups(referenceSortOutput).ToList();
+            var repeatedReferenceGroup = referenceGroups.Single(x => x.LoadId == "Thing_1");
+            if (repeatedReferenceGroup.Count != 3 || repeatedReferenceGroup.FirstCandidate.Path != "/a")
+                throw new InvalidOperationException("Unresolved reference grouping must retain only a first candidate and occurrence count per LoadID.");
 
             var repeatedUnresolvedSave = Path.Combine(temp, "repeated-unresolved.rws");
             File.WriteAllText(repeatedUnresolvedSave,
