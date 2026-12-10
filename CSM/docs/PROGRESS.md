@@ -7,13 +7,16 @@ feature/csm-m1-save-analyzer
 ## Current checkpoint
 
 - Current branch: `feature/csm-m1-save-analyzer`.
-- M1.2.1–M1.2.6 static analyzer work is implemented: namespace-aware reference indexing, subsystem candidates, Def-name inventory, embedded/ModsConfig A/B comparison, map-rooted candidate dependency closure, cross-save LoadID collision preflight, frozen Mode B authority policy, and PE metadata audit.
-- Analyzer version: `0.4.0-alpha`. Full Linux and Windows portable build/test/publish passed in GitHub Actions run `48474282222`; the exact nested-type/interface metadata audit also passed in run `48473932276`.
-- M1.3 initial static migration preflight risk matrix is implemented in JSON and Markdown. It never certifies migration or allows output. Duplicate identities, ambiguous collisions, unclassified objects and missing map/research roots are blocker candidates; unresolved references, Mod/Def differences and adapter requirements are review findings.
-- The Mode B conflict policy now refuses to label a static map-local collision as immediately Source Override-able. Runtime natural-vs-player-created classification is required first so B's natural terrain, rock, wild plants and natural roofs remain authoritative.
-- Latest code commit: `7c8ced0883ca4d553b9e317f213a528d8f2d6c97`; CI is running. Do not mark the latest M1.3 refinement validated until Linux and Windows jobs both pass.
-- A private source save and matching ModsConfig.xml were inspected locally in the earlier workflow. Neither file, its hashes, colony identifiers, nor its Mod list are committed to this public repository.
-- No real A/B preflight has been run in this stage. No target B save has been supplied; the C# analyzer has not yet processed the private source save for its functional acceptance test.
+- M1.2.1–M1.2.6 static analyzer work is implemented: namespace-aware reference indexing, subsystem candidates, Def-name inventory, embedded/ModsConfig A/B comparison, map-rooted dependency closure, cross-save LoadID collision preflight, frozen Mode B authority policy and PE metadata audit.
+- M1.3 static migration preflight risk matrix is implemented. It never certifies migration or allows output. The Mode B conflict policy requires runtime natural-vs-player-created classification before any map-local collision can be considered for Source Override.
+- Analyzer version: `0.4.0-alpha`. Nested type/interface/method metadata audit and preflight gates passed Linux and Windows in earlier CI runs.
+- M1.4 groundwork: bounded XML scalar/payload capture, explicit truncation path records, full JSONL index sidecar archives, and report sample trimming. Complete object/reference/edge records are preserved in `A-index.zip` / `B-index.zip`; JSON reports retain bounded samples and total record counts.
+- During A/B analysis, A's transient object/reference/edge/containment/Def/opaque lists are archived and trimmed before B is scanned. Full A LoadID definitions are retained until the cross-save collision comparison completes, then trimmed.
+- Latest code commit: `296577d40b1a67d8e8241e3ec97af4b737527358`. GitHub Actions run `48477346780` passed Linux build, synthetic tests and portable publish; Windows portable job is still running.
+- Previous JSONL archive completeness test passed Linux in run `48477199161`; Windows portable job was pending at the time of the last check.
+- Important remaining limitation: the analyzer still materializes one save's full record lists during its scan before writing the JSONL archive. Per-save peak memory is therefore not yet bounded. Disk-backed incremental indexing and representative large-save profiling remain required.
+- A private source save and matching ModsConfig.xml were inspected locally in the earlier workflow. Neither file, its hashes, colony identifiers nor its Mod list are committed to this public repository.
+- No real A/B preflight has been run in this stage. The C# analyzer has not yet processed the private source save for its functional acceptance test; no target B save has been supplied.
 - Original saves remain read-only. No migration engine or save-writing code has been started; this analyzer remains the foundation for the future migration Mod.
 ## Frozen M0 requirements
 
@@ -296,3 +299,13 @@ feature/csm-m1-save-analyzer
 - LoadID-shaped regex matching is skipped for text values longer than 256 characters; Def candidate extraction is bounded to scalar-sized values.
 - Synthetic tests verify identity fields remain available, unrelated large scalar text is not retained in parent dictionaries, oversized payloads are marked, and exact truncation paths are reported.
 - Important remaining limitation: object, LoadID definition, reference, containment and dependency-edge record collections are still materialized in memory. This reduces per-node text retention and prevents unbounded individual scalar strings, but it is not yet a disk-backed full index or a guarantee of bounded total memory. Disk-backed record storage and large-save stress tests remain next.
+
+
+### M1.4 — Complete index archive and report sample trimming
+
+- Each analysis now writes a ZIP sidecar containing JSONL records for all serialized objects, LoadID definitions, structural containment, Def candidates, LoadID references, dependency edges, unresolved references, duplicate IDs, opaque node metadata, compressed payloads, map-rooted dependency closures and truncation evidence.
+- JSON/Markdown reports retain up to 500 records per large record list and carry full record counts plus the index archive filename/count map. No fixed-size sample is presented as a complete index.
+- A/B processing archives and trims source A's transient record lists before scanning target B; source LoadID definitions remain available until cross-save collision comparison. Final report trimming occurs only after comparison and preflight construction.
+- Synthetic stress test verifies 5,001 objects and 10,002 references/edges are fully present in the JSONL archive while the report keeps 500-record samples and correct total counts.
+- Linux build, synthetic tests, portable publish and Linux self-tests passed in run `48477346780`; Windows job remains in progress.
+- This reduces retained memory across A/B analysis but does not yet bound peak memory while scanning one save. A streaming/disk-backed index during parsing is still required before large-save acceptance.
