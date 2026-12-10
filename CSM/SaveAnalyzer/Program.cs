@@ -670,6 +670,9 @@ internal static class Program
         b.AppendLine("- Migration data-domain candidates (path heuristic):");
         foreach (var item in inventory.MigrationDomainCounts.OrderBy(x => x.Key, StringComparer.OrdinalIgnoreCase))
             b.AppendLine("  - " + item.Key + ": " + item.Value);
+        b.AppendLine("- Object relationship candidates:");
+        foreach (var item in inventory.ObjectRelationshipCounts.OrderBy(x => x.Key, StringComparer.OrdinalIgnoreCase))
+            b.AppendLine("  - " + item.Key + ": " + item.Value);
         foreach (var item in inventory.ReferenceEvidenceCounts.OrderBy(x => x.Key, StringComparer.OrdinalIgnoreCase))
             b.AppendLine("- Reference evidence: " + item.Key + ": " + item.Value);
         b.AppendLine("- Reference candidates without a Class owner: " + inventory.UnownedReferenceCandidateCount);
