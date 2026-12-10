@@ -9,8 +9,9 @@ feature/csm-m1-save-analyzer
 - Current branch: `feature/csm-m1-save-analyzer`.
 - The analyzer now contains M1.2.1–M1.2.6 work: namespace-aware reference indexing, subsystem candidates, Def-name inventory, A/B metadata comparison, map-rooted dependency closure, cross-save LoadID collision preflight, the frozen Mode B authority matrix, and read-only PE metadata inspection.
 - The M1.2.6 metadata audit is being hardened: nested type identity, implemented interfaces, generic arity, method implementation attributes and parameter names are included in the report. Its synthetic regression test checks nested type names and interface/member metadata.
-- Latest code commit: `dcdb624bdbc8788467ea87879cb00a543802f038` (analyzer version 0.4.0-alpha); CI is running. Do not call this latest increment fully validated until Linux and Windows jobs both pass.
-- Earlier CI run `48473746565` passed Linux build, synthetic tests and portable publish; Windows was still running at the time of that check. The preceding run `48473673208` exposed the nested-type audit regression, which was fixed in a later commit.
+- Latest code commit: `dcdb624bdbc8788467ea87879cb00a543802f038` (analyzer version 0.4.0-alpha).
+- GitHub Actions run `48473932276` completed successfully: Linux and Windows portable builds, synthetic tests and artifact publishing passed.
+- Earlier run `48473673208` exposed a nested-type/interface metadata audit regression; it was fixed and covered by the passing 0.4.0-alpha run.
 - A private user-supplied source save and matching ModsConfig.xml have been inspected locally in the earlier workflow. Neither file, their hashes, colony identifiers, nor their Mod list are committed to this public repository.
 - The source save remains read-only. No target B save has been supplied; no A/B migration preflight or migration has been run.
 - No migration engine or save-writing code has been started. The analyzer remains a read-only foundation for the future migration Mod.
@@ -208,7 +209,7 @@ feature/csm-m1-save-analyzer
 - LoadID definitions now retain serialized Class name and DefName in addition to exact LoadID namespace, coarse kind, path and identity basis.
 - A/B analysis groups definitions by exact full LoadID, compares shared IDs, and reports A-only/B-only IDs plus duplicates within each save.
 - Unique A/B pairs compare Class name, coarse kind and DefName. If either save has duplicate definitions, the cross-save collision remains ambiguous and no object is selected.
-- Unique pairs are labelled as `Mode B source-overwrite candidate only`, aligning the frozen A-wins-conflict policy without performing any overwrite.
+- Unique pairs receive a domain-aware Mode B disposition: Source Override is only a candidate when both objects are colony map content; B world authority and destination Map containers are preserved; research requires merging; ideology/WorldPawns/shared dependencies require adapters; unknown domains block output. No overwrite is performed.
 - Synthetic A/B fixture verifies a Pawn in A colliding by LoadID with a Building in B and detects Class/kind/DefName mismatch.
 - This is static preflight only. Runtime ownership, semantic compatibility, and write-time conflict policy remain unimplemented.
 
@@ -222,7 +223,7 @@ feature/csm-m1-save-analyzer
 
 - Added `inspect-assembly --assembly <path>` to the read-only analyzer.
 - Uses .NET PE metadata APIs; it does not load or execute the target assembly.
-- Reports assembly identity/version/culture, MVID, SHA-256, assembly references, and relevant type/base-type/method/field metadata for Scribe, CrossRefHandler, LoadedObjectDirectory, DefDatabase, ThingOwner, Thing/Pawn/Map/World, components, research, ideology and related systems.
+- Reports assembly identity/version/culture, MVID, SHA-256, assembly references, relevant type/base-type/interface/nested-type metadata, generic arity, decoded method signatures with parameter names and implementation attributes, and field signatures/attributes for Scribe, CrossRefHandler, LoadedObjectDirectory, DefDatabase, ThingOwner, Thing/Pawn/Map/World, components, research, ideology and related systems.
 - Added a synthetic self-test that inspects the analyzer's own managed assembly and verifies the ScribeInventoryAnalyzer type/method metadata.
 - This prepares exact-build verification of LoadID reconstruction and Scribe APIs once the matching Assembly-CSharp.dll is available; it does not certify runtime behavior.
 
@@ -244,7 +245,7 @@ feature/csm-m1-save-analyzer
 
 - The PE metadata audit now decodes method signatures (return type, parameter types, attributes) and field signatures/attributes for the selected migration-critical types.
 - This enables exact overload/signature inspection for Scribe, cross-reference, object-directory and DefDatabase APIs without executing the assembly.
-- CI for the signature decoder is in progress; the API audit remains metadata-only, not runtime proof.
+- Analyzer version 0.4.0-alpha passed full Linux and Windows CI in run 48473932276. The API audit remains metadata-only, not runtime proof.
 
 ### M1.2.5 follow-up — report the frozen Mode B authority matrix
 
@@ -266,4 +267,4 @@ feature/csm-m1-save-analyzer
 - Assembly audit records implemented interfaces, nested type names, type generic-parameter counts, method generic-parameter counts, method implementation attributes and field signatures.
 - Method signatures now include parameter names when the PE metadata contains them; absent parameter names remain omitted rather than guessed.
 - Synthetic self-test verifies `ScribeInventoryAnalyzer+NodeFrame`, `Program+MetadataSignatureProvider`, its `ISignatureTypeProvider` interface and named `GetGenericInstantiation` parameters.
-- Analyzer version advanced to 0.4.0-alpha. The latest Linux/Windows CI for this version is pending; do not claim the checkpoint validated until both jobs pass.
+- Analyzer version advanced to 0.4.0-alpha; full Linux and Windows CI passed in run 48473932276.
