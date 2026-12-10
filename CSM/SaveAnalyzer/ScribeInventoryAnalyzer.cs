@@ -1933,7 +1933,7 @@ internal static class ScribeInventoryAnalyzer
                     var id = "Thing_Test" + i.ToString(System.Globalization.CultureInfo.InvariantCulture);
                     largeWriter.Write("<li Class=\"Verse.Building\"><id>");
                     largeWriter.Write(id);
-                    largeWriter.Write("</id><target>");
+                    largeWriter.Write("</id><def>Thing_SteelWall</def><target>");
                     largeWriter.Write(id);
                     largeWriter.Write("</target><owner>");
                     largeWriter.Write(id);
