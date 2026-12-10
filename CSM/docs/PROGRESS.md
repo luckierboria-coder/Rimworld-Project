@@ -286,3 +286,13 @@ feature/csm-m1-save-analyzer
 - The analyzer now reports a map-local collision candidate and explicitly requires runtime natural-vs-player-created classification before Source Override can even be considered.
 - The preflight matrix checks the research merge adapter whenever both saves contain a ResearchManager section, and counts all serialized Def candidates requiring runtime DefDatabase validation (not only A/B differences).
 - This preserves M0's rule that B's natural terrain, rock, natural roofs and wild plants remain authoritative. The analyzer still does not write or override save data.
+
+
+## M1.4 — Memory and large-save safety groundwork (initial, in progress)
+
+- Parent `NodeFrame.DirectValues` now retains only fields needed for identity reconstruction (`id`, `loadID`, `uniqueID`, `thingIDNumber`, `def`, `defName`, `recipe`, `label`) plus `mapInfo/size`, rather than copying every child scalar into every parent dictionary.
+- XML text capture is bounded: ordinary scalar nodes to 4 KiB and recognized compressed map payload text to 16 MiB; decoded payload cap is 64 MiB.
+- Oversize nodes are not silently parsed as complete. The analyzer records the exact element/path, capture limit and whether the node was a payload; compressed payloads use explicit `skipped-input-limit` status. Preflight reports these as manual-review findings.
+- LoadID-shaped regex matching is skipped for text values longer than 256 characters; Def candidate extraction is bounded to scalar-sized values.
+- Synthetic tests verify identity fields remain available, unrelated large scalar text is not retained in parent dictionaries, oversized payloads are marked, and exact truncation paths are reported.
+- Important remaining limitation: object, LoadID definition, reference, containment and dependency-edge record collections are still materialized in memory. This reduces per-node text retention and prevents unbounded individual scalar strings, but it is not yet a disk-backed full index or a guarantee of bounded total memory. Disk-backed record storage and large-save stress tests remain next.
