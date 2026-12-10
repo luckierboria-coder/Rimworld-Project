@@ -1539,6 +1539,8 @@ internal static class Program
         b.AppendLine("- Complete record index archive: " + (inventory.IndexArchiveFileName ?? "not generated"));
         b.AppendLine("- Index format version: " + (inventory.IndexManifest?.FormatVersion ?? "—"));
         b.AppendLine("- Index manifest SHA-256: " + (inventory.IndexManifestSha256 ?? "—"));
+        b.AppendLine("- Index archive integrity verified from disk: " + inventory.IndexArchiveVerified);
+        b.AppendLine("- Index archive SHA-256: " + (inventory.IndexArchiveSha256 ?? "—"));
         b.AppendLine("- Index manifest entries: " + (inventory.IndexManifest?.Entries.Count ?? 0));
         foreach (var item in inventory.IndexRecordCounts.OrderBy(x => x.Key, StringComparer.OrdinalIgnoreCase))
             b.AppendLine("  - " + item.Key + ": " + item.Value);
