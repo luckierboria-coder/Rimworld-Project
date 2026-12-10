@@ -692,8 +692,8 @@ internal static class Program
             var b = Path.Combine(temp, "B.rws");
             var ma = Path.Combine(temp, "A-ModsConfig.xml");
             var mb = Path.Combine(temp, "B-ModsConfig.xml");
-            File.WriteAllText(a, "<savegame><meta><gameVersion>test-build-A</gameVersion><modIds><li>ludeon.rimworld</li><li>example.source</li></modIds></meta><game><tickManager><ticksGame>10</ticksGame></tickManager><researchManager><currentProj>Smithing</currentProj></researchManager><world><worldObjects><li>Map_12</li></worldObjects></world><maps><li><things><li Class=\"Pawn\"><id>Thing_Human123</id><def>PawnKind_Human</def><thingDef>ThingDef_Common</thingDef></li></things></li></maps></game></savegame>");
-            File.WriteAllText(b, "<savegame><meta><gameVersion>test-build-B</gameVersion><modIds><li>ludeon.rimworld</li><li>example.target</li><li>example.target</li></modIds></meta><game><tickManager><ticksGame>20</ticksGame></tickManager><researchManager /><world><worldObjects /></world><maps><li><things><li Class=\"Verse.Building\"><id>Thing_Human123</id><def>ThingDef_TargetWall</def></li><li Class=\"Pawn\"><id>Thing_Human999</id><def>PawnKind_Alien</def><thingDef>ThingDef_Common</thingDef></li></things></li></maps></game></savegame>");
+            File.WriteAllText(a, "<savegame><meta><gameVersion>test-build-A</gameVersion><modIds><li>ludeon.rimworld</li><li>example.source</li></modIds></meta><game><tickManager><ticksGame>10</ticksGame></tickManager><researchManager><currentProj>Smithing</currentProj></researchManager><world><worldObjects><li>Map_12</li></worldObjects></world><maps><li><things><li Class=\"Pawn\"><id>Thing_Human123</id><def>PawnKind_Human</def><thingDef>ThingDef_Common</thingDef></li><li Class=\"Verse.Building\"><id>Thing_CrossDup</id><def>ThingDef_Source</def></li></things></li></maps></game></savegame>");
+            File.WriteAllText(b, "<savegame><meta><gameVersion>test-build-B</gameVersion><modIds><li>ludeon.rimworld</li><li>example.target</li><li>example.target</li></modIds></meta><game><tickManager><ticksGame>20</ticksGame></tickManager><researchManager /><world><worldObjects /></world><maps><li><things><li Class=\"Verse.Building\"><id>Thing_Human123</id><def>ThingDef_TargetWall</def></li><li Class=\"Pawn\"><id>Thing_Human999</id><def>PawnKind_Alien</def><thingDef>ThingDef_Common</thingDef></li><li Class=\"Verse.Building\"><id>Thing_CrossDup</id><def>ThingDef_TargetA</def></li><li Class=\"Verse.Building\"><id>Thing_CrossDup</id><def>ThingDef_TargetB</def></li></things></li></maps></game></savegame>");
             File.WriteAllText(ma, "<ModsConfigData><activeMods><li>ludeon.rimworld</li><li>example.source</li></activeMods><knownExpansions><li>royalty</li></knownExpansions></ModsConfigData>");
             File.WriteAllText(mb, "<ModsConfigData><activeMods><li>ludeon.rimworld</li><li>example.target</li></activeMods><knownExpansions><li>royalty</li><li>ideology</li></knownExpansions></ModsConfigData>");
 
@@ -720,6 +720,13 @@ internal static class Program
                 humanCollision.SameClassName != false || humanCollision.SameObjectKind != false || humanCollision.SameDefName != false ||
                 !humanCollision.OverwriteCandidateStatus.Contains("Mode B source-overwrite candidate", StringComparison.Ordinal))
                 throw new InvalidOperationException("Cross-save LoadID collision and Mode B overwrite candidate test failed.");
+            var ambiguousCollision = report.LoadIds.SharedIdCollisions.FirstOrDefault(x => x.LoadId == "Thing_CrossDup");
+            if (ambiguousCollision is null || ambiguousCollision.Status != "Ambiguous within-save duplicate collision" ||
+                ambiguousCollision.SourceDefinitionCount != 1 || ambiguousCollision.TargetDefinitionCount != 2 ||
+                ambiguousCollision.SameClassName is not null ||
+                !ambiguousCollision.OverwriteCandidateStatus.Contains("Target B conflict set ambiguous", StringComparison.Ordinal) ||
+                !report.LoadIds.TargetDuplicateIds.Contains("Thing_CrossDup", StringComparer.Ordinal))
+                throw new InvalidOperationException("Ambiguous cross-save LoadID collision must not select a target object.");
             if (!report.DefUsage.SourceOnly.Contains("PawnKind_Human", StringComparer.Ordinal) ||
                 !report.DefUsage.TargetOnly.Contains("PawnKind_Alien", StringComparer.Ordinal) ||
                 !report.DefUsage.Shared.Contains("ThingDef_Common", StringComparer.Ordinal))
