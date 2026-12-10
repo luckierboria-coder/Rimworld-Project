@@ -246,3 +246,9 @@ feature/csm-m1-save-analyzer
 - The PE metadata audit now decodes method signatures (return type, parameter types, attributes) and field signatures/attributes for the selected migration-critical types.
 - This enables exact overload/signature inspection for Scribe, cross-reference, object-directory and DefDatabase APIs without executing the assembly.
 - CI for the signature decoder is in progress; the API audit remains metadata-only, not runtime proof.
+
+### M1.2.5 follow-up — report the frozen Mode B authority matrix
+
+- A/B reports now include the full M0 Mode B data-domain policy: B Map/world authority, A colony-content candidate, A+B research merge, explicit adapters for ideology/WorldPawns/shared state, and hard blocking for unclassified data.
+- This policy table is serialized in JSON and rendered in Markdown; synthetic tests verify key B-authority, research-merge and unknown-domain entries.
+- This prevents LoadID collisions from being interpreted as generic A-wins conflicts. Source Override remains a future M2 user-selected operation, not an analyzer action.
