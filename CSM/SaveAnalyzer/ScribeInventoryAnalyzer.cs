@@ -455,6 +455,43 @@ internal static class ScribeInventoryAnalyzer
         }
     }
 
+    private static IEnumerable<(T Record, long Offset)> ReadJsonLinesWithOffsets<T>(string path)
+    {
+        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, FileOptions.SequentialScan);
+        using var reader = new StreamReader(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: false);
+        string? line;
+        long offset = 0;
+        while ((line = reader.ReadLine()) is not null)
+        {
+            var lineOffset = offset;
+            // All internal JSONL spools are written as UTF-8 without BOM and LF line endings.
+            offset += Encoding.UTF8.GetByteCount(line) + 1L;
+            if (line.Length == 0) continue;
+            var record = JsonSerializer.Deserialize<T>(line);
+            if (record is null)
+                throw new InvalidDataException("A JSONL index spool contains a null record: " + path);
+            yield return (record, lineOffset);
+        }
+    }
+
+    private static T ReadJsonLineAt<T>(FileStream stream, long offset)
+    {
+        stream.Seek(offset, SeekOrigin.Begin);
+        using var line = new MemoryStream();
+        int value;
+        while ((value = stream.ReadByte()) >= 0 && value != 10)
+            line.WriteByte((byte)value);
+
+        var bytes = line.ToArray();
+        if (bytes.Length > 0 && bytes[^1] == 13)
+            Array.Resize(ref bytes, bytes.Length - 1);
+        var record = JsonSerializer.Deserialize<T>(bytes);
+        if (record is null)
+            throw new InvalidDataException("A JSONL index spool contains a null record at byte offset " +
+                offset.ToString(System.Globalization.CultureInfo.InvariantCulture) + ".");
+        return record;
+    }
+
     private static IndexArchiveEntryManifest WriteJsonLines<T>(ZipArchive archive, string entryName, IEnumerable<T> records)
     {
         var entry = archive.CreateEntry(entryName, CompressionLevel.Optimal);
@@ -1219,110 +1256,126 @@ internal static class ScribeInventoryAnalyzer
     {
         var objectPaths = result.ObjectPaths;
         var childrenByParent = result.ChildrenByParent;
-        var edgesBySource = new Dictionary<string, List<DependencyEdgeRecord>>(StringComparer.Ordinal);
-        foreach (var edge in ReadJsonLines<DependencyEdgeRecord>(
-            result.DependencyEdgeSpoolPath ?? throw new InvalidOperationException("Dependency edge spool path is unavailable.")))
+        if (result.MapRoots.Count == 0)
         {
-            if (edge.SourcePath is null) continue;
-            if (!edgesBySource.TryGetValue(edge.SourcePath, out var sourceEdges))
-            {
-                sourceEdges = [];
-                edgesBySource.Add(edge.SourcePath, sourceEdges);
-            }
-            sourceEdges.Add(edge);
+            objectPaths.Clear();
+            childrenByParent.Clear();
+            result.MapRoots.Clear();
+            return;
         }
-        foreach (var sourceEdges in edgesBySource.Values)
-            sourceEdges.Sort((left, right) =>
+
+        // Keep only source-path -> JSONL byte offsets in memory. The dependency edge records
+        // themselves remain on disk and are read only when a closure visits their source node.
+        var edgeOffsetsBySource = new Dictionary<string, List<(string FieldName, string TargetLoadId, long Offset)>>(StringComparer.Ordinal);
+        var edgeSpoolPath = result.DependencyEdgeSpoolPath
+            ?? throw new InvalidOperationException("Dependency edge spool path is unavailable.");
+        foreach (var indexed in ReadJsonLinesWithOffsets<DependencyEdgeRecord>(edgeSpoolPath))
+        {
+            var edge = indexed.Record;
+            if (edge.SourcePath is null) continue;
+            if (!edgeOffsetsBySource.TryGetValue(edge.SourcePath, out var sourceOffsets))
+            {
+                sourceOffsets = [];
+                edgeOffsetsBySource.Add(edge.SourcePath, sourceOffsets);
+            }
+            sourceOffsets.Add((edge.FieldName, edge.TargetLoadId, indexed.Offset));
+        }
+
+        foreach (var sourceOffsets in edgeOffsetsBySource.Values)
+            sourceOffsets.Sort((left, right) =>
             {
                 var compare = StringComparer.Ordinal.Compare(left.FieldName, right.FieldName);
                 if (compare != 0) return compare;
                 return StringComparer.Ordinal.Compare(left.TargetLoadId, right.TargetLoadId);
             });
 
-        foreach (var root in result.MapRoots.OrderBy(x => x.Path, StringComparer.Ordinal))
+        using (var edgeStream = new FileStream(edgeSpoolPath, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, FileOptions.RandomAccess))
         {
-            var pending = new Queue<string>();
-            var visited = new HashSet<string>(StringComparer.Ordinal);
-            pending.Enqueue(root.Path);
-            var structuralCount = 0;
-            var uniqueCount = 0;
-            var ambiguousCount = 0;
-            var unresolvedCount = 0;
-            var incidentalCount = 0;
-            var repeatedCount = 0;
-
-            while (pending.Count > 0)
+            foreach (var root in result.MapRoots.OrderBy(x => x.Path, StringComparer.Ordinal))
             {
-                var currentPath = pending.Dequeue();
-                if (!visited.Add(currentPath))
-                {
-                    repeatedCount++;
-                    continue;
-                }
+                var pending = new Queue<string>();
+                var visited = new HashSet<string>(StringComparer.Ordinal);
+                pending.Enqueue(root.Path);
+                var structuralCount = 0;
+                var uniqueCount = 0;
+                var ambiguousCount = 0;
+                var unresolvedCount = 0;
+                var incidentalCount = 0;
+                var repeatedCount = 0;
 
-                if (childrenByParent.TryGetValue(currentPath, out var children))
+                while (pending.Count > 0)
                 {
-                    foreach (var childPath in children)
+                    var currentPath = pending.Dequeue();
+                    if (!visited.Add(currentPath))
                     {
-                        structuralCount++;
-                        if (!visited.Contains(childPath))
-                            pending.Enqueue(childPath);
+                        repeatedCount++;
+                        continue;
+                    }
+
+                    if (childrenByParent.TryGetValue(currentPath, out var children))
+                    {
+                        foreach (var childPath in children)
+                        {
+                            structuralCount++;
+                            if (!visited.Contains(childPath))
+                                pending.Enqueue(childPath);
+                            else
+                                repeatedCount++;
+                        }
+                    }
+
+                    if (!edgeOffsetsBySource.TryGetValue(currentPath, out var edgeOffsets))
+                        continue;
+
+                    foreach (var edgeOffset in edgeOffsets)
+                    {
+                        var edge = ReadJsonLineAt<DependencyEdgeRecord>(edgeStream, edgeOffset.Offset);
+                        if (edge.FieldEvidence == "Likely incidental scalar text")
+                        {
+                            incidentalCount++;
+                            continue;
+                        }
+
+                        if (edge.TargetDefinitionCount == 0)
+                        {
+                            unresolvedCount++;
+                            continue;
+                        }
+
+                        if (edge.TargetDefinitionCount > 1)
+                        {
+                            ambiguousCount++;
+                            continue;
+                        }
+
+                        uniqueCount++;
+                        if (edge.TargetObjectPath is null || !objectPaths.Contains(edge.TargetObjectPath))
+                            continue;
+                        if (!visited.Contains(edge.TargetObjectPath))
+                            pending.Enqueue(edge.TargetObjectPath);
                         else
                             repeatedCount++;
                     }
                 }
 
-                if (!edgesBySource.TryGetValue(currentPath, out var edges))
-                    continue;
-
-                foreach (var edge in edges)
-                {
-                    if (edge.FieldEvidence == "Likely incidental scalar text")
-                    {
-                        incidentalCount++;
-                        continue;
-                    }
-
-                    if (edge.TargetDefinitionCount == 0)
-                    {
-                        unresolvedCount++;
-                        continue;
-                    }
-
-                    if (edge.TargetDefinitionCount > 1)
-                    {
-                        ambiguousCount++;
-                        continue;
-                    }
-
-                    uniqueCount++;
-                    if (edge.TargetObjectPath is null || !objectPaths.Contains(edge.TargetObjectPath))
-                        continue;
-                    if (!visited.Contains(edge.TargetObjectPath))
-                        pending.Enqueue(edge.TargetObjectPath);
-                    else
-                        repeatedCount++;
-                }
+                result.DependencyClosures.Add(new DependencyClosureRecord(
+                    root.Path,
+                    root.ClassName,
+                    root.CandidateLoadId,
+                    visited.Count,
+                    structuralCount,
+                    uniqueCount,
+                    ambiguousCount,
+                    unresolvedCount,
+                    incidentalCount,
+                    repeatedCount,
+                    "Map-rooted static closure over structural Class containment and unique LoadID-shaped reference candidates; not runtime ownership or Scribe cross-reference proof."));
             }
-
-            result.DependencyClosures.Add(new DependencyClosureRecord(
-                root.Path,
-                root.ClassName,
-                root.CandidateLoadId,
-                visited.Count,
-                structuralCount,
-                uniqueCount,
-                ambiguousCount,
-                unresolvedCount,
-                incidentalCount,
-                repeatedCount,
-                "Map-rooted static closure over structural Class containment and unique LoadID-shaped reference candidates; not runtime ownership or Scribe cross-reference proof."));
         }
 
-        // The closure report is now materialized. These scan-time path indexes are not part of
-        // the public result and must not remain alive across A/B analysis.
-        result.ObjectPaths.Clear();
-        result.ChildrenByParent.Clear();
+        edgeOffsetsBySource.Clear();
+        objectPaths.Clear();
+        childrenByParent.Clear();
         result.MapRoots.Clear();
     }
 
