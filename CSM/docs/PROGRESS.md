@@ -6,9 +6,9 @@ feature/csm-m1-save-analyzer
 
 ## Current checkpoint
 
-- Latest implementation checkpoint before this documentation update: 39fa97e383b7dd18f29335ef1d1381e064662833.
-- GitHub Actions run 48438684529: build, synthetic self-tests, publish and artifact upload all passed.
-- Artifact: CSM-SaveAnalyzer-net10 (97,282 bytes).
+- Latest implementation checkpoint: 9be82727a03520d3f35d53f836ec43b622123150.
+- GitHub Actions run 48439886688: build, synthetic self-tests, publish and artifact upload all passed.
+- Artifact: CSM-SaveAnalyzer-net10 (97,875 bytes).
 - A private user-supplied source save and matching ModsConfig.xml have been inspected locally. Neither file, their hashes, colony identifiers, nor their Mod list are committed to this public repository.
 - The source save was not modified. No target B save was supplied, so A/B preflight and migration have not been run.
 - No migration engine has been started.
@@ -40,7 +40,8 @@ feature/csm-m1-save-analyzer
 - Structural path-aware recognition for maps, world objects, factions, Things, zones and areas.
 - Candidate LoadID reconstruction for Thing/Pawn, Map, WorldObject, Faction, Zone, selected Area subclasses, Bill, Lord, Quest, Hediff, Gene, Ability, Tale, Battle, GameCondition and Plan.
 - LoadID-shaped reference candidate indexing, resolved/unresolved candidate reporting and duplicate definition detection.
-- Base64 + Deflate probing for Deflate payload fields.
+- Base64 + raw Deflate/zlib probing for Deflate payload fields.
+- Map dimensions are inherited by nested payloads; generic grid payloads report conservative 1/2/4/8-byte-per-cell or packed-bit size candidates where lengths match.
 - Native compressedThingMapDeflate and compressedThingMap handling.
 - Decodes compressed Thing-map payloads as candidate little-endian ushort-per-cell grids and validates cell count against MapInfo.Size where available.
 - Reports shortHash frequencies; does not map them to ThingDef names without runtime DefDatabase/back-compat data.
