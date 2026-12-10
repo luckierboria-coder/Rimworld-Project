@@ -19,6 +19,8 @@ internal sealed class ScribeInventoryResult
     public int DefReferenceCandidateCount { get; set; }
     public int OpaqueNodeCount { get; set; }
     public string? IndexArchiveFileName { get; set; }
+    public string? IndexManifestSha256 { get; set; }
+    public IndexArchiveManifest? IndexManifest { get; set; }
     public Dictionary<string, int> IndexRecordCounts { get; } = new(StringComparer.OrdinalIgnoreCase);
     public int TruncatedTextNodeCount { get; set; }
     public List<TruncatedTextNodeRecord> TruncatedTextNodes { get; } = [];
@@ -108,6 +110,9 @@ internal sealed record OpaqueNodeRecord(string ClassName, string Path, string Fi
 internal sealed record CompressedPayloadRecord(string ElementName, string Path, string Status, string Format, int EncodedBytes, int DecodedBytes, string? DecodedSha256, int? MapWidth, int? MapVerticalSize, int? MapHeight, int? ExpectedCellCount, int? DecodedCellCount, int? NonZeroCellCount, int? UniqueShortHashCount, bool? LengthMatchesMapSize, List<ShortHashCount> TopShortHashes, string? Detail);
 internal sealed record ShortHashCount(ushort ShortHash, int Count);
 internal sealed record TruncatedTextNodeRecord(string ElementName, string Path, int CapturedCharacters, int CaptureLimitCharacters, bool PayloadCandidate);
+internal sealed record IndexArchiveEntryManifest(string EntryName, int RecordCount, long UncompressedBytes, string Sha256);
+internal sealed record IndexArchiveManifest(string FormatVersion, string SourceLabel, DateTimeOffset GeneratedUtc,
+    string? OpaqueArchiveFileName, string? OpaqueArchiveSha256, List<IndexArchiveEntryManifest> Entries);
 
 internal static class ScribeInventoryAnalyzer
 {
@@ -206,20 +211,44 @@ internal static class ScribeInventoryAnalyzer
         using var archiveStream = new FileStream(archivePath, FileMode.Create, FileAccess.Write, FileShare.None);
         using var archive = new ZipArchive(archiveStream, ZipArchiveMode.Create);
 
-        WriteJsonLines(archive, "objects.jsonl", result.Objects);
-        WriteJsonLines(archive, "loadid-definitions.jsonl", result.LoadIdDefinitions);
-        WriteJsonLines(archive, "structural-containment.jsonl", result.StructuralContainment);
-        WriteJsonLines(archive, "def-reference-candidates.jsonl", result.DefReferenceCandidates);
-        WriteJsonLines(archive, "loadid-reference-candidates.jsonl", result.ReferenceCandidates);
-        WriteJsonLines(archive, "dependency-edges.jsonl", result.DependencyEdges);
-        WriteJsonLines(archive, "unresolved-reference-candidates.jsonl", result.UnresolvedReferenceCandidates);
-        WriteJsonLines(archive, "duplicate-loadids.jsonl", result.DuplicateLoadIds);
-        WriteJsonLines(archive, "opaque-node-metadata.jsonl", result.OpaqueNodes);
-        WriteJsonLines(archive, "compressed-payloads.jsonl", result.CompressedPayloads);
-        WriteJsonLines(archive, "dependency-closures.jsonl", result.DependencyClosures);
-        WriteJsonLines(archive, "truncated-text-nodes.jsonl", result.TruncatedTextNodes);
+        var entries = new List<IndexArchiveEntryManifest>
+        {
+            WriteJsonLines(archive, "objects.jsonl", result.Objects),
+            WriteJsonLines(archive, "loadid-definitions.jsonl", result.LoadIdDefinitions),
+            WriteJsonLines(archive, "structural-containment.jsonl", result.StructuralContainment),
+            WriteJsonLines(archive, "def-reference-candidates.jsonl", result.DefReferenceCandidates),
+            WriteJsonLines(archive, "loadid-reference-candidates.jsonl", result.ReferenceCandidates),
+            WriteJsonLines(archive, "dependency-edges.jsonl", result.DependencyEdges),
+            WriteJsonLines(archive, "unresolved-reference-candidates.jsonl", result.UnresolvedReferenceCandidates),
+            WriteJsonLines(archive, "duplicate-loadids.jsonl", result.DuplicateLoadIds),
+            WriteJsonLines(archive, "opaque-node-metadata.jsonl", result.OpaqueNodes),
+            WriteJsonLines(archive, "compressed-payloads.jsonl", result.CompressedPayloads),
+            WriteJsonLines(archive, "dependency-closures.jsonl", result.DependencyClosures),
+            WriteJsonLines(archive, "truncated-text-nodes.jsonl", result.TruncatedTextNodes)
+        };
+
+        string? opaqueHash = null;
+        if (!string.IsNullOrWhiteSpace(result.OpaqueArchiveFileName))
+        {
+            var opaquePath = Path.Combine(outputDirectory, result.OpaqueArchiveFileName);
+            if (File.Exists(opaquePath))
+            {
+                using var opaqueStream = new FileStream(opaquePath, FileMode.Open, FileAccess.Read, FileShare.Read);
+                opaqueHash = Convert.ToHexString(SHA256.HashData(opaqueStream));
+            }
+        }
+
+        var manifest = new IndexArchiveManifest("1.0", sourceLabel, DateTimeOffset.UtcNow,
+            result.OpaqueArchiveFileName, opaqueHash, entries);
+        var manifestJson = JsonSerializer.Serialize(manifest, new JsonSerializerOptions { WriteIndented = true });
+        var manifestEntry = archive.CreateEntry("index-manifest.json", CompressionLevel.Optimal);
+        using (var manifestStream = manifestEntry.Open())
+        using (var manifestWriter = new StreamWriter(manifestStream, new UTF8Encoding(false)))
+            manifestWriter.Write(manifestJson);
 
         result.IndexArchiveFileName = Path.GetFileName(archivePath);
+        result.IndexManifest = manifest;
+        result.IndexManifestSha256 = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(manifestJson)));
         result.IndexRecordCounts["objects"] = result.ObjectRecordCount;
         result.IndexRecordCounts["loadIdDefinitions"] = result.LoadIdDefinitionCount;
         result.IndexRecordCounts["structuralContainment"] = result.StructuralContainmentCount;
@@ -234,15 +263,26 @@ internal static class ScribeInventoryAnalyzer
         result.IndexRecordCounts["truncatedTextNodes"] = result.TruncatedTextNodeCount;
     }
 
-    private static void WriteJsonLines<T>(ZipArchive archive, string entryName, IEnumerable<T> records)
+    private static IndexArchiveEntryManifest WriteJsonLines<T>(ZipArchive archive, string entryName, IEnumerable<T> records)
     {
         var entry = archive.CreateEntry(entryName, CompressionLevel.Optimal);
         using var entryStream = entry.Open();
         using var writer = new StreamWriter(entryStream, new UTF8Encoding(false));
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        var recordCount = 0;
+        long byteCount = 0;
         foreach (var record in records)
         {
-            writer.WriteLine(JsonSerializer.Serialize(record));
+            var line = JsonSerializer.Serialize(record) + "\\n";
+            var bytes = Encoding.UTF8.GetBytes(line);
+            writer.Write(line);
+            hash.AppendData(bytes);
+            byteCount += bytes.LongLength;
+            recordCount++;
         }
+        writer.Flush();
+        return new IndexArchiveEntryManifest(entryName, recordCount, byteCount,
+            Convert.ToHexString(hash.GetHashAndReset()));
     }
 
     public static void TrimTransientRecordsForComparison(ScribeInventoryResult result)
@@ -1686,7 +1726,10 @@ internal static class ScribeInventoryAnalyzer
             var archivePath = Path.Combine(opaquePath, inventory.OpaqueArchiveFileName);
             if (!File.Exists(archivePath))
                 throw new InvalidOperationException("Unknown Mod XML archive file test failed.");
-            if (string.IsNullOrWhiteSpace(inventory.IndexArchiveFileName) ||
+            if (string.IsNullOrWhiteSpace(inventory.IndexArchiveFileName) || inventory.IndexManifest is null ||
+                inventory.IndexManifest.FormatVersion != "1.0" ||
+                inventory.IndexManifest.Entries.Count < 10 ||
+                string.IsNullOrWhiteSpace(inventory.IndexManifestSha256) ||
                 !File.Exists(Path.Combine(opaquePath, inventory.IndexArchiveFileName)) ||
                 inventory.IndexRecordCounts.GetValueOrDefault("objects") != inventory.ObjectRecordCount ||
                 inventory.IndexRecordCounts.GetValueOrDefault("dependencyEdges") != inventory.DependencyEdgeRecordCount)
@@ -1698,8 +1741,16 @@ internal static class ScribeInventoryAnalyzer
                     ?? throw new InvalidOperationException("Object JSONL index entry missing.");
                 using var objectStream = objectsEntry.Open();
                 using var objectReader = new StreamReader(objectStream);
-                if (!objectReader.ReadToEnd().Contains("Thing_SteelWall42", StringComparison.Ordinal))
+                var objectJson = objectReader.ReadToEnd();
+                if (!objectJson.Contains("Thing_SteelWall42", StringComparison.Ordinal))
                     throw new InvalidOperationException("Full object JSONL index content test failed.");
+                var objectManifest = inventory.IndexManifest.Entries.Single(x => x.EntryName == "objects.jsonl");
+                if (objectManifest.RecordCount != inventory.ObjectRecordCount ||
+                    objectManifest.Sha256 != Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(objectJson))))
+                    throw new InvalidOperationException("Index manifest record count or SHA-256 validation failed.");
+                if (inventory.IndexManifest.OpaqueArchiveFileName != inventory.OpaqueArchiveFileName ||
+                    inventory.IndexManifest.OpaqueArchiveSha256 != Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(archivePath))))
+                    throw new InvalidOperationException("Opaque archive SHA-256 manifest validation failed.");
             }
             using (var archiveStream = new FileStream(archivePath, FileMode.Open, FileAccess.Read, FileShare.Read))
             using (var archive = new ZipArchive(archiveStream, ZipArchiveMode.Read))
@@ -1727,6 +1778,7 @@ internal static class ScribeInventoryAnalyzer
             Console.WriteLine("- Bounded XML text capture and identity-only parent value retention: PASS");
             Console.WriteLine("- Complete JSONL index archive generation: PASS");
             Console.WriteLine("- Full index archive completeness with bounded report samples: PASS");
+            Console.WriteLine("- JSONL entry SHA-256 manifest and opaque archive integrity: PASS");
             Console.WriteLine("- Input immutability: PASS");
         }
         finally
