@@ -6,9 +6,9 @@ feature/csm-m1-save-analyzer
 
 ## Current checkpoint
 
-- Latest implementation checkpoint: dd6eff6eab542d3e2690e923f464559edbf23a71.
-- GitHub Actions run 48440907775: build, synthetic self-tests, publish and artifact upload all passed.
-- Artifact: CSM-SaveAnalyzer-net10 (99,442 bytes).
+- Latest implementation checkpoint: 43fdcb6e5122d2eeb759fb669efdf6c6747bc357.
+- GitHub Actions run 48441631985: Linux build, synthetic self-tests, publish and artifact upload passed; Windows portable job is being verified.
+- A self-contained Windows x64 artifact is also published by the workflow and runs the same self-tests without requiring a separate .NET installation.
 - A private user-supplied source save and matching ModsConfig.xml have been inspected locally. Neither file, their hashes, colony identifiers, nor their Mod list are committed to this public repository.
 - The source save was not modified. No target B save was supplied, so A/B preflight and migration have not been run.
 - No migration engine has been started.
@@ -54,6 +54,7 @@ feature/csm-m1-save-analyzer
 
 - Each stored LoadID-shaped text candidate is associated with its nearest serialized Class node.
 - Candidate edges record source Class/path/kind, source LoadID when indexed, field name, target LoadID/prefix/kind, target definition count, static resolution status, potential-impact tier and migration scope.
+- Direct identity fields on their owning Class object are excluded from outgoing edges; this prevents an object's own ID from becoming a false self-dependency.
 - Edge confidence is explicitly labeled as a static LoadID-shaped text candidate, not a runtime-confirmed Scribe_References edge.
 - Counts include all detected candidates with an owner; detailed edge records are capped to the analyzer's stored reference sample limit.
 - Candidate edges are grouped into Pawn trackers/state, ThingOwner/container contents, bills/work orders, zones/areas, storage groups, map/game components, world objects, faction/research state, map Things/buildings and global state.
