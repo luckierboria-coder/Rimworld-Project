@@ -1159,7 +1159,7 @@ internal static class ScribeInventoryAnalyzer
                 throw new InvalidOperationException("Migration-domain and parent-object relationship test failed.");
 
             var namespaceSave = Path.Combine(temp, "namespace-identity.rws");
-            File.WriteAllText(namespaceSave, "<savegame><game><maps><li Class=\\"Verse.Map\\"><uniqueID>42</uniqueID></li></maps><things><li Class=\\"Verse.Building\\"><id>Thing_42</id><map>Map_42</map></li></things><worldObjects><li Class=\\"WorldObject\\"><id>42</id></li></worldObjects></game></savegame>");
+            File.WriteAllText(namespaceSave, "<savegame><game><maps><li Class=\"Verse.Map\"><uniqueID>42</uniqueID></li></maps><things><li Class=\"Verse.Building\"><id>Thing_42</id><map>Map_42</map></li></things><worldObjects><li Class=\"WorldObject\"><id>42</id></li></worldObjects></game></savegame>");
             var namespaces = Analyze(namespaceSave, "namespaces", null);
             var namespaceEdge = namespaces.DependencyEdges.Single(x => x.TargetLoadId == "Map_42");
             if (namespaceEdge.SourceNamespace != "Thing" || namespaceEdge.TargetNamespace != "Map" ||
