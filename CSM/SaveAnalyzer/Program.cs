@@ -702,6 +702,29 @@ internal static class Program
         b.AppendLine("- Object subsystem candidates:");
         foreach (var item in inventory.ObjectSubsystemCounts.OrderBy(x => x.Key, StringComparer.OrdinalIgnoreCase))
             b.AppendLine("  - " + item.Key + ": " + item.Value);
+        b.AppendLine("- Serialized Def-name scalar candidates: " + inventory.DefReferenceCandidates.Count);
+        foreach (var item in inventory.DefTypeHintCounts.OrderBy(x => x.Key, StringComparer.OrdinalIgnoreCase))
+            b.AppendLine("  - " + item.Key + ": " + item.Value);
+        if (inventory.DefNameCounts.Count > 0)
+        {
+            b.AppendLine();
+            b.AppendLine("Most frequent serialized Def-name candidates (not DefDatabase validation):");
+            b.AppendLine();
+            b.AppendLine("| Value | Count |");
+            b.AppendLine("|---|---:|");
+            foreach (var item in inventory.DefNameCounts.OrderByDescending(x => x.Value).ThenBy(x => x.Key, StringComparer.OrdinalIgnoreCase).Take(25))
+                b.AppendLine($"| {item.Key} | {item.Value} |");
+        }
+        if (inventory.DefReferenceCandidates.Count > 0)
+        {
+            b.AppendLine();
+            b.AppendLine("Sample owner-associated Def-name candidates:");
+            b.AppendLine();
+            b.AppendLine("| Owner class | Owner LoadID | Field | Value | Type hint |");
+            b.AppendLine("|---|---|---|---|---|");
+            foreach (var item in inventory.DefReferenceCandidates.Take(25))
+                b.AppendLine($"| {item.OwnerClassName ?? "unowned"} | {item.OwnerLoadId ?? "no indexed LoadID"} | {item.FieldName} | {item.DefName} | {item.DefTypeHint} |");
+        }
         foreach (var item in inventory.ReferenceEvidenceCounts.OrderBy(x => x.Key, StringComparer.OrdinalIgnoreCase))
             b.AppendLine("- Reference evidence: " + item.Key + ": " + item.Value);
         b.AppendLine("- Reference candidates without a Class owner: " + inventory.UnownedReferenceCandidateCount);
