@@ -663,6 +663,10 @@ internal static class Program
         b.AppendLine("- Duplicate LoadID candidates: " + inventory.DuplicateLoadIds.Count);
         b.AppendLine("- Candidate dependency edges with a Class owner: " + inventory.DependencyEdgeCandidateCount);
         b.AppendLine("- Stored dependency edges for inspection: " + inventory.DependencyEdges.Count);
+        b.AppendLine("- Structural Class containment records: " + inventory.StructuralContainment.Count);
+        b.AppendLine("- Detailed object/reference records remain sampled; structural containment is not proof of runtime ownership.");
+        foreach (var item in inventory.ReferenceEvidenceCounts.OrderBy(x => x.Key, StringComparer.OrdinalIgnoreCase))
+            b.AppendLine("- Reference evidence: " + item.Key + ": " + item.Value);
         b.AppendLine("- Reference candidates without a Class owner: " + inventory.UnownedReferenceCandidateCount);
         b.AppendLine("- Ambiguous unqualified Class nodes: " + inventory.AmbiguousClassCounts.Values.Sum());
         b.AppendLine("- Opaque Mod XML nodes: " + inventory.OpaqueNodes.Count);
@@ -697,10 +701,10 @@ internal static class Program
         {
             b.AppendLine("Sample owner-associated dependency candidates:");
             b.AppendLine();
-            b.AppendLine("| Owner class | Field | Target LoadID | Indexed target | Dependency group | Potential impact | Scope |");
-            b.AppendLine("|---|---|---|---|---|---|---|");
+            b.AppendLine("| Owner class | Field | Target LoadID | Indexed target | Dependency group | Potential impact | Scope | Evidence | Resolution |");
+            b.AppendLine("|---|---|---|---|---|---|---|---|---|");
             foreach (var edge in inventory.DependencyEdges.Take(25))
-                b.AppendLine($"| {edge.SourceClassName ?? "unknown"} | {edge.FieldName} | {edge.TargetLoadId} | {edge.TargetResolved} ({edge.TargetDefinitionCount}) | {edge.DependencyGroup} | {edge.Severity} | {edge.MigrationScope} |");
+                b.AppendLine($"| {edge.SourceClassName ?? "unknown"} | {edge.FieldName} | {edge.TargetLoadId} | {edge.TargetResolved} ({edge.TargetDefinitionCount}) | {edge.DependencyGroup} | {edge.Severity} | {edge.MigrationScope} | {edge.FieldEvidence} | {edge.ResolutionStatus} |");
             b.AppendLine();
         }
 
