@@ -1312,7 +1312,10 @@ internal static class Program
                 report.Preflight.BlockerCandidateCount == 0 ||
                 !report.Preflight.Findings.Any(x => x.Code == "DUPLICATE_LOADIDS_TARGET" && x.Severity == "Blocker candidate") ||
                 !report.Preflight.Findings.Any(x => x.Code == "AMBIGUOUS_CROSS_SAVE_COLLISIONS" && x.Severity == "Blocker candidate") ||
-                !report.Preflight.Findings.Any(x => x.Code == "UNCLASSIFIED_OBJECTS_SOURCE" && x.Severity == "Blocker candidate"))
+                !report.Preflight.Findings.Any(x => x.Code == "UNCLASSIFIED_OBJECTS_SOURCE" && x.Severity == "Blocker candidate") ||
+                !report.Preflight.Findings.Any(x => x.Code == "RESEARCH_MERGE_ADAPTER_REQUIRED" && x.Count == 1) ||
+                !report.Preflight.Findings.Any(x => x.Code == "DEF_DATABASE_RUNTIME_CHECK_REQUIRED" && x.Count > 0) ||
+                !report.Preflight.Findings.Any(x => x.Code == "MAP_LOCAL_CONFLICT_CLASSIFICATION_REQUIRED" && x.Count == 1))
                 throw new InvalidOperationException("Migration preflight must expose static blockers and never certify output.");
 
             var humanCollision = report.LoadIds.SharedIdCollisions.FirstOrDefault(x => x.LoadId == "Thing_Human123");
@@ -1406,6 +1409,7 @@ internal static class Program
             Console.WriteLine("- Embedded A/B Mod metadata and per-save ModsConfig comparison: PASS");
             Console.WriteLine("- Cross-save LoadID collision and domain-aware Mode B conflict policy: PASS");
             Console.WriteLine("- Frozen Mode B data ownership policy report: PASS");
+            Console.WriteLine("- Static migration preflight risk matrix and fail-closed gate: PASS");
             Console.WriteLine("- Input immutability: PASS");
             ScribeInventoryAnalyzer.RunSelfTests();
             return 0;
