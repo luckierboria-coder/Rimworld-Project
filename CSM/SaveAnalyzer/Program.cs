@@ -1,4 +1,7 @@
 using System.Security.Cryptography;
+using System.Reflection;
+using System.Reflection.Metadata;
+using System.Reflection.PortableExecutable;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -36,6 +39,15 @@ internal static class Program
         @"\b(?<prefix>Thing|Map|WorldObject|Faction|Hediff|Gene|Bill|Zone|Area|Lord|Quest|Pawn|Battle|Tale)_[A-Za-z0-9_:-]+\b",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
+    private static readonly string[] AssemblyAuditTypeTokens =
+    [
+        "LoadedObjectDirectory", "CrossRefHandler", "Scribe", "DefDatabase", "ThingOwner",
+        "UniqueIDsManager", "WorldPawns", "ResearchManager", "BillStack", "ZoneManager",
+        "AreaManager", "StorageGroup", "FactionManager", "WorldObject", "MapComponent",
+        "GameComponent", "Ideo", "Precept", "GameCondition", "Hediff", "Gene", "Ability",
+        "Quest", "Lord", "Caravan", "Pawn", "Map", "World", "Thing"
+    ];
+
     public static int Main(string[] args)
     {
         if (args.Length == 0 || args[0] is "--help" or "-h")
@@ -49,6 +61,9 @@ internal static class Program
 
         if (args[0].Equals("analyze-source", StringComparison.OrdinalIgnoreCase))
             return RunSingleSource(args.Skip(1).ToArray());
+
+        if (args[0].Equals("inspect-assembly", StringComparison.OrdinalIgnoreCase))
+            return RunAssemblyInspection(args.Skip(1).ToArray());
 
         if (!args[0].Equals("analyze", StringComparison.OrdinalIgnoreCase))
         {
@@ -363,6 +378,192 @@ internal static class Program
             sourceGroups.Where(x => x.Value.Count > 1).Select(x => x.Key).OrderBy(x => x, StringComparer.Ordinal).ToList(),
             targetGroups.Where(x => x.Value.Count > 1).Select(x => x.Key).OrderBy(x => x, StringComparer.Ordinal).ToList(),
             collisions);
+    }
+
+    private static string? GetNamedArgument(string[] args, string name)
+    {
+        for (var i = 0; i < args.Length; i++)
+        {
+            if (!args[i].Equals(name, StringComparison.OrdinalIgnoreCase)) continue;
+            if (i + 1 >= args.Length || args[i + 1].StartsWith("--", StringComparison.Ordinal))
+                throw new ArgumentException("Missing value for " + name);
+            return args[i + 1];
+        }
+        return null;
+    }
+
+    private static int RunAssemblyInspection(string[] args)
+    {
+        try
+        {
+            var assemblyPath = GetNamedArgument(args, "--assembly");
+            if (string.IsNullOrWhiteSpace(assemblyPath))
+                throw new ArgumentException("--assembly is required for inspect-assembly.");
+
+            var prefix = GetNamedArgument(args, "--out") ?? Path.Combine(Environment.CurrentDirectory,
+                "CSM-Assembly-Audit-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss"));
+            var fullPrefix = Path.GetFullPath(prefix);
+            var directory = Path.GetDirectoryName(fullPrefix);
+            if (!string.IsNullOrWhiteSpace(directory)) Directory.CreateDirectory(directory);
+
+            var report = InspectAssembly(assemblyPath);
+            File.WriteAllText(fullPrefix + ".json",
+                JsonSerializer.Serialize(report, new JsonSerializerOptions { WriteIndented = true }), new UTF8Encoding(false));
+            File.WriteAllText(fullPrefix + ".md", ToAssemblyMarkdown(report), new UTF8Encoding(false));
+            Console.WriteLine("Assembly metadata inspection complete (NO CODE EXECUTED).");
+            Console.WriteLine("JSON: " + fullPrefix + ".json");
+            Console.WriteLine("Markdown: " + fullPrefix + ".md");
+            return 0;
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine("Assembly inspection failed: " + ex.Message);
+            return 2;
+        }
+    }
+
+    private static AssemblyAuditReport InspectAssembly(string path)
+    {
+        var fullPath = Path.GetFullPath(path);
+        var info = new FileInfo(fullPath);
+        if (!info.Exists) throw new FileNotFoundException("Assembly file not found.", fullPath);
+
+        string hash;
+        using (var hashStream = new FileStream(fullPath, FileMode.Open, FileAccess.Read, FileShare.Read))
+            hash = Convert.ToHexString(SHA256.HashData(hashStream));
+
+        using var stream = new FileStream(fullPath, FileMode.Open, FileAccess.Read, FileShare.Read);
+        using var peReader = new PEReader(stream);
+        if (!peReader.HasMetadata)
+            throw new BadImageFormatException("The PE file does not contain .NET metadata.", fullPath);
+
+        var reader = peReader.GetMetadataReader();
+        if (!reader.IsAssembly)
+            throw new BadImageFormatException("The PE metadata is not a managed assembly.", fullPath);
+
+        var assembly = reader.GetAssemblyDefinition();
+        var module = reader.GetModuleDefinition();
+        var references = reader.AssemblyReferences
+            .Select(handle =>
+            {
+                var reference = reader.GetAssemblyReference(handle);
+                return new AssemblyReferenceAudit(
+                    reader.GetString(reference.Name),
+                    reference.Version.ToString(),
+                    reference.Culture.IsNil ? string.Empty : reader.GetString(reference.Culture));
+            })
+            .OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(x => x.Version, StringComparer.Ordinal)
+            .ToList();
+
+        var types = new List<AssemblyTypeAudit>();
+        foreach (var handle in reader.TypeDefinitions)
+        {
+            var type = reader.GetTypeDefinition(handle);
+            var typeName = reader.GetString(type.Name);
+            var typeNamespace = type.Namespace.IsNil ? string.Empty : reader.GetString(type.Namespace);
+            var fullName = string.IsNullOrEmpty(typeNamespace) ? typeName : typeNamespace + "." + typeName;
+            if (!AssemblyAuditTypeTokens.Any(token => fullName.Contains(token, StringComparison.OrdinalIgnoreCase)))
+                continue;
+
+            var methods = type.GetMethods()
+                .Select(methodHandle => reader.GetString(reader.GetMethodDefinition(methodHandle).Name))
+                .Distinct(StringComparer.Ordinal)
+                .OrderBy(x => x, StringComparer.Ordinal)
+                .ToList();
+            var fields = type.GetFields()
+                .Select(fieldHandle => reader.GetString(reader.GetFieldDefinition(fieldHandle).Name))
+                .Distinct(StringComparer.Ordinal)
+                .OrderBy(x => x, StringComparer.Ordinal)
+                .ToList();
+
+            types.Add(new AssemblyTypeAudit(
+                fullName,
+                FormatTypeHandle(reader, type.BaseType),
+                type.Attributes.ToString(),
+                methods,
+                fields));
+        }
+
+        types.Sort((a, b) => StringComparer.Ordinal.Compare(a.FullName, b.FullName));
+        return new AssemblyAuditReport(
+            DateTimeOffset.UtcNow,
+            "0.3.0-alpha",
+            info.Name,
+            info.Length,
+            hash,
+            reader.GetString(assembly.Name),
+            assembly.Version.ToString(),
+            assembly.Culture.IsNil ? string.Empty : reader.GetString(assembly.Culture),
+            module.Mvid.IsNil ? string.Empty : reader.GetGuid(module.Mvid).ToString("D"),
+            references,
+            types,
+            [
+                "PE metadata inspection only: the assembly was not loaded or executed.",
+                "Type/member names are exact metadata evidence; this report does not prove runtime behavior or Mod compatibility.",
+                "Use an Assembly-CSharp.dll matching the exact RimWorld build before treating signatures as authoritative."
+            ]);
+    }
+
+    private static string FormatTypeHandle(MetadataReader reader, EntityHandle handle)
+    {
+        if (handle.IsNil) return string.Empty;
+        if (handle.Kind == HandleKind.TypeDefinition)
+        {
+            var type = reader.GetTypeDefinition((TypeDefinitionHandle)handle);
+            var ns = type.Namespace.IsNil ? string.Empty : reader.GetString(type.Namespace);
+            var name = reader.GetString(type.Name);
+            return string.IsNullOrEmpty(ns) ? name : ns + "." + name;
+        }
+        if (handle.Kind == HandleKind.TypeReference)
+        {
+            var type = reader.GetTypeReference((TypeReferenceHandle)handle);
+            var ns = type.Namespace.IsNil ? string.Empty : reader.GetString(type.Namespace);
+            var name = reader.GetString(type.Name);
+            return string.IsNullOrEmpty(ns) ? name : ns + "." + name;
+        }
+        return handle.Kind.ToString();
+    }
+
+    private static string ToAssemblyMarkdown(AssemblyAuditReport report)
+    {
+        var b = new StringBuilder();
+        b.AppendLine("# CSM Game Assembly Metadata Audit");
+        b.AppendLine();
+        b.AppendLine("- Generated UTC: " + report.GeneratedUtc.ToString("O"));
+        b.AppendLine("- Analyzer: " + report.AnalyzerVersion);
+        b.AppendLine("- Assembly: " + report.AssemblyName + " " + report.AssemblyVersion);
+        b.AppendLine("- File: " + report.FileName);
+        b.AppendLine("- Size: " + report.SizeBytes.ToString("N0") + " bytes");
+        b.AppendLine("- SHA-256: " + report.Sha256);
+        b.AppendLine("- Module MVID: " + report.ModuleVersionId);
+        b.AppendLine("- Culture: " + report.Culture);
+        b.AppendLine("- Assembly references: " + report.AssemblyReferences.Count);
+        b.AppendLine("- Matched relevant types: " + report.Types.Count);
+        b.AppendLine();
+        b.AppendLine("## Assembly references");
+        b.AppendLine();
+        b.AppendLine("| Name | Version | Culture |");
+        b.AppendLine("|---|---|---|");
+        foreach (var reference in report.AssemblyReferences)
+            b.AppendLine($"| {reference.Name} | {reference.Version} | {reference.Culture} |");
+        b.AppendLine();
+        b.AppendLine("## Relevant types and members");
+        b.AppendLine();
+        foreach (var type in report.Types)
+        {
+            b.AppendLine("### " + type.FullName);
+            b.AppendLine("- Base type: " + (string.IsNullOrEmpty(type.BaseType) ? "—" : type.BaseType));
+            b.AppendLine("- Attributes: " + type.Attributes);
+            b.AppendLine("- Methods: " + string.Join(", ", type.Methods));
+            b.AppendLine("- Fields: " + string.Join(", ", type.Fields));
+            b.AppendLine();
+        }
+        b.AppendLine("## Limitations");
+        b.AppendLine();
+        foreach (var warning in report.Warnings)
+            b.AppendLine("- " + warning);
+        return b.ToString();
     }
 
     private static ModSaveComparison CompareSaveMods(SaveSummary save, ModsSummary config)
@@ -755,6 +956,21 @@ internal static class Program
             if (duplicateSingle.ModComparison is null || !duplicateSingle.ModComparison.DuplicateInConfig.Contains("example.dup", StringComparer.OrdinalIgnoreCase))
                 throw new InvalidOperationException("Single-source report did not expose duplicate ModsConfig PackageIds.");
 
+            var ownAssemblyPath = typeof(Program).Assembly.Location;
+            if (!string.IsNullOrWhiteSpace(ownAssemblyPath) && File.Exists(ownAssemblyPath))
+            {
+                var ownAssemblyAudit = InspectAssembly(ownAssemblyPath);
+                if (ownAssemblyAudit.AssemblyName != "CSM.SaveAnalyzer" ||
+                    !ownAssemblyAudit.Types.Any(x => x.FullName == "CSM.SaveAnalyzer.ScribeInventoryAnalyzer" &&
+                        x.Methods.Contains("Analyze", StringComparer.Ordinal)))
+                    throw new InvalidOperationException("PE metadata assembly inspection test failed.");
+                Console.WriteLine("- Managed PE metadata assembly inspection: PASS");
+            }
+            else
+            {
+                Console.WriteLine("- Managed PE metadata assembly inspection: skipped (single-file host has no assembly path)");
+            }
+
             var malformed = Path.Combine(temp, "malformed.rws");
             File.WriteAllText(malformed, "<savegame><broken></savegame>");
             var malformedRejected = false;
@@ -789,12 +1005,19 @@ internal static class Program
     {
         Console.WriteLine("CSM Save Analyzer (read-only)");
         Console.WriteLine("  analyze-source --source A.rws [--source-mods-config A.xml] [--out report-prefix]");
+        Console.WriteLine("  inspect-assembly --assembly Assembly-CSharp.dll [--out report-prefix]");
         Console.WriteLine("  analyze --source A.rws --target B.rws [--source-mods-config A.xml] [--target-mods-config B.xml] [--out report-prefix]");
         Console.WriteLine("  --self-test");
-        Console.WriteLine("This alpha inventories XML/Scribe structure, decodes supported map payloads and builds static migration-domain candidates; it does not certify migration safety.");
+        Console.WriteLine("Assembly inspection reads PE metadata only; it does not load or execute the inspected assembly.");
+        Console.WriteLine("Save analysis remains read-only and does not certify migration safety.");
     }
 
     private sealed record Options(string? Source, string? Target, string? SourceMods, string? TargetMods, string? Output);
+    private sealed record AssemblyReferenceAudit(string Name, string Version, string Culture);
+    private sealed record AssemblyTypeAudit(string FullName, string BaseType, string Attributes, List<string> Methods, List<string> Fields);
+    private sealed record AssemblyAuditReport(DateTimeOffset GeneratedUtc, string AnalyzerVersion, string FileName,
+        long SizeBytes, string Sha256, string AssemblyName, string AssemblyVersion, string Culture, string ModuleVersionId,
+        List<AssemblyReferenceAudit> AssemblyReferences, List<AssemblyTypeAudit> Types, List<string> Warnings);
     private sealed record VersionRow(string Path, string Value);
     private sealed record PayloadRow(string Path, string Element, int Characters, string Reason);
     private sealed record SectionRow(string Name, int SourceCount, int TargetCount);
