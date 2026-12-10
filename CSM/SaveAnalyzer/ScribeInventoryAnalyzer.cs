@@ -2003,8 +2003,11 @@ internal static class ScribeInventoryAnalyzer
             TrimForReport(largeIndexed);
             if (largeIndexed.Objects.Count != MaxReportSamples || largeIndexed.ReferenceCandidates.Count != MaxReportSamples ||
                 largeIndexed.DependencyEdges.Count != MaxReportSamples || largeIndexed.LoadIdDefinitions.Count != MaxReportSamples ||
-                largeIndexed.ObjectRecordCount != 5001 || largeIndexed.ReferenceCandidateRecordCount != 10002 ||
-                largeIndexed.DependencyEdgeRecordCount != 10002)
+                largeIndexed.DefReferenceCandidates.Count != MaxReportSamples ||
+                largeIndexed.UnresolvedReferenceCandidates.Count != MaxReportSamples ||
+                largeIndexed.ObjectRecordCount != 5001 || largeIndexed.LoadIdDefinitionCount != 5001 ||
+                largeIndexed.DefReferenceCandidateCount != 5001 || largeIndexed.ReferenceCandidateRecordCount != 15003 ||
+                largeIndexed.DependencyEdgeRecordCount != 15003 || largeIndexed.UnresolvedReferenceRecordCount != 5001)
                 throw new InvalidOperationException("Bounded report samples did not retain full record counts after archive generation.");
             using (var indexStream = new FileStream(Path.Combine(largeIndexDirectory, largeIndexed.IndexArchiveFileName!), FileMode.Open, FileAccess.Read, FileShare.Read))
             using (var indexArchive = new ZipArchive(indexStream, ZipArchiveMode.Read))
@@ -2025,6 +2028,54 @@ internal static class ScribeInventoryAnalyzer
                     CountLines(indexArchive, "dependency-edges.jsonl") != 15003 ||
                     CountLines(indexArchive, "unresolved-reference-candidates.jsonl") != 5001)
                     throw new InvalidOperationException("Full JSONL index archive completeness test failed.");
+            }
+
+            // Exercise opaque metadata spooling beyond the report sample cap and verify that the
+            // sidecar XML archive and the index JSONL both preserve every opaque node.
+            var opaqueStressSave = Path.Combine(temp, "opaque-stress.rws");
+            using (var opaqueWriter = new StreamWriter(opaqueStressSave, false, new UTF8Encoding(false)))
+            {
+                opaqueWriter.Write("<savegame><game><things>");
+                for (var i = 0; i < 501; i++)
+                {
+                    opaqueWriter.Write("<li Class=\\"TestMod.CustomThing, TestMod\\"><id>Thing_Custom");
+                    opaqueWriter.Write(i.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                    opaqueWriter.Write("</id></li>");
+                }
+                opaqueWriter.Write("</things></game></savegame>");
+            }
+
+            var opaqueStressDirectory = Path.Combine(temp, "opaque-stress-output");
+            var opaqueStress = Analyze(opaqueStressSave, "opaque-stress", opaqueStressDirectory);
+            if (opaqueStress.OpaqueNodeCount != 501 || opaqueStress.OpaqueNodes.Count != MaxReportSamples ||
+                !opaqueStress.IndexArchiveVerified ||
+                opaqueStress.IndexRecordCounts.GetValueOrDefault("opaqueNodes") != 501 ||
+                File.Exists(opaqueStress.OpaqueNodeSpoolPath!))
+                throw new InvalidOperationException("Opaque metadata disk spooling, bounded samples or cleanup test failed.");
+
+            var opaqueSidecarPath = Path.Combine(opaqueStressDirectory, opaqueStress.OpaqueArchiveFileName
+                ?? throw new InvalidOperationException("Opaque stress sidecar filename missing."));
+            using (var opaqueSidecarStream = new FileStream(opaqueSidecarPath, FileMode.Open, FileAccess.Read, FileShare.Read))
+            using (var opaqueSidecar = new ZipArchive(opaqueSidecarStream, ZipArchiveMode.Read))
+            {
+                if (opaqueSidecar.Entries.Count != 501)
+                    throw new InvalidOperationException("Opaque XML sidecar did not preserve every stress fixture node.");
+            }
+
+            using (var opaqueIndexStream = new FileStream(
+                Path.Combine(opaqueStressDirectory, opaqueStress.IndexArchiveFileName
+                    ?? throw new InvalidOperationException("Opaque stress index filename missing.")),
+                FileMode.Open, FileAccess.Read, FileShare.Read))
+            using (var opaqueIndex = new ZipArchive(opaqueIndexStream, ZipArchiveMode.Read))
+            {
+                var metadataEntry = opaqueIndex.GetEntry("opaque-node-metadata.jsonl")
+                    ?? throw new InvalidOperationException("Opaque metadata JSONL index entry missing.");
+                using var metadataStream = metadataEntry.Open();
+                using var metadataReader = new StreamReader(metadataStream);
+                var metadataCount = 0;
+                while (metadataReader.ReadLine() is not null) metadataCount++;
+                if (metadataCount != 501)
+                    throw new InvalidOperationException("Opaque metadata JSONL archive did not preserve every stress fixture record.");
             }
 
             if (!inventory.AmbiguousClassCounts.ContainsKey("Pawn"))
