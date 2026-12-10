@@ -41,7 +41,7 @@ The command writes:
 - Opens two .rws files read-only.
 - Computes SHA-256 fingerprints.
 - Inventories XML element names, structural section paths, Class attributes, candidate version tokens, ID-like fields, reference-shaped tokens and large/compressed-looking text nodes.
-- Compares active PackageIds, known expansions and load order when two ModsConfig files are supplied.
+- Compares embedded save `meta/modIds` with `ModsConfig.xml` active PackageIds, preserving list order and duplicate entries; reports missing/extra IDs, load-order mismatch and duplicate PackageIds. Compares known expansions when available.
 - Builds a Scribe Class-node index and coarse Pawn/Thing/Map/WorldObject/Faction/Zone/Area/ResearchManager categories.
 - Reconstructs candidate LoadIDs for selected core types, indexes LoadID-shaped reference values and reports duplicate/unresolved candidates.
 - Associates each stored reference candidate with its nearest serialized Class owner and emits a static dependency-edge inventory with target-index status, dependency group, potential impact and migration scope. Direct identity fields are excluded from outgoing edges to prevent false self-dependencies.
