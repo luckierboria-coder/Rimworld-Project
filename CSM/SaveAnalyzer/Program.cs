@@ -590,6 +590,9 @@ internal static class Program
             var duplicateSummary = ScanMods(duplicateConfig);
             if (!FindDuplicates(duplicateSummary.ActiveMods).Contains("example.dup", StringComparer.OrdinalIgnoreCase))
                 throw new InvalidOperationException("Duplicate ModsConfig PackageId detection test failed.");
+            var duplicateSingle = AnalyzeSource(new Options(a, null, duplicateConfig, null, null), Path.Combine(temp, "duplicate-single-opaque"));
+            if (duplicateSingle.ModComparison is null || !duplicateSingle.ModComparison.DuplicateInConfig.Contains("example.dup", StringComparer.OrdinalIgnoreCase))
+                throw new InvalidOperationException("Single-source report did not expose duplicate ModsConfig PackageIds.");
 
             var malformed = Path.Combine(temp, "malformed.rws");
             File.WriteAllText(malformed, "<savegame><broken></savegame>");
