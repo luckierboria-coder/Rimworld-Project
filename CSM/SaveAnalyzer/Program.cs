@@ -664,7 +664,12 @@ internal static class Program
         b.AppendLine("- Candidate dependency edges with a Class owner: " + inventory.DependencyEdgeCandidateCount);
         b.AppendLine("- Stored dependency edges for inspection: " + inventory.DependencyEdges.Count);
         b.AppendLine("- Structural Class containment records: " + inventory.StructuralContainment.Count);
-        b.AppendLine("- Detailed object/reference records remain sampled; structural containment is not proof of runtime ownership.");
+        b.AppendLine("- Stored object records: " + inventory.Objects.Count + " (complete in-memory index; no fixed 5,000-record truncation).");
+        b.AppendLine("- Stored reference candidates: " + inventory.ReferenceCandidates.Count + " (complete in-memory index; no fixed 10,000-record truncation).");
+        b.AppendLine("- Structural containment is not proof of Scribe deep ownership.");
+        b.AppendLine("- Migration data-domain candidates (path heuristic):");
+        foreach (var item in inventory.MigrationDomainCounts.OrderBy(x => x.Key, StringComparer.OrdinalIgnoreCase))
+            b.AppendLine("  - " + item.Key + ": " + item.Value);
         foreach (var item in inventory.ReferenceEvidenceCounts.OrderBy(x => x.Key, StringComparer.OrdinalIgnoreCase))
             b.AppendLine("- Reference evidence: " + item.Key + ": " + item.Value);
         b.AppendLine("- Reference candidates without a Class owner: " + inventory.UnownedReferenceCandidateCount);
