@@ -81,3 +81,6 @@ The analyzer records version tokens found in the save; it does not hard-code the
 See ../docs/PROGRESS.md for the current project checkpoint and next development steps.
 
 See ../docs/M1.1-SCRIBE-AND-MAP-PAYLOADS.md for the evidence-based Scribe and map payload notes.
+
+
+Mode B safety note: a map-local A/B collision is not an automatic Source Override candidate. The static analyzer cannot reliably distinguish natural terrain, rocks, wild plants and natural roofs from player-created content. Runtime classification must happen before any future Source Override preview.
