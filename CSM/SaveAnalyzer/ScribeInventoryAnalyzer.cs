@@ -1181,6 +1181,13 @@ internal static class ScribeInventoryAnalyzer
                     result.UnresolvedReferenceCandidates.Add(unresolved);
             }
         }
+
+        // These maps are only needed while resolving references and writing the unresolved spool.
+        // Release them before map-closure construction and before a caller begins the next save.
+        result.ReferenceCountsById.Clear();
+        result.ReferenceFirstPathById.Clear();
+        result.ReferenceFirstCandidateById.Clear();
+        result.LoadIdByObjectPath.Clear();
     }
 
     private static bool IsPayloadFieldName(string fieldName) =>
@@ -1311,6 +1318,12 @@ internal static class ScribeInventoryAnalyzer
                 repeatedCount,
                 "Map-rooted static closure over structural Class containment and unique LoadID-shaped reference candidates; not runtime ownership or Scribe cross-reference proof."));
         }
+
+        // The closure report is now materialized. These scan-time path indexes are not part of
+        // the public result and must not remain alive across A/B analysis.
+        result.ObjectPaths.Clear();
+        result.ChildrenByParent.Clear();
+        result.MapRoots.Clear();
     }
 
     private static string GetLoadIdNamespace(string loadId)
@@ -1973,6 +1986,10 @@ internal static class ScribeInventoryAnalyzer
                 largeWriter.Write("</things></li></maps></game></savegame>");
             }
             var large = Analyze(largeSave, "large", null);
+            if (large.ObjectPaths.Count != 0 || large.ChildrenByParent.Count != 0 || large.MapRoots.Count != 0 ||
+                large.LoadIdByObjectPath.Count != 0 || large.ReferenceCountsById.Count != 0 ||
+                large.ReferenceFirstPathById.Count != 0 || large.ReferenceFirstCandidateById.Count != 0)
+                throw new InvalidOperationException("Transient object/reference lookup indexes were not released after analysis.");
             if (large.ObjectRecordCount != 5001 || large.Objects.Count != MaxReportSamples ||
                 large.LoadIdDefinitionCount != 5001 || large.LoadIdDefinitions.Count != MaxReportSamples)
                 throw new InvalidOperationException("Disk-backed object/LoadID indexing did not preserve all records while bounding report samples.");
