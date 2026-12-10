@@ -63,7 +63,11 @@ The command writes:
 
 ## Limitations
 
-This is the read-only analysis foundation for the future migration engine, not a standalone end product or a migration engine. It does not execute RimWorld Scribe, resolve cross-references through the game runtime, map ThingDef short hashes through DefDatabase, validate Def availability, instantiate Mod components, merge research, validate Mode B placement or write saves. Unknown Mod fields embedded inside core Class nodes may not be captured by the sidecar heuristic. It must not be used to infer that a save is safe to migrate.
+This is the read-only analysis foundation for the future migration engine, not a standalone end product or a migration engine.
+
+## Exact game assembly metadata audit
+
+The `inspect-assembly --assembly Assembly-CSharp.dll` command reads managed PE metadata without loading or executing the target assembly. It records assembly identity, MVID, SHA-256, referenced assemblies, and types/methods/fields relevant to Scribe, cross-reference resolution, object directories, DefDatabase, maps, pawns, world objects, components, research, ideology and other migration-critical systems. Use the exact `Assembly-CSharp.dll` from the target RimWorld build; metadata names are evidence, not runtime behavior proof. It does not execute RimWorld Scribe, resolve cross-references through the game runtime, map ThingDef short hashes through DefDatabase, validate Def availability, instantiate Mod components, merge research, validate Mode B placement or write saves. Unknown Mod fields embedded inside core Class nodes may not be captured by the sidecar heuristic. It must not be used to infer that a save is safe to migrate.
 
 The analyzer records version tokens found in the save; it does not hard-code the current game patch. The future in-game Runtime Bridge will inspect the running game's version and assembly identity, then probe required types and members by capability. Unknown capability profiles remain read-only and cannot perform migration.
 
