@@ -252,3 +252,9 @@ feature/csm-m1-save-analyzer
 - A/B reports now include the full M0 Mode B data-domain policy: B Map/world authority, A colony-content candidate, A+B research merge, explicit adapters for ideology/WorldPawns/shared state, and hard blocking for unclassified data.
 - This policy table is serialized in JSON and rendered in Markdown; synthetic tests verify key B-authority, research-merge and unknown-domain entries.
 - This prevents LoadID collisions from being interpreted as generic A-wins conflicts. Source Override remains a future M2 user-selected operation, not an analyzer action.
+
+### M1.2.5 follow-up — preserve unknown Mod payloads
+
+- Corrected `SharedOrGlobalDependencyCandidate` to match M0's unknown Mod component/reference rule: preserve source raw payload where possible, classify/report it, and block output if loss may corrupt the save.
+- Cross-save conflicts in this domain now receive a raw-payload preservation/blocking disposition instead of being treated as B-authoritative or overwriteable.
+- Added a synthetic shared GameComponent-like LoadID collision to verify the policy disposition.
