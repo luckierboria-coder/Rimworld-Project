@@ -186,3 +186,10 @@ feature/csm-m1-save-analyzer
 - Expanded high-potential-impact scoring for ownership, parent-holder, container and map/world dependencies.
 - Added a synthetic `parentHolder` edge from a building to a ThingOwner-contained Thing; test verifies field provenance, high impact tier and unique target object path.
 - This remains a static name-based heuristic, not runtime Scribe_References proof.
+
+### M1.2.3 follow-up — ideology/precept subsystem
+
+- Added `IdeologyAndPrecepts` object subsystem candidate for ideo/ideology manager, precept and ritual-obligation paths/types.
+- Dependency edges owned by these objects receive the `Ideology/precept state` group; their migration domain remains a shared-ideology dependency candidate.
+- Synthetic fixture verifies a Precept-to-Thing candidate edge and source subsystem/domain attribution.
+- This does not authorize importing A's ideology or overriding B's ideology; actual ownership and conflict policy remain future semantic-adapter work.
