@@ -714,10 +714,10 @@ internal static class Program
 
         if (inventory.CompressedPayloads.Count > 0)
         {
-            b.AppendLine("| Payload | Status | Format | Decoded bytes | Cells | Non-zero cells | Map-size match |");
-            b.AppendLine("|---|---|---|---:|---:|---:|---|");
+            b.AppendLine("| Payload | Status | Format / shape candidate | Decoded bytes | Expected cells | Thing-map cells | Non-zero Thing-map cells | Map-size match |");
+            b.AppendLine("|---|---|---|---:|---:|---:|---:|---|");
             foreach (var item in inventory.CompressedPayloads)
-                b.AppendLine($"| {item.ElementName} | {item.Status} | {item.Format} | {item.DecodedBytes} | {item.DecodedCellCount?.ToString() ?? "—"} | {item.NonZeroCellCount?.ToString() ?? "—"} | {item.LengthMatchesMapSize?.ToString() ?? "—"} |");
+                b.AppendLine($"| {item.ElementName} | {item.Status} | {item.Format} | {item.DecodedBytes} | {item.ExpectedCellCount?.ToString() ?? "—"} | {item.DecodedCellCount?.ToString() ?? "—"} | {item.NonZeroCellCount?.ToString() ?? "—"} | {item.LengthMatchesMapSize?.ToString() ?? "—"} |");
             b.AppendLine();
         }
 
