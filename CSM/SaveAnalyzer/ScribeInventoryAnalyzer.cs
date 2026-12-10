@@ -711,10 +711,14 @@ internal static class ScribeInventoryAnalyzer
             frame.Path.Contains("/innerList[", StringComparison.OrdinalIgnoreCase) ||
             frame.Path.Contains("/contents[", StringComparison.OrdinalIgnoreCase))
             return "ContainerChildCandidate";
-        if (className.Contains("Comp", StringComparison.OrdinalIgnoreCase) ||
-            kind.EndsWith("Comp", StringComparison.OrdinalIgnoreCase))
+        var componentCollection = frame.Path.Contains("/comps[", StringComparison.OrdinalIgnoreCase) ||
+            frame.Path.Contains("/components[", StringComparison.OrdinalIgnoreCase) ||
+            frame.Path.Contains("/modComponents[", StringComparison.OrdinalIgnoreCase);
+        if (kind is "ThingComp" or "PawnComp" or "HediffComp" or "WorldObjectComp" or "MapComponent" ||
+            (componentCollection && (className.EndsWith("Comp", StringComparison.OrdinalIgnoreCase) ||
+                                     className.Contains("Component", StringComparison.OrdinalIgnoreCase))))
             return "ComponentOfParentCandidate";
-        if (frame.Path.Contains("/maps[", StringComparison.OrdinalIgnoreCase) && kind is "Thing" or "Pawn")
+        if (frame.Path.Contains("/maps[", StringComparison.OrdinalIgnoreCase) && (kind is "Thing" or "Pawn"))
             return "MapResidentCandidate";
         if (frame.Path.Contains("/worldPawns[", StringComparison.OrdinalIgnoreCase))
             return "WorldPawnRegistryMemberCandidate";
@@ -1109,9 +1113,13 @@ internal static class ScribeInventoryAnalyzer
                 throw new InvalidOperationException("Scribe reference resolution candidate test failed.");
             if (inventory.UnresolvedReferenceCandidateCount < 1)
                 throw new InvalidOperationException("Unresolved reference candidate test failed.");
-            if (!inventory.DependencyEdges.Any(x => x.SourceClassName == "Verse.Building" && x.FieldName == "map" && x.TargetLoadId == "Map_7" && x.TargetResolved &&
-                x.DependencyGroup == "Map Things/buildings"))
-                throw new InvalidOperationException("Owner-associated resolved dependency edge test failed.");
+            var mapEdge = inventory.DependencyEdges.FirstOrDefault(x => x.SourceClassName == "Verse.Building" &&
+                x.FieldName == "map" && x.TargetLoadId == "Map_7");
+            if (mapEdge is null || !mapEdge.TargetResolved || !mapEdge.IsUniquelyResolved ||
+                mapEdge.TargetNamespace != "Map" || mapEdge.TargetObjectPath is null ||
+                !mapEdge.TargetObjectPath.EndsWith("/maps[1]/li[1]", StringComparison.Ordinal) ||
+                mapEdge.DependencyGroup != "Map Things/buildings")
+                throw new InvalidOperationException("Owner-associated unique Map dependency edge resolution test failed.");
             if (!inventory.DependencyEdges.Any(x => x.SourceClassName == "Pawn" && x.FieldName == "other" &&
                 x.DependencyGroup == "World-pawn references"))
                 throw new InvalidOperationException("World-pawn dependency grouping test failed.");
@@ -1128,18 +1136,38 @@ internal static class ScribeInventoryAnalyzer
                 throw new InvalidOperationException("Opaque root lost its enclosing map Class context.");
             if (!inventory.DependencyEdges.Any(x => x.SourceLoadId == "Thing_Human88" && x.FieldName == "label" && x.FieldEvidence == "Likely incidental scalar text"))
                 throw new InvalidOperationException("Incidental scalar evidence classification failed.");
-            if (!inventory.DependencyEdges.Any(x => x.TargetLoadId == "Faction_1" && x.ResolutionStatus == "Ambiguous duplicate candidates"))
-                throw new InvalidOperationException("Duplicate candidate ambiguity classification failed.");
+            var ambiguousFactionEdge = inventory.DependencyEdges.FirstOrDefault(x => x.TargetLoadId == "Faction_1");
+            if (ambiguousFactionEdge is null || ambiguousFactionEdge.TargetResolved ||
+                ambiguousFactionEdge.IsUniquelyResolved || ambiguousFactionEdge.TargetObjectPath is not null ||
+                ambiguousFactionEdge.TargetNamespace != "Faction" ||
+                ambiguousFactionEdge.ResolutionStatus != "Ambiguous duplicate candidates")
+                throw new InvalidOperationException("Duplicate target must remain ambiguous and must not be linked to an arbitrary node.");
+            if (!inventory.ReferenceResolutionCounts.TryGetValue("Ambiguous", out var ambiguousCount) || ambiguousCount == 0)
+                throw new InvalidOperationException("Ambiguous reference-resolution summary was not populated.");
             var domainSave = Path.Combine(temp, "domains.rws");
             File.WriteAllText(domainSave, "<savegame><game><maps><li Class=\"Verse.Map\"><uniqueID>7</uniqueID><things><li Class=\"Verse.Building\"><id>Thing_Wall1</id></li></things></li></maps><researchManager Class=\"ResearchManager\"><currentProj>Smithing</currentProj></researchManager><world><factions><li Class=\"Faction\"><loadID>4</loadID></li></factions><worldObjects><li Class=\"WorldObject\"><id>9</id></li></worldObjects></world><thingOwner Class=\"Verse.ThingOwner\"><innerList><li Class=\"Verse.Thing\"><id>Thing_Contained</id></li></innerList></thingOwner><thing Class=\"Verse.Building\"><id>Thing_ComponentParent</id><comps><li Class=\"Verse.ThingComp\"><state>1</state></li></comps></thing></game></savegame>");
             var domains = Analyze(domainSave, "domains", null);
+            var compObject = domains.Objects.FirstOrDefault(x => x.ClassName == "Verse.ThingComp");
             if (!domains.Objects.Any(x => x.Kind == "Map" && x.MigrationDomain == "MapContainer") ||
                 !domains.Objects.Any(x => x.Kind == "Thing" && x.MigrationDomain == "ColonyMapContentCandidate") ||
                 !domains.Objects.Any(x => x.Kind == "ResearchManager" && x.MigrationDomain == "ResearchMergeCandidate") ||
                 !domains.Objects.Any(x => x.Kind == "Faction" && x.MigrationDomain == "WorldAuthorityCandidate") ||
                 !domains.Objects.Any(x => x.CandidateLoadId == "Thing_Contained" && x.ObjectRelationship == "ContainerChildCandidate") ||
-                !domains.Objects.Any(x => x.ClassName == "Verse.ThingComp" && x.ObjectRelationship == "ComponentOfParentCandidate"))
-                throw new InvalidOperationException("Migration-domain classification test failed.");
+                compObject is null || compObject.ObjectRelationship != "ComponentOfParentCandidate" ||
+                compObject.ParentObjectClassName != "Verse.Building" ||
+                compObject.ParentObjectPath is null || !compObject.ParentObjectPath.EndsWith("thing[1]", StringComparison.Ordinal))
+                throw new InvalidOperationException("Migration-domain and parent-object relationship test failed.");
+
+            var namespaceSave = Path.Combine(temp, "namespace-identity.rws");
+            File.WriteAllText(namespaceSave, "<savegame><game><maps><li Class=\\"Verse.Map\\"><uniqueID>42</uniqueID></li></maps><things><li Class=\\"Verse.Building\\"><id>Thing_42</id><map>Map_42</map></li></things><worldObjects><li Class=\\"WorldObject\\"><id>42</id></li></worldObjects></game></savegame>");
+            var namespaces = Analyze(namespaceSave, "namespaces", null);
+            var namespaceEdge = namespaces.DependencyEdges.Single(x => x.TargetLoadId == "Map_42");
+            if (namespaceEdge.SourceNamespace != "Thing" || namespaceEdge.TargetNamespace != "Map" ||
+                namespaceEdge.TargetObjectPath is null || !namespaceEdge.TargetObjectPath.Contains("/maps[1]/li[1]", StringComparison.Ordinal) ||
+                !namespaces.LoadIdDefinitions.Any(x => x.LoadId == "Thing_42" && x.LoadIdNamespace == "Thing") ||
+                !namespaces.LoadIdDefinitions.Any(x => x.LoadId == "Map_42" && x.LoadIdNamespace == "Map") ||
+                !namespaces.LoadIdDefinitions.Any(x => x.LoadId == "WorldObject_42" && x.LoadIdNamespace == "WorldObject"))
+                throw new InvalidOperationException("LoadID namespace isolation and graph-node linking test failed.");
 
             var largeSave = Path.Combine(temp, "large-index.rws");
             using (var largeWriter = new StreamWriter(largeSave, false, new UTF8Encoding(false)))
@@ -1198,8 +1226,10 @@ internal static class ScribeInventoryAnalyzer
 
             Console.WriteLine("CSM Scribe inventory self-test: PASS");
             Console.WriteLine("- Thing/Map/Faction LoadID candidate indexing: PASS");
-            Console.WriteLine("- Resolved and unresolved reference candidates: PASS");
-            Console.WriteLine("- Owner-associated dependency graph edges: PASS");
+            Console.WriteLine("- Unique, ambiguous and unresolved reference candidates: PASS");
+            Console.WriteLine("- LoadID namespace identity and target-node linking: PASS");
+            Console.WriteLine("- Deterministic owner-associated dependency graph edges: PASS");
+            Console.WriteLine("- Parent-object and component/container relationship candidates: PASS");
             Console.WriteLine("- Unqualified Class ambiguity handling: PASS");
             Console.WriteLine("- Duplicate LoadID detection: PASS");
             Console.WriteLine("- Base64 + zlib/raw Deflate + raw Base64 ushort-grid decoding: PASS");
