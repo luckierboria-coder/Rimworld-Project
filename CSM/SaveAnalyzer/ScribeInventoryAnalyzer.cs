@@ -12,6 +12,8 @@ internal sealed class ScribeInventoryResult
     public int SerializedObjectCount { get; set; }
     public int CandidateReferenceCount { get; set; }
     public int UnresolvedReferenceCandidateCount { get; set; }
+    public int AmbiguousReferenceCandidateCount { get; set; }
+    public Dictionary<string, int> ReferenceResolutionCounts { get; } = new(StringComparer.OrdinalIgnoreCase);
     public Dictionary<string, int> ClassCounts { get; } = new(StringComparer.OrdinalIgnoreCase);
     public Dictionary<string, int> ObjectKindCounts { get; } = new(StringComparer.OrdinalIgnoreCase);
     public Dictionary<string, int> MigrationDomainCounts { get; } = new(StringComparer.OrdinalIgnoreCase);
@@ -50,13 +52,16 @@ internal sealed record ScribeObjectRecord(string ClassName, string Kind, string 
     public string? ParentObjectClassName { get; init; }
     public string ObjectRelationship { get; init; } = "Unknown";
     public string RelationshipEvidence { get; init; } = "Structural XML containment only; not verified Scribe ownership";
+    public string CandidateLoadIdNamespace { get; init; } = "Unknown";
 }
-internal sealed record LoadIdDefinitionRecord(string LoadId, string Kind, string Path, string IdentityBasis);
+internal sealed record LoadIdDefinitionRecord(string LoadId, string LoadIdNamespace, string Kind, string Path, string IdentityBasis);
 internal sealed record LoadIdDuplicateRecord(string LoadId, int DefinitionCount, List<string> Paths);
 internal sealed record LoadIdReferenceRecord(string LoadId, string Prefix, string Path, bool Resolved,
     string? OwnerClassName, string? OwnerKind, string? OwnerPath, string FieldName, int TargetDefinitionCount)
 {
     public string FieldEvidence { get; init; } = "Unclassified candidate";
+    public string TargetNamespace { get; init; } = "Unknown";
+    public bool IsUniquelyResolved => TargetDefinitionCount == 1;
     public string ResolutionStatus => TargetDefinitionCount switch { 0 => "Not indexed", 1 => "Unique candidate", _ => "Ambiguous duplicate candidates" };
 }
 internal sealed record DependencyEdgeRecord(string? SourceLoadId, string? SourceClassName, string? SourceKind,
@@ -64,6 +69,10 @@ internal sealed record DependencyEdgeRecord(string? SourceLoadId, string? Source
     int TargetDefinitionCount, string Confidence, string Severity, string MigrationScope, string DependencyGroup)
 {
     public string FieldEvidence { get; init; } = "Unclassified candidate";
+    public string SourceNamespace { get; init; } = "Unknown";
+    public string TargetNamespace { get; init; } = "Unknown";
+    public string? TargetObjectPath { get; init; }
+    public bool IsUniquelyResolved => TargetDefinitionCount == 1;
     public string ResolutionStatus => TargetDefinitionCount switch { 0 => "Not indexed", 1 => "Unique candidate", _ => "Ambiguous duplicate candidates" };
     public string SourceMigrationDomain { get; init; } = "Unknown";
 }
@@ -326,6 +335,7 @@ internal static class ScribeInventoryAnalyzer
         result.Objects.Add(new ScribeObjectRecord(className, kind, frame.Path, defName, loadId, basis)
         {
             MigrationDomain = migrationDomain,
+            CandidateLoadIdNamespace = loadId is null ? "Unknown" : GetLoadIdNamespace(loadId),
             ParentObjectPath = frame.EnclosingClassPath,
             ParentObjectClassName = frame.EnclosingClassName,
             ObjectRelationship = objectRelationship
@@ -335,7 +345,7 @@ internal static class ScribeInventoryAnalyzer
                 "Nested serialized Class node; structural containment only, not verified Scribe deep ownership"));
 
         if (!string.IsNullOrWhiteSpace(loadId))
-            result.LoadIdDefinitions.Add(new LoadIdDefinitionRecord(loadId, kind, frame.Path, basis ?? "inferred identity"));
+            result.LoadIdDefinitions.Add(new LoadIdDefinitionRecord(loadId, GetLoadIdNamespace(loadId), kind, frame.Path, basis ?? "inferred identity"));
     }
 
     private static string Classify(string className, string path)
@@ -541,7 +551,11 @@ internal static class ScribeInventoryAnalyzer
         result.ReferenceFirstPathById.TryAdd(loadId, path);
 
         var candidate = new LoadIdReferenceRecord(loadId, prefix, path, false,
-            ownerClassName, ownerKind, ownerPath, fieldName, 0) { FieldEvidence = ClassifyFieldEvidence(fieldName, path) };
+            ownerClassName, ownerKind, ownerPath, fieldName, 0)
+        {
+            FieldEvidence = ClassifyFieldEvidence(fieldName, path),
+            TargetNamespace = CanonicalLoadIdNamespace(prefix)
+        };
         Increment(result.ReferenceEvidenceCounts, candidate.FieldEvidence);
         result.ReferenceFirstCandidateById.TryAdd(loadId, candidate);
 
@@ -564,16 +578,15 @@ internal static class ScribeInventoryAnalyzer
     {
         var definitionGroups = result.LoadIdDefinitions
             .GroupBy(x => x.LoadId, StringComparer.Ordinal)
-            .ToDictionary(x => x.Key, x => x.ToList(), StringComparer.Ordinal);
+            .ToDictionary(x => x.Key, x => x.OrderBy(y => y.Path, StringComparer.Ordinal).ToList(), StringComparer.Ordinal);
 
-        foreach (var group in definitionGroups)
+        foreach (var group in definitionGroups.OrderBy(x => x.Key, StringComparer.Ordinal))
         {
             if (group.Value.Count > 1)
                 result.DuplicateLoadIds.Add(new LoadIdDuplicateRecord(group.Key, group.Value.Count,
-                    group.Value.Select(x => x.Path).Take(20).ToList()));
+                    group.Value.Select(x => x.Path).ToList()));
         }
 
-        result.DuplicateLoadIds.Sort((a, b) => string.Compare(a.LoadId, b.LoadId, StringComparison.Ordinal));
         var definitionsByPath = result.LoadIdDefinitions
             .GroupBy(x => x.Path, StringComparer.Ordinal)
             .ToDictionary(x => x.Key, x => x.First().LoadId, StringComparer.Ordinal);
@@ -581,9 +594,25 @@ internal static class ScribeInventoryAnalyzer
         for (var i = 0; i < result.ReferenceCandidates.Count; i++)
         {
             var candidate = result.ReferenceCandidates[i];
-            var definitionCount = definitionGroups.TryGetValue(candidate.LoadId, out var matches) ? matches.Count : 0;
-            var resolved = definitionCount > 0;
-            candidate = candidate with { Resolved = resolved, TargetDefinitionCount = definitionCount };
+            var matches = definitionGroups.TryGetValue(candidate.LoadId, out var found) ? found : [];
+            var definitionCount = matches.Count;
+            var uniquelyResolved = definitionCount == 1;
+            var resolution = definitionCount switch
+            {
+                0 => "Unresolved",
+                1 => "Unique",
+                _ => "Ambiguous"
+            };
+            Increment(result.ReferenceResolutionCounts, resolution);
+            if (definitionCount > 1)
+                result.AmbiguousReferenceCandidateCount++;
+
+            candidate = candidate with
+            {
+                Resolved = uniquelyResolved,
+                TargetDefinitionCount = definitionCount,
+                TargetNamespace = GetLoadIdNamespace(candidate.LoadId)
+            };
             result.ReferenceCandidates[i] = candidate;
 
             if (candidate.OwnerPath is null)
@@ -601,7 +630,7 @@ internal static class ScribeInventoryAnalyzer
                 candidate.FieldName,
                 candidate.LoadId,
                 PrefixToKind(candidate.Prefix),
-                resolved,
+                uniquelyResolved,
                 definitionCount,
                 "Static LoadID-shaped text associated with nearest Class node; not runtime-confirmed Scribe_References",
                 severity,
@@ -609,28 +638,68 @@ internal static class ScribeInventoryAnalyzer
                 group)
             {
                 FieldEvidence = candidate.FieldEvidence,
+                SourceNamespace = sourceLoadId is null ? "Unknown" : GetLoadIdNamespace(sourceLoadId),
+                TargetNamespace = candidate.TargetNamespace,
+                TargetObjectPath = uniquelyResolved ? matches[0].Path : null,
                 SourceMigrationDomain = ClassifyMigrationDomain(candidate.OwnerPath, candidate.OwnerKind ?? string.Empty)
             });
         }
 
-        foreach (var item in result.ReferenceCountsById)
+        foreach (var item in result.ReferenceCountsById.OrderBy(x => x.Key, StringComparer.Ordinal))
         {
             var definitionCount = definitionGroups.TryGetValue(item.Key, out var matches) ? matches.Count : 0;
             if (definitionCount > 0) continue;
 
             result.UnresolvedReferenceCandidateCount += item.Value;
-            if (result.UnresolvedReferenceCandidates.Count < 500)
-            {
-                var match = LoadIdPattern.Match(item.Key);
-                var prefix = match.Success ? match.Groups["prefix"].Value : "Unknown";
-                var first = result.ReferenceFirstCandidateById.TryGetValue(item.Key, out var candidate)
-                    ? candidate
-                    : new LoadIdReferenceRecord(item.Key, prefix,
-                        result.ReferenceFirstPathById.TryGetValue(item.Key, out var path) ? path : string.Empty,
-                        false, null, null, null, string.Empty, 0);
-                result.UnresolvedReferenceCandidates.Add(first with { Resolved = false, TargetDefinitionCount = 0 });
-            }
+            var match = LoadIdPattern.Match(item.Key);
+            var prefix = match.Success ? match.Groups["prefix"].Value : "Unknown";
+            var first = result.ReferenceFirstCandidateById.TryGetValue(item.Key, out var candidate)
+                ? candidate
+                : new LoadIdReferenceRecord(item.Key, prefix,
+                    result.ReferenceFirstPathById.TryGetValue(item.Key, out var path) ? path : string.Empty,
+                    false, null, null, null, string.Empty, 0)
+                {
+                    TargetNamespace = CanonicalLoadIdNamespace(prefix)
+                };
+            result.UnresolvedReferenceCandidates.Add(first with { Resolved = false, TargetDefinitionCount = 0 });
         }
+
+        result.DependencyEdges.Sort((left, right) =>
+        {
+            var compare = StringComparer.Ordinal.Compare(left.SourcePath, right.SourcePath);
+            if (compare != 0) return compare;
+            compare = StringComparer.Ordinal.Compare(left.FieldName, right.FieldName);
+            if (compare != 0) return compare;
+            compare = StringComparer.Ordinal.Compare(left.TargetLoadId, right.TargetLoadId);
+            if (compare != 0) return compare;
+            return StringComparer.Ordinal.Compare(left.TargetObjectPath, right.TargetObjectPath);
+        });
+    }
+
+    private static string GetLoadIdNamespace(string loadId)
+    {
+        var match = LoadIdPattern.Match(loadId);
+        return match.Success ? CanonicalLoadIdNamespace(match.Groups["prefix"].Value) : "Unknown";
+    }
+
+    private static string CanonicalLoadIdNamespace(string prefix)
+    {
+        if (string.IsNullOrWhiteSpace(prefix)) return "Unknown";
+        return prefix.ToLowerInvariant() switch
+        {
+            "worldobject" => "WorldObject",
+            "gamecondition" => "GameCondition",
+            "storagegroup" => "StorageGroup",
+            "ritualobligation" => "RitualObligation",
+            "passingship" => "PassingShip",
+            "transportship" => "TransportShip",
+            "shipjob" => "ShipJob",
+            "structuresketch" => "StructureSketch",
+            "animalpen" => "AnimalPen",
+            "cocoongroup" => "CocoonGroup",
+            "transportergroup" => "TransporterGroup",
+            _ => char.ToUpperInvariant(prefix[0]) + prefix[1..].ToLowerInvariant()
+        };
     }
 
     private static string ClassifyObjectRelationship(NodeFrame frame, string kind)
