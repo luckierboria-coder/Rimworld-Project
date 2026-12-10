@@ -16,6 +16,8 @@ internal sealed class ScribeInventoryResult
     public Dictionary<string, int> ObjectKindCounts { get; } = new(StringComparer.OrdinalIgnoreCase);
     public Dictionary<string, int> DefNameCounts { get; } = new(StringComparer.OrdinalIgnoreCase);
     public List<ScribeObjectRecord> Objects { get; } = [];
+    public List<StructuralContainmentRecord> StructuralContainment { get; } = [];
+    public Dictionary<string, int> ReferenceEvidenceCounts { get; } = new(StringComparer.OrdinalIgnoreCase);
     public List<LoadIdDefinitionRecord> LoadIdDefinitions { get; } = [];
     public List<LoadIdDuplicateRecord> DuplicateLoadIds { get; } = [];
     public Dictionary<string, int> ReferencePrefixCounts { get; } = new(StringComparer.OrdinalIgnoreCase);
@@ -37,14 +39,23 @@ internal sealed class ScribeInventoryResult
     public List<string> Warnings { get; } = [];
 }
 
+internal sealed record StructuralContainmentRecord(string ParentClassPath, string ChildClassPath, string ChildKind, string? ChildLoadId, string Evidence);
 internal sealed record ScribeObjectRecord(string ClassName, string Kind, string Path, string? DefName, string? CandidateLoadId, string? IdentityBasis);
 internal sealed record LoadIdDefinitionRecord(string LoadId, string Kind, string Path, string IdentityBasis);
 internal sealed record LoadIdDuplicateRecord(string LoadId, int DefinitionCount, List<string> Paths);
 internal sealed record LoadIdReferenceRecord(string LoadId, string Prefix, string Path, bool Resolved,
-    string? OwnerClassName, string? OwnerKind, string? OwnerPath, string FieldName, int TargetDefinitionCount);
+    string? OwnerClassName, string? OwnerKind, string? OwnerPath, string FieldName, int TargetDefinitionCount)
+{
+    public string FieldEvidence { get; init; } = "Unclassified candidate";
+    public string ResolutionStatus => TargetDefinitionCount switch { 0 => "Not indexed", 1 => "Unique candidate", _ => "Ambiguous duplicate candidates" };
+}
 internal sealed record DependencyEdgeRecord(string? SourceLoadId, string? SourceClassName, string? SourceKind,
     string? SourcePath, string FieldName, string TargetLoadId, string TargetKind, bool TargetResolved,
-    int TargetDefinitionCount, string Confidence, string Severity, string MigrationScope, string DependencyGroup);
+    int TargetDefinitionCount, string Confidence, string Severity, string MigrationScope, string DependencyGroup)
+{
+    public string FieldEvidence { get; init; } = "Unclassified candidate";
+    public string ResolutionStatus => TargetDefinitionCount switch { 0 => "Not indexed", 1 => "Unique candidate", _ => "Ambiguous duplicate candidates" };
+}
 internal sealed record OpaqueNodeRecord(string ClassName, string Path, string FileName, long Utf8Bytes, string Sha256);
 internal sealed record CompressedPayloadRecord(string ElementName, string Path, string Status, string Format, int EncodedBytes, int DecodedBytes, string? DecodedSha256, int? MapWidth, int? MapVerticalSize, int? MapHeight, int? ExpectedCellCount, int? DecodedCellCount, int? NonZeroCellCount, int? UniqueShortHashCount, bool? LengthMatchesMapSize, List<ShortHashCount> TopShortHashes, string? Detail);
 internal sealed record ShortHashCount(ushort ShortHash, int Count);
@@ -123,18 +134,19 @@ internal static class ScribeInventoryAnalyzer
         string sourceLabel,
         string? opaqueDirectory,
         ZipArchive? opaqueArchive,
-        bool allowOpaqueCapture)
+        bool allowOpaqueCapture, NodeFrame? fragmentParent = null)
     {
         while (reader.Read())
         {
             if (reader.NodeType == XmlNodeType.Element)
             {
                 var name = reader.LocalName;
-                var parent = stack.Count > 0 ? stack[^1] : null;
-                var nodePath = parent is null ? (rootPath ?? "/" + name + "[1]") : parent.NextChildPath(name);
+                var isRoot = stack.Count == 0;
+                var parent = isRoot ? fragmentParent : stack[^1];
+                var nodePath = isRoot && rootPath is not null ? rootPath : parent is null ? "/" + name + "[1]" : parent.NextChildPath(name);
                 var className = reader.GetAttribute("Class");
 
-                if (allowOpaqueCapture && !string.IsNullOrWhiteSpace(className))
+                if (!string.IsNullOrWhiteSpace(className))
                 {
                     var normalizedClass = className.Split(',')[0].Trim();
                     if (normalizedClass.IndexOf('.') < 0)
@@ -146,7 +158,7 @@ internal static class ScribeInventoryAnalyzer
                     var xml = CaptureSubtree(reader);
                     PreserveOpaqueNode(xml, className, nodePath, sourceLabel, opaqueDirectory, opaqueArchive, result);
                     using var fragment = XmlReader.Create(new StringReader(xml), SecureReaderSettings());
-                    ScanReader(fragment, [], nodePath, result, sourceLabel, opaqueDirectory, opaqueArchive, allowOpaqueCapture: false);
+                    ScanReader(fragment, [], nodePath, result, sourceLabel, opaqueDirectory, opaqueArchive, allowOpaqueCapture: false, fragmentParent: parent);
                     continue;
                 }
 
@@ -167,7 +179,7 @@ internal static class ScribeInventoryAnalyzer
             {
                 var frame = stack[^1];
                 stack.RemoveAt(stack.Count - 1);
-                var parent = stack.Count > 0 ? stack[^1] : null;
+                var parent = stack.Count > 0 ? stack[^1] : fragmentParent;
                 CompleteFrame(frame, parent, result);
             }
         }
@@ -270,7 +282,9 @@ internal static class ScribeInventoryAnalyzer
             var isDirectOwnerIdentity = parent is not null &&
                 string.Equals(parent.Path, frame.OwnerPath, StringComparison.Ordinal) &&
                 NonReferenceDirectFieldNames.Contains(frame.Name);
-            var match = isDirectOwnerIdentity ? Match.Empty : LoadIdPattern.Match(text);
+            var isScalarDef = frame.Name.Equals("def", StringComparison.OrdinalIgnoreCase) ||
+                frame.Name.Equals("defName", StringComparison.OrdinalIgnoreCase) || frame.Name.Equals("recipe", StringComparison.OrdinalIgnoreCase);
+            var match = isDirectOwnerIdentity || isScalarDef ? Match.Empty : LoadIdPattern.Match(text);
             if (match.Success)
                 AddReference(result, text, match.Groups["prefix"].Value, frame.Path, frame.Name,
                     frame.OwnerClassName, frame.OwnerKind, frame.OwnerPath);
@@ -298,6 +312,9 @@ internal static class ScribeInventoryAnalyzer
         var (loadId, basis) = DeriveLoadId(frame, kind, defName);
         if (result.Objects.Count < MaxStoredObjects)
             result.Objects.Add(new ScribeObjectRecord(className, kind, frame.Path, defName, loadId, basis));
+        if (frame.EnclosingClassPath is not null)
+            result.StructuralContainment.Add(new StructuralContainmentRecord(frame.EnclosingClassPath, frame.Path, kind, loadId,
+                "Nested serialized Class node; structural containment only, not verified Scribe deep ownership"));
 
         if (!string.IsNullOrWhiteSpace(loadId))
             result.LoadIdDefinitions.Add(new LoadIdDefinitionRecord(loadId, kind, frame.Path, basis ?? "inferred identity"));
@@ -506,7 +523,8 @@ internal static class ScribeInventoryAnalyzer
         result.ReferenceFirstPathById.TryAdd(loadId, path);
 
         var candidate = new LoadIdReferenceRecord(loadId, prefix, path, false,
-            ownerClassName, ownerKind, ownerPath, fieldName, 0);
+            ownerClassName, ownerKind, ownerPath, fieldName, 0) { FieldEvidence = ClassifyFieldEvidence(fieldName, path) };
+        Increment(result.ReferenceEvidenceCounts, candidate.FieldEvidence);
         result.ReferenceFirstCandidateById.TryAdd(loadId, candidate);
 
         if (ownerPath is null)
@@ -571,7 +589,7 @@ internal static class ScribeInventoryAnalyzer
                 "Static LoadID-shaped text associated with nearest Class node; not runtime-confirmed Scribe_References",
                 severity,
                 scope,
-                group));
+                group) { FieldEvidence = candidate.FieldEvidence });
         }
 
         foreach (var item in result.ReferenceCountsById)
@@ -592,6 +610,24 @@ internal static class ScribeInventoryAnalyzer
                 result.UnresolvedReferenceCandidates.Add(first with { Resolved = false, TargetDefinitionCount = 0 });
             }
         }
+    }
+
+    private static string ClassifyFieldEvidence(string field, string path)
+    {
+        if (field.Equals("label", StringComparison.OrdinalIgnoreCase) || field.Equals("name", StringComparison.OrdinalIgnoreCase) ||
+            field.Equals("description", StringComparison.OrdinalIgnoreCase) || field.Equals("text", StringComparison.OrdinalIgnoreCase))
+            return "Likely incidental scalar text";
+        if (field.Equals("id", StringComparison.OrdinalIgnoreCase) || field.Equals("loadID", StringComparison.OrdinalIgnoreCase) ||
+            field.Equals("uniqueID", StringComparison.OrdinalIgnoreCase) || field.Equals("thingIDNumber", StringComparison.OrdinalIgnoreCase))
+            return "Ambiguous identity-like field";
+        if (field.Equals("li", StringComparison.OrdinalIgnoreCase) || field.Equals("key", StringComparison.OrdinalIgnoreCase) || field.Equals("value", StringComparison.OrdinalIgnoreCase))
+            return "Collection entry candidate; lookup mode unknown";
+        if (field.Equals("pawn", StringComparison.OrdinalIgnoreCase) || field.Equals("faction", StringComparison.OrdinalIgnoreCase) ||
+            field.Equals("map", StringComparison.OrdinalIgnoreCase) || field.Equals("parent", StringComparison.OrdinalIgnoreCase) ||
+            field.Equals("owner", StringComparison.OrdinalIgnoreCase) || field.Equals("target", StringComparison.OrdinalIgnoreCase) ||
+            field.Equals("thing", StringComparison.OrdinalIgnoreCase) || field.Equals("otherPawn", StringComparison.OrdinalIgnoreCase))
+            return "Reference-like field name; runtime unverified";
+        return "LoadID-shaped text only";
     }
 
     private static string PrefixToKind(string prefix) => prefix.ToLowerInvariant() switch
@@ -897,7 +933,7 @@ internal static class ScribeInventoryAnalyzer
                 "<terrainGrid><topGridDeflate>" + Convert.ToBase64String(compressed) + "</topGridDeflate></terrainGrid>" +
                 "<compressedThingMapDeflate>" + Convert.ToBase64String(compressed) + "</compressedThingMapDeflate>" +
                 "<things><thing Class=\"Verse.Building\"><def>Thing_SteelWall</def><id>Thing_SteelWall42</id><faction>Faction_1</faction><map>Map_7</map><target>Thing_Missing998</target></thing><li Class=\"Pawn\"><id>Thing_Human77</id><faction>Faction_1</faction></li></things>" +
-                "<modComponent Class=\"MedievalOverhaul.SomeComponent\"><state>opaque-value</state></modComponent>" +
+                "<modComponent Class=\"MedievalOverhaul.SomeComponent\"><state>opaque-value</state><nested Class=\"Pawn\"><id>Thing_Human88</id><label>Thing_Human77</label><faction>Faction_1</faction></nested></modComponent>" +
                 "</li>" +
                 "<li Class=\"Verse.Map\"><uniqueID>8</uniqueID><mapInfo Class=\"Verse.MapInfo\"><size>(3, 1, 2)</size></mapInfo>" +
                 "<compressedThingMap>" + Convert.ToBase64String(rawGrid) + "</compressedThingMap></li>" +
@@ -952,6 +988,14 @@ internal static class ScribeInventoryAnalyzer
                  x.FieldName.Equals("def", StringComparison.OrdinalIgnoreCase)) &&
                 (x.TargetLoadId == "Thing_SteelWall42" || x.TargetLoadId == "Thing_Human77" || x.TargetLoadId == "Thing_SteelWall")))
                 throw new InvalidOperationException("Owner identity/Def fields were incorrectly emitted as dependency edges.");
+            if (!inventory.StructuralContainment.Any(x => x.ChildLoadId == "Thing_Human88" && x.ParentClassPath.Contains("modComponent", StringComparison.Ordinal)))
+                throw new InvalidOperationException("Nested Class containment inside opaque subtree was lost.");
+            if (!inventory.StructuralContainment.Any(x => x.ChildClassPath.Contains("modComponent[1]", StringComparison.Ordinal) && x.ParentClassPath.EndsWith("/maps[1]/li[1]", StringComparison.Ordinal)))
+                throw new InvalidOperationException("Opaque root lost its enclosing map Class context.");
+            if (!inventory.DependencyEdges.Any(x => x.SourceLoadId == "Thing_Human88" && x.FieldName == "label" && x.FieldEvidence == "Likely incidental scalar text"))
+                throw new InvalidOperationException("Incidental scalar evidence classification failed.");
+            if (!inventory.DependencyEdges.Any(x => x.TargetLoadId == "Faction_1" && x.ResolutionStatus == "Ambiguous duplicate candidates"))
+                throw new InvalidOperationException("Duplicate candidate ambiguity classification failed.");
             if (!inventory.AmbiguousClassCounts.ContainsKey("Pawn"))
                 throw new InvalidOperationException("Unqualified Class ambiguity detection test failed.");
             if (inventory.DuplicateLoadIds.Count != 1 || inventory.DuplicateLoadIds[0].LoadId != "Faction_1")
@@ -1007,6 +1051,7 @@ internal static class ScribeInventoryAnalyzer
             Name = name;
             Path = path;
             ClassName = className;
+            EnclosingClassPath = parent?.OwnerPath;
             MapWidth = parent?.MapWidth;
             MapVerticalSize = parent?.MapVerticalSize;
             MapHeight = parent?.MapHeight;
@@ -1027,6 +1072,7 @@ internal static class ScribeInventoryAnalyzer
         public string Name { get; }
         public string Path { get; }
         public string? ClassName { get; }
+        public string? EnclosingClassPath { get; }
         public string? OwnerClassName { get; }
         public string? OwnerKind { get; }
         public string? OwnerPath { get; }
