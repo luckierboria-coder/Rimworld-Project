@@ -298,12 +298,12 @@ internal static class ScribeInventoryAnalyzer
                 hash.AppendData(buffer, 0, read);
                 byteCount += read;
                 for (var i = 0; i < read; i++)
-                    if (buffer[i] == (byte)'\\n')
+                    if (buffer[i] == 10)
                         newlineCount++;
                 lastByte = buffer[read - 1];
             }
 
-            var lineCount = newlineCount + (byteCount > 0 && lastByte != (byte)'\\n' ? 1 : 0);
+            var lineCount = newlineCount + (byteCount > 0 && lastByte != 10 ? 1 : 0);
             var actualHash = Convert.ToHexString(hash.GetHashAndReset());
             if (byteCount != expected.UncompressedBytes || lineCount != expected.RecordCount ||
                 !string.Equals(actualHash, expected.Sha256, StringComparison.OrdinalIgnoreCase))
