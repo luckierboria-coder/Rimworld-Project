@@ -33,6 +33,15 @@ jobs:
           name: CSM-SaveAnalyzer-net10
           path: ./publish/
           if-no-files-found: error
+      - name: Publish self-contained Linux x64 analyzer
+        run: dotnet publish CSM/SaveAnalyzer/CSM.SaveAnalyzer.csproj --configuration Release --runtime linux-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true --output ./publish-linux-x64
+      - name: Run self-tests from Linux executable
+        run: ./publish-linux-x64/CSM.SaveAnalyzer --self-test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CSM-SaveAnalyzer-linux-x64-portable
+          path: ./publish-linux-x64/
+          if-no-files-found: error
 
   windows-portable:
     needs: build-and-test
