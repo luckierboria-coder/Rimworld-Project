@@ -228,7 +228,7 @@ internal static class Program
         if (!target.SectionPaths.ContainsKey("map") && !target.SectionPaths.ContainsKey("maps"))
             warnings.Add("No obvious map section was identified in target B; a schema adapter may be needed.");
 
-        return new Report(DateTimeOffset.UtcNow, "0.3.0-alpha",
+        return new Report(DateTimeOffset.UtcNow, "0.4.0-alpha",
             "Static read-only XML inventory. Not a migration-readiness certification.",
             source, target, sourceMods, targetMods, modDiff, embeddedModDiff,
             sourceSaveModComparison, targetSaveModComparison, loadIdDiff, ModeBMigrationPolicy.ToList(), defUsageDiff, sectionRows, warnings);
@@ -544,7 +544,7 @@ internal static class Program
         types.Sort((a, b) => StringComparer.Ordinal.Compare(a.FullName, b.FullName));
         return new AssemblyAuditReport(
             DateTimeOffset.UtcNow,
-            "0.3.0-alpha",
+            "0.4.0-alpha",
             info.Name,
             info.Length,
             hash,
@@ -767,7 +767,7 @@ internal static class Program
                 warnings.Add("The embedded Mod list and supplied ModsConfig.xml differ or contain duplicate PackageIds. Verify the intended load order before using this save as a migration source.");
         }
 
-        return new SingleReport(DateTimeOffset.UtcNow, "0.3.0-alpha",
+        return new SingleReport(DateTimeOffset.UtcNow, "0.4.0-alpha",
             "Read-only single-source inventory. Not a migration-readiness certification.",
             source, sourceMods, comparison, warnings);
     }
