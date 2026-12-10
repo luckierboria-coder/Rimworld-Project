@@ -84,3 +84,10 @@ See ../docs/M1.1-SCRIBE-AND-MAP-PAYLOADS.md for the evidence-based Scribe and ma
 
 
 Mode B safety note: a map-local A/B collision is not an automatic Source Override candidate. The static analyzer cannot reliably distinguish natural terrain, rocks, wild plants and natural roofs from player-created content. Runtime classification must happen before any future Source Override preview.
+
+
+## Large-save capture limits
+
+The analyzer retains only identity/Def scalar fields needed for LoadID reconstruction in parent frames. Ordinary text fields are capped at 4 KiB; recognized compressed map payload text is capped at 16 MiB and decoded payloads at 64 MiB. Oversize fields are listed by exact XML path and are flagged in the preflight report rather than silently treated as complete.
+
+This does not yet make total index memory bounded: complete object, definition, reference, containment and dependency-edge collections are still materialized in memory. Disk-backed indexing is a remaining development task.
