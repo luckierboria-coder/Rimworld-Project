@@ -699,6 +699,9 @@ internal static class Program
         b.AppendLine("- Object relationship candidates:");
         foreach (var item in inventory.ObjectRelationshipCounts.OrderBy(x => x.Key, StringComparer.OrdinalIgnoreCase))
             b.AppendLine("  - " + item.Key + ": " + item.Value);
+        b.AppendLine("- Object subsystem candidates:");
+        foreach (var item in inventory.ObjectSubsystemCounts.OrderBy(x => x.Key, StringComparer.OrdinalIgnoreCase))
+            b.AppendLine("  - " + item.Key + ": " + item.Value);
         foreach (var item in inventory.ReferenceEvidenceCounts.OrderBy(x => x.Key, StringComparer.OrdinalIgnoreCase))
             b.AppendLine("- Reference evidence: " + item.Key + ": " + item.Value);
         b.AppendLine("- Reference candidates without a Class owner: " + inventory.UnownedReferenceCandidateCount);
@@ -735,10 +738,10 @@ internal static class Program
         {
             b.AppendLine("Sample owner-associated dependency candidates:");
             b.AppendLine();
-            b.AppendLine("| Owner class | Field | Target namespace | Target LoadID | Unique target node | Dependency group | Potential impact | Scope | Evidence | Resolution |");
+            b.AppendLine("| Owner class | Source subsystem | Field | Target namespace | Target LoadID | Unique target node | Dependency group | Potential impact | Scope | Evidence | Resolution |");
             b.AppendLine("|---|---|---|---|---|---|---|---|---|");
             foreach (var edge in inventory.DependencyEdges.Take(25))
-                b.AppendLine($"| {edge.SourceClassName ?? "unknown"} | {edge.FieldName} | {edge.TargetNamespace} | {edge.TargetLoadId} | {edge.TargetResolved} ({edge.TargetDefinitionCount}){(edge.TargetObjectPath is null ? string.Empty : " → " + edge.TargetObjectPath)} | {edge.DependencyGroup} | {edge.Severity} | {edge.MigrationScope} | {edge.FieldEvidence} | {edge.ResolutionStatus} |");
+                b.AppendLine($"| {edge.SourceClassName ?? "unknown"} | {edge.SourceSubsystemCandidate} | {edge.FieldName} | {edge.TargetNamespace} | {edge.TargetLoadId} | {edge.TargetResolved} ({edge.TargetDefinitionCount}){(edge.TargetObjectPath is null ? string.Empty : " → " + edge.TargetObjectPath)} | {edge.DependencyGroup} | {edge.Severity} | {edge.MigrationScope} | {edge.FieldEvidence} | {edge.ResolutionStatus} |");
             b.AppendLine();
         }
 
