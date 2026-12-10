@@ -30,6 +30,13 @@ internal sealed class ScribeInventoryResult
     internal string? ReferenceCandidateSpoolPath { get; set; }
     internal string? ResolvedReferenceCandidateSpoolPath { get; set; }
     internal string? DependencyEdgeSpoolPath { get; set; }
+    internal StreamWriter? ObjectWriter { get; set; }
+    internal StreamWriter? StructuralContainmentWriter { get; set; }
+    internal string? ObjectSpoolPath { get; set; }
+    internal string? StructuralContainmentSpoolPath { get; set; }
+    internal HashSet<string> ObjectPaths { get; } = new(StringComparer.Ordinal);
+    internal Dictionary<string, List<string>> ChildrenByParent { get; } = new(StringComparer.Ordinal);
+    internal List<MapRootCandidate> MapRoots { get; } = [];
     public int CandidateReferenceCount { get; set; }
     public int UnresolvedReferenceCandidateCount { get; set; }
     public int AmbiguousReferenceCandidateCount { get; set; }
@@ -68,6 +75,7 @@ internal sealed class ScribeInventoryResult
 }
 
 internal sealed record StructuralContainmentRecord(string ParentClassPath, string ChildClassPath, string ChildKind, string? ChildLoadId, string Evidence);
+internal sealed record MapRootCandidate(string Path, string ClassName, string? CandidateLoadId);
 internal sealed record ScribeObjectRecord(string ClassName, string Kind, string Path, string? DefName, string? CandidateLoadId, string? IdentityBasis)
 {
     public string MigrationDomain { get; init; } = "Unknown";
@@ -165,6 +173,8 @@ internal static class ScribeInventoryAnalyzer
         result.ReferenceCandidateSpoolPath = Path.Combine(spoolDirectory, "reference-candidates.raw.jsonl");
         result.ResolvedReferenceCandidateSpoolPath = Path.Combine(spoolDirectory, "reference-candidates.resolved.jsonl");
         result.DependencyEdgeSpoolPath = Path.Combine(spoolDirectory, "dependency-edges.jsonl");
+        result.ObjectSpoolPath = Path.Combine(spoolDirectory, "objects.jsonl");
+        result.StructuralContainmentSpoolPath = Path.Combine(spoolDirectory, "structural-containment.jsonl");
 
         try
         {
@@ -180,10 +190,18 @@ internal static class ScribeInventoryAnalyzer
 
             using (var stream = new FileStream(Path.GetFullPath(path), FileMode.Open, FileAccess.Read, FileShare.Read))
             using (var reader = XmlReader.Create(stream, settings))
+            using (var objectWriter = new StreamWriter(
+                new FileStream(result.ObjectSpoolPath!, FileMode.Create, FileAccess.Write, FileShare.None),
+                new UTF8Encoding(false)))
+            using (var containmentWriter = new StreamWriter(
+                new FileStream(result.StructuralContainmentSpoolPath!, FileMode.Create, FileAccess.Write, FileShare.None),
+                new UTF8Encoding(false)))
             using (var referenceWriter = new StreamWriter(
                 new FileStream(result.ReferenceCandidateSpoolPath!, FileMode.Create, FileAccess.Write, FileShare.None),
                 new UTF8Encoding(false)))
             {
+                result.ObjectWriter = objectWriter;
+                result.StructuralContainmentWriter = containmentWriter;
                 result.ReferenceCandidateWriter = referenceWriter;
                 if (!string.IsNullOrWhiteSpace(opaqueDirectory))
                 {
@@ -201,6 +219,8 @@ internal static class ScribeInventoryAnalyzer
             }
 
             result.ReferenceCandidateWriter = null;
+            result.ObjectWriter = null;
+            result.StructuralContainmentWriter = null;
             BuildReferenceResolution(result);
             BuildDependencyClosures(result);
             if (!string.IsNullOrWhiteSpace(opaqueDirectory))
@@ -227,6 +247,8 @@ internal static class ScribeInventoryAnalyzer
         finally
         {
             result.ReferenceCandidateWriter = null;
+            result.ObjectWriter = null;
+            result.StructuralContainmentWriter = null;
             try { Directory.Delete(spoolDirectory, recursive: true); } catch { }
         }
     }
@@ -244,9 +266,9 @@ internal static class ScribeInventoryAnalyzer
         {
             entries =
             [
-                WriteJsonLines(archive, "objects.jsonl", result.Objects),
+                WriteJsonLinesFromFile(archive, "objects.jsonl", result.ObjectSpoolPath ?? throw new InvalidOperationException("Object spool is unavailable.")),
                 WriteJsonLines(archive, "loadid-definitions.jsonl", result.LoadIdDefinitions),
-                WriteJsonLines(archive, "structural-containment.jsonl", result.StructuralContainment),
+                WriteJsonLinesFromFile(archive, "structural-containment.jsonl", result.StructuralContainmentSpoolPath ?? throw new InvalidOperationException("Structural containment spool is unavailable.")),
                 WriteJsonLines(archive, "def-reference-candidates.jsonl", result.DefReferenceCandidates),
                 WriteJsonLinesFromFile(archive, "loadid-reference-candidates.jsonl", result.ResolvedReferenceCandidateSpoolPath ?? throw new InvalidOperationException("Resolved reference spool is unavailable.")),
                 WriteJsonLinesFromFile(archive, "dependency-edges.jsonl", result.DependencyEdgeSpoolPath ?? throw new InvalidOperationException("Dependency edge spool is unavailable.")),
@@ -653,7 +675,9 @@ internal static class ScribeInventoryAnalyzer
         Increment(result.ObjectRelationshipCounts, objectRelationship);
         Increment(result.ObjectSubsystemCounts, subsystem);
         result.ObjectRecordCount++;
-        result.Objects.Add(new ScribeObjectRecord(className, kind, frame.Path, defName, loadId, basis)
+        result.ObjectPaths.Add(frame.Path);
+
+        var objectRecord = new ScribeObjectRecord(className, kind, frame.Path, defName, loadId, basis)
         {
             MigrationDomain = migrationDomain,
             CandidateLoadIdNamespace = loadId is null ? "Unknown" : GetLoadIdNamespace(loadId),
@@ -661,12 +685,35 @@ internal static class ScribeInventoryAnalyzer
             ParentObjectClassName = frame.EnclosingClassName,
             ObjectRelationship = objectRelationship,
             SubsystemCandidate = subsystem
-        });
+        };
+        var objectWriter = result.ObjectWriter
+            ?? throw new InvalidOperationException("Object spool writer is not available during XML scanning.");
+        objectWriter.Write(JsonSerializer.Serialize(objectRecord));
+        objectWriter.Write((char)10);
+        if (result.Objects.Count < MaxReportSamples)
+            result.Objects.Add(objectRecord);
+
+        if (kind == "Map" && migrationDomain == "MapContainer")
+            result.MapRoots.Add(new MapRootCandidate(frame.Path, className, loadId));
+
         if (frame.EnclosingClassPath is not null)
         {
             result.StructuralContainmentCount++;
-            result.StructuralContainment.Add(new StructuralContainmentRecord(frame.EnclosingClassPath, frame.Path, kind, loadId,
-                "Nested serialized Class node; structural containment only, not verified Scribe deep ownership"));
+            var containment = new StructuralContainmentRecord(frame.EnclosingClassPath, frame.Path, kind, loadId,
+                "Nested serialized Class node; structural containment only, not verified Scribe deep ownership");
+            var containmentWriter = result.StructuralContainmentWriter
+                ?? throw new InvalidOperationException("Structural containment spool writer is not available during XML scanning.");
+            containmentWriter.Write(JsonSerializer.Serialize(containment));
+            containmentWriter.Write((char)10);
+            if (result.StructuralContainment.Count < MaxReportSamples)
+                result.StructuralContainment.Add(containment);
+
+            if (!result.ChildrenByParent.TryGetValue(frame.EnclosingClassPath, out var children))
+            {
+                children = [];
+                result.ChildrenByParent.Add(frame.EnclosingClassPath, children);
+            }
+            children.Add(frame.Path);
         }
 
         if (!string.IsNullOrWhiteSpace(loadId))
@@ -1057,12 +1104,8 @@ internal static class ScribeInventoryAnalyzer
 
     private static void BuildDependencyClosures(ScribeInventoryResult result)
     {
-        var objectByPath = result.Objects
-            .GroupBy(x => x.Path, StringComparer.Ordinal)
-            .ToDictionary(x => x.Key, x => x.First(), StringComparer.Ordinal);
-        var childrenByParent = result.StructuralContainment
-            .GroupBy(x => x.ParentClassPath, StringComparer.Ordinal)
-            .ToDictionary(x => x.Key, x => x.OrderBy(y => y.ChildClassPath, StringComparer.Ordinal).ToList(), StringComparer.Ordinal);
+        var objectPaths = result.ObjectPaths;
+        var childrenByParent = result.ChildrenByParent;
         var edgesBySource = new Dictionary<string, List<DependencyEdgeRecord>>(StringComparer.Ordinal);
         foreach (var edge in ReadJsonLines<DependencyEdgeRecord>(
             result.DependencyEdgeSpoolPath ?? throw new InvalidOperationException("Dependency edge spool path is unavailable.")))
@@ -1083,11 +1126,7 @@ internal static class ScribeInventoryAnalyzer
                 return StringComparer.Ordinal.Compare(left.TargetLoadId, right.TargetLoadId);
             });
 
-        var roots = result.Objects
-            .Where(x => x.Kind == "Map" && x.MigrationDomain == "MapContainer")
-            .OrderBy(x => x.Path, StringComparer.Ordinal);
-
-        foreach (var root in roots)
+        foreach (var root in result.MapRoots.OrderBy(x => x.Path, StringComparer.Ordinal))
         {
             var pending = new Queue<string>();
             var visited = new HashSet<string>(StringComparer.Ordinal);
@@ -1110,11 +1149,11 @@ internal static class ScribeInventoryAnalyzer
 
                 if (childrenByParent.TryGetValue(currentPath, out var children))
                 {
-                    foreach (var child in children)
+                    foreach (var childPath in children)
                     {
                         structuralCount++;
-                        if (!visited.Contains(child.ChildClassPath))
-                            pending.Enqueue(child.ChildClassPath);
+                        if (!visited.Contains(childPath))
+                            pending.Enqueue(childPath);
                         else
                             repeatedCount++;
                     }
@@ -1144,7 +1183,7 @@ internal static class ScribeInventoryAnalyzer
                     }
 
                     uniqueCount++;
-                    if (edge.TargetObjectPath is null || !objectByPath.ContainsKey(edge.TargetObjectPath))
+                    if (edge.TargetObjectPath is null || !objectPaths.Contains(edge.TargetObjectPath))
                         continue;
                     if (!visited.Contains(edge.TargetObjectPath))
                         pending.Enqueue(edge.TargetObjectPath);
@@ -1826,8 +1865,8 @@ internal static class ScribeInventoryAnalyzer
                 largeWriter.Write("</things></li></maps></game></savegame>");
             }
             var large = Analyze(largeSave, "large", null);
-            if (large.Objects.Count != 5001)
-                throw new InvalidOperationException("Complete object indexing above the former 5,000-record cap failed.");
+            if (large.ObjectRecordCount != 5001 || large.Objects.Count != MaxReportSamples)
+                throw new InvalidOperationException("Disk-backed object indexing did not preserve all records while bounding report samples.");
             if (large.ReferenceCandidateRecordCount != 10002 || large.ReferenceCandidates.Count != MaxReportSamples ||
                 large.DependencyEdgeRecordCount != 10002 || large.DependencyEdges.Count != MaxReportSamples)
                 throw new InvalidOperationException("Disk-backed reference/edge indexing did not preserve all records while bounding report samples.");
