@@ -81,6 +81,9 @@ internal static class Program
         if (args[0].Equals("--self-test", StringComparison.OrdinalIgnoreCase))
             return RunSelfTest();
 
+        if (args[0].Equals("inventory-xml", StringComparison.OrdinalIgnoreCase))
+            return RunFullXmlInventory(args.Skip(1).ToArray());
+
         if (args[0].Equals("analyze-source", StringComparison.OrdinalIgnoreCase))
             return RunSingleSource(args.Skip(1).ToArray());
 
@@ -133,6 +136,29 @@ internal static class Program
         catch (Exception ex)
         {
             Console.Error.WriteLine("Analysis failed: " + ex.Message);
+            return 2;
+        }
+    }
+
+    private static int RunFullXmlInventory(string[] args)
+    {
+        try
+        {
+            var options = Parse(args);
+            if (string.IsNullOrWhiteSpace(options.Source) || string.IsNullOrWhiteSpace(options.Output))
+                throw new ArgumentException("inventory-xml requires --source and --out (new ZIP file).");
+            var output = Path.GetFullPath(options.Output);
+            var directory = Path.GetDirectoryName(output);
+            if (directory is not null) Directory.CreateDirectory(directory);
+            var manifest = FullXmlInventory.Create(options.Source, output);
+            Console.WriteLine(JsonSerializer.Serialize(manifest, new JsonSerializerOptions { WriteIndented = true }));
+            Console.WriteLine("Verified XML inventory: " + output);
+            Console.WriteLine("Runtime semantics not verified; no save modification performed.");
+            return 0;
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine("Full XML inventory failed: " + ex.Message);
             return 2;
         }
     }
@@ -1514,6 +1540,7 @@ internal static class Program
             Console.WriteLine("- Static migration preflight risk matrix and fail-closed gate: PASS");
             Console.WriteLine("- Input immutability: PASS");
             ScribeInventoryAnalyzer.RunSelfTests();
+            FullXmlInventory.SelfTest(temp);
             return 0;
         }
         catch (Exception ex)
@@ -1534,6 +1561,7 @@ internal static class Program
         Console.WriteLine("  analyze-source --source A.rws [--source-mods-config A.xml] [--out report-prefix]");
         Console.WriteLine("  inspect-assembly --assembly Assembly-CSharp.dll [--out report-prefix]");
         Console.WriteLine("  analyze --source A.rws --target B.rws [--source-mods-config A.xml] [--target-mods-config B.xml] [--out report-prefix]");
+        Console.WriteLine("  inventory-xml --source A.rws --out new-inventory.zip");
         Console.WriteLine("  --self-test");
         Console.WriteLine("Assembly inspection reads PE metadata only; it does not load or execute the inspected assembly.");
         Console.WriteLine("Save analysis remains read-only and does not certify migration safety.");
