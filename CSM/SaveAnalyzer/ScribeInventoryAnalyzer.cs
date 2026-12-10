@@ -594,7 +594,7 @@ internal static class ScribeInventoryAnalyzer
         for (var i = 0; i < result.ReferenceCandidates.Count; i++)
         {
             var candidate = result.ReferenceCandidates[i];
-            var matches = definitionGroups.TryGetValue(candidate.LoadId, out var found) ? found : [];
+            var matches = definitionGroups.TryGetValue(candidate.LoadId, out var found) ? found : new List<LoadIdDefinitionRecord>();
             var definitionCount = matches.Count;
             var uniquelyResolved = definitionCount == 1;
             var resolution = definitionCount switch
