@@ -157,6 +157,7 @@ internal static class Program
         var source = ScanSave(options.Source!);
         var target = ScanSave(options.Target!);
         source.ScribeInventory = ScribeInventoryAnalyzer.Analyze(options.Source!, "A", opaqueDirectory);
+        ScribeInventoryAnalyzer.TrimTransientRecordsForComparison(source.ScribeInventory);
         target.ScribeInventory = ScribeInventoryAnalyzer.Analyze(options.Target!, "B", opaqueDirectory);
         var sourceMods = options.SourceMods is null ? null : ScanMods(options.SourceMods);
         var targetMods = options.TargetMods is null ? null : ScanMods(options.TargetMods);
@@ -196,8 +197,8 @@ internal static class Program
         var targetSaveModComparison = targetMods is null ? null : CompareSaveMods(target, targetMods);
 
         var loadIdDiff = CompareLoadIds(source.ScribeInventory, target.ScribeInventory);
-        var sourceDefNames = source.ScribeInventory.DefReferenceCandidates.Select(x => x.DefName).ToHashSet(StringComparer.Ordinal);
-        var targetDefNames = target.ScribeInventory.DefReferenceCandidates.Select(x => x.DefName).ToHashSet(StringComparer.Ordinal);
+        var sourceDefNames = source.ScribeInventory.DefNameCounts.Keys.ToHashSet(StringComparer.Ordinal);
+        var targetDefNames = target.ScribeInventory.DefNameCounts.Keys.ToHashSet(StringComparer.Ordinal);
         var defUsageDiff = new DefUsageDiff(
             sourceDefNames.Except(targetDefNames, StringComparer.Ordinal).OrderBy(x => x, StringComparer.Ordinal).ToList(),
             targetDefNames.Except(sourceDefNames, StringComparer.Ordinal).OrderBy(x => x, StringComparer.Ordinal).ToList(),
