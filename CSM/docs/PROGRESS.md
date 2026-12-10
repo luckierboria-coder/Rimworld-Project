@@ -268,3 +268,13 @@ feature/csm-m1-save-analyzer
 - Method signatures now include parameter names when the PE metadata contains them; absent parameter names remain omitted rather than guessed.
 - Synthetic self-test verifies `ScribeInventoryAnalyzer+NodeFrame`, `Program+MetadataSignatureProvider`, its `ISignatureTypeProvider` interface and named `GetGenericInstantiation` parameters.
 - Analyzer version advanced to 0.4.0-alpha; full Linux and Windows CI passed in run 48473932276.
+
+
+## M1.3 — Static migration preflight risk matrix (initial, in progress)
+
+- Added a structured A/B preflight summary to JSON and Markdown: status, blocker-candidate count, manual-review count, migration-certified flag, output-allowed flag and individual evidence/action findings.
+- Static blocker candidates include duplicate LoadIDs within either save, ambiguous cross-save duplicate collisions, unclassified migration-domain objects and missing map/research roots.
+- Manual-review findings include missing/mismatched ModsConfig metadata, Mod-set/load-order differences, unresolved/ambiguous reference candidates, map-closure gaps, opaque/ambiguous Mod data, unverified colony-content classification, research/WorldPawns/ideology/shared-global adapters, DefDatabase runtime checks, undecoded payloads, version uncertainty and Source Override preview requirements.
+- The analyzer always emits `MigrationCertified=false` and `MigrationOutputAllowed=false`, even when no static findings are present. This matrix prioritizes evidence; it is not a runtime diagnosis or migration authorization.
+- Added synthetic coverage for duplicate target LoadIDs, ambiguous cross-save collisions and an unclassified fully-qualified serialized object. CI is running for this increment.
+- Real source save remains unprocessed by the C# analyzer until the synthetic parser/preflight suite is complete; no target B save or migration engine is available.
