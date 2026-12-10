@@ -634,7 +634,7 @@ internal static class Program
                 !report.EmbeddedMods.TargetDuplicates.Contains("example.target", StringComparer.OrdinalIgnoreCase) ||
                 report.SourceSaveModComparison?.LoadOrderEqual != true ||
                 report.TargetSaveModComparison?.LoadOrderEqual != false ||
-                !report.TargetSaveModComparison.DuplicateInSave.Contains("example.target", StringComparer.OrdinalIgnoreCase))
+                !(report.TargetSaveModComparison?.DuplicateInSave.Contains("example.target", StringComparer.OrdinalIgnoreCase) ?? false))
                 throw new InvalidOperationException("A/B embedded Mod metadata and ModsConfig comparison test failed.");
             if (!report.DefUsage.SourceOnly.Contains("PawnKind_Human", StringComparer.Ordinal) ||
                 !report.DefUsage.TargetOnly.Contains("PawnKind_Alien", StringComparer.Ordinal) ||
