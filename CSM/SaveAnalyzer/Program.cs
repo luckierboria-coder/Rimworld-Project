@@ -1625,6 +1625,26 @@ internal static class Program
         b.AppendLine("- Index manifest SHA-256: " + (inventory.IndexManifestSha256 ?? "—"));
         b.AppendLine("- Index archive integrity verified from disk: " + inventory.IndexArchiveVerified);
         b.AppendLine("- Index archive SHA-256: " + (inventory.IndexArchiveSha256 ?? "—"));
+        if (inventory.ResourceProfile is { } profile)
+        {
+            b.AppendLine("- Analyzer elapsed: " + profile.ElapsedMilliseconds + " ms");
+            b.AppendLine("- Process-lifetime peak working set: " + profile.ProcessPeakWorkingSetBytes + " bytes");
+            b.AppendLine("- Peak sampled working set: " + profile.PeakSampledWorkingSetBytes + " bytes");
+            b.AppendLine("- Peak sampled managed heap: " + profile.PeakSampledManagedHeapBytes + " bytes");
+            b.AppendLine("- Peak temporary spool usage: " + profile.PeakTemporaryDiskBytes + " bytes across " + profile.PeakTemporaryFileCount + " files");
+            b.AppendLine("- Resource samples: " + profile.MemorySampleCount);
+            if (profile.StageSamples.Count > 0)
+            {
+                b.AppendLine();
+                b.AppendLine("Resource profile by analysis stage (sampled):");
+                b.AppendLine();
+                b.AppendLine("| Stage | Elapsed ms | Working set bytes | Managed heap bytes | Temporary disk bytes | Files |");
+                b.AppendLine("|---|---:|---:|---:|---:|---:|");
+                foreach (var sample in profile.StageSamples)
+                    b.AppendLine($"| {sample.Stage} | {sample.ElapsedMilliseconds} | {sample.WorkingSetBytes} | {sample.ManagedHeapBytes} | {sample.TemporaryDiskBytes} | {sample.TemporaryFileCount} |");
+            }
+            b.AppendLine("- Measurement limits: " + profile.MeasurementNotes);
+        }
         b.AppendLine("- Index manifest entries: " + (inventory.IndexManifest?.Entries.Count ?? 0));
         foreach (var item in inventory.IndexRecordCounts.OrderBy(x => x.Key, StringComparer.OrdinalIgnoreCase))
             b.AppendLine("  - " + item.Key + ": " + item.Value);
