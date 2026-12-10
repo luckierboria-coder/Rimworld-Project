@@ -15,6 +15,7 @@ internal sealed class ScribeInventoryResult
     public Dictionary<string, int> ClassCounts { get; } = new(StringComparer.OrdinalIgnoreCase);
     public Dictionary<string, int> ObjectKindCounts { get; } = new(StringComparer.OrdinalIgnoreCase);
     public Dictionary<string, int> MigrationDomainCounts { get; } = new(StringComparer.OrdinalIgnoreCase);
+    public Dictionary<string, int> ObjectRelationshipCounts { get; } = new(StringComparer.OrdinalIgnoreCase);
     public Dictionary<string, int> DefNameCounts { get; } = new(StringComparer.OrdinalIgnoreCase);
     public List<ScribeObjectRecord> Objects { get; } = [];
     public List<StructuralContainmentRecord> StructuralContainment { get; } = [];
@@ -45,6 +46,10 @@ internal sealed record ScribeObjectRecord(string ClassName, string Kind, string 
 {
     public string MigrationDomain { get; init; } = "Unknown";
     public string DomainEvidence { get; init; } = "Path-based static heuristic; not runtime ownership proof";
+    public string? ParentObjectPath { get; init; }
+    public string? ParentObjectClassName { get; init; }
+    public string ObjectRelationship { get; init; } = "Unknown";
+    public string RelationshipEvidence { get; init; } = "Structural XML containment only; not verified Scribe ownership";
 }
 internal sealed record LoadIdDefinitionRecord(string LoadId, string Kind, string Path, string IdentityBasis);
 internal sealed record LoadIdDuplicateRecord(string LoadId, int DefinitionCount, List<string> Paths);
@@ -315,10 +320,15 @@ internal static class ScribeInventoryAnalyzer
         var defName = GetValue(frame, "def") ?? GetValue(frame, "defName");
         var (loadId, basis) = DeriveLoadId(frame, kind, defName);
         var migrationDomain = ClassifyMigrationDomain(frame.Path, kind);
+        var objectRelationship = ClassifyObjectRelationship(frame, kind);
         Increment(result.MigrationDomainCounts, migrationDomain);
+        Increment(result.ObjectRelationshipCounts, objectRelationship);
         result.Objects.Add(new ScribeObjectRecord(className, kind, frame.Path, defName, loadId, basis)
         {
-            MigrationDomain = migrationDomain
+            MigrationDomain = migrationDomain,
+            ParentObjectPath = frame.EnclosingClassPath,
+            ParentObjectClassName = frame.EnclosingClassName,
+            ObjectRelationship = objectRelationship
         });
         if (frame.EnclosingClassPath is not null)
             result.StructuralContainment.Add(new StructuralContainmentRecord(frame.EnclosingClassPath, frame.Path, kind, loadId,
@@ -621,6 +631,29 @@ internal static class ScribeInventoryAnalyzer
                 result.UnresolvedReferenceCandidates.Add(first with { Resolved = false, TargetDefinitionCount = 0 });
             }
         }
+    }
+
+    private static string ClassifyObjectRelationship(NodeFrame frame, string kind)
+    {
+        var className = frame.ClassName?.Split(',')[0].Trim() ?? string.Empty;
+        var parentClass = frame.EnclosingClassName ?? string.Empty;
+        if (parentClass.Contains("ThingOwner", StringComparison.OrdinalIgnoreCase) ||
+            frame.Path.Contains("/innerContainer[", StringComparison.OrdinalIgnoreCase) ||
+            frame.Path.Contains("/innerList[", StringComparison.OrdinalIgnoreCase) ||
+            frame.Path.Contains("/contents[", StringComparison.OrdinalIgnoreCase))
+            return "ContainerChildCandidate";
+        if (className.Contains("Comp", StringComparison.OrdinalIgnoreCase) ||
+            kind.EndsWith("Comp", StringComparison.OrdinalIgnoreCase))
+            return "ComponentOfParentCandidate";
+        if (frame.Path.Contains("/maps[", StringComparison.OrdinalIgnoreCase) && kind is "Thing" or "Pawn")
+            return "MapResidentCandidate";
+        if (frame.Path.Contains("/worldPawns[", StringComparison.OrdinalIgnoreCase))
+            return "WorldPawnRegistryMemberCandidate";
+        if (frame.Path.Contains("/worldObjects[", StringComparison.OrdinalIgnoreCase))
+            return "WorldObjectRegistryMemberCandidate";
+        if (frame.Path.Contains("/factions[", StringComparison.OrdinalIgnoreCase))
+            return "FactionRegistryMemberCandidate";
+        return frame.EnclosingClassPath is null ? "TopLevelSerializedObjectCandidate" : "NestedSerializedObjectCandidate";
     }
 
     private static string ClassifyMigrationDomain(string path, string kind)
@@ -1029,12 +1062,14 @@ internal static class ScribeInventoryAnalyzer
             if (!inventory.DependencyEdges.Any(x => x.TargetLoadId == "Faction_1" && x.ResolutionStatus == "Ambiguous duplicate candidates"))
                 throw new InvalidOperationException("Duplicate candidate ambiguity classification failed.");
             var domainSave = Path.Combine(temp, "domains.rws");
-            File.WriteAllText(domainSave, "<savegame><game><maps><li Class=\"Verse.Map\"><uniqueID>7</uniqueID><things><li Class=\"Verse.Building\"><id>Thing_Wall1</id></li></things></li></maps><researchManager Class=\"ResearchManager\"><currentProj>Smithing</currentProj></researchManager><world><factions><li Class=\"Faction\"><loadID>4</loadID></li></factions><worldObjects><li Class=\"WorldObject\"><id>9</id></li></worldObjects></world></game></savegame>");
+            File.WriteAllText(domainSave, "<savegame><game><maps><li Class=\"Verse.Map\"><uniqueID>7</uniqueID><things><li Class=\"Verse.Building\"><id>Thing_Wall1</id></li></things></li></maps><researchManager Class=\"ResearchManager\"><currentProj>Smithing</currentProj></researchManager><world><factions><li Class=\"Faction\"><loadID>4</loadID></li></factions><worldObjects><li Class=\"WorldObject\"><id>9</id></li></worldObjects></world><thingOwner Class=\"Verse.ThingOwner\"><innerList><li Class=\"Verse.Thing\"><id>Thing_Contained</id></li></innerList></thingOwner><thing Class=\"Verse.Building\"><id>Thing_ComponentParent</id><comps><li Class=\"Verse.ThingComp\"><state>1</state></li></comps></thing></game></savegame>");
             var domains = Analyze(domainSave, "domains", null);
             if (!domains.Objects.Any(x => x.Kind == "Map" && x.MigrationDomain == "MapContainer") ||
                 !domains.Objects.Any(x => x.Kind == "Thing" && x.MigrationDomain == "ColonyMapContentCandidate") ||
                 !domains.Objects.Any(x => x.Kind == "ResearchManager" && x.MigrationDomain == "ResearchMergeCandidate") ||
-                !domains.Objects.Any(x => x.Kind == "Faction" && x.MigrationDomain == "WorldAuthorityCandidate"))
+                !domains.Objects.Any(x => x.Kind == "Faction" && x.MigrationDomain == "WorldAuthorityCandidate") ||
+                !domains.Objects.Any(x => x.CandidateLoadId == "Thing_Contained" && x.ObjectRelationship == "ContainerChildCandidate") ||
+                !domains.Objects.Any(x => x.ClassName == "Verse.ThingComp" && x.ObjectRelationship == "ComponentOfParentCandidate"))
                 throw new InvalidOperationException("Migration-domain classification test failed.");
 
             var largeSave = Path.Combine(temp, "large-index.rws");
@@ -1116,6 +1151,7 @@ internal static class ScribeInventoryAnalyzer
             Path = path;
             ClassName = className;
             EnclosingClassPath = parent?.OwnerPath;
+            EnclosingClassName = parent?.OwnerClassName;
             MapWidth = parent?.MapWidth;
             MapVerticalSize = parent?.MapVerticalSize;
             MapHeight = parent?.MapHeight;
@@ -1137,6 +1173,7 @@ internal static class ScribeInventoryAnalyzer
         public string Path { get; }
         public string? ClassName { get; }
         public string? EnclosingClassPath { get; }
+        public string? EnclosingClassName { get; }
         public string? OwnerClassName { get; }
         public string? OwnerKind { get; }
         public string? OwnerPath { get; }
