@@ -347,11 +347,7 @@ internal static class Program
                 ? string.Equals(a[0].DefName, b[0].DefName, StringComparison.Ordinal)
                 : (bool?)null;
             var status = uniqueOnBothSides ? "Unique cross-save ID collision" : "Ambiguous within-save duplicate collision";
-            var overwrite = a.Count != 1
-                ? "Source A identity ambiguous; source object cannot be selected"
-                : b.Count != 1
-                    ? "Target B conflict set ambiguous; target object cannot be selected"
-                    : "Unique A and B nodes; Mode B source-overwrite candidate only";
+            var modeBDisposition = ClassifyModeBConflictDisposition(a, b, uniqueOnBothSides);
             collisions.Add(new LoadIdCollisionRecord(
                 id,
                 a[0].LoadIdNamespace,
@@ -363,11 +359,13 @@ internal static class Program
                 b.Select(x => x.Kind).Distinct(StringComparer.Ordinal).OrderBy(x => x, StringComparer.Ordinal).ToList(),
                 a.Select(x => x.Path).ToList(),
                 b.Select(x => x.Path).ToList(),
+                a.Select(x => x.MigrationDomain).Distinct(StringComparer.Ordinal).OrderBy(x => x, StringComparer.Ordinal).ToList(),
+                b.Select(x => x.MigrationDomain).Distinct(StringComparer.Ordinal).OrderBy(x => x, StringComparer.Ordinal).ToList(),
                 sameClass,
                 sameKind,
                 sameDef,
                 status,
-                overwrite));
+                modeBDisposition));
         }
 
         return new LoadIdDiff(
@@ -564,6 +562,38 @@ internal static class Program
         foreach (var warning in report.Warnings)
             b.AppendLine("- " + warning);
         return b.ToString();
+    }
+
+    private static string ClassifyModeBConflictDisposition(
+        List<LoadIdDefinitionRecord> sourceDefinitions,
+        List<LoadIdDefinitionRecord> targetDefinitions,
+        bool uniqueOnBothSides)
+    {
+        if (!uniqueOnBothSides)
+            return sourceDefinitions.Count != 1
+                ? "Source A identity ambiguous; no source object selected"
+                : "Target B conflict set ambiguous; no target object selected";
+
+        var sourceDomain = sourceDefinitions[0].MigrationDomain;
+        var targetDomain = targetDefinitions[0].MigrationDomain;
+
+        if (targetDomain == "WorldAuthorityCandidate")
+            return "B world authority; preserve B and do not apply Source Override";
+        if (targetDomain == "MapContainer")
+            return "B destination Map container; preserve B";
+        if (sourceDomain == "WorldAuthorityCandidate")
+            return "A world-authority object is outside the colony transfer; do not import from A";
+        if (sourceDomain == "MapContainer")
+            return "A Map container is not a Mode B colony object; preserve B destination Map";
+        if (sourceDomain == "ResearchMergeCandidate" || targetDomain == "ResearchMergeCandidate")
+            return "Research merge adapter required; direct overwrite prohibited";
+        if (sourceDomain == "SharedIdeologyDependency" || targetDomain == "SharedIdeologyDependency")
+            return "Shared ideology dependency; preserve B pending explicit adapter";
+        if (sourceDomain == "WorldPawnCandidate" || targetDomain == "WorldPawnCandidate")
+            return "World-pawn registry dependency; explicit Pawn adapter required";
+        if (sourceDomain == "ColonyMapContentCandidate" && targetDomain == "ColonyMapContentCandidate")
+            return "Source Override candidate only for a selected map-local conflict; preview and revalidation required";
+        return "Unclassified migration domain; block output pending audit";
     }
 
     private static ModSaveComparison CompareSaveMods(SaveSummary save, ModsSummary config)
@@ -808,10 +838,10 @@ internal static class Program
         if (report.LoadIds.SharedIdCollisions.Count > 0)
         {
             b.AppendLine();
-            b.AppendLine("| LoadID | A class/kind | B class/kind | Same class | Same kind | Same DefName | Status | Mode B overwrite candidate |");
+            b.AppendLine("| LoadID | A class/kind/domain | B class/kind/domain | Same class | Same kind | Same DefName | Status | Mode B conflict disposition |");
             b.AppendLine("|---|---|---|---|---|---|---|---|");
             foreach (var item in report.LoadIds.SharedIdCollisions.Take(50))
-                b.AppendLine($"| {item.LoadId} | {string.Join(", ", item.SourceClassNames)} / {string.Join(", ", item.SourceKinds)} | {string.Join(", ", item.TargetClassNames)} / {string.Join(", ", item.TargetKinds)} | {item.SameClassName?.ToString() ?? "unknown"} | {item.SameObjectKind?.ToString() ?? "unknown"} | {item.SameDefName?.ToString() ?? "unknown"} | {item.Status} | {item.OverwriteCandidateStatus} |");
+                b.AppendLine($"| {item.LoadId} | {string.Join(", ", item.SourceClassNames)} / {string.Join(", ", item.SourceKinds)} / {string.Join(", ", item.SourceMigrationDomains)} | {string.Join(", ", item.TargetClassNames)} / {string.Join(", ", item.TargetKinds)} / {string.Join(", ", item.TargetMigrationDomains)} | {item.SameClassName?.ToString() ?? "unknown"} | {item.SameObjectKind?.ToString() ?? "unknown"} | {item.SameDefName?.ToString() ?? "unknown"} | {item.Status} | {item.ModeBConflictDisposition} |");
         }
         b.AppendLine("> These are candidate identity collisions. They do not authorize overwriting B until runtime identity and ownership are validated.");
         b.AppendLine();
@@ -919,13 +949,15 @@ internal static class Program
             if (humanCollision is null || humanCollision.Status != "Unique cross-save ID collision" ||
                 humanCollision.SourceDefinitionCount != 1 || humanCollision.TargetDefinitionCount != 1 ||
                 humanCollision.SameClassName != false || humanCollision.SameObjectKind != false || humanCollision.SameDefName != false ||
-                !humanCollision.OverwriteCandidateStatus.Contains("Mode B source-overwrite candidate", StringComparison.Ordinal))
+                !humanCollision.ModeBConflictDisposition.Contains("Source Override candidate only for a selected map-local conflict", StringComparison.Ordinal) ||
+                !humanCollision.SourceMigrationDomains.Contains("ColonyMapContentCandidate", StringComparer.Ordinal) ||
+                !humanCollision.TargetMigrationDomains.Contains("ColonyMapContentCandidate", StringComparer.Ordinal))
                 throw new InvalidOperationException("Cross-save LoadID collision and Mode B overwrite candidate test failed.");
             var ambiguousCollision = report.LoadIds.SharedIdCollisions.FirstOrDefault(x => x.LoadId == "Thing_CrossDup");
             if (ambiguousCollision is null || ambiguousCollision.Status != "Ambiguous within-save duplicate collision" ||
                 ambiguousCollision.SourceDefinitionCount != 1 || ambiguousCollision.TargetDefinitionCount != 2 ||
                 ambiguousCollision.SameClassName is not null ||
-                !ambiguousCollision.OverwriteCandidateStatus.Contains("Target B conflict set ambiguous", StringComparison.Ordinal) ||
+                !ambiguousCollision.ModeBConflictDisposition.Contains("Target B conflict set ambiguous", StringComparison.Ordinal) ||
                 !report.LoadIds.TargetDuplicateIds.Contains("Thing_CrossDup", StringComparer.Ordinal))
                 throw new InvalidOperationException("Ambiguous cross-save LoadID collision must not select a target object.");
             if (!report.DefUsage.SourceOnly.Contains("PawnKind_Human", StringComparer.Ordinal) ||
@@ -1024,7 +1056,8 @@ internal static class Program
     private sealed record LoadIdCollisionRecord(string LoadId, string LoadIdNamespace,
         int SourceDefinitionCount, int TargetDefinitionCount, List<string> SourceClassNames, List<string> TargetClassNames,
         List<string> SourceKinds, List<string> TargetKinds, List<string> SourcePaths, List<string> TargetPaths,
-        bool? SameClassName, bool? SameObjectKind, bool? SameDefName, string Status, string OverwriteCandidateStatus);
+        List<string> SourceMigrationDomains, List<string> TargetMigrationDomains,
+        bool? SameClassName, bool? SameObjectKind, bool? SameDefName, string Status, string ModeBConflictDisposition);
     private sealed record LoadIdDiff(int SourceUniqueIdCount, int TargetUniqueIdCount,
         List<string> SourceOnlyIds, List<string> TargetOnlyIds, List<string> SourceDuplicateIds,
         List<string> TargetDuplicateIds, List<LoadIdCollisionRecord> SharedIdCollisions);
