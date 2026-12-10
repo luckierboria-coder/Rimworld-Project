@@ -374,9 +374,9 @@ internal static class Program
         Add("COLONY_CONTENT_CLASSIFICATION_UNVERIFIED", "Manual review", "Source A", colonyCandidates,
             "Objects are classified as colony-map content from serialized path heuristics only.",
             "Verify natural-vs-player-created state, ownership, Def properties, multi-cell footprint and destination legality using runtime data.");
+        var researchPresentInBoth = source.SectionPaths.ContainsKey("researchManager") && target.SectionPaths.ContainsKey("researchManager");
         Add("RESEARCH_MERGE_ADAPTER_REQUIRED", "Manual review", "A/B",
-            Count(sourceInventory.MigrationDomainCounts, "ResearchMergeCandidate") +
-            Count(targetInventory.MigrationDomainCounts, "ResearchMergeCandidate"),
+            researchPresentInBoth ? 1 : 0,
             "ResearchManager data is present but its runtime field-level merge semantics are not verified.",
             "Union completed research and preserve unfinished progress only after exact runtime fields and conflict semantics are audited.");
         Add("WORLD_PAWN_ADAPTER_REQUIRED", "Manual review", "A/B",
@@ -395,7 +395,7 @@ internal static class Program
             "Shared/global component data is a static candidate and may contain unknown Mod state.",
             "Preserve source payload where possible; classify every component and block output if loss may corrupt the save.");
         Add("DEF_DATABASE_RUNTIME_CHECK_REQUIRED", "Manual review", "A/B",
-            defUsage.SourceOnly.Count + defUsage.TargetOnly.Count,
+            sourceInventory.DefReferenceCandidates.Count + targetInventory.DefReferenceCandidates.Count,
             "A/B serialized Def-name usage differs; this is not proof that a Def is loaded or missing.",
             "Check each referenced Def against the exact active DefDatabase and BackCompatibility resolution in the game runtime.");
         var failedPayloads = sourceInventory.CompressedPayloads.Count(x => x.Status != "decoded") +
@@ -411,12 +411,12 @@ internal static class Program
             "Version tokens are absent or no shared token was found between A and B.",
             "Verify both saves against the exact running game build; matching or newer version strings alone do not certify compatibility.");
 
-        var sourceOverrideCandidates = loadIds.SharedIdCollisions.Count(x =>
-            x.ModeBConflictDisposition.Contains("Source Override candidate only", StringComparison.Ordinal));
-        Add("SOURCE_OVERRIDE_PREVIEW_REQUIRED", "Manual review", "Mode B",
-            sourceOverrideCandidates,
-            "Static A/B collisions are only candidates for an explicitly selected Source Override.",
-            "Require preview, atomic multi-cell conflict handling, affected-reference reporting and full placement revalidation before applying override.");
+        var mapLocalCollisions = loadIds.SharedIdCollisions.Count(x =>
+            x.ModeBConflictDisposition.Contains("Map-local collision candidate", StringComparison.Ordinal));
+        Add("MAP_LOCAL_CONFLICT_CLASSIFICATION_REQUIRED", "Manual review", "Mode B",
+            mapLocalCollisions,
+            "A/B map-local collisions are not yet distinguished as natural environment or player-created colony content.",
+            "Preserve B natural terrain, rocks, natural roofs and wild plants. Only after exact runtime classification may an explicit Source Override preview be offered.");
 
         Add("RUNTIME_CAPABILITY_PROFILE_MISSING", "Manual review", "A/B",
             1,
@@ -929,7 +929,7 @@ internal static class Program
         if (sourceDomain == "SharedOrGlobalDependencyCandidate" || targetDomain == "SharedOrGlobalDependencyCandidate")
             return "Shared/unknown Mod dependency; preserve source raw payload where possible and block if loss may corrupt the save";
         if (sourceDomain == "ColonyMapContentCandidate" && targetDomain == "ColonyMapContentCandidate")
-            return "Source Override candidate only for a selected map-local conflict; preview and revalidation required";
+            return "Map-local collision candidate; verify natural-vs-player-created status before Source Override can be considered";
         return "Unclassified migration domain; block output pending audit";
     }
 
@@ -1319,7 +1319,7 @@ internal static class Program
             if (humanCollision is null || humanCollision.Status != "Unique cross-save ID collision" ||
                 humanCollision.SourceDefinitionCount != 1 || humanCollision.TargetDefinitionCount != 1 ||
                 humanCollision.SameClassName != false || humanCollision.SameObjectKind != false || humanCollision.SameDefName != false ||
-                !humanCollision.ModeBConflictDisposition.Contains("Source Override candidate only for a selected map-local conflict", StringComparison.Ordinal) ||
+                !humanCollision.ModeBConflictDisposition.Contains("Map-local collision candidate; verify natural-vs-player-created status", StringComparison.Ordinal) ||
                 !humanCollision.SourceMigrationDomains.Contains("ColonyMapContentCandidate", StringComparer.Ordinal) ||
                 !humanCollision.TargetMigrationDomains.Contains("ColonyMapContentCandidate", StringComparer.Ordinal))
                 throw new InvalidOperationException("Cross-save LoadID collision and Mode B overwrite candidate test failed.");
