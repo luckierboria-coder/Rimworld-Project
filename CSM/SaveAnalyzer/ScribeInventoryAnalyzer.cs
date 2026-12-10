@@ -14,6 +14,7 @@ internal sealed class ScribeInventoryResult
     public int UnresolvedReferenceCandidateCount { get; set; }
     public Dictionary<string, int> ClassCounts { get; } = new(StringComparer.OrdinalIgnoreCase);
     public Dictionary<string, int> ObjectKindCounts { get; } = new(StringComparer.OrdinalIgnoreCase);
+    public Dictionary<string, int> MigrationDomainCounts { get; } = new(StringComparer.OrdinalIgnoreCase);
     public Dictionary<string, int> DefNameCounts { get; } = new(StringComparer.OrdinalIgnoreCase);
     public List<ScribeObjectRecord> Objects { get; } = [];
     public List<StructuralContainmentRecord> StructuralContainment { get; } = [];
@@ -40,7 +41,11 @@ internal sealed class ScribeInventoryResult
 }
 
 internal sealed record StructuralContainmentRecord(string ParentClassPath, string ChildClassPath, string ChildKind, string? ChildLoadId, string Evidence);
-internal sealed record ScribeObjectRecord(string ClassName, string Kind, string Path, string? DefName, string? CandidateLoadId, string? IdentityBasis);
+internal sealed record ScribeObjectRecord(string ClassName, string Kind, string Path, string? DefName, string? CandidateLoadId, string? IdentityBasis)
+{
+    public string MigrationDomain { get; init; } = "Unknown";
+    public string DomainEvidence { get; init; } = "Path-based static heuristic; not runtime ownership proof";
+}
 internal sealed record LoadIdDefinitionRecord(string LoadId, string Kind, string Path, string IdentityBasis);
 internal sealed record LoadIdDuplicateRecord(string LoadId, int DefinitionCount, List<string> Paths);
 internal sealed record LoadIdReferenceRecord(string LoadId, string Prefix, string Path, bool Resolved,
@@ -55,6 +60,7 @@ internal sealed record DependencyEdgeRecord(string? SourceLoadId, string? Source
 {
     public string FieldEvidence { get; init; } = "Unclassified candidate";
     public string ResolutionStatus => TargetDefinitionCount switch { 0 => "Not indexed", 1 => "Unique candidate", _ => "Ambiguous duplicate candidates" };
+    public string SourceMigrationDomain { get; init; } = "Unknown";
 }
 internal sealed record OpaqueNodeRecord(string ClassName, string Path, string FileName, long Utf8Bytes, string Sha256);
 internal sealed record CompressedPayloadRecord(string ElementName, string Path, string Status, string Format, int EncodedBytes, int DecodedBytes, string? DecodedSha256, int? MapWidth, int? MapVerticalSize, int? MapHeight, int? ExpectedCellCount, int? DecodedCellCount, int? NonZeroCellCount, int? UniqueShortHashCount, bool? LengthMatchesMapSize, List<ShortHashCount> TopShortHashes, string? Detail);
@@ -62,8 +68,6 @@ internal sealed record ShortHashCount(ushort ShortHash, int Count);
 
 internal static class ScribeInventoryAnalyzer
 {
-    private const int MaxStoredObjects = 5000;
-    private const int MaxStoredReferences = 10000;
     private const int MaxDecodedPayloadBytes = 128 * 1024 * 1024;
 
     private static readonly Regex LoadIdPattern = new(
@@ -310,8 +314,12 @@ internal static class ScribeInventoryAnalyzer
         Increment(result.ObjectKindCounts, kind);
         var defName = GetValue(frame, "def") ?? GetValue(frame, "defName");
         var (loadId, basis) = DeriveLoadId(frame, kind, defName);
-        if (result.Objects.Count < MaxStoredObjects)
-            result.Objects.Add(new ScribeObjectRecord(className, kind, frame.Path, defName, loadId, basis));
+        var migrationDomain = ClassifyMigrationDomain(frame.Path, kind);
+        Increment(result.MigrationDomainCounts, migrationDomain);
+        result.Objects.Add(new ScribeObjectRecord(className, kind, frame.Path, defName, loadId, basis)
+        {
+            MigrationDomain = migrationDomain
+        });
         if (frame.EnclosingClassPath is not null)
             result.StructuralContainment.Add(new StructuralContainmentRecord(frame.EnclosingClassPath, frame.Path, kind, loadId,
                 "Nested serialized Class node; structural containment only, not verified Scribe deep ownership"));
@@ -539,8 +547,7 @@ internal static class ScribeInventoryAnalyzer
             Increment(result.DependencyGroupCounts, ClassifyDependencyGroup(ownerClassName, ownerKind, ownerPath, fieldName));
         }
 
-        if (result.ReferenceCandidates.Count < MaxStoredReferences)
-            result.ReferenceCandidates.Add(candidate);
+        result.ReferenceCandidates.Add(candidate);
     }
 
     private static void BuildReferenceResolution(ScribeInventoryResult result)
@@ -589,7 +596,11 @@ internal static class ScribeInventoryAnalyzer
                 "Static LoadID-shaped text associated with nearest Class node; not runtime-confirmed Scribe_References",
                 severity,
                 scope,
-                group) { FieldEvidence = candidate.FieldEvidence });
+                group)
+            {
+                FieldEvidence = candidate.FieldEvidence,
+                SourceMigrationDomain = ClassifyMigrationDomain(candidate.OwnerPath, candidate.OwnerKind ?? string.Empty)
+            });
         }
 
         foreach (var item in result.ReferenceCountsById)
@@ -610,6 +621,27 @@ internal static class ScribeInventoryAnalyzer
                 result.UnresolvedReferenceCandidates.Add(first with { Resolved = false, TargetDefinitionCount = 0 });
             }
         }
+    }
+
+    private static string ClassifyMigrationDomain(string path, string kind)
+    {
+        if (kind.Equals("Map", StringComparison.OrdinalIgnoreCase)) return "MapContainer";
+        if (path.Contains("/researchManager[", StringComparison.OrdinalIgnoreCase)) return "ResearchMergeCandidate";
+        if (path.Contains("/worldPawns[", StringComparison.OrdinalIgnoreCase)) return "WorldPawnCandidate";
+        if (path.Contains("/ideoManager[", StringComparison.OrdinalIgnoreCase) ||
+            path.Contains("/ideologyManager[", StringComparison.OrdinalIgnoreCase)) return "SharedIdeologyDependency";
+        if (path.Contains("/maps[", StringComparison.OrdinalIgnoreCase)) return "ColonyMapContentCandidate";
+        if (path.Contains("/worldObjects[", StringComparison.OrdinalIgnoreCase) ||
+            path.Contains("/factionManager[", StringComparison.OrdinalIgnoreCase) ||
+            path.Contains("/factions[", StringComparison.OrdinalIgnoreCase) ||
+            path.Contains("/questManager[", StringComparison.OrdinalIgnoreCase) ||
+            path.Contains("/history[", StringComparison.OrdinalIgnoreCase) ||
+            path.Contains("/tickManager[", StringComparison.OrdinalIgnoreCase) ||
+            path.Contains("/diplomacy[", StringComparison.OrdinalIgnoreCase) ||
+            path.Contains("/world[", StringComparison.OrdinalIgnoreCase)) return "WorldAuthorityCandidate";
+        if (path.Contains("/game[", StringComparison.OrdinalIgnoreCase) ||
+            path.Contains("/components[", StringComparison.OrdinalIgnoreCase)) return "SharedOrGlobalDependencyCandidate";
+        return "UnclassifiedRequiresAudit";
     }
 
     private static string ClassifyFieldEvidence(string field, string path)
@@ -996,6 +1028,38 @@ internal static class ScribeInventoryAnalyzer
                 throw new InvalidOperationException("Incidental scalar evidence classification failed.");
             if (!inventory.DependencyEdges.Any(x => x.TargetLoadId == "Faction_1" && x.ResolutionStatus == "Ambiguous duplicate candidates"))
                 throw new InvalidOperationException("Duplicate candidate ambiguity classification failed.");
+            var domainSave = Path.Combine(temp, "domains.rws");
+            File.WriteAllText(domainSave, "<savegame><game><maps><li Class=\"Verse.Map\"><uniqueID>7</uniqueID><things><li Class=\"Verse.Building\"><id>Thing_Wall1</id></li></things></li></maps><researchManager Class=\"ResearchManager\"><currentProj>Smithing</currentProj></researchManager><world><factions><li Class=\"Faction\"><loadID>4</loadID></li></factions><worldObjects><li Class=\"WorldObject\"><id>9</id></li></worldObjects></world></game></savegame>");
+            var domains = Analyze(domainSave, "domains", null);
+            if (!domains.Objects.Any(x => x.Kind == "Map" && x.MigrationDomain == "MapContainer") ||
+                !domains.Objects.Any(x => x.Kind == "Thing" && x.MigrationDomain == "ColonyMapContentCandidate") ||
+                !domains.Objects.Any(x => x.Kind == "ResearchManager" && x.MigrationDomain == "ResearchMergeCandidate") ||
+                !domains.Objects.Any(x => x.Kind == "Faction" && x.MigrationDomain == "WorldAuthorityCandidate"))
+                throw new InvalidOperationException("Migration-domain classification test failed.");
+
+            var largeSave = Path.Combine(temp, "large-index.rws");
+            using (var largeWriter = new StreamWriter(largeSave, false, new UTF8Encoding(false)))
+            {
+                largeWriter.Write("<savegame><game><maps><li><things>");
+                for (var i = 0; i < 5001; i++)
+                {
+                    var id = "Thing_Test" + i.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    largeWriter.Write("<li Class=\"Verse.Building\"><id>");
+                    largeWriter.Write(id);
+                    largeWriter.Write("</id><target>");
+                    largeWriter.Write(id);
+                    largeWriter.Write("</target><owner>");
+                    largeWriter.Write(id);
+                    largeWriter.Write("</owner></li>");
+                }
+                largeWriter.Write("</things></li></maps></game></savegame>");
+            }
+            var large = Analyze(largeSave, "large", null);
+            if (large.Objects.Count != 5001)
+                throw new InvalidOperationException("Complete object indexing above the former 5,000-record cap failed.");
+            if (large.ReferenceCandidates.Count != 10002 || large.DependencyEdges.Count != 10002)
+                throw new InvalidOperationException("Complete reference/dependency indexing above the former 10,000-record cap failed.");
+
             if (!inventory.AmbiguousClassCounts.ContainsKey("Pawn"))
                 throw new InvalidOperationException("Unqualified Class ambiguity detection test failed.");
             if (inventory.DuplicateLoadIds.Count != 1 || inventory.DuplicateLoadIds[0].LoadId != "Faction_1")
