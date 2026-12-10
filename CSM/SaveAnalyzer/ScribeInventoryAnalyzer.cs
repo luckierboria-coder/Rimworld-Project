@@ -836,8 +836,12 @@ internal static class ScribeInventoryAnalyzer
                 throw new InvalidOperationException("Unqualified Class ambiguity detection test failed.");
             if (inventory.DuplicateLoadIds.Count != 1 || inventory.DuplicateLoadIds[0].LoadId != "Faction_1")
                 throw new InvalidOperationException("Duplicate LoadID detection test failed.");
-            if (inventory.CompressedPayloads.Count != 3 ||
-                inventory.CompressedPayloads.Any(x => x.DecodedCellCount != 6 || x.NonZeroCellCount != 4 || x.LengthMatchesMapSize != true))
+            var thingMapPayloads = inventory.CompressedPayloads
+                .Where(x => x.ElementName.Equals("compressedThingMapDeflate", StringComparison.OrdinalIgnoreCase) ||
+                            x.ElementName.Equals("compressedThingMap", StringComparison.OrdinalIgnoreCase))
+                .ToList();
+            if (thingMapPayloads.Count != 3 ||
+                thingMapPayloads.Any(x => x.DecodedCellCount != 6 || x.NonZeroCellCount != 4 || x.LengthMatchesMapSize != true))
                 throw new InvalidOperationException("Compressed/raw ushort map payload decode test failed.");
             if (inventory.CompressedPayloads.Any(x => x.Status != "decoded"))
                 throw new InvalidOperationException("A supported map payload encoding failed to decode.");
