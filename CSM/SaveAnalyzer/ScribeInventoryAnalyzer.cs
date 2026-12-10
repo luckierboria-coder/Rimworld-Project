@@ -59,6 +59,11 @@ internal static class ScribeInventoryAnalyzer
         @"^(?<prefix>Thing|Map|WorldObject|Faction|Zone|Area|Lord|Bill|Quest|Hediff|Gene|Ability|Battle|Tale|Caravan|Job|Letter|Message|Log|Plan|StorageGroup|GameCondition|Ideo|Precept|RitualObligation|PassingShip|TransportShip|ShipJob|Room|StructureSketch|AnimalPen|CocoonGroup|TransporterGroup)_(?<suffix>[A-Za-z0-9_:-]+)$",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
+    private static readonly HashSet<string> IdentityFieldNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "id", "loadID", "loadId", "uniqueID", "ID", "thingIDNumber"
+    };
+
     private static readonly Regex Vec3SizePattern = new(
         @"^\s*\(?\s*(?<x>\d+)\s*,\s*(?<y>\d+)\s*,\s*(?<z>\d+)\s*\)?\s*$",
         RegexOptions.CultureInvariant | RegexOptions.Compiled);
@@ -259,7 +264,12 @@ internal static class ScribeInventoryAnalyzer
                 frame.Name.Equals("defName", StringComparison.OrdinalIgnoreCase))
                 Increment(result.DefNameCounts, text);
 
-            var match = LoadIdPattern.Match(text);
+            // Direct identity fields belong to the owning Class node; they define an object,
+            // they are not outgoing references from that object.
+            var isDirectOwnerIdentity = parent is not null &&
+                string.Equals(parent.Path, frame.OwnerPath, StringComparison.Ordinal) &&
+                IdentityFieldNames.Contains(frame.Name);
+            var match = isDirectOwnerIdentity ? Match.Empty : LoadIdPattern.Match(text);
             if (match.Success)
                 AddReference(result, text, match.Groups["prefix"].Value, frame.Path, frame.Name,
                     frame.OwnerClassName, frame.OwnerKind, frame.OwnerPath);
@@ -884,7 +894,7 @@ internal static class ScribeInventoryAnalyzer
                 "<mapInfo Class=\"Verse.MapInfo\"><size>(3, 1, 2)</size></mapInfo>" +
                 "<terrainGrid><topGridDeflate>" + Convert.ToBase64String(compressed) + "</topGridDeflate></terrainGrid>" +
                 "<compressedThingMapDeflate>" + Convert.ToBase64String(compressed) + "</compressedThingMapDeflate>" +
-                "<things><thing Class=\"Verse.Building\"><def>SteelWall</def><id>SteelWall42</id><faction>Faction_1</faction><map>Map_7</map><target>Thing_Missing998</target></thing><li Class=\"Pawn\"><id>Human77</id><faction>Faction_1</faction></li></things>" +
+                "<things><thing Class=\"Verse.Building\"><def>SteelWall</def><id>Thing_SteelWall42</id><faction>Faction_1</faction><map>Map_7</map><target>Thing_Missing998</target></thing><li Class=\"Pawn\"><id>Thing_Human77</id><faction>Faction_1</faction></li></things>" +
                 "<modComponent Class=\"MedievalOverhaul.SomeComponent\"><state>opaque-value</state></modComponent>" +
                 "</li>" +
                 "<li Class=\"Verse.Map\"><uniqueID>8</uniqueID><mapInfo Class=\"Verse.MapInfo\"><size>(3, 1, 2)</size></mapInfo>" +
@@ -931,6 +941,9 @@ internal static class ScribeInventoryAnalyzer
                 throw new InvalidOperationException("Owner-associated resolved dependency edge test failed.");
             if (!inventory.DependencyEdges.Any(x => x.SourceClassName == "Verse.Building" && x.FieldName == "target" && x.TargetLoadId == "Thing_Missing998" && !x.TargetResolved))
                 throw new InvalidOperationException("Owner-associated unresolved dependency edge test failed.");
+            if (inventory.DependencyEdges.Any(x => x.FieldName.Equals("id", StringComparison.OrdinalIgnoreCase) &&
+                (x.TargetLoadId == "Thing_SteelWall42" || x.TargetLoadId == "Thing_Human77")))
+                throw new InvalidOperationException("Owner identity fields were incorrectly emitted as dependency edges.");
             if (!inventory.AmbiguousClassCounts.ContainsKey("Pawn"))
                 throw new InvalidOperationException("Unqualified Class ambiguity detection test failed.");
             if (inventory.DuplicateLoadIds.Count != 1 || inventory.DuplicateLoadIds[0].LoadId != "Faction_1")
