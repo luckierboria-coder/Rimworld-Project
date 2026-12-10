@@ -164,7 +164,7 @@ internal static class Program
         if (!target.SectionPaths.ContainsKey("map") && !target.SectionPaths.ContainsKey("maps"))
             warnings.Add("No obvious map section was identified in target B; a schema adapter may be needed.");
 
-        return new Report(DateTimeOffset.UtcNow, "0.1.0-alpha",
+        return new Report(DateTimeOffset.UtcNow, "0.2.0-alpha",
             "Static read-only XML inventory. Not a migration-readiness certification.",
             source, target, sourceMods, targetMods, modDiff, sectionRows, warnings);
     }
