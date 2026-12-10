@@ -717,6 +717,8 @@ internal static class Program
             return "Shared ideology dependency; preserve B pending explicit adapter";
         if (sourceDomain == "WorldPawnCandidate" || targetDomain == "WorldPawnCandidate")
             return "World-pawn registry dependency; explicit Pawn adapter required";
+        if (sourceDomain == "SharedOrGlobalDependencyCandidate" || targetDomain == "SharedOrGlobalDependencyCandidate")
+            return "Shared/unknown Mod dependency; preserve source raw payload where possible and block if loss may corrupt the save";
         if (sourceDomain == "ColonyMapContentCandidate" && targetDomain == "ColonyMapContentCandidate")
             return "Source Override candidate only for a selected map-local conflict; preview and revalidation required";
         return "Unclassified migration domain; block output pending audit";
