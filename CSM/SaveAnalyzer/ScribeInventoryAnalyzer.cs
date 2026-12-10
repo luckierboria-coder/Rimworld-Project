@@ -255,6 +255,9 @@ internal static class ScribeInventoryAnalyzer
         TrimSample(result.UnresolvedReferenceCandidates);
         TrimSample(result.OpaqueNodes);
         TrimSample(result.LoadIdDefinitions);
+        result.ReferenceCountsById.Clear();
+        result.ReferenceFirstPathById.Clear();
+        result.ReferenceFirstCandidateById.Clear();
     }
 
     private static void TrimSample<T>(List<T> records)
@@ -1627,6 +1630,36 @@ internal static class ScribeInventoryAnalyzer
             if (large.ReferenceCandidates.Count != 10002 || large.DependencyEdges.Count != 10002)
                 throw new InvalidOperationException("Complete reference/dependency indexing above the former 10,000-record cap failed.");
 
+            var largeIndexDirectory = Path.Combine(temp, "large-index-output");
+            var largeIndexed = Analyze(largeSave, "large-indexed", largeIndexDirectory);
+            if (largeIndexed.IndexRecordCounts.GetValueOrDefault("objects") != 5001 ||
+                largeIndexed.IndexRecordCounts.GetValueOrDefault("loadIdReferenceCandidates") != 10002 ||
+                largeIndexed.IndexRecordCounts.GetValueOrDefault("dependencyEdges") != 10002)
+                throw new InvalidOperationException("Full JSONL index archive record-count test failed.");
+            TrimForReport(largeIndexed);
+            if (largeIndexed.Objects.Count != MaxReportSamples || largeIndexed.ReferenceCandidates.Count != MaxReportSamples ||
+                largeIndexed.DependencyEdges.Count != MaxReportSamples || largeIndexed.LoadIdDefinitions.Count != MaxReportSamples ||
+                largeIndexed.ObjectRecordCount != 5001 || largeIndexed.ReferenceCandidateRecordCount != 10002 ||
+                largeIndexed.DependencyEdgeRecordCount != 10002)
+                throw new InvalidOperationException("Bounded report samples did not retain full record counts after archive generation.");
+            using (var indexStream = new FileStream(Path.Combine(largeIndexDirectory, largeIndexed.IndexArchiveFileName!), FileMode.Open, FileAccess.Read, FileShare.Read))
+            using (var indexArchive = new ZipArchive(indexStream, ZipArchiveMode.Read))
+            {
+                static int CountLines(ZipArchive archive, string name)
+                {
+                    var entry = archive.GetEntry(name) ?? throw new InvalidOperationException("Missing index entry: " + name);
+                    using var stream = entry.Open();
+                    using var reader = new StreamReader(stream);
+                    var count = 0;
+                    while (reader.ReadLine() is not null) count++;
+                    return count;
+                }
+                if (CountLines(indexArchive, "objects.jsonl") != 5001 ||
+                    CountLines(indexArchive, "loadid-reference-candidates.jsonl") != 10002 ||
+                    CountLines(indexArchive, "dependency-edges.jsonl") != 10002)
+                    throw new InvalidOperationException("Full JSONL index archive completeness test failed.");
+            }
+
             if (!inventory.AmbiguousClassCounts.ContainsKey("Pawn"))
                 throw new InvalidOperationException("Unqualified Class ambiguity detection test failed.");
             if (inventory.DuplicateLoadIds.Count != 1 || inventory.DuplicateLoadIds[0].LoadId != "Faction_1")
@@ -1688,6 +1721,7 @@ internal static class ScribeInventoryAnalyzer
             Console.WriteLine("- Unknown Mod Class subtree archive: PASS");
             Console.WriteLine("- Bounded XML text capture and identity-only parent value retention: PASS");
             Console.WriteLine("- Complete JSONL index archive generation: PASS");
+            Console.WriteLine("- Full index archive completeness with bounded report samples: PASS");
             Console.WriteLine("- Input immutability: PASS");
         }
         finally
