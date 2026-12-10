@@ -218,3 +218,11 @@ feature/csm-m1-save-analyzer
 - Added a second synthetic A/B collision: one source definition versus two target definitions sharing the same LoadID.
 - The report must classify this as ambiguous, retain the target duplicate ID and refuse to select a target object or present it as a safe overwrite candidate.
 - This complements the unique Pawn-vs-Building collision test and covers both unique and ambiguous Mode B preflight cases.
+
+## M1.2.6 — Exact game assembly metadata audit (initial, in progress)
+
+- Added `inspect-assembly --assembly <path>` to the read-only analyzer.
+- Uses .NET PE metadata APIs; it does not load or execute the target assembly.
+- Reports assembly identity/version/culture, MVID, SHA-256, assembly references, and relevant type/base-type/method/field metadata for Scribe, CrossRefHandler, LoadedObjectDirectory, DefDatabase, ThingOwner, Thing/Pawn/Map/World, components, research, ideology and related systems.
+- Added a synthetic self-test that inspects the analyzer's own managed assembly and verifies the ScribeInventoryAnalyzer type/method metadata.
+- This prepares exact-build verification of LoadID reconstruction and Scribe APIs once the matching Assembly-CSharp.dll is available; it does not certify runtime behavior.
