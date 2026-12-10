@@ -1581,7 +1581,7 @@ internal static class Program
             foreach (var item in inventory.Objects.Take(25))
                 b.AppendLine($"| {item.ClassName} | {item.Kind} | {item.CandidateLoadId ?? "—"} | {item.ParentObjectClassName ?? "—"} | {item.ObjectRelationship} | {item.MigrationDomain} | {item.SubsystemCandidate} |");
         }
-        b.AppendLine("- Serialized Def-name scalar candidates: " + inventory.DefReferenceCandidates.Count);
+        b.AppendLine("- Serialized Def-name scalar candidates: " + inventory.DefReferenceCandidateCount);
         foreach (var item in inventory.DefTypeHintCounts.OrderBy(x => x.Key, StringComparer.OrdinalIgnoreCase))
             b.AppendLine("  - " + item.Key + ": " + item.Value);
         if (inventory.DefNameCounts.Count > 0)
