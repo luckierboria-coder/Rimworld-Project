@@ -663,6 +663,9 @@ internal static class ScribeInventoryAnalyzer
             fieldName.Equals("innerContainer", StringComparison.OrdinalIgnoreCase))
             return "ThingOwner/container contents";
 
+        if (ownerPath.Contains("/worldPawns[", StringComparison.OrdinalIgnoreCase))
+            return "World-pawn references";
+
         if (ownerKind == "Pawn" ||
             ownerPath.Contains("/needs[", StringComparison.OrdinalIgnoreCase) ||
             ownerPath.Contains("/healthTracker[", StringComparison.OrdinalIgnoreCase) ||
@@ -697,8 +700,6 @@ internal static class ScribeInventoryAnalyzer
             className.Contains("GameComponent", StringComparison.OrdinalIgnoreCase))
             return "Map/game components";
 
-        if (ownerPath.Contains("/worldPawns[", StringComparison.OrdinalIgnoreCase))
-            return "World-pawn references";
         if (ownerPath.Contains("/worldObjects[", StringComparison.OrdinalIgnoreCase))
             return "World-object references";
         if (ownerPath.Contains("/factionManager[", StringComparison.OrdinalIgnoreCase) ||
@@ -902,7 +903,8 @@ internal static class ScribeInventoryAnalyzer
                 "<compressedThingMap>" + Convert.ToBase64String(rawGrid) + "</compressedThingMap></li>" +
                 "<li Class=\"Verse.Map\"><uniqueID>9</uniqueID><mapInfo Class=\"Verse.MapInfo\"><size>(3, 1, 2)</size></mapInfo>" +
                 "<compressedThingMapDeflate>" + Convert.ToBase64String(legacyDeflate) + "</compressedThingMapDeflate></li>" +
-                "</maps><factions><li Class=\"RimWorld.Faction\"><loadID>1</loadID></li>" +
+                "</maps><worldPawns><li Class=\"Pawn\"><other>Thing_Human77</other></li></worldPawns>" +
+                "<factions><li Class=\"RimWorld.Faction\"><loadID>1</loadID></li>" +
                 "<li Class=\"RimWorld.Faction\"><loadID>1</loadID></li></factions>" +
                 "<billStack><bills><li Class=\"RimWorld.Bill_Production\"><recipe>MakeSteel</recipe><loadID>2</loadID></li></bills></billStack>" +
                 "<lordManager><lords><li Class=\"Verse.AI.Group.Lord\"><loadID>3</loadID></li></lords></lordManager>" +
@@ -940,6 +942,9 @@ internal static class ScribeInventoryAnalyzer
             if (!inventory.DependencyEdges.Any(x => x.SourceClassName == "Verse.Building" && x.FieldName == "map" && x.TargetLoadId == "Map_7" && x.TargetResolved &&
                 x.DependencyGroup == "Map Things/buildings"))
                 throw new InvalidOperationException("Owner-associated resolved dependency edge test failed.");
+            if (!inventory.DependencyEdges.Any(x => x.SourceClassName == "Pawn" && x.FieldName == "other" &&
+                x.DependencyGroup == "World-pawn references"))
+                throw new InvalidOperationException("World-pawn dependency grouping test failed.");
             if (!inventory.DependencyEdges.Any(x => x.SourceClassName == "Verse.Building" && x.FieldName == "target" && x.TargetLoadId == "Thing_Missing998" && !x.TargetResolved))
                 throw new InvalidOperationException("Owner-associated unresolved dependency edge test failed.");
             if (inventory.DependencyEdges.Any(x =>
