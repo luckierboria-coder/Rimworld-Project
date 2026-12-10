@@ -956,7 +956,7 @@ internal static class Program
             if (duplicateSingle.ModComparison is null || !duplicateSingle.ModComparison.DuplicateInConfig.Contains("example.dup", StringComparer.OrdinalIgnoreCase))
                 throw new InvalidOperationException("Single-source report did not expose duplicate ModsConfig PackageIds.");
 
-            var ownAssemblyPath = typeof(Program).Assembly.Location;
+            var ownAssemblyPath = Path.Combine(AppContext.BaseDirectory, "CSM.SaveAnalyzer.dll");
             if (!string.IsNullOrWhiteSpace(ownAssemblyPath) && File.Exists(ownAssemblyPath))
             {
                 var ownAssemblyAudit = InspectAssembly(ownAssemblyPath);
