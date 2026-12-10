@@ -373,7 +373,7 @@ internal static class ScribeInventoryAnalyzer
                 }
             }
 
-            manifest = new IndexArchiveManifest("1.0", sourceLabel, DateTimeOffset.UtcNow,
+            manifest = new IndexArchiveManifest("1.1", sourceLabel, DateTimeOffset.UtcNow,
                 result.OpaqueArchiveFileName, opaqueHash, entries);
             manifestJson = JsonSerializer.Serialize(manifest, new JsonSerializerOptions { WriteIndented = true });
             var manifestEntry = archive.CreateEntry("index-manifest.json", CompressionLevel.Optimal);
@@ -2696,7 +2696,7 @@ internal static class ScribeInventoryAnalyzer
             if (!File.Exists(archivePath))
                 throw new InvalidOperationException("Unknown Mod XML archive file test failed.");
             if (string.IsNullOrWhiteSpace(inventory.IndexArchiveFileName) || inventory.IndexManifest is null ||
-                inventory.IndexManifest.FormatVersion != "1.0" ||
+                inventory.IndexManifest.FormatVersion != "1.1" ||
                 inventory.IndexManifest.Entries.Count < 10 ||
                 string.IsNullOrWhiteSpace(inventory.IndexManifestSha256) ||
                 string.IsNullOrWhiteSpace(inventory.IndexArchiveSha256) ||
