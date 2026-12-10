@@ -10,6 +10,7 @@ namespace CSM.SaveAnalyzer;
 internal sealed class ScribeInventoryResult
 {
     public int SerializedObjectCount { get; set; }
+    public int TruncatedTextNodeCount { get; set; }
     public int CandidateReferenceCount { get; set; }
     public int UnresolvedReferenceCandidateCount { get; set; }
     public int AmbiguousReferenceCandidateCount { get; set; }
@@ -98,7 +99,14 @@ internal sealed record ShortHashCount(ushort ShortHash, int Count);
 
 internal static class ScribeInventoryAnalyzer
 {
-    private const int MaxDecodedPayloadBytes = 128 * 1024 * 1024;
+    private const int MaxDecodedPayloadBytes = 64 * 1024 * 1024;
+    private const int MaxCapturedScalarTextCharacters = 4096;
+    private const int MaxCapturedPayloadTextCharacters = 16 * 1024 * 1024;
+
+    private static readonly HashSet<string> RetainedDirectValueNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "id", "loadID", "uniqueID", "ID", "thingIDNumber", "def", "defName", "recipe", "label"
+    };
 
     private static readonly Regex LoadIdPattern = new(
         @"^(?<prefix>Thing|Map|WorldObject|Faction|Zone|Area|Lord|Bill|Quest|Hediff|Gene|Ability|Battle|Tale|Caravan|Job|Letter|Message|Log|Plan|StorageGroup|GameCondition|Ideo|Precept|RitualObligation|PassingShip|TransportShip|ShipJob|Room|StructureSketch|AnimalPen|CocoonGroup|TransporterGroup)_(?<suffix>[A-Za-z0-9_:-]+)$",
@@ -167,7 +175,9 @@ internal static class ScribeInventoryAnalyzer
         if (result.AmbiguousClassCounts.Count > 0)
             result.Warnings.Add("Unqualified Class names are reported as ambiguous and are not copied to Mod sidecars: vanilla RimWorld commonly serializes core types without namespaces, and static XML alone cannot safely distinguish those from Mod types.");
         if (result.CompressedPayloads.Any(x => x.Status != "decoded"))
-            result.Warnings.Add("One or more Deflate/base64 payload candidates could not be decoded. Their original save nodes remain untouched.");
+            result.Warnings.Add("One or more Deflate/base64 payload candidates could not be decoded or exceeded the bounded text-capture limit. Their original save nodes remain untouched.");
+        if (result.TruncatedTextNodeCount > 0)
+            result.Warnings.Add("Some XML text nodes exceeded the analyzer's bounded capture limit. Their full text was not retained in memory; affected payloads are explicitly marked and must be audited before migration.");
         if (result.DefReferenceCandidates.Count > 0)
             result.Warnings.Add("Def-name entries are static scalar-field candidates with field-name hints only. No DefDatabase lookup, Mod assembly availability check or BackCompatibility resolution was performed.");
         result.Warnings.Add("This static index does not execute Scribe ExposeData, PostLoadInit, BackCompatibility, DefDatabase lookup or CrossRefHandler. It is not a proof that references resolve in the game runtime.");
@@ -221,7 +231,7 @@ internal static class ScribeInventoryAnalyzer
             else if (reader.NodeType is XmlNodeType.Text or XmlNodeType.CDATA or XmlNodeType.SignificantWhitespace or XmlNodeType.Whitespace)
             {
                 if (stack.Count > 0)
-                    stack[^1].DirectText.Append(reader.Value);
+                    stack[^1].AppendText(reader.Value);
             }
             else if (reader.NodeType == XmlNodeType.EndElement && stack.Count > 0)
             {
@@ -307,8 +317,19 @@ internal static class ScribeInventoryAnalyzer
 
     private static void CompleteFrame(NodeFrame frame, NodeFrame? parent, ScribeInventoryResult result)
     {
-        var text = frame.DirectText.ToString().Trim();
-        if (parent is not null)
+        var text = frame.DirectTextTruncated ? string.Empty : frame.DirectText.ToString().Trim();
+        if (frame.DirectTextTruncated)
+        {
+            result.TruncatedTextNodeCount++;
+            if (IsPayloadFieldName(frame.Name))
+                result.CompressedPayloads.Add(new CompressedPayloadRecord(frame.Name, frame.Path, "skipped-input-limit",
+                    "base64 payload exceeded bounded text-capture limit", frame.DirectText.Length, 0, null,
+                    parent?.MapWidth, parent?.MapVerticalSize, parent?.MapHeight, null, null, null, null, null, [],
+                    "The encoded text exceeded the analyzer's configured capture limit. The source XML was not modified."));
+        }
+        if (parent is not null && text.Length > 0 &&
+            (RetainedDirectValueNames.Contains(frame.Name) ||
+             (parent.Name.Equals("mapInfo", StringComparison.OrdinalIgnoreCase) && frame.Name.Equals("size", StringComparison.OrdinalIgnoreCase))))
             parent.DirectValues[frame.Name] = text;
 
         if (frame.Name.Equals("mapInfo", StringComparison.OrdinalIgnoreCase) && parent is not null &&
@@ -321,7 +342,7 @@ internal static class ScribeInventoryAnalyzer
 
         if (text.Length > 0)
         {
-            if (IsDefReferenceField(frame.Name))
+            if (IsDefReferenceField(frame.Name) && text.Length <= MaxCapturedScalarTextCharacters)
             {
                 var typeHint = InferDefTypeHint(frame.Name);
                 Increment(result.DefNameCounts, text);
@@ -338,16 +359,13 @@ internal static class ScribeInventoryAnalyzer
                 NonReferenceDirectFieldNames.Contains(frame.Name);
             var isScalarDef = frame.Name.Equals("def", StringComparison.OrdinalIgnoreCase) ||
                 frame.Name.Equals("defName", StringComparison.OrdinalIgnoreCase) || frame.Name.Equals("recipe", StringComparison.OrdinalIgnoreCase);
-            var match = isDirectOwnerIdentity || isScalarDef ? Match.Empty : LoadIdPattern.Match(text);
+            var match = isDirectOwnerIdentity || isScalarDef || text.Length > 256 ? Match.Empty : LoadIdPattern.Match(text);
             if (match.Success)
                 AddReference(result, text, match.Groups["prefix"].Value, frame.Path, frame.Name,
                     frame.OwnerClassName, frame.OwnerKind, frame.OwnerPath);
 
-            if (frame.Name.EndsWith("Deflate", StringComparison.OrdinalIgnoreCase) ||
-                frame.Name.Equals("compressedThingMap", StringComparison.OrdinalIgnoreCase))
-            {
+            if (IsPayloadFieldName(frame.Name) && !frame.DirectTextTruncated)
                 result.CompressedPayloads.Add(AnalyzePayload(frame.Name, frame.Path, text, parent));
-            }
         }
 
         if (!string.IsNullOrWhiteSpace(frame.ClassName))
@@ -724,6 +742,10 @@ internal static class ScribeInventoryAnalyzer
             return StringComparer.Ordinal.Compare(left.TargetObjectPath, right.TargetObjectPath);
         });
     }
+
+    private static bool IsPayloadFieldName(string fieldName) =>
+        fieldName.EndsWith("Deflate", StringComparison.OrdinalIgnoreCase) ||
+        fieldName.Equals("compressedThingMap", StringComparison.OrdinalIgnoreCase);
 
     private static bool IsDefReferenceField(string fieldName)
     {
@@ -1576,7 +1598,18 @@ internal static class ScribeInventoryAnalyzer
         public string? OwnerKind { get; }
         public string? OwnerPath { get; }
         public StringBuilder DirectText { get; } = new();
+        public bool DirectTextTruncated { get; private set; }
         public Dictionary<string, string> DirectValues { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+        public void AppendText(string value)
+        {
+            var limit = IsPayloadFieldName(Name) ? MaxCapturedPayloadTextCharacters : MaxCapturedScalarTextCharacters;
+            var remaining = limit - DirectText.Length;
+            if (remaining > 0)
+                DirectText.Append(value, 0, Math.Min(remaining, value.Length));
+            if (value.Length > Math.Max(0, remaining))
+                DirectTextTruncated = true;
+        }
         public Dictionary<string, int> ChildCounts { get; } = new(StringComparer.OrdinalIgnoreCase);
         public int? MapWidth { get; set; }
         public int? MapVerticalSize { get; set; }
