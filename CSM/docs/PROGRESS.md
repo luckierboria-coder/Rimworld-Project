@@ -10,12 +10,12 @@ feature/csm-m1-save-analyzer
 - M1.1 Scribe/XML inventory and M1.2.1–M1.2.6 static reference/dependency analysis are implemented, including namespace-aware LoadID candidates, subsystem and relationship candidates, Def-name inventory, embedded/ModsConfig comparisons, map-rooted dependency closure, cross-save collision preflight and PE metadata inspection.
 - M1.3 static migration preflight is implemented. It always fails closed (`MigrationCertified=false`, `MigrationOutputAllowed=false`). Mode B map-local conflicts still require exact runtime natural-vs-player-created classification before Source Override can be considered.
 - Analyzer version remains `0.4.0-alpha`; the analyzer is read-only and patch-version independent.
-- M1.4 now streams the large serialized record collections to temporary JSONL files during parsing: objects, LoadID definitions, structural containment, Def-reference candidates, raw/resolved LoadID references and dependency edges. The complete JSONL files are copied into the verified index ZIP; JSON/Markdown retain at most 500 samples per large collection.
+- M1.4 streams high-cardinality records to temporary JSONL files during parsing/resolution: objects, LoadID definitions, structural containment, Def-reference candidates, raw/resolved LoadID references, dependency edges, unresolved-reference records and opaque-node metadata. Complete JSONL files are copied into the verified index ZIP; JSON/Markdown retain at most 500 samples per large collection.
 - LoadID identity handling now uses a unique-definition dictionary plus a duplicate-only dictionary, with a separate object-path-to-LoadID lookup. Map closure uses compact object-path and parent-child indexes rather than retaining full object/containment record lists.
-- Latest code commit: `abccd509b0ec7e7efcd1571a08153b170a1d428b`. GitHub Actions run `48484393480` passed Linux build, synthetic tests, Linux portable publish/self-test, Windows portable publish/self-test, and all artifact uploads.
-- Synthetic large-index coverage now includes 5,001 object records, 5,001 LoadID definitions, 5,001 Def-reference candidates, and 10,002 LoadID reference/dependency-edge records. The full records are archived while report samples remain bounded.
+- Latest code commit: `214a21e83ce8574665384280bc9a48bd656073d3`. GitHub Actions run `48486998098` passed Linux build, synthetic tests, Linux portable publish/self-test, Windows portable publish/self-test, and all three artifact uploads.
+- Synthetic large-index coverage includes 5,001 object records, 5,001 LoadID definitions, 5,001 Def-reference candidates, 15,003 LoadID reference/dependency-edge records and 5,001 unresolved-reference records. A separate 501-node Mod-class fixture verifies that all opaque metadata records and XML sidecar entries are preserved while report samples remain bounded.
 - Temporary JSONL spool cleanup is tested. Index ZIP entries are re-opened and verified by record count, uncompressed byte count and SHA-256; the embedded manifest and whole-archive hash are also verified/reported.
-- Important remaining limitation: the analyzer is not yet bounded-memory. Unique/duplicate LoadID indexes, path maps, parent-child adjacency, reference lookup dictionaries and the closure-time source-edge adjacency still scale with save size. Unresolved-reference and opaque metadata collections also need further streaming work. Large real-save memory profiling remains outstanding.
+- Important remaining limitation: the analyzer is not yet bounded-memory. Unique/duplicate LoadID indexes, path maps, parent-child adjacency, reference lookup dictionaries (including the unresolved-ID aggregation map) and the closure-time source-edge adjacency still scale with save size. Compressed-payload, dependency-closure and truncated-text metadata collections also remain in memory. Large real-save memory profiling remains outstanding.
 - A private source save and matching ModsConfig.xml were inspected locally in an earlier workflow. Neither file, its hashes, colony identifiers nor its Mod list are committed to this public repository.
 - The C# analyzer has not yet completed the user's private real-save functional acceptance test. That test must compare embedded save Mod metadata with the matching ModsConfig and validate parser/report behavior; it is not intended to extract migration data. No target B save has been supplied.
 - Original saves remain read-only. No migration engine or save-writing code has been started; this analyzer remains the foundation for the future migration Mod.
@@ -81,17 +81,17 @@ feature/csm-m1-save-analyzer
 
 ## Next
 
-### M1.4.3 — Stream remaining high-cardinality records
+### M1.4.4 — Release transient indexes and bound lookup/closure memory
 
-- Move unresolved-reference records and opaque-node metadata to temporary JSONL spools; retain only bounded report samples.
-- Ensure every spooled record family has a full-count field, archive entry manifest and on-disk integrity verification.
-- Release transient object-path and parent-child indexes immediately after map-closure generation where safe.
-
-### M1.4.4 — Bound lookup and closure memory
-
+- Release object-path, parent-child, map-root and owner-path lookup indexes immediately after their final consumer has completed.
 - Replace the remaining full in-memory LoadID/reference lookup maps with a disk-backed indexed store or an equivalent bounded-memory structure.
 - Avoid materializing all dependency edges in the closure adjacency dictionary; use a disk-backed source-path index or staged traversal.
-- Add repeatable large-save profiling for peak working set, managed heap, elapsed time and temporary disk use. Do not claim bounded memory until the measured profile supports it.
+
+### M1.4.5 — Large-save profiling and acceptance
+
+- Add repeatable large-save profiling for peak working set, managed heap, elapsed time and temporary disk use.
+- Include saves with many maps, many Mod classes, dense references, and large compressed map payloads.
+- Do not claim bounded memory until measured peak memory is shown to remain within a defined budget as save size grows.
 
 ### M1.5 — Canonical object model
 
@@ -339,3 +339,13 @@ feature/csm-m1-save-analyzer
 - Synthetic stress fixture covers 5,001 objects, 5,001 LoadID definitions, 5,001 Def references and 10,002 reference candidates/dependency edges. Tests verify bounded report samples and temporary spool cleanup.
 - Latest code commit `abccd509b0ec7e7efcd1571a08153b170a1d428b`; GitHub Actions run `48484393480` passed Linux and Windows build, synthetic tests, portable executable self-tests and artifact uploads.
 - This is partial disk-backed indexing, not a claim of constant or bounded total memory. Remaining in-memory indexes and unresolved/opaque record collections are explicitly tracked under M1.4.3–M1.4.4.
+
+## M1.4.3 — Unresolved-reference and opaque-metadata spooling (implemented; CI passed)
+
+- Unresolved-reference records are now streamed to `unresolved-reference-candidates.jsonl`; the index ZIP uses this full spool instead of the bounded report list.
+- Opaque-node metadata is streamed to `opaque-node-metadata.jsonl` while the opaque XML subtree sidecar remains written entry-by-entry. Opaque file numbering uses the full opaque-node counter, not the bounded sample list.
+- JSON/Markdown retain at most 500 unresolved-reference and opaque-metadata samples. Full record counts are preserved in the index manifest and structured report.
+- Synthetic coverage verifies 5,001 unresolved-reference records and a separate 501-node Mod-class fixture. It checks bounded report samples, all 501 opaque XML sidecar entries, all 501 metadata JSONL records, archive integrity and temporary spool cleanup.
+- The first M1.4.3 CI attempt exposed a stale post-trim reference-count assertion and a malformed escaped XML test literal. Both were corrected; the final run passed Linux and Windows builds, self-tests, portable executables and artifact uploads.
+- Latest code commit `214a21e83ce8574665384280bc9a48bd656073d3`; GitHub Actions run `48486998098` completed successfully.
+- This does not bound total memory: the unresolved-ID aggregation and first-candidate maps remain in memory, as do the other identity/path/closure indexes and several metadata collections. Continue with M1.4.4 and M1.4.5.
