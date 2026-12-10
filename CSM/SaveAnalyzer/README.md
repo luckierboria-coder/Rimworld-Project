@@ -91,3 +91,10 @@ Mode B safety note: a map-local A/B collision is not an automatic Source Overrid
 The analyzer retains only identity/Def scalar fields needed for LoadID reconstruction in parent frames. Ordinary text fields are capped at 4 KiB; recognized compressed map payload text is capped at 16 MiB and decoded payloads at 64 MiB. Oversize fields are listed by exact XML path and are flagged in the preflight report rather than silently treated as complete.
 
 This does not yet make total index memory bounded: complete object, definition, reference, containment and dependency-edge collections are still materialized in memory. Disk-backed indexing is a remaining development task.
+
+
+## Complete index sidecars
+
+Each save analysis writes a ZIP sidecar into the output `.opaque` directory. It contains JSONL entries for all indexed objects, LoadID definitions/references, dependency edges, structural containment, Def candidates, unresolved/duplicate IDs, opaque metadata, compressed payloads, dependency closures and text-truncation evidence. The main JSON/Markdown report keeps up to 500 sample records per large collection and records the full counts and archive name.
+
+In A/B mode, source A's transient lists are archived and trimmed before target B is scanned; its LoadID definitions remain until collision comparison finishes. This reduces cross-save retained memory but does not yet bound peak memory during a single save scan; streaming disk-backed indexing remains outstanding.
