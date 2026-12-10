@@ -672,6 +672,8 @@ internal static class Program
             b.AppendLine();
             b.AppendLine("| Category | Candidate edges |");
             b.AppendLine("|---|---:|");
+            foreach (var item in inventory.DependencyGroupCounts.OrderBy(x => x.Key, StringComparer.OrdinalIgnoreCase))
+                b.AppendLine($"| Group: {item.Key} | {item.Value} |");
             foreach (var item in inventory.DependencyScopeCounts.OrderBy(x => x.Key, StringComparer.OrdinalIgnoreCase))
                 b.AppendLine($"| Scope: {item.Key} | {item.Value} |");
             foreach (var item in inventory.DependencySeverityCounts.OrderBy(x => x.Key, StringComparer.OrdinalIgnoreCase))
@@ -691,10 +693,10 @@ internal static class Program
         {
             b.AppendLine("Sample owner-associated dependency candidates:");
             b.AppendLine();
-            b.AppendLine("| Owner class | Field | Target LoadID | Indexed target | Potential impact | Scope |");
-            b.AppendLine("|---|---|---|---|---|---|");
+            b.AppendLine("| Owner class | Field | Target LoadID | Indexed target | Dependency group | Potential impact | Scope |");
+            b.AppendLine("|---|---|---|---|---|---|---|");
             foreach (var edge in inventory.DependencyEdges.Take(25))
-                b.AppendLine($"| {edge.SourceClassName ?? "unknown"} | {edge.FieldName} | {edge.TargetLoadId} | {edge.TargetResolved} ({edge.TargetDefinitionCount}) | {edge.Severity} | {edge.MigrationScope} |");
+                b.AppendLine($"| {edge.SourceClassName ?? "unknown"} | {edge.FieldName} | {edge.TargetLoadId} | {edge.TargetResolved} ({edge.TargetDefinitionCount}) | {edge.DependencyGroup} | {edge.Severity} | {edge.MigrationScope} |");
             b.AppendLine();
         }
 
