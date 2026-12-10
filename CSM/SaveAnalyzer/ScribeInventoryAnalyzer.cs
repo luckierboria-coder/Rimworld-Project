@@ -1031,10 +1031,15 @@ internal static class ScribeInventoryAnalyzer
                 int definitionCount;
                 if (result.DuplicateLoadIdDefinitions.TryGetValue(candidate.LoadId, out var duplicateMatches))
                     definitionCount = duplicateMatches.Count;
-                else if (result.UniqueLoadIdDefinitions.TryGetValue(candidate.LoadId, out uniqueMatch))
+                else if (result.UniqueLoadIdDefinitions.TryGetValue(candidate.LoadId, out var foundDefinition))
+                {
+                    uniqueMatch = foundDefinition;
                     definitionCount = 1;
+                }
                 else
+                {
                     definitionCount = 0;
+                }
 
                 var uniquelyResolved = definitionCount == 1;
                 var resolution = definitionCount switch
@@ -1912,11 +1917,16 @@ internal static class ScribeInventoryAnalyzer
             if (large.ReferenceCandidateRecordCount != 10002 || large.ReferenceCandidates.Count != MaxReportSamples ||
                 large.DependencyEdgeRecordCount != 10002 || large.DependencyEdges.Count != MaxReportSamples)
                 throw new InvalidOperationException("Disk-backed reference/edge indexing did not preserve all records while bounding report samples.");
+            if (File.Exists(large.ReferenceCandidateSpoolPath!) || File.Exists(large.ResolvedReferenceCandidateSpoolPath!) ||
+                File.Exists(large.DependencyEdgeSpoolPath!) || File.Exists(large.ObjectSpoolPath!) ||
+                File.Exists(large.StructuralContainmentSpoolPath!) || File.Exists(large.LoadIdDefinitionSpoolPath!))
+                throw new InvalidOperationException("Temporary JSONL index spool files were not cleaned up after analysis.");
 
             var largeIndexDirectory = Path.Combine(temp, "large-index-output");
             var largeIndexed = Analyze(largeSave, "large-indexed", largeIndexDirectory);
             if (!largeIndexed.IndexArchiveVerified || string.IsNullOrWhiteSpace(largeIndexed.IndexArchiveSha256) ||
                 largeIndexed.IndexRecordCounts.GetValueOrDefault("objects") != 5001 ||
+                largeIndexed.IndexRecordCounts.GetValueOrDefault("loadIdDefinitions") != 5001 ||
                 largeIndexed.IndexRecordCounts.GetValueOrDefault("loadIdReferenceCandidates") != 10002 ||
                 largeIndexed.IndexRecordCounts.GetValueOrDefault("dependencyEdges") != 10002)
                 throw new InvalidOperationException("Full JSONL index archive record-count test failed.");
@@ -1939,6 +1949,7 @@ internal static class ScribeInventoryAnalyzer
                     return count;
                 }
                 if (CountLines(indexArchive, "objects.jsonl") != 5001 ||
+                    CountLines(indexArchive, "loadid-definitions.jsonl") != 5001 ||
                     CountLines(indexArchive, "loadid-reference-candidates.jsonl") != 10002 ||
                     CountLines(indexArchive, "dependency-edges.jsonl") != 10002)
                     throw new InvalidOperationException("Full JSONL index archive completeness test failed.");
