@@ -85,3 +85,8 @@ The future Runtime Bridge must:
 10. JSON and Markdown reports are generated.
 11. Synthetic self-tests pass in CI.
 12. Report explicitly states it does not certify migration safety.
+
+
+### Mode B natural-environment gate
+
+A map-local A/B LoadID collision must not be treated as an immediate Source Override candidate. Static `maps` path classification cannot distinguish natural terrain/rock/wild plants/natural roofs from player-created colony content. The report must require exact runtime natural-vs-player-created classification first; only then may a future user-selected Source Override preview be offered. B's natural environment remains authoritative.
