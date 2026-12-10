@@ -193,3 +193,13 @@ feature/csm-m1-save-analyzer
 - Dependency edges owned by these objects receive the `Ideology/precept state` group; their migration domain remains a shared-ideology dependency candidate.
 - Synthetic fixture verifies a Precept-to-Thing candidate edge and source subsystem/domain attribution.
 - This does not authorize importing A's ideology or overriding B's ideology; actual ownership and conflict policy remain future semantic-adapter work.
+
+## M1.2.4 — Map-rooted candidate dependency closure (initial, in progress)
+
+- Added deterministic per-Map closure summaries rooted at each serialized Map Class node.
+- Traversal follows structural Class containment and uniquely resolved reference edges only.
+- Ambiguous and unresolved edges are counted but never traversed; likely incidental scalar-text edges are excluded and counted.
+- Summary reports reachable object nodes, structural edges, unique references, ambiguous references, unresolved references, incidental references excluded and repeated node links.
+- Repeated links are not labelled as cycles; they may be cross-links or cycles and require runtime/graph interpretation.
+- Synthetic test fixture verifies structural children, a unique revisit, ambiguous faction references, unresolved target and incidental label candidate.
+- This graph is a review aid, not a safe migration closure or copy list. Runtime ownership and migration policy remain unverified.
