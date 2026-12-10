@@ -45,7 +45,7 @@ The command writes:
 - Builds a Scribe Class-node index and coarse Pawn/Thing/Map/WorldObject/Faction/Zone/Area/ResearchManager categories.
 - Reconstructs candidate LoadIDs for selected core types, indexes LoadID-shaped reference values and reports duplicate/unresolved candidates.
 - Associates each stored reference candidate with its nearest serialized Class owner and emits a static dependency-edge inventory with target-index status, dependency group, potential impact and migration scope. Direct identity fields are excluded from outgoing edges to prevent false self-dependencies.
-- Retains all indexed Scribe Class objects, LoadID reference candidates and dependency edges; the previous fixed 5,000-object and 10,000-reference sample caps have been removed. This is currently a complete in-memory index, not yet a disk-backed bounded-memory store.
+- Streams full object, structural-containment, LoadID-definition, Def-reference, resolved LoadID-reference and dependency-edge records to temporary JSONL spools during parsing/resolution. The report model retains at most 500 samples per large collection; compact lookup/path indexes remain in memory, so this is not yet a bounded-memory store.
 - Adds path-based migration-domain candidates to objects and dependency edges so later migration adapters can distinguish map-local colony content, world-authoritative data, research merge candidates, world pawns and shared/global dependencies. These are heuristics, not final migration authority.
 - Retains LoadID namespaces independently from object kinds and links a dependency edge to a target object path only when exactly one exact-LoadID definition exists. Duplicate targets remain explicitly ambiguous and are never resolved by choosing the first match.
 - Sorts dependency edges deterministically and reports unique, ambiguous and unresolved candidate counts separately.
@@ -90,11 +90,11 @@ Mode B safety note: a map-local A/B collision is not an automatic Source Overrid
 
 The analyzer retains only identity/Def scalar fields needed for LoadID reconstruction in parent frames. Ordinary text fields are capped at 4 KiB; recognized compressed map payload text is capped at 16 MiB and decoded payloads at 64 MiB. Oversize fields are listed by exact XML path and are flagged in the preflight report rather than silently treated as complete.
 
-This does not yet make total index memory bounded: complete object, definition, reference, containment and dependency-edge collections are still materialized in memory. Disk-backed incremental record storage and representative large-save profiling remain M1.4 work.
+This does not yet make total index memory bounded. Unique/duplicate LoadID lookup maps, object-path and parent-child indexes, reference lookup dictionaries, and the closure-time dependency adjacency still scale with save size. Unresolved-reference and opaque-node metadata lists also need streaming. Disk-backed lookup/closure storage and representative large-save profiling remain M1.4 work.
 
 
 ## Complete index sidecars
 
 Each save analysis writes a ZIP sidecar into the output `.opaque` directory. It contains JSONL entries for all indexed objects, LoadID definitions/references, dependency edges, structural containment, Def candidates, unresolved/duplicate IDs, opaque metadata, compressed payloads, dependency closures and text-truncation evidence. The main JSON/Markdown report keeps up to 500 sample records per large collection and records the full counts and archive name.
 
-In A/B mode, source A's transient lists are archived and trimmed before target B is scanned; its LoadID definitions remain until collision comparison finishes. This reduces cross-save retained memory but does not yet bound peak memory during a single save scan; streaming disk-backed indexing remains outstanding.
+In A/B mode, the full high-cardinality record spools are archived before target B is scanned; compact LoadID identity indexes remain until cross-save collision comparison finishes. This reduces duplicate record retention, but the remaining lookup maps and closure adjacency still prevent a bounded peak-memory claim.
