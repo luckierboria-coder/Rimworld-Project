@@ -1260,7 +1260,7 @@ internal static class ScribeInventoryAnalyzer
             if (!inventory.ReferenceResolutionCounts.TryGetValue("Ambiguous", out var ambiguousCount) || ambiguousCount == 0)
                 throw new InvalidOperationException("Ambiguous reference-resolution summary was not populated.");
             var domainSave = Path.Combine(temp, "domains.rws");
-            File.WriteAllText(domainSave, "<savegame><game><maps><li Class=\"Verse.Map\"><uniqueID>7</uniqueID><things><li Class=\"Verse.Building\"><id>Thing_Wall1</id></li></things></li></maps><researchManager Class=\"ResearchManager\"><currentProj>Smithing</currentProj></researchManager><world><factions><li Class=\"Faction\"><loadID>4</loadID></li></factions><worldObjects><li Class=\"WorldObject\"><id>9</id></li></worldObjects></world><thingOwner Class=\"Verse.ThingOwner\"><innerList><li Class=\"Verse.Thing\"><id>Thing_Contained</id></li></innerList></thingOwner><thing Class=\"Verse.Building\"><id>Thing_ComponentParent</id><comps><li Class=\"Verse.ThingComp\"><state>1</state></li></comps></thing><billStack><bills><li Class=\"RimWorld.Bill_Production\"><recipe>MakeSteel</recipe><loadID>2</loadID><target>Thing_ComponentParent</target></li></bills></billStack><zoneManager><zones><li Class=\"RimWorld.Zone_Growing\"><ID>3</ID><target>Thing_ComponentParent</target></li></zones></zoneManager><areaManager><areas><li Class=\"RimWorld.Area_Home\"><ID>4</ID></li></areas></areaManager><storageGroups><li Class=\"Verse.StorageGroup\"><loadID>StorageGroup_5</loadID></li></storageGroups><mapComponents><li Class=\"RimWorld.MapComponentTest\"><target>Thing_ComponentParent</target></li></mapComponents><gameComponents><li Class=\"Verse.GameComponentTest\"><target>Thing_ComponentParent</target></li></gameComponents><pawn Class=\"Pawn\"><id>Thing_TrackedPawn</id><healthTracker Class=\"Pawn_HealthTracker\"><state>1</state></healthTracker></pawn></game></savegame>");
+            File.WriteAllText(domainSave, "<savegame><game><maps><li Class=\"Verse.Map\"><uniqueID>7</uniqueID><things><li Class=\"Verse.Building\"><id>Thing_Wall1</id></li></things></li></maps><researchManager Class=\"ResearchManager\"><currentProj>Smithing</currentProj></researchManager><world><factions><li Class=\"Faction\"><loadID>4</loadID></li></factions><worldObjects><li Class=\"WorldObject\"><id>9</id></li></worldObjects></world><thingOwner Class=\"Verse.ThingOwner\"><innerList><li Class=\"Verse.Thing\"><id>Thing_Contained</id></li></innerList></thingOwner><thing Class=\"Verse.Building\"><id>Thing_ComponentParent</id><def>Thing_SteelWall</def><thingDef>Thing_SteelWall</thingDef><comps><li Class=\"Verse.ThingComp\"><state>1</state></li></comps></thing><billStack><bills><li Class=\"RimWorld.Bill_Production\"><recipe>MakeSteel</recipe><loadID>2</loadID><target>Thing_ComponentParent</target></li></bills></billStack><zoneManager><zones><li Class=\"RimWorld.Zone_Growing\"><ID>3</ID><target>Thing_ComponentParent</target></li></zones></zoneManager><areaManager><areas><li Class=\"RimWorld.Area_Home\"><ID>4</ID></li></areas></areaManager><storageGroups><li Class=\"Verse.StorageGroup\"><loadID>StorageGroup_5</loadID></li></storageGroups><mapComponents><li Class=\"RimWorld.MapComponentTest\"><target>Thing_ComponentParent</target></li></mapComponents><gameComponents><li Class=\"Verse.GameComponentTest\"><target>Thing_ComponentParent</target></li></gameComponents><pawn Class=\"Pawn\"><id>Thing_TrackedPawn</id><healthTracker Class=\"Pawn_HealthTracker\"><state>1</state></healthTracker></pawn></game></savegame>");
             var domains = Analyze(domainSave, "domains", null);
             var compObject = domains.Objects.FirstOrDefault(x => x.ClassName == "Verse.ThingComp");
             if (!domains.Objects.Any(x => x.Kind == "Map" && x.MigrationDomain == "MapContainer") ||
@@ -1284,6 +1284,14 @@ internal static class ScribeInventoryAnalyzer
                 !domains.DependencyEdges.Any(x => x.SourceClassName == "RimWorld.Bill_Production" && x.SourceSubsystemCandidate == "BillStack") ||
                 !domains.DependencyEdges.Any(x => x.SourceClassName == "RimWorld.MapComponentTest" && x.SourceSubsystemCandidate == "MapComponents"))
                 throw new InvalidOperationException("Bill/zone/area/storage/component/Pawn subsystem candidate test failed.");
+            if (!domains.DefReferenceCandidates.Any(x => x.DefName == "Thing_SteelWall" && x.FieldName == "def" &&
+                    x.OwnerLoadId == "Thing_ComponentParent" && x.DefTypeHint == "Unspecified Def type") ||
+                !domains.DefReferenceCandidates.Any(x => x.DefName == "Thing_SteelWall" && x.FieldName == "thingDef" &&
+                    x.OwnerLoadId == "Thing_ComponentParent" && x.DefTypeHint == "ThingDef (field-name hint)") ||
+                !domains.DefReferenceCandidates.Any(x => x.DefName == "MakeSteel" && x.FieldName == "recipe" &&
+                    x.OwnerLoadId == "Bill_MakeSteel_2" && x.DefTypeHint.StartsWith("RecipeDef", StringComparison.Ordinal)) ||
+                !domains.DefNameCounts.ContainsKey("Thing_SteelWall"))
+                throw new InvalidOperationException("DefName candidate indexing and owner linkage test failed.");
 
             var namespaceSave = Path.Combine(temp, "namespace-identity.rws");
             File.WriteAllText(namespaceSave, "<savegame><game><maps><li Class=\"Verse.Map\"><uniqueID>42</uniqueID></li></maps><things><li Class=\"Verse.Building\"><id>Thing_42</id><map>Map_42</map></li></things><worldObjects><li Class=\"WorldObject\"><id>42</id></li></worldObjects></game></savegame>");
@@ -1358,6 +1366,7 @@ internal static class ScribeInventoryAnalyzer
             Console.WriteLine("- Deterministic owner-associated dependency graph edges: PASS");
             Console.WriteLine("- Parent-object and component/container relationship candidates: PASS");
             Console.WriteLine("- BillStack, zone/area, storage, map/game component and Pawn tracker subsystem candidates: PASS");
+            Console.WriteLine("- DefName/RecipeDef field-hint indexing and owner linkage: PASS");
             Console.WriteLine("- Unqualified Class ambiguity handling: PASS");
             Console.WriteLine("- Duplicate LoadID detection: PASS");
             Console.WriteLine("- Base64 + zlib/raw Deflate + raw Base64 ushort-grid decoding: PASS");
