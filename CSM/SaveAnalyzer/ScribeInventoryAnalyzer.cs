@@ -239,8 +239,7 @@ internal static class ScribeInventoryAnalyzer
         using var writer = new StreamWriter(entryStream, new UTF8Encoding(false));
         foreach (var record in records)
         {
-            JsonSerializer.Serialize(writer, record);
-            writer.WriteLine();
+            writer.WriteLine(JsonSerializer.Serialize(record));
         }
     }
 
