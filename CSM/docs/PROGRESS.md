@@ -7,14 +7,14 @@ feature/csm-m1-save-analyzer
 ## Current checkpoint
 
 - Current branch: `feature/csm-m1-save-analyzer`.
-- The analyzer now contains M1.2.1–M1.2.6 work: namespace-aware reference indexing, subsystem candidates, Def-name inventory, A/B metadata comparison, map-rooted dependency closure, cross-save LoadID collision preflight, the frozen Mode B authority matrix, and read-only PE metadata inspection.
-- The M1.2.6 metadata audit is being hardened: nested type identity, implemented interfaces, generic arity, method implementation attributes and parameter names are included in the report. Its synthetic regression test checks nested type names and interface/member metadata.
-- Latest code commit: `dcdb624bdbc8788467ea87879cb00a543802f038` (analyzer version 0.4.0-alpha).
-- GitHub Actions run `48473932276` completed successfully: Linux and Windows portable builds, synthetic tests and artifact publishing passed.
-- Earlier run `48473673208` exposed a nested-type/interface metadata audit regression; it was fixed and covered by the passing 0.4.0-alpha run.
-- A private user-supplied source save and matching ModsConfig.xml have been inspected locally in the earlier workflow. Neither file, their hashes, colony identifiers, nor their Mod list are committed to this public repository.
-- The source save remains read-only. No target B save has been supplied; no A/B migration preflight or migration has been run.
-- No migration engine or save-writing code has been started. The analyzer remains a read-only foundation for the future migration Mod.
+- M1.2.1–M1.2.6 static analyzer work is implemented: namespace-aware reference indexing, subsystem candidates, Def-name inventory, embedded/ModsConfig A/B comparison, map-rooted candidate dependency closure, cross-save LoadID collision preflight, frozen Mode B authority policy, and PE metadata audit.
+- Analyzer version: `0.4.0-alpha`. Full Linux and Windows portable build/test/publish passed in GitHub Actions run `48474282222`; the exact nested-type/interface metadata audit also passed in run `48473932276`.
+- M1.3 initial static migration preflight risk matrix is implemented in JSON and Markdown. It never certifies migration or allows output. Duplicate identities, ambiguous collisions, unclassified objects and missing map/research roots are blocker candidates; unresolved references, Mod/Def differences and adapter requirements are review findings.
+- The Mode B conflict policy now refuses to label a static map-local collision as immediately Source Override-able. Runtime natural-vs-player-created classification is required first so B's natural terrain, rock, wild plants and natural roofs remain authoritative.
+- Latest code commit: `7c8ced0883ca4d553b9e317f213a528d8f2d6c97`; CI is running. Do not mark the latest M1.3 refinement validated until Linux and Windows jobs both pass.
+- A private source save and matching ModsConfig.xml were inspected locally in the earlier workflow. Neither file, its hashes, colony identifiers, nor its Mod list are committed to this public repository.
+- No real A/B preflight has been run in this stage. No target B save has been supplied; the C# analyzer has not yet processed the private source save for its functional acceptance test.
+- Original saves remain read-only. No migration engine or save-writing code has been started; this analyzer remains the foundation for the future migration Mod.
 ## Frozen M0 requirements
 
 - Mode A: transfer the selected source map as a full map unit while retaining target B's world.
