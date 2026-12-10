@@ -95,3 +95,12 @@ feature/csm-m1-save-analyzer
 - Runtime Bridge for exact game-version and API capability detection.
 - Runtime Def/shortHash resolution and Scribe cross-reference validation.
 - Only after preflight is reliable: migration engine and Mode A/Mode B preview.
+
+## M1.2.1 incremental checkpoint — 2026-12-10
+
+- Approved Mode B Source Override recorded in M0 baseline (776a402); implementation remains M2.
+- Static Class containment records added independently from reference candidate edges; opaque subtree scanning retains enclosing Class and inherited map context (97bdad5).
+- Reference evidence labels distinguish likely incidental scalar text, identity-like fields, collection entries, reference-like field names and generic LoadID-shaped text. Def/recipe scalar fields excluded. Duplicate target matches now explicitly labeled ambiguous rather than unique. Existing resolved boolean still means at least one indexed candidate, not a runtime certification.
+- Markdown reports include evidence and resolution labels (e110e24).
+- Synthetic regression assertions added for nested opaque containment, incidental text and duplicate-target ambiguity; CI verification pending at this checkpoint.
+- Remaining: full scalable object/reference storage (existing sample caps remain), classless nodes and exact ownership adapters, runtime Def/ShortHash mapping, real-save C# execution. Historical private save and ModsConfig metadata located but raw-byte access denied in this session. No private data committed. No migration code implemented.
