@@ -49,11 +49,12 @@ internal sealed class ScribeInventoryResult
     internal List<MapRootCandidate> MapRoots { get; } = [];
     internal StreamWriter? LoadIdDefinitionWriter { get; set; }
     internal string? LoadIdDefinitionSpoolPath { get; set; }
+    internal long LoadIdDefinitionSpoolBytesWritten { get; set; }
     internal string? SortedLoadIdDefinitionSpoolPath { get; set; }
     internal string? IndexArchivePath { get; set; }
     internal Dictionary<string, LoadIdDefinitionRecord> UniqueLoadIdDefinitions { get; } = new(StringComparer.Ordinal);
     internal Dictionary<string, List<LoadIdDefinitionRecord>> DuplicateLoadIdDefinitions { get; } = new(StringComparer.Ordinal);
-    internal Dictionary<string, string> LoadIdByObjectPath { get; } = new(StringComparer.Ordinal);
+    internal Dictionary<string, long> LoadIdDefinitionOffsetByObjectPath { get; } = new(StringComparer.Ordinal);
     internal StreamWriter? DefReferenceCandidateWriter { get; set; }
     internal string? DefReferenceCandidateSpoolPath { get; set; }
     internal string? ResolvedDefReferenceCandidateSpoolPath { get; set; }
@@ -1236,11 +1237,14 @@ internal static class ScribeInventoryAnalyzer
             result.LoadIdDefinitionCount++;
             var definitionWriter = result.LoadIdDefinitionWriter
                 ?? throw new InvalidOperationException("LoadID definition spool writer is not available during XML scanning.");
-            definitionWriter.Write(JsonSerializer.Serialize(definition));
+            var serializedDefinition = JsonSerializer.Serialize(definition);
+            var definitionOffset = result.LoadIdDefinitionSpoolBytesWritten;
+            definitionWriter.Write(serializedDefinition);
             definitionWriter.Write((char)10);
+            result.LoadIdDefinitionSpoolBytesWritten += Encoding.UTF8.GetByteCount(serializedDefinition) + 1L;
             if (result.LoadIdDefinitions.Count < MaxReportSamples)
                 result.LoadIdDefinitions.Add(definition);
-            result.LoadIdByObjectPath.TryAdd(frame.Path, loadId);
+            result.LoadIdDefinitionOffsetByObjectPath.TryAdd(frame.Path, definitionOffset);
 
             if (!result.UniqueLoadIdDefinitions.TryAdd(loadId, definition))
             {
@@ -1492,7 +1496,10 @@ internal static class ScribeInventoryAnalyzer
         result.DuplicateLoadIdGroupCount = result.DuplicateLoadIdDefinitions.Count;
 
 
-        var definitionsByPath = result.LoadIdByObjectPath;
+        var definitionsByPath = result.LoadIdDefinitionOffsetByObjectPath;
+        using var definitionStream = new FileStream(
+            result.LoadIdDefinitionSpoolPath ?? throw new InvalidOperationException("LoadID definition spool path is unavailable."),
+            FileMode.Open, FileAccess.Read, FileShare.Read, 81920, FileOptions.RandomAccess);
 
         var resolvedDefPath = result.ResolvedDefReferenceCandidateSpoolPath
             ?? throw new InvalidOperationException("Resolved Def reference spool path is unavailable.");
@@ -1505,8 +1512,8 @@ internal static class ScribeInventoryAnalyzer
             foreach (var candidate in ReadJsonLines<DefReferenceCandidateRecord>(
                 result.DefReferenceCandidateSpoolPath ?? throw new InvalidOperationException("Raw Def reference spool path is unavailable.")))
             {
-                var ownerLoadId = candidate.OwnerPath is not null && definitionsByPath.TryGetValue(candidate.OwnerPath, out var id)
-                    ? id
+                var ownerLoadId = candidate.OwnerPath is not null && definitionsByPath.TryGetValue(candidate.OwnerPath, out var ownerOffset)
+                    ? ReadJsonLineAt<LoadIdDefinitionRecord>(definitionStream, ownerOffset).LoadId
                     : null;
                 var resolvedCandidate = candidate with { OwnerLoadId = ownerLoadId };
                 defWriter.Write(JsonSerializer.Serialize(resolvedCandidate));
@@ -1573,7 +1580,9 @@ internal static class ScribeInventoryAnalyzer
                 if (candidate.OwnerPath is null)
                     continue;
 
-                var sourceLoadId = definitionsByPath.TryGetValue(candidate.OwnerPath, out var ownerId) ? ownerId : null;
+                var sourceLoadId = definitionsByPath.TryGetValue(candidate.OwnerPath, out var ownerOffset)
+                    ? ReadJsonLineAt<LoadIdDefinitionRecord>(definitionStream, ownerOffset).LoadId
+                    : null;
                 var severity = ClassifyReferenceSeverity(candidate.FieldName, candidate.Prefix);
                 var scope = ClassifyMigrationScope(candidate.OwnerPath);
                 var dependencyGroup = ClassifyDependencyGroup(candidate.OwnerClassName, candidate.OwnerKind, candidate.OwnerPath, candidate.FieldName);
@@ -1631,7 +1640,7 @@ internal static class ScribeInventoryAnalyzer
         }
 
         // Owner-path lookup is no longer needed once Def/reference candidates and edges are resolved.
-        result.LoadIdByObjectPath.Clear();
+        result.LoadIdDefinitionOffsetByObjectPath.Clear();
     }
 
     private static bool IsPayloadFieldName(string fieldName) =>
@@ -2531,7 +2540,7 @@ internal static class ScribeInventoryAnalyzer
                 !largeProfile.StageSamples.Any(x => x.Stage == "xml-scan-complete") ||
                 !largeProfile.StageSamples.Any(x => x.Stage == "analysis-complete-before-cleanup"))
                 throw new InvalidOperationException("Large-save resource profiling did not capture elapsed time, memory and temporary-disk samples.");
-            if (large.MapRoots.Count != 0 || large.LoadIdByObjectPath.Count != 0)
+            if (large.MapRoots.Count != 0 || large.LoadIdDefinitionOffsetByObjectPath.Count != 0)
                 throw new InvalidOperationException("Transient object/reference lookup indexes were not released after analysis.");
             if (large.ObjectRecordCount != 5001 || large.Objects.Count != MaxReportSamples ||
                 large.LoadIdDefinitionCount != 5001 || large.LoadIdDefinitions.Count != MaxReportSamples)
