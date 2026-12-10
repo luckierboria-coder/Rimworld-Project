@@ -12,10 +12,10 @@ feature/csm-m1-save-analyzer
 - Analyzer version remains `0.4.0-alpha`; the analyzer is read-only and patch-version independent.
 - M1.4 streams high-cardinality records to temporary JSONL files during parsing/resolution: objects, LoadID definitions, structural containment, Def-reference candidates, raw/resolved LoadID references, dependency edges, unresolved-reference records and opaque-node metadata. Complete JSONL files are copied into the verified index ZIP; JSON/Markdown retain at most 500 samples per large collection.
 - LoadID identity handling uses unique/duplicate dictionaries during per-save reference resolution, then writes an externally sorted LoadID definition stream into each verified index ZIP. In A/B mode, A's identity dictionaries are released before B is scanned; B's dictionaries are released before collision comparison, which merge-joins the two sorted archive streams. Map closure reads structural-containment and dependency-edge JSONL records on demand through compact parent/source-path-to-byte-offset indexes.
-- Latest code commit: `7e23b63add2c5f2e756fa0185ddedba2076189f0`. GitHub Actions run `48493886848` passed Linux build, synthetic tests, Linux portable publish/self-test, Windows portable publish/self-test, and all three artifact uploads.
+- Latest code commit: `4d42d23dd054d957c0a790690e37b0a73f6adb11`. GitHub Actions run `48495481456` passed Linux build, synthetic tests, Linux portable publish/self-test, Windows portable publish/self-test, and all three artifact uploads.
 - Synthetic coverage includes 5,001 object records, 5,001 LoadID definitions, 5,001 Def-reference candidates, 15,003 LoadID reference/dependency-edge records, 5,001 unresolved-reference records and a separate 501-node Mod-class opaque fixture. Report samples remain bounded while complete records are archived.
 - Temporary JSONL spool cleanup is tested. Index ZIP entries are re-opened and verified by record count, uncompressed byte count and SHA-256; the embedded manifest and whole-archive hash are also verified/reported.
-- Important remaining limitation: the analyzer is not yet bounded-memory. Each individual save still uses unique/duplicate LoadID dictionaries during reference resolution and a temporary object-path-to-LoadID owner lookup. Compact parent/source-path-to-offset indexes, A/B collision/source-only/target-only report lists, and compressed-payload/dependency-closure/truncated-text metadata still scale with save size. Preliminary resource telemetry is available, but representative real-save memory profiling and acceptance remain outstanding.
+- Important remaining limitation: the analyzer is not yet bounded-memory. Each individual save still uses unique/duplicate LoadID dictionaries during reference resolution and an object-path-to-definition-offset dictionary. Compact parent/source-path-to-offset indexes, A/B collision/source-only/target-only report lists, and compressed-payload/dependency-closure/truncated-text metadata still scale with save size. Preliminary resource telemetry is available, but representative real-save memory profiling and acceptance remain outstanding.
 - A private source save and matching ModsConfig.xml were inspected locally in an earlier workflow. Neither file, its hashes, colony identifiers nor its Mod list are committed to this public repository.
 - The C# analyzer has not yet completed the user's private real-save functional acceptance test. That test must compare embedded save Mod metadata with the matching ModsConfig and validate parser/report behavior; it is not intended to extract migration data. No target B save has been supplied.
 - Original saves remain read-only. No migration engine or save-writing code has been started; this analyzer remains the foundation for the future migration Mod.
@@ -81,13 +81,13 @@ feature/csm-m1-save-analyzer
 
 ## Next
 
-### M1.4.9 — Bound owner-path and source/parent offset indexes
+### M1.4.11 — Remove the remaining owner-path dictionary
 
-- Replace the temporary object-path-to-LoadID owner lookup with a disk-backed path index or scan-time owner-resolution strategy.
+- Replace the object-path-to-definition-offset dictionary with an external sorted path index and streaming merge join, or a scan-time owner-resolution strategy.
 - Reduce parent/source-path-to-offset dictionaries further if profiling shows they remain dominant.
 - Stream collision, source-only and target-only report outputs or retain bounded report samples with complete counts and archive entries.
 
-### M1.4.10 — Real-save profiling and acceptance
+### M1.4.12 — Real-save profiling and acceptance
 
 - Run the analyzer against the user's private real source save and matching ModsConfig only after the synthetic suite remains green; keep all private save data, identifiers, hashes and Mod lists out of the public repository.
 - Capture per-stage peak working set, sampled managed heap, elapsed time, temporary disk usage and output archive size.
@@ -394,42 +394,29 @@ feature/csm-m1-save-analyzer
 - Latest code commit `929b850d748fa21a3358c794d8108e9d7a93284a`.
 - Per-save identity dictionaries remain in memory during parsing/reference resolution. Unresolved-reference aggregation, owner-path lookup, path-offset indexes and A/B report difference lists remain memory-scaled. No bounded-memory claim is made.
 
-## M1.4.8 — External-sort unresolved-reference aggregation (partially complete)
+## M1.4.8 — External unresolved-reference grouping (implemented; CI passed)
 
-- LoadID reference candidates are externally sorted by target LoadID/path/field using bounded chunks and multi-pass merge.
-- Unresolved-reference aggregation now walks grouped sorted records and retains only the current LoadID group/first candidate; the full per-ID count and first-candidate dictionaries were removed.
-- The unresolved-reference JSONL contains one candidate per unresolved LoadID while the report count preserves the total number of unresolved reference occurrences.
-- Synthetic tests cover repeated unresolved IDs, correct occurrence counts, sorted order, multi-pass sorting and bounded report samples.
-- Remaining M1.4.8 work: remove the scan-wide object-path-to-LoadID dictionary used to populate Def-reference owners and dependency-edge SourceLoadID, then stream/bound A/B difference output lists.
-- Latest unresolved-reference implementation commits: `35164192bd7b1efc8ad4ef90ab7b78fe88086068` and `c45b1567c1c8526192d920e268697976094acbe7`. The later resource-profile CI run `48494093271` passed the complete branch through `bb811b3d` on Linux and Windows.
-
-## M1.4.9 — Resource profiling instrumentation (foundation added; real-save acceptance pending)
-
-- Added per-save elapsed-time and phase samples for initialization, XML scan, reference sort/resolution, dependency closure, LoadID external sort and index archive generation.
-- Samples process working set and managed heap during XML traversal and external-sort chunk/merge work; records process-lifetime OS peak working set separately from sampled per-stage working set.
-- Tracks temporary spool-directory bytes and file count at phase boundaries and after external-sort run/merge creation.
-- JSON reports carry the structured resource profile; Markdown reports include a phase table and measurement caveats.
-- Synthetic large-index tests assert nonzero elapsed/resource/temp-disk telemetry and required phase samples. This validates instrumentation only; no representative real-save performance acceptance has been completed.
-- Implementation commits `0b6a02150ead959e0596ea54837b287fe86e4444`, `7e23b63add2c5f2e756fa0185ddedba2076189f0` and `3fd5c517654f962a738ad9bdd856269f78ac36da`; final CI run `48494093271` passed Linux/Windows builds, synthetic tests, portable executable self-tests and all three artifacts.
-- Measurement limits are explicit: process peak working set is process-lifetime, managed heap is sampled rather than a GC event trace, and temporary disk excludes final output ZIP archives. No bounded-memory claim is made.
+- Removed the per-ID reference-count, first-path and first-candidate dictionaries. Raw LoadID reference candidates are externally sorted by LoadID/path/field using bounded 50,000-record chunks and multi-pass merges with fan-in 32.
+- Unresolved-reference output is generated by streaming sorted groups. The group reader retains only the first candidate and occurrence count for the current LoadID, not a list of all repeated candidates. `UnresolvedReferenceCandidateCount` counts occurrences; `UnresolvedReferenceRecordCount` counts unique unresolved LoadIDs.
+- Synthetic tests prove that two references to the same missing LoadID produce one unresolved record while preserving an occurrence count of two. A multi-pass reference-sort test verifies deterministic LoadID/path/field order and bounded per-group memory.
+- Latest code/test commit `7e23b63add2c5f2e756fa0185ddedba2076189f0`; Linux and Windows CI passed in run `48493886848`.
 
 ## M1.4.9 — Resource profiling instrumentation (foundation implemented; real-save acceptance pending)
 
-- Added per-save elapsed-time and phase samples for initialization, XML scan, reference sort/resolution, dependency closure, LoadID external sort and index archive generation.
-- Samples process working set and managed heap during XML traversal and external-sort chunk/merge work; records the process-lifetime OS peak working set separately from sampled per-stage working set.
+- Added per-analysis elapsed time and phase samples for initialization, XML scan, reference sort/resolution, dependency closure, LoadID external sort and index archive generation.
+- Samples process working set and managed heap during XML traversal and external-sort chunk/merge work; records process-lifetime OS peak working set separately from sampled per-stage working set.
 - Tracks temporary spool-directory bytes and file count at phase boundaries and after external-sort run/merge creation.
-- JSON reports now carry the structured resource profile; Markdown output includes the phase table and measurement caveats.
-- Synthetic large-index tests assert nonzero elapsed/resource/temp-disk telemetry and required phase samples. This is instrumentation validation, not real-save performance acceptance.
-- Latest telemetry implementation commit: `0b6a02150ead959e0596ea54837b287fe86e4444`; follow-up telemetry/self-test commit `7e23b63add2c5f2e756fa0185ddedba2076189f0` passed Linux and Windows CI in run `48493886848`.
-- Measurement limits are explicit: process peak working set is process-lifetime, managed heap is sampled rather than a GC event trace, and temporary disk excludes the final output ZIP archives. No bounded-memory claim is made.
+- JSON reports carry the structured resource profile; Markdown reports include a phase table and measurement caveats.
+- Synthetic large-index tests assert nonzero elapsed/resource/temp-disk telemetry and required phase samples. This validates instrumentation only; representative real-save performance acceptance remains outstanding.
+- Telemetry implementation commits `0b6a02150ead959e0596ea54837b287fe86e4444` and `7e23b63add2c5f2e756fa0185ddedba2076189f0`; CI run `48493886848` passed Linux and Windows.
+- Measurement limits are explicit: process peak working set is process-lifetime, managed heap is sampled rather than a GC event trace, and temporary disk excludes final output ZIP archives. No bounded-memory claim is made.
 
-## M1.4.8 — External unresolved-reference grouping and resource telemetry (implemented; CI passed)
+## M1.4.10 — Compact owner-path lookup with definition-spool offsets (implemented; CI passed)
 
-- Removed the per-ID `ReferenceCountsById`, first-path and first-candidate dictionaries. Raw LoadID reference candidates are externally sorted by LoadID/path/field using bounded 50,000-record chunks and multi-pass merges with fan-in 32.
-- Unresolved-reference output is generated by streaming sorted groups. The group reader retains only the first candidate and occurrence count for the current LoadID, not a list of all repeated candidates. `UnresolvedReferenceCandidateCount` counts occurrences; `UnresolvedReferenceRecordCount` counts unique unresolved LoadIDs.
-- Added a repeated-unresolved-ID fixture proving two occurrences produce one unresolved record while preserving the occurrence count. Added a multi-pass reference-sort test proving deterministic LoadID/path/field order and constant per-group memory.
-- Added per-analysis resource telemetry: elapsed time, process-lifetime peak working set, sampled working set/managed heap, temporary spool bytes/file count, and phase-level samples for XML scan, reference sorting/resolution, dependency closure, LoadID sorting and index archive generation.
-- JSON and Markdown reports expose the resource profile and its limitations. Synthetic large-save tests verify nonzero telemetry and required phase samples; this validates instrumentation, not real-save performance.
-- GitHub Actions run `48493886848` passed Linux and Windows builds, synthetic self-tests, portable executable self-tests and all three artifact uploads.
-- Latest code commit `7e23b63add2c5f2e756fa0185ddedba2076189f0`.
-- Remaining memory-scaled structures include the object-path-to-LoadID owner lookup, parent/source-path offset indexes, identity dictionaries during each save's reference resolution, A/B diff output lists and several metadata collections. No bounded-memory claim is made.
+- Replaced the object-path-to-LoadID-string dictionary with an object-path-to-64-bit-definition-offset dictionary.
+- During XML scanning, the analyzer tracks exact UTF-8 JSONL byte offsets for each LoadID definition. During reference/Def-owner resolution it seeks to the definition record and reads the LoadID from disk.
+- The owner-path offset dictionary is released immediately after reference and Def-candidate resolution. This reduces per-entry value storage but still retains one object-path key per indexed object.
+- Bumped the index archive manifest format to `1.1` to identify the additional sorted LoadID definition entry used by streaming A/B comparison.
+- Existing owner LoadID and dependency-edge source identity regression tests passed on Linux and Windows; temporary index cleanup and archive integrity checks also passed.
+- Latest code commit `4d42d23dd054d957c0a790690e37b0a73f6adb11`; GitHub Actions run `48495481456` passed both platforms and all three artifact uploads.
+- This is a compact in-memory path index, not a disk-backed path lookup and not a bounded-memory claim. Continue with M1.4.11 and M1.4.12.
