@@ -59,7 +59,7 @@ The command writes:
 - Treats unqualified Class names as ambiguous instead of assuming they are Mod classes; only fully qualified non-core Class nodes are written to opaque sidecars.
 - Probes Base64/Deflate fields. For compressedThingMap payloads, it checks the native little-endian ushort-per-cell grid shape and map-size consistency. Other nested map payloads receive conservative byte-width or packed-bit size candidates when their decoded lengths match the map dimensions.
 - Writes fully qualified non-core Class-typed XML subtrees as entries in one compressed ZIP archive under the .opaque directory, with path, size and SHA-256.
-- Writes JSON and Markdown reports.
+- Writes JSON and Markdown reports. After closing the index ZIP, reopens it from disk and verifies every JSONL entry's record count, uncompressed byte count and SHA-256, plus the embedded manifest content; the report records the whole ZIP SHA-256 and verification status.
 - Includes synthetic self-tests for XML inventory, Mod comparison, reference indexing, map payload decoding, opaque sidecars and input immutability.
 
 ## Limitations
@@ -90,7 +90,7 @@ Mode B safety note: a map-local A/B collision is not an automatic Source Overrid
 
 The analyzer retains only identity/Def scalar fields needed for LoadID reconstruction in parent frames. Ordinary text fields are capped at 4 KiB; recognized compressed map payload text is capped at 16 MiB and decoded payloads at 64 MiB. Oversize fields are listed by exact XML path and are flagged in the preflight report rather than silently treated as complete.
 
-This does not yet make total index memory bounded: complete object, definition, reference, containment and dependency-edge collections are still materialized in memory. Disk-backed indexing is a remaining development task.
+This does not yet make total index memory bounded: complete object, definition, reference, containment and dependency-edge collections are still materialized in memory. Disk-backed incremental record storage and representative large-save profiling remain M1.4 work.
 
 
 ## Complete index sidecars
