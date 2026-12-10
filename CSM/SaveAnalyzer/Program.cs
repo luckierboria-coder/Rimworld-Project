@@ -564,18 +564,25 @@ internal static class Program
 
     private static LoadIdDiff CompareLoadIds(ScribeInventoryResult source, ScribeInventoryResult target)
     {
-        var sourceIds = source.UniqueLoadIdDefinitions.Keys
-            .Concat(source.DuplicateLoadIdDefinitions.Keys)
-            .ToHashSet(StringComparer.Ordinal);
-        var targetIds = target.UniqueLoadIdDefinitions.Keys
-            .Concat(target.DuplicateLoadIdDefinitions.Keys)
-            .ToHashSet(StringComparer.Ordinal);
+        var sourceOnly = new List<string>();
+        var targetOnly = new List<string>();
         var collisions = new List<LoadIdCollisionRecord>();
 
-        foreach (var id in sourceIds.Intersect(targetIds, StringComparer.Ordinal).OrderBy(x => x, StringComparer.Ordinal))
+        // The identity dictionaries already provide O(1) membership checks. Do not duplicate
+        // every LoadID into two additional HashSets just to compute the A/B set difference.
+        var orderedSourceIds = source.UniqueLoadIdDefinitions.Keys
+            .Concat(source.DuplicateLoadIdDefinitions.Keys)
+            .OrderBy(x => x, StringComparer.Ordinal);
+        foreach (var id in orderedSourceIds)
         {
             var a = source.GetLoadIdDefinitions(id);
             var b = target.GetLoadIdDefinitions(id);
+            if (b.Count == 0)
+            {
+                sourceOnly.Add(id);
+                continue;
+            }
+
             var uniqueOnBothSides = a.Count == 1 && b.Count == 1;
             var sameClass = uniqueOnBothSides ? string.Equals(a[0].ClassName, b[0].ClassName, StringComparison.Ordinal) : (bool?)null;
             var sameKind = uniqueOnBothSides ? string.Equals(a[0].Kind, b[0].Kind, StringComparison.OrdinalIgnoreCase) : (bool?)null;
@@ -604,11 +611,21 @@ internal static class Program
                 modeBDisposition));
         }
 
+        var orderedTargetIds = target.UniqueLoadIdDefinitions.Keys
+            .Concat(target.DuplicateLoadIdDefinitions.Keys)
+            .OrderBy(x => x, StringComparer.Ordinal);
+        foreach (var id in orderedTargetIds)
+        {
+            if (!source.UniqueLoadIdDefinitions.ContainsKey(id) &&
+                !source.DuplicateLoadIdDefinitions.ContainsKey(id))
+                targetOnly.Add(id);
+        }
+
         return new LoadIdDiff(
             source.UniqueLoadIdDefinitions.Count,
             target.UniqueLoadIdDefinitions.Count,
-            sourceIds.Except(targetIds, StringComparer.Ordinal).OrderBy(x => x, StringComparer.Ordinal).ToList(),
-            targetIds.Except(sourceIds, StringComparer.Ordinal).OrderBy(x => x, StringComparer.Ordinal).ToList(),
+            sourceOnly,
+            targetOnly,
             source.DuplicateLoadIdDefinitions.Keys.OrderBy(x => x, StringComparer.Ordinal).ToList(),
             target.DuplicateLoadIdDefinitions.Keys.OrderBy(x => x, StringComparer.Ordinal).ToList(),
             collisions);
