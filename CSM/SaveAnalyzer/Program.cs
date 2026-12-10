@@ -361,7 +361,7 @@ internal static class Program
 
         Add("XML_TEXT_CAPTURE_LIMIT_EXCEEDED", "Manual review", "A/B",
             sourceInventory.TruncatedTextNodeCount + targetInventory.TruncatedTextNodeCount,
-            "One or more XML text nodes exceeded the bounded analyzer capture limit and were not fully retained.",
+            string.Join(", ", sourceInventory.TruncatedTextNodes.Concat(targetInventory.TruncatedTextNodes).Take(20).Select(x => x.ElementName + "@" + x.Path)),
             "Inspect the affected fields/payloads in the original save and increase the capture limit or add a streaming field-specific decoder before relying on the affected identity/reference analysis.");
         Add("SOURCE_OPAQUE_MOD_DATA", "Manual review", "Source A", sourceInventory.OpaqueNodes.Count,
             "Fully qualified non-core Class subtrees were archived as XML sidecars.",
@@ -1519,6 +1519,8 @@ internal static class Program
 
         b.AppendLine("- Serialized Class nodes: " + inventory.SerializedObjectCount);
         b.AppendLine("- XML text nodes skipped at bounded capture limit: " + inventory.TruncatedTextNodeCount);
+        foreach (var truncated in inventory.TruncatedTextNodes.Take(20))
+            b.AppendLine("  - " + truncated.ElementName + " at " + truncated.Path + " (" + truncated.CapturedCharacters + "/" + truncated.CaptureLimitCharacters + " chars" + (truncated.PayloadCandidate ? ", payload" : "") + ")");
         b.AppendLine("- Candidate LoadID definitions: " + inventory.LoadIdDefinitions.Count);
         b.AppendLine("- Candidate reference values: " + inventory.CandidateReferenceCount);
         b.AppendLine("- Unresolved reference candidates: " + inventory.UnresolvedReferenceCandidateCount);
