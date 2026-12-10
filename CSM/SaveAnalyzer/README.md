@@ -38,7 +38,7 @@ The command writes:
 - Reconstructs candidate LoadIDs for selected core types, indexes LoadID-shaped reference values and reports duplicate/unresolved candidates.
 - Associates each stored reference candidate with its nearest serialized Class owner and emits a static dependency-edge inventory with target-index status, potential impact and migration scope.
 - Treats unqualified Class names as ambiguous instead of assuming they are Mod classes; only fully qualified non-core Class nodes are written to opaque sidecars.
-- Probes Base64/Deflate fields. For compressedThingMap payloads, it checks the native little-endian ushort-per-cell grid shape and map-size consistency where map dimensions are present.
+- Probes Base64/Deflate fields. For compressedThingMap payloads, it checks the native little-endian ushort-per-cell grid shape and map-size consistency. Other nested map payloads receive conservative byte-width or packed-bit size candidates when their decoded lengths match the map dimensions.
 - Writes non-core Class-typed XML subtrees to .opaque sidecars with path, size and SHA-256.
 - Writes JSON and Markdown reports.
 - Includes synthetic self-tests for XML inventory, Mod comparison, reference indexing, map payload decoding, opaque sidecars and input immutability.
