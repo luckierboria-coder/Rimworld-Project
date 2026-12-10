@@ -104,3 +104,15 @@ feature/csm-m1-save-analyzer
 - Markdown reports include evidence and resolution labels (e110e24).
 - Synthetic regression assertions added for nested opaque containment, incidental text and duplicate-target ambiguity; CI verification pending at this checkpoint.
 - Remaining: full scalable object/reference storage (existing sample caps remain), classless nodes and exact ownership adapters, runtime Def/ShortHash mapping, real-save C# execution. Historical private save and ModsConfig metadata located but raw-byte access denied in this session. No private data committed. No migration code implemented.
+
+## M1.2.2 initial implementation checkpoint — 2026-12-10
+
+- Removed the fixed 5,000 serialized-object storage cap. Every indexed Scribe Class object is retained in the current in-memory result.
+- Removed the fixed 10,000 reference-candidate storage cap. Every candidate and associated dependency edge is retained in the current in-memory result.
+- Added path-based `MigrationDomain` candidates to serialized objects and dependency edges: map container, colony map content, world-pawn, world authority, research merge, shared ideology, shared/global dependency, and unclassified.
+- Added synthetic tests with 5,001 serialized objects and 10,002 references/edges, plus a domain-classification fixture.
+- Updated report output to show complete stored record counts and domain summaries.
+- Important limitation: the index is now uncapped but still fully materialized in memory. This removes silent truncation; it is not yet a bounded-memory/disk-backed index. Large-save memory profiling and external-memory indexing remain required before declaring M1 complete.
+- Migration-domain labels are structural heuristics only, not runtime-confirmed ownership or final A/B migration decisions.
+- Next: semantic adapters for Pawn/Thing/Map/World and manager ownership; Def/ShortHash resolution design; then disk-backed index/streaming report and large-save stress tests.
+- No migration engine or save-writing code added. Source and target saves remain read-only.
