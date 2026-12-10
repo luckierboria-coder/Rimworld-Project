@@ -19,7 +19,7 @@ internal sealed class ScribeInventoryResult
     public Dictionary<string, int> MigrationDomainCounts { get; } = new(StringComparer.OrdinalIgnoreCase);
     public Dictionary<string, int> ObjectRelationshipCounts { get; } = new(StringComparer.OrdinalIgnoreCase);
     public Dictionary<string, int> ObjectSubsystemCounts { get; } = new(StringComparer.OrdinalIgnoreCase);
-    public Dictionary<string, int> DefNameCounts { get; } = new(StringComparer.OrdinalIgnoreCase);
+    public Dictionary<string, int> DefNameCounts { get; } = new(StringComparer.Ordinal);
     public Dictionary<string, int> DefTypeHintCounts { get; } = new(StringComparer.OrdinalIgnoreCase);
     public List<DefReferenceCandidateRecord> DefReferenceCandidates { get; } = [];
     public List<ScribeObjectRecord> Objects { get; } = [];
@@ -1262,7 +1262,7 @@ internal static class ScribeInventoryAnalyzer
             if (!inventory.ReferenceResolutionCounts.TryGetValue("Ambiguous", out var ambiguousCount) || ambiguousCount == 0)
                 throw new InvalidOperationException("Ambiguous reference-resolution summary was not populated.");
             var domainSave = Path.Combine(temp, "domains.rws");
-            File.WriteAllText(domainSave, "<savegame><game><maps><li Class=\"Verse.Map\"><uniqueID>7</uniqueID><things><li Class=\"Verse.Building\"><id>Thing_Wall1</id></li></things></li></maps><researchManager Class=\"ResearchManager\"><currentProj>Smithing</currentProj></researchManager><world><factions><li Class=\"Faction\"><loadID>4</loadID></li></factions><worldObjects><li Class=\"WorldObject\"><id>9</id></li></worldObjects></world><thingOwner Class=\"Verse.ThingOwner\"><innerList><li Class=\"Verse.Thing\"><id>Thing_Contained</id></li></innerList></thingOwner><thing Class=\"Verse.Building\"><id>Thing_ComponentParent</id><def>Thing_SteelWall</def><thingDef>Thing_SteelWall</thingDef><comps><li Class=\"Verse.ThingComp\"><state>1</state></li></comps></thing><billStack><bills><li Class=\"RimWorld.Bill_Production\"><recipe>MakeSteel</recipe><loadID>2</loadID><target>Thing_ComponentParent</target></li></bills></billStack><zoneManager><zones><li Class=\"RimWorld.Zone_Growing\"><ID>3</ID><target>Thing_ComponentParent</target></li></zones></zoneManager><areaManager><areas><li Class=\"RimWorld.Area_Home\"><ID>4</ID></li></areas></areaManager><storageGroups><li Class=\"Verse.StorageGroup\"><loadID>StorageGroup_5</loadID></li></storageGroups><mapComponents><li Class=\"RimWorld.MapComponentTest\"><target>Thing_ComponentParent</target></li></mapComponents><gameComponents><li Class=\"Verse.GameComponentTest\"><target>Thing_ComponentParent</target></li></gameComponents><pawn Class=\"Pawn\"><id>Thing_TrackedPawn</id><healthTracker Class=\"Pawn_HealthTracker\"><state>1</state></healthTracker></pawn></game></savegame>");
+            File.WriteAllText(domainSave, "<savegame><game><maps><li Class=\"Verse.Map\"><uniqueID>7</uniqueID><things><li Class=\"Verse.Building\"><id>Thing_Wall1</id></li></things></li></maps><researchManager Class=\"ResearchManager\"><currentProj>Smithing</currentProj></researchManager><world><factions><li Class=\"Faction\"><loadID>4</loadID></li></factions><worldObjects><li Class=\"WorldObject\"><id>9</id></li></worldObjects></world><thingOwner Class=\"Verse.ThingOwner\"><innerList><li Class=\"Verse.Thing\"><id>Thing_Contained</id><thingDef>thing_steelwall</thingDef></li></innerList></thingOwner><thing Class=\"Verse.Building\"><id>Thing_ComponentParent</id><def>Thing_SteelWall</def><thingDef>Thing_SteelWall</thingDef><comps><li Class=\"Verse.ThingComp\"><state>1</state></li></comps></thing><billStack><bills><li Class=\"RimWorld.Bill_Production\"><recipe>MakeSteel</recipe><loadID>2</loadID><target>Thing_ComponentParent</target></li></bills></billStack><zoneManager><zones><li Class=\"RimWorld.Zone_Growing\"><ID>3</ID><target>Thing_ComponentParent</target></li></zones></zoneManager><areaManager><areas><li Class=\"RimWorld.Area_Home\"><ID>4</ID></li></areas></areaManager><storageGroups><li Class=\"Verse.StorageGroup\"><loadID>StorageGroup_5</loadID></li></storageGroups><mapComponents><li Class=\"RimWorld.MapComponentTest\"><target>Thing_ComponentParent</target></li></mapComponents><gameComponents><li Class=\"Verse.GameComponentTest\"><target>Thing_ComponentParent</target></li></gameComponents><pawn Class=\"Pawn\"><id>Thing_TrackedPawn</id><healthTracker Class=\"Pawn_HealthTracker\"><state>1</state></healthTracker></pawn></game></savegame>");
             var domains = Analyze(domainSave, "domains", null);
             var compObject = domains.Objects.FirstOrDefault(x => x.ClassName == "Verse.ThingComp");
             if (!domains.Objects.Any(x => x.Kind == "Map" && x.MigrationDomain == "MapContainer") ||
@@ -1292,7 +1292,9 @@ internal static class ScribeInventoryAnalyzer
                     x.OwnerLoadId == "Thing_ComponentParent" && x.DefTypeHint == "ThingDef (field-name hint)") ||
                 !domains.DefReferenceCandidates.Any(x => x.DefName == "MakeSteel" && x.FieldName == "recipe" &&
                     x.OwnerLoadId == "Bill_MakeSteel_2" && x.DefTypeHint.StartsWith("RecipeDef", StringComparison.Ordinal)) ||
-                !domains.DefNameCounts.ContainsKey("Thing_SteelWall"))
+                !domains.DefNameCounts.ContainsKey("Thing_SteelWall") ||
+                !domains.DefNameCounts.ContainsKey("thing_steelwall") ||
+                !domains.DefReferenceCandidates.Any(x => x.DefName == "thing_steelwall" && x.OwnerLoadId == "Thing_Contained"))
                 throw new InvalidOperationException("DefName candidate indexing and owner linkage test failed.");
 
             var namespaceSave = Path.Combine(temp, "namespace-identity.rws");
