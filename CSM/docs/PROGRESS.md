@@ -9,13 +9,15 @@ feature/csm-m1-save-analyzer
 - Current branch: `feature/csm-m1-save-analyzer`.
 - M1.1 Scribe/XML inventory and M1.2.1–M1.2.6 static reference/dependency analysis are implemented, including namespace-aware LoadID candidates, subsystem and relationship candidates, Def-name inventory, embedded/ModsConfig comparisons, map-rooted dependency closure, cross-save collision preflight and PE metadata inspection.
 - M1.3 static migration preflight is implemented. It always fails closed (`MigrationCertified=false`, `MigrationOutputAllowed=false`). Mode B map-local conflicts still require exact runtime natural-vs-player-created classification before Source Override can be considered.
-- Analyzer version: `0.4.0-alpha`; the analyzer remains read-only and patch-version independent.
-- M1.4 currently writes complete JSONL sidecar archives, keeps bounded report samples, records per-entry SHA-256/count/byte metadata, and records an index-manifest hash.
-- Latest previously verified baseline: commit `aa8157cb8d1bc82a0f8eb37460034718dd918951`; GitHub Actions run `48478008015` passed Linux build, synthetic tests, Linux portable publish/self-test, and Windows portable publish/self-test. Both platform artifacts were uploaded.
-- New M1.4 hardening is being added: reopen the completed ZIP from disk, verify every JSONL entry's record count, uncompressed byte count and SHA-256, verify the embedded manifest content, and expose the whole ZIP's SHA-256 plus a verification flag in JSON/Markdown reports. The new commits have not yet completed CI at this checkpoint.
-- Important remaining limitation: full object, LoadID-definition, reference, containment and dependency-edge collections are still materialized in memory during a single-save scan. JSONL sidecars preserve complete records but do not yet bound per-save peak memory. Disk-backed incremental indexing and representative large-save profiling remain required.
+- Analyzer version remains `0.4.0-alpha`; the analyzer is read-only and patch-version independent.
+- M1.4 now streams the large serialized record collections to temporary JSONL files during parsing: objects, LoadID definitions, structural containment, Def-reference candidates, raw/resolved LoadID references and dependency edges. The complete JSONL files are copied into the verified index ZIP; JSON/Markdown retain at most 500 samples per large collection.
+- LoadID identity handling now uses a unique-definition dictionary plus a duplicate-only dictionary, with a separate object-path-to-LoadID lookup. Map closure uses compact object-path and parent-child indexes rather than retaining full object/containment record lists.
+- Latest code commit: `abccd509b0ec7e7efcd1571a08153b170a1d428b`. GitHub Actions run `48484393480` passed Linux build, synthetic tests, Linux portable publish/self-test, Windows portable publish/self-test, and all artifact uploads.
+- Synthetic large-index coverage now includes 5,001 object records, 5,001 LoadID definitions, 5,001 Def-reference candidates, and 10,002 LoadID reference/dependency-edge records. The full records are archived while report samples remain bounded.
+- Temporary JSONL spool cleanup is tested. Index ZIP entries are re-opened and verified by record count, uncompressed byte count and SHA-256; the embedded manifest and whole-archive hash are also verified/reported.
+- Important remaining limitation: the analyzer is not yet bounded-memory. Unique/duplicate LoadID indexes, path maps, parent-child adjacency, reference lookup dictionaries and the closure-time source-edge adjacency still scale with save size. Unresolved-reference and opaque metadata collections also need further streaming work. Large real-save memory profiling remains outstanding.
 - A private source save and matching ModsConfig.xml were inspected locally in an earlier workflow. Neither file, its hashes, colony identifiers nor its Mod list are committed to this public repository.
-- The C# analyzer has not yet completed the user's private real-save functional acceptance test. The planned test compares the save's embedded Mod metadata with the matching ModsConfig and exercises parser/report functionality; it is not intended to extract migration data. No target B save has been supplied.
+- The C# analyzer has not yet completed the user's private real-save functional acceptance test. That test must compare embedded save Mod metadata with the matching ModsConfig and validate parser/report behavior; it is not intended to extract migration data. No target B save has been supplied.
 - Original saves remain read-only. No migration engine or save-writing code has been started; this analyzer remains the foundation for the future migration Mod.
 ## Frozen M0 requirements
 
@@ -79,19 +81,17 @@ feature/csm-m1-save-analyzer
 
 ## Next
 
-### M1.4.1 — Index archive integrity hardening
+### M1.4.3 — Stream remaining high-cardinality records
 
-- Verify the completed ZIP after closing and reopening it from disk.
-- Recompute every JSONL entry's record count, uncompressed byte count and SHA-256; reject missing or mismatched entries.
-- Verify the embedded manifest content and expose the archive SHA-256 plus verification status in both JSON and Markdown reports.
-- Keep the analyzer read-only; archive verification must never modify source saves.
+- Move unresolved-reference records and opaque-node metadata to temporary JSONL spools; retain only bounded report samples.
+- Ensure every spooled record family has a full-count field, archive entry manifest and on-disk integrity verification.
+- Release transient object-path and parent-child indexes immediately after map-closure generation where safe.
 
-### M1.4.2 — Disk-backed incremental indexing
+### M1.4.4 — Bound lookup and closure memory
 
-- Replace full in-memory retention of high-cardinality record collections with append-only staging stores.
-- Keep only compact indexes required for LoadID resolution, cross-save collision checks and map-rooted closure traversal.
-- Preserve complete JSONL sidecars and bounded report samples without silently dropping records.
-- Add stress tests that demonstrate peak memory growth is controlled as object/reference counts increase.
+- Replace the remaining full in-memory LoadID/reference lookup maps with a disk-backed indexed store or an equivalent bounded-memory structure.
+- Avoid materializing all dependency edges in the closure adjacency dictionary; use a disk-backed source-path index or staged traversal.
+- Add repeatable large-save profiling for peak working set, managed heap, elapsed time and temporary disk use. Do not claim bounded memory until the measured profile supports it.
 
 ### M1.5 — Canonical object model
 
@@ -320,11 +320,22 @@ feature/csm-m1-save-analyzer
 - Linux build, synthetic tests, portable publish and Linux self-tests passed in run `48477346780`; Windows job remains in progress.
 - This reduces retained memory across A/B analysis but does not yet bound peak memory while scanning one save. A streaming/disk-backed index during parsing is still required before large-save acceptance.
 
-## M1.4.1 — Verify completed index archive integrity (implementation added; CI pending)
+## M1.4.1 — Verify completed index archive integrity (complete)
 
 - Index archive creation now closes the ZIP before verification, then reopens it from disk.
 - Every manifest-listed JSONL entry is streamed through SHA-256 verification while independently counting LF-delimited records and uncompressed bytes.
 - Missing entries, count/size/hash mismatches and a missing or altered embedded manifest fail the analysis instead of producing a report that implies a complete archive.
 - The analyzer computes the finished ZIP's SHA-256 and exposes both the hash and `IndexArchiveVerified` in the structured result; Markdown reports display both.
-- Synthetic tests now require the archive to have passed on-disk verification. The next CI run must validate this increment on Linux and Windows.
+- Synthetic tests require the archive to pass on-disk verification. Linux and Windows CI passed in run `48481444118`; portable artifacts were uploaded.
 - This is archive-integrity hardening, not the disk-backed indexing milestone. Per-save peak memory is still unbounded and remains the next M1.4.2 task.
+
+## M1.4.2 — Incremental JSONL spooling and compact LoadID indexes (implemented; CI passed)
+
+- During the XML scan, all serialized object records, structural-containment records, LoadID definitions and Def-reference candidates are written to temporary JSONL spools. The analyzer keeps at most 500 samples of each in the report model.
+- LoadID reference candidates are written to a raw spool, then resolved by streaming into a second JSONL spool. Dependency edges are streamed into their own spool; only bounded samples remain in the report model.
+- LoadID definitions use a unique-ID dictionary plus a duplicate-only dictionary instead of retaining a full definition list and then building a second full grouping structure. A separate object-path-to-LoadID map supports owner resolution.
+- Map dependency closure uses an object-path set and parent-to-child path index. It reads the dependency-edge spool to construct its temporary source-path adjacency; that adjacency is still in memory and remains a major memory-boundary task.
+- The index ZIP is built from the spooled files, preserving full records and per-entry hashes. The post-write archive verifier checks the full record count, byte count and SHA-256 for every entry.
+- Synthetic stress fixture covers 5,001 objects, 5,001 LoadID definitions, 5,001 Def references and 10,002 reference candidates/dependency edges. Tests verify bounded report samples and temporary spool cleanup.
+- Latest code commit `abccd509b0ec7e7efcd1571a08153b170a1d428b`; GitHub Actions run `48484393480` passed Linux and Windows build, synthetic tests, portable executable self-tests and artifact uploads.
+- This is partial disk-backed indexing, not a claim of constant or bounded total memory. Remaining in-memory indexes and unresolved/opaque record collections are explicitly tracked under M1.4.3–M1.4.4.
