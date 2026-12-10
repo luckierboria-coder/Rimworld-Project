@@ -23,6 +23,13 @@ internal sealed class ScribeInventoryResult
     public List<LoadIdReferenceRecord> UnresolvedReferenceCandidates { get; } = [];
     internal Dictionary<string, int> ReferenceCountsById { get; } = new(StringComparer.Ordinal);
     internal Dictionary<string, string> ReferenceFirstPathById { get; } = new(StringComparer.Ordinal);
+    internal Dictionary<string, LoadIdReferenceRecord> ReferenceFirstCandidateById { get; } = new(StringComparer.Ordinal);
+    public int DependencyEdgeCandidateCount { get; set; }
+    public int UnownedReferenceCandidateCount { get; set; }
+    public List<DependencyEdgeRecord> DependencyEdges { get; } = [];
+    public Dictionary<string, int> DependencySeverityCounts { get; } = new(StringComparer.OrdinalIgnoreCase);
+    public Dictionary<string, int> DependencyScopeCounts { get; } = new(StringComparer.OrdinalIgnoreCase);
+    public Dictionary<string, int> AmbiguousClassCounts { get; } = new(StringComparer.OrdinalIgnoreCase);
     public List<CompressedPayloadRecord> CompressedPayloads { get; } = [];
     public List<OpaqueNodeRecord> OpaqueNodes { get; } = [];
     public List<string> Warnings { get; } = [];
@@ -31,7 +38,11 @@ internal sealed class ScribeInventoryResult
 internal sealed record ScribeObjectRecord(string ClassName, string Kind, string Path, string? DefName, string? CandidateLoadId, string? IdentityBasis);
 internal sealed record LoadIdDefinitionRecord(string LoadId, string Kind, string Path, string IdentityBasis);
 internal sealed record LoadIdDuplicateRecord(string LoadId, int DefinitionCount, List<string> Paths);
-internal sealed record LoadIdReferenceRecord(string LoadId, string Prefix, string Path, bool Resolved);
+internal sealed record LoadIdReferenceRecord(string LoadId, string Prefix, string Path, bool Resolved,
+    string? OwnerClassName, string? OwnerKind, string? OwnerPath, string FieldName, int TargetDefinitionCount);
+internal sealed record DependencyEdgeRecord(string? SourceLoadId, string? SourceClassName, string? SourceKind,
+    string? SourcePath, string FieldName, string TargetLoadId, string TargetKind, bool TargetResolved,
+    int TargetDefinitionCount, string Confidence, string Severity, string MigrationScope);
 internal sealed record OpaqueNodeRecord(string ClassName, string Path, string FileName, long Utf8Bytes, string Sha256);
 internal sealed record CompressedPayloadRecord(string ElementName, string Path, string Status, string Format, int EncodedBytes, int DecodedBytes, string? DecodedSha256, int? MapWidth, int? MapVerticalSize, int? MapHeight, int? ExpectedCellCount, int? DecodedCellCount, int? NonZeroCellCount, int? UniqueShortHashCount, bool? LengthMatchesMapSize, List<ShortHashCount> TopShortHashes, string? Detail);
 internal sealed record ShortHashCount(ushort ShortHash, int Count);
@@ -75,7 +86,9 @@ internal static class ScribeInventoryAnalyzer
         if (result.UnresolvedReferenceCandidateCount > 0)
             result.Warnings.Add("Unresolved LoadID values are candidates only. Some referenced types may not be indexed, may be outside the serialized object set, or may use version/Mod-specific identity rules.");
         if (result.OpaqueNodes.Count > 0)
-            result.Warnings.Add("Opaque sidecars contain standalone XML re-serializations of non-core Class-typed subtrees, not byte-for-byte source slices. The original .rws remains unchanged. This heuristic does not capture every unknown child element embedded inside a core Class node.");
+            result.Warnings.Add("Opaque sidecars contain standalone XML re-serializations of fully qualified non-core Class-typed subtrees, not byte-for-byte source slices. The original .rws remains unchanged. This heuristic does not capture every unknown child element embedded inside a core Class node.");
+        if (result.AmbiguousClassCounts.Count > 0)
+            result.Warnings.Add("Unqualified Class names are reported as ambiguous and are not copied to Mod sidecars: vanilla RimWorld commonly serializes core types without namespaces, and static XML alone cannot safely distinguish those from Mod types.");
         if (result.CompressedPayloads.Any(x => x.Status != "decoded"))
             result.Warnings.Add("One or more Deflate/base64 payload candidates could not be decoded. Their original save nodes remain untouched.");
         result.Warnings.Add("This static index does not execute Scribe ExposeData, PostLoadInit, BackCompatibility, DefDatabase lookup or CrossRefHandler. It is not a proof that references resolve in the game runtime.");
@@ -100,6 +113,13 @@ internal static class ScribeInventoryAnalyzer
                 var nodePath = parent is null ? (rootPath ?? "/" + name + "[1]") : parent.NextChildPath(name);
                 var className = reader.GetAttribute("Class");
 
+                if (allowOpaqueCapture && !string.IsNullOrWhiteSpace(className))
+                {
+                    var normalizedClass = className.Split(',')[0].Trim();
+                    if (normalizedClass.IndexOf('.') < 0)
+                        Increment(result.AmbiguousClassCounts, normalizedClass);
+                }
+
                 if (allowOpaqueCapture && !string.IsNullOrWhiteSpace(className) && IsNonCoreClass(className))
                 {
                     var xml = CaptureSubtree(reader);
@@ -109,7 +129,7 @@ internal static class ScribeInventoryAnalyzer
                     continue;
                 }
 
-                var frame = new NodeFrame(name, nodePath, className);
+                var frame = new NodeFrame(name, nodePath, className, parent);
                 stack.Add(frame);
                 if (reader.IsEmptyElement)
                 {
@@ -187,6 +207,10 @@ internal static class ScribeInventoryAnalyzer
     private static bool IsNonCoreClass(string className)
     {
         var typeName = className.Split(',')[0].Trim();
+        // Unqualified Class names are ambiguous: vanilla RimWorld serializes many core types this way.
+        // Without the active runtime type registry, do not treat them as Mod classes or emit thousands of false sidecars.
+        if (typeName.IndexOf('.') < 0)
+            return false;
         if (typeName.StartsWith("Verse.", StringComparison.Ordinal) || typeName.Equals("Verse", StringComparison.Ordinal))
             return false;
         if (typeName.StartsWith("RimWorld.", StringComparison.Ordinal) || typeName.Equals("RimWorld", StringComparison.Ordinal))
@@ -220,7 +244,8 @@ internal static class ScribeInventoryAnalyzer
 
             var match = LoadIdPattern.Match(text);
             if (match.Success)
-                AddReference(result, text, match.Groups["prefix"].Value, frame.Path);
+                AddReference(result, text, match.Groups["prefix"].Value, frame.Path, frame.Name,
+                    frame.OwnerClassName, frame.OwnerKind, frame.OwnerPath);
 
             if (frame.Name.EndsWith("Deflate", StringComparison.OrdinalIgnoreCase) ||
                 frame.Name.Equals("compressedThingMap", StringComparison.OrdinalIgnoreCase))
@@ -444,49 +469,158 @@ internal static class ScribeInventoryAnalyzer
     private static string? GetValue(NodeFrame frame, string name) =>
         frame.DirectValues.TryGetValue(name, out var value) && !string.IsNullOrWhiteSpace(value) ? value : null;
 
-    private static void AddReference(ScribeInventoryResult result, string loadId, string prefix, string path)
+    private static void AddReference(ScribeInventoryResult result, string loadId, string prefix, string path,
+        string fieldName, string? ownerClassName, string? ownerKind, string? ownerPath)
     {
         result.CandidateReferenceCount++;
         Increment(result.ReferencePrefixCounts, prefix);
         Increment(result.ReferenceCountsById, loadId);
         result.ReferenceFirstPathById.TryAdd(loadId, path);
+
+        var candidate = new LoadIdReferenceRecord(loadId, prefix, path, false,
+            ownerClassName, ownerKind, ownerPath, fieldName, 0);
+        result.ReferenceFirstCandidateById.TryAdd(loadId, candidate);
+
+        if (ownerPath is null)
+        {
+            result.UnownedReferenceCandidateCount++;
+        }
+        else
+        {
+            result.DependencyEdgeCandidateCount++;
+            Increment(result.DependencySeverityCounts, ClassifyReferenceSeverity(fieldName, prefix));
+            Increment(result.DependencyScopeCounts, ClassifyMigrationScope(ownerPath));
+        }
+
         if (result.ReferenceCandidates.Count < MaxStoredReferences)
-            result.ReferenceCandidates.Add(new LoadIdReferenceRecord(loadId, prefix, path, false));
+            result.ReferenceCandidates.Add(candidate);
     }
 
     private static void BuildReferenceResolution(ScribeInventoryResult result)
     {
         var definitionGroups = result.LoadIdDefinitions
             .GroupBy(x => x.LoadId, StringComparer.Ordinal)
-            .ToList();
+            .ToDictionary(x => x.Key, x => x.ToList(), StringComparer.Ordinal);
 
-        var defined = new HashSet<string>(StringComparer.Ordinal);
         foreach (var group in definitionGroups)
         {
-            defined.Add(group.Key);
-            if (group.Count() > 1)
-                result.DuplicateLoadIds.Add(new LoadIdDuplicateRecord(group.Key, group.Count(), group.Select(x => x.Path).Take(20).ToList()));
+            if (group.Value.Count > 1)
+                result.DuplicateLoadIds.Add(new LoadIdDuplicateRecord(group.Key, group.Value.Count,
+                    group.Value.Select(x => x.Path).Take(20).ToList()));
         }
 
         result.DuplicateLoadIds.Sort((a, b) => string.Compare(a.LoadId, b.LoadId, StringComparison.Ordinal));
+        var definitionsByPath = result.LoadIdDefinitions
+            .GroupBy(x => x.Path, StringComparer.Ordinal)
+            .ToDictionary(x => x.Key, x => x.First().LoadId, StringComparer.Ordinal);
+
         for (var i = 0; i < result.ReferenceCandidates.Count; i++)
         {
             var candidate = result.ReferenceCandidates[i];
-            result.ReferenceCandidates[i] = candidate with { Resolved = defined.Contains(candidate.LoadId) };
+            var definitionCount = definitionGroups.TryGetValue(candidate.LoadId, out var matches) ? matches.Count : 0;
+            var resolved = definitionCount > 0;
+            candidate = candidate with { Resolved = resolved, TargetDefinitionCount = definitionCount };
+            result.ReferenceCandidates[i] = candidate;
+
+            if (candidate.OwnerPath is null)
+                continue;
+
+            var sourceLoadId = definitionsByPath.TryGetValue(candidate.OwnerPath, out var ownerId) ? ownerId : null;
+            var severity = ClassifyReferenceSeverity(candidate.FieldName, candidate.Prefix);
+            var scope = ClassifyMigrationScope(candidate.OwnerPath);
+            result.DependencyEdges.Add(new DependencyEdgeRecord(
+                sourceLoadId,
+                candidate.OwnerClassName,
+                candidate.OwnerKind,
+                candidate.OwnerPath,
+                candidate.FieldName,
+                candidate.LoadId,
+                PrefixToKind(candidate.Prefix),
+                resolved,
+                definitionCount,
+                "Static LoadID-shaped text associated with nearest Class node; not runtime-confirmed Scribe_References",
+                severity,
+                scope));
         }
 
         foreach (var item in result.ReferenceCountsById)
         {
-            if (defined.Contains(item.Key)) continue;
+            var definitionCount = definitionGroups.TryGetValue(item.Key, out var matches) ? matches.Count : 0;
+            if (definitionCount > 0) continue;
+
             result.UnresolvedReferenceCandidateCount += item.Value;
             if (result.UnresolvedReferenceCandidates.Count < 500)
             {
                 var match = LoadIdPattern.Match(item.Key);
                 var prefix = match.Success ? match.Groups["prefix"].Value : "Unknown";
-                var path = result.ReferenceFirstPathById.TryGetValue(item.Key, out var firstPath) ? firstPath : string.Empty;
-                result.UnresolvedReferenceCandidates.Add(new LoadIdReferenceRecord(item.Key, prefix, path, false));
+                var first = result.ReferenceFirstCandidateById.TryGetValue(item.Key, out var candidate)
+                    ? candidate
+                    : new LoadIdReferenceRecord(item.Key, prefix,
+                        result.ReferenceFirstPathById.TryGetValue(item.Key, out var path) ? path : string.Empty,
+                        false, null, null, null, string.Empty, 0);
+                result.UnresolvedReferenceCandidates.Add(first with { Resolved = false, TargetDefinitionCount = 0 });
             }
         }
+    }
+
+    private static string PrefixToKind(string prefix) => prefix.ToLowerInvariant() switch
+    {
+        "thing" => "Thing/Pawn",
+        "map" => "Map",
+        "worldobject" => "WorldObject",
+        "faction" => "Faction",
+        "zone" => "Zone",
+        "area" => "Area",
+        "lord" => "Lord",
+        "bill" => "Bill",
+        "quest" => "Quest",
+        "hediff" => "Hediff",
+        "gene" => "Gene",
+        "ability" => "Ability",
+        "battle" => "Battle",
+        "tale" => "Tale",
+        "job" => "Job",
+        "storagegroup" => "StorageGroup",
+        _ => prefix
+    };
+
+    private static string ClassifyReferenceSeverity(string fieldName, string prefix)
+    {
+        var field = fieldName.Trim();
+        if (field.Equals("map", StringComparison.OrdinalIgnoreCase) ||
+            field.Equals("faction", StringComparison.OrdinalIgnoreCase) ||
+            field.Equals("pawn", StringComparison.OrdinalIgnoreCase) ||
+            field.Equals("thing", StringComparison.OrdinalIgnoreCase) ||
+            field.Equals("parent", StringComparison.OrdinalIgnoreCase) ||
+            field.Equals("owner", StringComparison.OrdinalIgnoreCase) ||
+            field.Equals("innerContainer", StringComparison.OrdinalIgnoreCase) ||
+            field.Equals("heldThings", StringComparison.OrdinalIgnoreCase) ||
+            field.Equals("claimant", StringComparison.OrdinalIgnoreCase) ||
+            field.Equals("target", StringComparison.OrdinalIgnoreCase) ||
+            field.Equals("job", StringComparison.OrdinalIgnoreCase) ||
+            field.Equals("lord", StringComparison.OrdinalIgnoreCase) ||
+            field.Equals("mapParent", StringComparison.OrdinalIgnoreCase))
+            return "High-potential-impact";
+
+        if (prefix.Equals("Thing", StringComparison.OrdinalIgnoreCase) ||
+            prefix.Equals("Map", StringComparison.OrdinalIgnoreCase) ||
+            prefix.Equals("Faction", StringComparison.OrdinalIgnoreCase) ||
+            prefix.Equals("WorldObject", StringComparison.OrdinalIgnoreCase))
+            return "Medium-potential-impact";
+
+        return "Low-potential-impact";
+    }
+
+    private static string ClassifyMigrationScope(string ownerPath)
+    {
+        if (ownerPath.Contains("/maps[", StringComparison.OrdinalIgnoreCase)) return "Map-local";
+        if (ownerPath.Contains("/worldPawns[", StringComparison.OrdinalIgnoreCase)) return "World-pawn";
+        if (ownerPath.Contains("/worldObjects[", StringComparison.OrdinalIgnoreCase)) return "World-object";
+        if (ownerPath.Contains("/factionManager[", StringComparison.OrdinalIgnoreCase) ||
+            ownerPath.Contains("/factions[", StringComparison.OrdinalIgnoreCase)) return "Faction/global";
+        if (ownerPath.Contains("/researchManager[", StringComparison.OrdinalIgnoreCase)) return "Research";
+        if (ownerPath.Contains("/components[", StringComparison.OrdinalIgnoreCase)) return "Game/map component";
+        return "Game-global";
     }
 
     private static CompressedPayloadRecord AnalyzePayload(string elementName, string path, string text, NodeFrame? parent)
@@ -651,7 +785,7 @@ internal static class ScribeInventoryAnalyzer
                 "<li Class=\"Verse.Map\"><uniqueID>7</uniqueID>" +
                 "<mapInfo Class=\"Verse.MapInfo\"><size>(3, 1, 2)</size></mapInfo>" +
                 "<compressedThingMapDeflate>" + Convert.ToBase64String(compressed) + "</compressedThingMapDeflate>" +
-                "<things><thing Class=\"Verse.Building\"><def>SteelWall</def><id>SteelWall42</id><faction>Faction_1</faction><map>Map_7</map></thing></things>" +
+                "<things><thing Class=\"Verse.Building\"><def>SteelWall</def><id>SteelWall42</id><faction>Faction_1</faction><map>Map_7</map><target>Thing_Missing998</target></thing><li Class=\"Pawn\"><id>Human77</id><faction>Faction_1</faction></li></things>" +
                 "<modComponent Class=\"MedievalOverhaul.SomeComponent\"><state>opaque-value</state></modComponent>" +
                 "</li>" +
                 "<li Class=\"Verse.Map\"><uniqueID>8</uniqueID><mapInfo Class=\"Verse.MapInfo\"><size>(3, 1, 2)</size></mapInfo>" +
@@ -693,6 +827,12 @@ internal static class ScribeInventoryAnalyzer
                 throw new InvalidOperationException("Scribe reference resolution candidate test failed.");
             if (inventory.UnresolvedReferenceCandidateCount < 1)
                 throw new InvalidOperationException("Unresolved reference candidate test failed.");
+            if (!inventory.DependencyEdges.Any(x => x.SourceClassName == "Verse.Building" && x.FieldName == "map" && x.TargetLoadId == "Map_7" && x.TargetResolved))
+                throw new InvalidOperationException("Owner-associated resolved dependency edge test failed.");
+            if (!inventory.DependencyEdges.Any(x => x.SourceClassName == "Verse.Building" && x.FieldName == "target" && x.TargetLoadId == "Thing_Missing998" && !x.TargetResolved))
+                throw new InvalidOperationException("Owner-associated unresolved dependency edge test failed.");
+            if (!inventory.AmbiguousClassCounts.ContainsKey("Pawn"))
+                throw new InvalidOperationException("Unqualified Class ambiguity detection test failed.");
             if (inventory.DuplicateLoadIds.Count != 1 || inventory.DuplicateLoadIds[0].LoadId != "Faction_1")
                 throw new InvalidOperationException("Duplicate LoadID detection test failed.");
             if (inventory.CompressedPayloads.Count != 3 ||
@@ -708,6 +848,8 @@ internal static class ScribeInventoryAnalyzer
             Console.WriteLine("CSM Scribe inventory self-test: PASS");
             Console.WriteLine("- Thing/Map/Faction LoadID candidate indexing: PASS");
             Console.WriteLine("- Resolved and unresolved reference candidates: PASS");
+            Console.WriteLine("- Owner-associated dependency graph edges: PASS");
+            Console.WriteLine("- Unqualified Class ambiguity handling: PASS");
             Console.WriteLine("- Duplicate LoadID detection: PASS");
             Console.WriteLine("- Base64 + zlib/raw Deflate + raw Base64 ushort-grid decoding: PASS");
             Console.WriteLine("- Unknown Mod Class subtree sidecar: PASS");
@@ -719,11 +861,33 @@ internal static class ScribeInventoryAnalyzer
         }
     }
 
-    private sealed class NodeFrame(string name, string path, string? className)
+    private sealed class NodeFrame
     {
-        public string Name { get; } = name;
-        public string Path { get; } = path;
-        public string? ClassName { get; } = className;
+        public NodeFrame(string name, string path, string? className, NodeFrame? parent)
+        {
+            Name = name;
+            Path = path;
+            ClassName = className;
+            if (!string.IsNullOrWhiteSpace(className))
+            {
+                OwnerClassName = className;
+                OwnerPath = path;
+                OwnerKind = Classify(className, path);
+            }
+            else
+            {
+                OwnerClassName = parent?.OwnerClassName;
+                OwnerPath = parent?.OwnerPath;
+                OwnerKind = parent?.OwnerKind;
+            }
+        }
+
+        public string Name { get; }
+        public string Path { get; }
+        public string? ClassName { get; }
+        public string? OwnerClassName { get; }
+        public string? OwnerKind { get; }
+        public string? OwnerPath { get; }
         public StringBuilder DirectText { get; } = new();
         public Dictionary<string, string> DirectValues { get; } = new(StringComparer.OrdinalIgnoreCase);
         public Dictionary<string, int> ChildCounts { get; } = new(StringComparer.OrdinalIgnoreCase);
