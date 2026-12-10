@@ -2038,7 +2038,7 @@ internal static class ScribeInventoryAnalyzer
                 opaqueWriter.Write("<savegame><game><things>");
                 for (var i = 0; i < 501; i++)
                 {
-                    opaqueWriter.Write("<li Class=\\"TestMod.CustomThing, TestMod\\"><id>Thing_Custom");
+                    opaqueWriter.Write("<li Class=\"TestMod.CustomThing, TestMod\"><id>Thing_Custom");
                     opaqueWriter.Write(i.ToString(System.Globalization.CultureInfo.InvariantCulture));
                     opaqueWriter.Write("</id></li>");
                 }
