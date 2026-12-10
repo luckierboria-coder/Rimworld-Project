@@ -6,26 +6,25 @@ feature/csm-m1-save-analyzer
 
 ## Current checkpoint
 
-- Latest commit: 188acb3afd1ab074cb1b9264d3f9533f7b0e1548
-- Latest GitHub Actions run: 48244352847
-- CI: build, synthetic self-tests, publish and artifact upload all passed.
-- Artifact: CSM-SaveAnalyzer-net10 (about 87 KB)
-- No real RimWorld A/B save has been analyzed.
-- No save file has been modified.
+- Latest implementation checkpoint before this documentation update: 39fa97e383b7dd18f29335ef1d1381e064662833.
+- GitHub Actions run 48438684529: build, synthetic self-tests, publish and artifact upload all passed.
+- Artifact: CSM-SaveAnalyzer-net10 (97,282 bytes).
+- A private user-supplied source save and matching ModsConfig.xml have been inspected locally. Neither file, their hashes, colony identifiers, nor their Mod list are committed to this public repository.
+- The source save was not modified. No target B save was supplied, so A/B preflight and migration have not been run.
 - No migration engine has been started.
 
-## Completed
+## Frozen M0 requirements
 
-### M0 — Requirements and architecture baseline
-
-- Frozen Mode A full-map migration.
-- Frozen Mode B relocation of A's artificial colony content onto B's natural map/environment.
-- Destination layout must be previewed and manually adjustable before application.
+- Mode A: transfer the selected source map as a full map unit while retaining target B's world.
+- Mode B: preserve B's destination natural environment and move A's artificial colony content.
+- Mode B placement must be previewed and manually adjustable before application; multi-cell objects remain atomic and are revalidated after adjustment.
 - B remains authoritative for world time, quests, history, diplomacy, factions and world data.
 - A supplies colony pawns, buildings, items, inventories and supported colony-local data.
 - Research completion must be unioned; unfinished progress requires a verified conflict policy.
 - Unknown Mod data must be reported; critical unresolved dependencies block migration output.
 - Version support must be capability-based, not pinned to a single RimWorld patch.
+
+## Completed
 
 ### M1.0 — Read-only structural analyzer
 
@@ -43,30 +42,42 @@ feature/csm-m1-save-analyzer
 - LoadID-shaped reference candidate indexing, resolved/unresolved candidate reporting and duplicate definition detection.
 - Base64 + Deflate probing for Deflate payload fields.
 - Native compressedThingMapDeflate and compressedThingMap handling.
-- Decodes the compressed Thing-map payload as a candidate little-endian ushort-per-cell grid.
-- Validates decoded cell count against MapInfo.Size.x × Size.y × Size.z when map size is available.
+- Decodes compressed Thing-map payloads as candidate little-endian ushort-per-cell grids and validates cell count against MapInfo.Size where available.
 - Reports shortHash frequencies; does not map them to ThingDef names without runtime DefDatabase/back-compat data.
-- Preserves non-core Class-typed XML subtrees in sidecar files with structural path, UTF-8 length and SHA-256.
+- Preserves fully qualified non-core Class-typed XML subtrees in sidecars with structural path, UTF-8 length and SHA-256.
+- Unqualified Class names are now treated as ambiguous rather than automatically classified as Mod classes. This avoids mistaking common vanilla serialized types such as Pawn, Plant, Building and ThingWithComps for Mod types.
 - Sidecars are XML re-serializations, not byte-for-byte slices. The original save remains untouched.
-- Synthetic tests cover zlib, raw Deflate fallback, raw Base64 grid, duplicate IDs, unresolved references, unknown Mod sidecars and input immutability.
+- Synthetic tests cover zlib, raw Deflate fallback, raw Base64 grid, duplicate IDs, unresolved references, unknown Mod sidecars, unqualified-Class ambiguity and input immutability.
+
+### M1.2 — Static dependency graph (initial)
+
+- Each stored LoadID-shaped text candidate is associated with its nearest serialized Class node.
+- Candidate edges record source Class/path/kind, source LoadID when indexed, field name, target LoadID/prefix/kind, target definition count, static resolution status, potential-impact tier and migration scope.
+- Edge confidence is explicitly labeled as a static LoadID-shaped text candidate, not a runtime-confirmed Scribe_References edge.
+- Counts include all detected candidates with an owner; detailed edge records are capped to the analyzer's stored reference sample limit.
+- Unqualified Class names are reported separately as ambiguous and are not emitted as Mod sidecars.
+- Added analyze-source so an A save can be inventoried before target B exists; it also compares embedded meta/modIds with the supplied ModsConfig activeMods list and order.
 
 ## Evidence boundaries
 
-- User-supplied Colony Relocation 1.7 IL/metadata was reopened and inspected for its Deflate helper and compressedThingMapDeflate handling.
+- User-supplied Colony Relocation 1.7 IL/metadata was inspected for its Deflate helper and compressedThingMapDeflate handling.
 - Public decompiled reference source from IlyaChichkov/RimworldDecompiled was inspected at revision d2d70e57a8042c08c3f7ac41659b4988d63e2491.
-- The public decompiled source revision is not established as the user's exact RimWorld 1.7.4985 runtime.
-- Exact current runtime behavior still requires Assembly-CSharp identity/capability probing and real saves.
-- The standalone analyzer does not reference Assembly-CSharp and is not hard-coded to 1.7.4985.
+- The public decompiled source revision is not established as the user's exact current game runtime.
+- A private real source save was inspected locally for XML structure, Mod metadata agreement, map dimensions, map payload decoding and research-manager shape. The save and its identifying metadata were not committed.
+- The independent local scan confirms the source save uses Base64 + raw Deflate payloads for its map grids; the native compressed Thing map decodes to a 16-bit-per-cell grid whose cell count matches the map dimensions.
+- The current C# analyzer has passed synthetic CI tests. The private source save has not yet been processed by the C# executable in this environment.
+- Exact runtime behavior still requires Assembly-CSharp identity/capability probing and a game-runtime load test.
+- The standalone analyzer does not reference Assembly-CSharp and is not hard-coded to a specific 1.7 patch.
 
 ## Next
 
-### M1.2 — Dependency graph and semantic inventory
+### M1.2.1 — Dependency semantics
 
-1. Associate each reference candidate with its nearest serialized owner object.
-2. Build candidate object-to-object dependency edges.
-3. Add explicit dependency groups for Pawn trackers, ThingOwner/container contents, bills, zones/areas, storage groups, map components and world references.
-4. Add dependency severity and migration-scope classification.
-5. Keep static candidate findings distinct from runtime-confirmed references.
+1. Add explicit dependency groups for Pawn trackers and pawn-owned references.
+2. Distinguish ThingOwner/container contents from ordinary Thing references.
+3. Add BillStack/worktable, zone/area, storage-group and map-component relationship models.
+4. Separate object definitions, cross-references, scalar IDs and incidental LoadID-shaped strings more rigorously.
+5. Add evidence labels for reference-field provenance and avoid treating every regex match as a real cross-reference.
 
 ### M1.3 — Migration preflight
 
