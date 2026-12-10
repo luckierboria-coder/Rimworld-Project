@@ -143,6 +143,13 @@ internal static class Program
                 FindDuplicates(sourceMods.ActiveMods), FindDuplicates(targetMods.ActiveMods));
         }
 
+        var sourceDefNames = source.ScribeInventory.DefReferenceCandidates.Select(x => x.DefName).ToHashSet(StringComparer.Ordinal);
+        var targetDefNames = target.ScribeInventory.DefReferenceCandidates.Select(x => x.DefName).ToHashSet(StringComparer.Ordinal);
+        var defUsageDiff = new DefUsageDiff(
+            sourceDefNames.Except(targetDefNames, StringComparer.Ordinal).OrderBy(x => x, StringComparer.Ordinal).ToList(),
+            targetDefNames.Except(sourceDefNames, StringComparer.Ordinal).OrderBy(x => x, StringComparer.Ordinal).ToList(),
+            sourceDefNames.Intersect(targetDefNames, StringComparer.Ordinal).OrderBy(x => x, StringComparer.Ordinal).ToList());
+
         var warnings = new List<string>
         {
             "Read-only structural scan only. This tool does not edit, merge, repair, or write either input save.",
@@ -152,6 +159,8 @@ internal static class Program
         };
         if (sourceMods is null || targetMods is null)
             warnings.Add("One or both ModsConfig.xml files were not supplied; Mod/Def compatibility analysis is incomplete.");
+        if (defUsageDiff.SourceOnly.Count > 0 || defUsageDiff.TargetOnly.Count > 0)
+            warnings.Add("A/B Def-name usage differences are based only on serialized scalar candidates. They do not indicate whether a Def is loaded or missing from either runtime.");
         if (source.Payloads.Count + target.Payloads.Count > 0)
             warnings.Add("Large or compressed-looking text nodes were found; their internal object data remains opaque in this pass.");
         if (source.VersionCandidates.Count == 0 || target.VersionCandidates.Count == 0)
@@ -168,7 +177,7 @@ internal static class Program
 
         return new Report(DateTimeOffset.UtcNow, "0.3.0-alpha",
             "Static read-only XML inventory. Not a migration-readiness certification.",
-            source, target, sourceMods, targetMods, modDiff, sectionRows, warnings);
+            source, target, sourceMods, targetMods, modDiff, defUsageDiff, sectionRows, warnings);
     }
 
     private static SaveSummary ScanSave(string path)
@@ -486,6 +495,15 @@ internal static class Program
             b.AppendLine("- B-only expansions: " + string.Join(", ", report.Mods?.TargetOnlyExpansions ?? []));
         }
         b.AppendLine();
+        b.AppendLine("## Serialized Def-name usage comparison");
+        b.AppendLine();
+        b.AppendLine("- A-only serialized Def-name candidates: " + report.DefUsage.SourceOnly.Count);
+        b.AppendLine("- B-only serialized Def-name candidates: " + report.DefUsage.TargetOnly.Count);
+        b.AppendLine("- Shared serialized Def-name candidates: " + report.DefUsage.Shared.Count);
+        b.AppendLine("- A-only sample: " + string.Join(", ", report.DefUsage.SourceOnly.Take(50)));
+        b.AppendLine("- B-only sample: " + string.Join(", ", report.DefUsage.TargetOnly.Take(50)));
+        b.AppendLine("> These are values found in each save, not a DefDatabase availability check.");
+        b.AppendLine();
         b.AppendLine("## Reference indicators");
         b.AppendLine();
         AppendCounts(b, "Source A", report.Source.ReferencePrefixCounts);
@@ -555,8 +573,8 @@ internal static class Program
             var b = Path.Combine(temp, "B.rws");
             var ma = Path.Combine(temp, "A-ModsConfig.xml");
             var mb = Path.Combine(temp, "B-ModsConfig.xml");
-            File.WriteAllText(a, "<savegame><meta><gameVersion>test-build-A</gameVersion><modIds><li>ludeon.rimworld</li><li>example.source</li></modIds></meta><game><tickManager><ticksGame>10</ticksGame></tickManager><researchManager><currentProj>Smithing</currentProj></researchManager><world><worldObjects><li>Map_12</li></worldObjects></world><maps><li><things><li Class=\"Pawn\"><id>Thing_Human123</id></li></things></li></maps></game></savegame>");
-            File.WriteAllText(b, "<savegame><meta><gameVersion>test-build-B</gameVersion></meta><game><tickManager><ticksGame>20</ticksGame></tickManager><researchManager /><world><worldObjects /></world><maps><li /></maps></game></savegame>");
+            File.WriteAllText(a, "<savegame><meta><gameVersion>test-build-A</gameVersion><modIds><li>ludeon.rimworld</li><li>example.source</li></modIds></meta><game><tickManager><ticksGame>10</ticksGame></tickManager><researchManager><currentProj>Smithing</currentProj></researchManager><world><worldObjects><li>Map_12</li></worldObjects></world><maps><li><things><li Class=\"Pawn\"><id>Thing_Human123</id><def>PawnKind_Human</def><thingDef>ThingDef_Common</thingDef></li></things></li></maps></game></savegame>");
+            File.WriteAllText(b, "<savegame><meta><gameVersion>test-build-B</gameVersion></meta><game><tickManager><ticksGame>20</ticksGame></tickManager><researchManager /><world><worldObjects /></world><maps><li><things><li Class=\"Pawn\"><id>Thing_Human999</id><def>PawnKind_Alien</def><thingDef>ThingDef_Common</thingDef></li></things></li></maps></game></savegame>");
             File.WriteAllText(ma, "<ModsConfigData><activeMods><li>ludeon.rimworld</li><li>example.source</li></activeMods><knownExpansions><li>royalty</li></knownExpansions></ModsConfigData>");
             File.WriteAllText(mb, "<ModsConfigData><activeMods><li>ludeon.rimworld</li><li>example.target</li></activeMods><knownExpansions><li>royalty</li><li>ideology</li></knownExpansions></ModsConfigData>");
 
@@ -570,6 +588,10 @@ internal static class Program
                 throw new InvalidOperationException("ModsConfig PackageId difference test failed.");
             if (report.Mods is null || !report.Mods.TargetOnlyExpansions.Contains("ideology"))
                 throw new InvalidOperationException("Known expansion difference test failed.");
+            if (!report.DefUsage.SourceOnly.Contains("PawnKind_Human", StringComparer.Ordinal) ||
+                !report.DefUsage.TargetOnly.Contains("PawnKind_Alien", StringComparer.Ordinal) ||
+                !report.DefUsage.Shared.Contains("ThingDef_Common", StringComparer.Ordinal))
+                throw new InvalidOperationException("A/B serialized Def-name usage comparison test failed.");
 
             var single = AnalyzeSource(new Options(a, null, ma, null, null), Path.Combine(temp, "single-source-opaque"));
             if (single.ModComparison is null || !single.ModComparison.LoadOrderEqual ||
@@ -605,6 +627,7 @@ internal static class Program
             Console.WriteLine("- XML inventory and section detection: PASS");
             Console.WriteLine("- Reference-token extraction: PASS");
             Console.WriteLine("- ModsConfig comparison: PASS");
+            Console.WriteLine("- A/B serialized Def-name usage comparison (not runtime availability): PASS");
             Console.WriteLine("- Input immutability: PASS");
             ScribeInventoryAnalyzer.RunSelfTests();
             return 0;
@@ -634,13 +657,14 @@ internal static class Program
     private sealed record VersionRow(string Path, string Value);
     private sealed record PayloadRow(string Path, string Element, int Characters, string Reason);
     private sealed record SectionRow(string Name, int SourceCount, int TargetCount);
+    private sealed record DefUsageDiff(List<string> SourceOnly, List<string> TargetOnly, List<string> Shared);
     private sealed record ModDiff(List<string> SourceOnly, List<string> TargetOnly, bool LoadOrderEqual,
         List<string> SourceOnlyExpansions, List<string> TargetOnlyExpansions, bool ExpansionListEqual,
         List<string> SourceDuplicates, List<string> TargetDuplicates);
     private sealed record ModsSummary(string FileName, string Sha256, List<string> ActiveMods, List<string> KnownExpansions);
     private sealed record Report(DateTimeOffset GeneratedUtc, string AnalyzerVersion, string Scope,
         SaveSummary Source, SaveSummary Target, ModsSummary? SourceMods, ModsSummary? TargetMods,
-        ModDiff? Mods, List<SectionRow> Sections, List<string> Warnings);
+        ModDiff? Mods, DefUsageDiff DefUsage, List<SectionRow> Sections, List<string> Warnings);
     private sealed record ModSaveComparison(int SaveMetaCount, int ConfigCount, bool LoadOrderEqual,
         List<string> MissingFromSave, List<string> MissingFromConfig, List<string> DuplicateInSave, List<string> DuplicateInConfig);
     private sealed record SingleReport(DateTimeOffset GeneratedUtc, string AnalyzerVersion, string Scope,
