@@ -1070,8 +1070,18 @@ internal static class Program
 
     private static SingleReport AnalyzeSource(Options options, string opaqueDirectory)
     {
+        // Hold a read-only handle for the entire single-source analysis and cross-check input hashes.
+        using var sourceGuard = new FileStream(options.Source!, FileMode.Open, FileAccess.Read, FileShare.Read);
         var source = ScanSave(options.Source!);
+        Directory.CreateDirectory(opaqueDirectory);
+        var inventoryName = "A-full-xml.zip";
+        source.FullXml = FullXmlInventory.Create(options.Source!, Path.Combine(opaqueDirectory, inventoryName));
+        source.FullXmlArchiveFileName = inventoryName;
+        if (source.FullXml.SourceSha256 != source.Sha256 || source.FullXml.SourceBytes != source.SizeBytes)
+            throw new InvalidDataException("Source changed between structural and full XML scans.");
         source.ScribeInventory = ScribeInventoryAnalyzer.Analyze(options.Source!, "A", opaqueDirectory);
+        if (Convert.ToHexString(SHA256.HashData(sourceGuard)) != source.Sha256)
+            throw new InvalidDataException("Source changed during single-source analysis.");
         var sourceMods = options.SourceMods is null ? null : ScanMods(options.SourceMods);
         ModSaveComparison? comparison = null;
         var warnings = new List<string>
@@ -1118,6 +1128,7 @@ internal static class Program
             File.WriteAllText(fullPrefix + ".md", ToSingleMarkdown(report), new UTF8Encoding(false));
 
             Console.WriteLine("CSM single-source analysis complete (READ ONLY).");
+            Console.WriteLine("Complete XML inventory (contains private source): " + Path.Combine(opaqueDirectory, report.Source.FullXmlArchiveFileName!));
             Console.WriteLine("JSON: " + fullPrefix + ".json");
             Console.WriteLine("Markdown: " + fullPrefix + ".md");
             if (Directory.Exists(opaqueDirectory))
@@ -1156,6 +1167,17 @@ internal static class Program
         b.AppendLine("- Scope: " + report.Scope);
         b.AppendLine("- Migration safety: **not certified**");
         AppendSave(b, "Source A", report.Source);
+        if (report.Source.FullXml is { } full)
+        {
+            b.AppendLine();
+            b.AppendLine("## Complete serialized XML inventory");
+            b.AppendLine("- Archive: " + report.Source.FullXmlArchiveFileName);
+            b.AppendLine("- Source SHA-256: " + full.SourceSha256);
+            b.AppendLine("- Verified XML events: " + full.Events);
+            b.AppendLine("- Elements: " + full.Elements + "; attributes: " + full.Attributes + "; value chunks: " + full.ValueChunks);
+            b.AppendLine("- Runtime semantic verification: " + full.RuntimeSemanticsVerified);
+            b.AppendLine("- Archive contains the complete private input save; keep it local.");
+        }
         b.AppendLine();
         b.AppendLine("## Embedded Mod list vs ModsConfig.xml");
         b.AppendLine();
@@ -1482,6 +1504,10 @@ internal static class Program
             if (single.ModComparison is null || !single.ModComparison.LoadOrderEqual ||
                 single.ModComparison.SaveMetaCount != 2 || single.ModComparison.ConfigCount != 2)
                 throw new InvalidOperationException("Single-source embedded Mod list comparison test failed.");
+            if (single.Source.FullXml is not { } full || full.SourceSha256 != beforeA || full.Elements == 0 ||
+                !File.Exists(Path.Combine(temp, "single-source-opaque", single.Source.FullXmlArchiveFileName!)) ||
+                !ToSingleMarkdown(single).Contains("Complete serialized XML inventory", StringComparison.Ordinal))
+                throw new InvalidOperationException("Integrated full XML inventory test failed.");
             if (beforeA != Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(a))) ||
                 beforeB != Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(b))))
                 throw new InvalidOperationException("An input fixture was modified.");
@@ -1632,6 +1658,8 @@ internal static class Program
         public List<string> SaveModSteamIds { get; } = [];
         public List<string> SaveModNames { get; } = [];
         public ScribeInventoryResult? ScribeInventory { get; set; }
+        public FullXmlInventory.Manifest? FullXml { get; set; }
+        public string? FullXmlArchiveFileName { get; set; }
     }
 
     private static void AppendScribeInventory(StringBuilder b, string title, ScribeInventoryResult? inventory)
