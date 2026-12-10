@@ -212,3 +212,9 @@ feature/csm-m1-save-analyzer
 - Unique pairs are labelled as `Mode B source-overwrite candidate only`, aligning the frozen A-wins-conflict policy without performing any overwrite.
 - Synthetic A/B fixture verifies a Pawn in A colliding by LoadID with a Building in B and detects Class/kind/DefName mismatch.
 - This is static preflight only. Runtime ownership, semantic compatibility, and write-time conflict policy remain unimplemented.
+
+### M1.2.5 follow-up — ambiguous cross-save conflicts
+
+- Added a second synthetic A/B collision: one source definition versus two target definitions sharing the same LoadID.
+- The report must classify this as ambiguous, retain the target duplicate ID and refuse to select a target object or present it as a safe overwrite candidate.
+- This complements the unique Pawn-vs-Building collision test and covers both unique and ambiguous Mode B preflight cases.
