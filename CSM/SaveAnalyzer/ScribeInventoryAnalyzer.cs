@@ -181,7 +181,7 @@ internal static class ScribeInventoryAnalyzer
             using (var stream = new FileStream(Path.GetFullPath(path), FileMode.Open, FileAccess.Read, FileShare.Read))
             using (var reader = XmlReader.Create(stream, settings))
             using (var referenceWriter = new StreamWriter(
-                new FileStream(result.ReferenceCandidateSpoolPath, FileMode.Create, FileAccess.Write, FileShare.None),
+                new FileStream(result.ReferenceCandidateSpoolPath!, FileMode.Create, FileAccess.Write, FileShare.None),
                 new UTF8Encoding(false)))
             {
                 result.ReferenceCandidateWriter = referenceWriter;
