@@ -170,3 +170,12 @@ feature/csm-m1-save-analyzer
 - Complete sorted sets are retained in JSON; Markdown displays counts and a limited sample.
 - The report explicitly warns that A-only/B-only serialized values do not prove DefDatabase availability or absence. This requires a runtime probe against the active game and Mod environment.
 - Synthetic A/B fixtures verify source-only, target-only and shared Def-name candidates.
+
+### M1.2.3 follow-up — embedded Mod metadata cross-check
+
+- A/B reports now compare embedded `meta/modIds` independently from external A/B ModsConfig activeMods lists.
+- The embedded comparison preserves list order and duplicate PackageIds, reports A-only/B-only values and duplicate IDs.
+- When ModsConfig files are supplied, each save's embedded Mod list is also compared against its own ModsConfig, reporting load-order mismatch, missing/extra IDs and duplicates.
+- Synthetic A/B fixtures include an embedded duplicate and verify that a matching set does not hide a list-order/duplicate mismatch.
+- This is still metadata consistency checking; it does not prove that every Mod assembly or Def is actually loaded.
+- The latest code commits are undergoing CI; wait for Linux and Windows jobs before marking this increment validated.
