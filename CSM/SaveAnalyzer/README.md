@@ -50,6 +50,7 @@ The command writes:
 - Retains LoadID namespaces independently from object kinds and links a dependency edge to a target object path only when exactly one exact-LoadID definition exists. Duplicate targets remain explicitly ambiguous and are never resolved by choosing the first match.
 - Sorts dependency edges deterministically and reports unique, ambiguous and unresolved candidate counts separately.
 - Adds subsystem candidates for Pawn trackers/state, ThingOwner containers, BillStack, zones/areas, storage groups, map/world/game components and world/faction registries. These are routing hints for later semantic adapters, not copy-authority decisions.
+- Indexes serialized `def`, `defName`, `recipe` and `*Def` scalar candidates with owner paths and field-name type hints. These values are not checked against the active runtime DefDatabase.
 - Treats unqualified Class names as ambiguous instead of assuming they are Mod classes; only fully qualified non-core Class nodes are written to opaque sidecars.
 - Probes Base64/Deflate fields. For compressedThingMap payloads, it checks the native little-endian ushort-per-cell grid shape and map-size consistency. Other nested map payloads receive conservative byte-width or packed-bit size candidates when their decoded lengths match the map dimensions.
 - Writes fully qualified non-core Class-typed XML subtrees as entries in one compressed ZIP archive under the .opaque directory, with path, size and SHA-256.
