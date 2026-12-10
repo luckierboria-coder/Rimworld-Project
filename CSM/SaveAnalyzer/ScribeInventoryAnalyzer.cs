@@ -29,6 +29,7 @@ internal sealed class ScribeInventoryResult
     public List<DependencyEdgeRecord> DependencyEdges { get; } = [];
     public Dictionary<string, int> DependencySeverityCounts { get; } = new(StringComparer.OrdinalIgnoreCase);
     public Dictionary<string, int> DependencyScopeCounts { get; } = new(StringComparer.OrdinalIgnoreCase);
+    public Dictionary<string, int> DependencyGroupCounts { get; } = new(StringComparer.OrdinalIgnoreCase);
     public Dictionary<string, int> AmbiguousClassCounts { get; } = new(StringComparer.OrdinalIgnoreCase);
     public List<CompressedPayloadRecord> CompressedPayloads { get; } = [];
     public List<OpaqueNodeRecord> OpaqueNodes { get; } = [];
@@ -42,7 +43,7 @@ internal sealed record LoadIdReferenceRecord(string LoadId, string Prefix, strin
     string? OwnerClassName, string? OwnerKind, string? OwnerPath, string FieldName, int TargetDefinitionCount);
 internal sealed record DependencyEdgeRecord(string? SourceLoadId, string? SourceClassName, string? SourceKind,
     string? SourcePath, string FieldName, string TargetLoadId, string TargetKind, bool TargetResolved,
-    int TargetDefinitionCount, string Confidence, string Severity, string MigrationScope);
+    int TargetDefinitionCount, string Confidence, string Severity, string MigrationScope, string DependencyGroup);
 internal sealed record OpaqueNodeRecord(string ClassName, string Path, string FileName, long Utf8Bytes, string Sha256);
 internal sealed record CompressedPayloadRecord(string ElementName, string Path, string Status, string Format, int EncodedBytes, int DecodedBytes, string? DecodedSha256, int? MapWidth, int? MapVerticalSize, int? MapHeight, int? ExpectedCellCount, int? DecodedCellCount, int? NonZeroCellCount, int? UniqueShortHashCount, bool? LengthMatchesMapSize, List<ShortHashCount> TopShortHashes, string? Detail);
 internal sealed record ShortHashCount(ushort ShortHash, int Count);
@@ -490,6 +491,7 @@ internal static class ScribeInventoryAnalyzer
             result.DependencyEdgeCandidateCount++;
             Increment(result.DependencySeverityCounts, ClassifyReferenceSeverity(fieldName, prefix));
             Increment(result.DependencyScopeCounts, ClassifyMigrationScope(ownerPath));
+            Increment(result.DependencyGroupCounts, ClassifyDependencyGroup(ownerClassName, ownerKind, ownerPath, fieldName));
         }
 
         if (result.ReferenceCandidates.Count < MaxStoredReferences)
@@ -528,6 +530,7 @@ internal static class ScribeInventoryAnalyzer
             var sourceLoadId = definitionsByPath.TryGetValue(candidate.OwnerPath, out var ownerId) ? ownerId : null;
             var severity = ClassifyReferenceSeverity(candidate.FieldName, candidate.Prefix);
             var scope = ClassifyMigrationScope(candidate.OwnerPath);
+            var group = ClassifyDependencyGroup(candidate.OwnerClassName, candidate.OwnerKind, candidate.OwnerPath, candidate.FieldName);
             result.DependencyEdges.Add(new DependencyEdgeRecord(
                 sourceLoadId,
                 candidate.OwnerClassName,
@@ -540,7 +543,8 @@ internal static class ScribeInventoryAnalyzer
                 definitionCount,
                 "Static LoadID-shaped text associated with nearest Class node; not runtime-confirmed Scribe_References",
                 severity,
-                scope));
+                scope,
+                group));
         }
 
         foreach (var item in result.ReferenceCountsById)
@@ -621,6 +625,63 @@ internal static class ScribeInventoryAnalyzer
         if (ownerPath.Contains("/researchManager[", StringComparison.OrdinalIgnoreCase)) return "Research";
         if (ownerPath.Contains("/components[", StringComparison.OrdinalIgnoreCase)) return "Game/map component";
         return "Game-global";
+    }
+
+    private static string ClassifyDependencyGroup(string? ownerClassName, string? ownerKind, string ownerPath, string fieldName)
+    {
+        var className = (ownerClassName ?? string.Empty).Split(',')[0];
+        if (className.Contains("ThingOwner", StringComparison.OrdinalIgnoreCase) ||
+            ownerPath.Contains("/innerContainer[", StringComparison.OrdinalIgnoreCase) ||
+            ownerPath.Contains("/innerList[", StringComparison.OrdinalIgnoreCase) ||
+            fieldName.Equals("innerContainer", StringComparison.OrdinalIgnoreCase))
+            return "ThingOwner/container contents";
+
+        if (ownerKind == "Pawn" ||
+            ownerPath.Contains("/needs[", StringComparison.OrdinalIgnoreCase) ||
+            ownerPath.Contains("/healthTracker[", StringComparison.OrdinalIgnoreCase) ||
+            ownerPath.Contains("/skills[", StringComparison.OrdinalIgnoreCase) ||
+            ownerPath.Contains("/apparel[", StringComparison.OrdinalIgnoreCase) ||
+            ownerPath.Contains("/equipment[", StringComparison.OrdinalIgnoreCase) ||
+            ownerPath.Contains("/inventory[", StringComparison.OrdinalIgnoreCase) ||
+            ownerPath.Contains("/genes[", StringComparison.OrdinalIgnoreCase) ||
+            ownerPath.Contains("/abilities[", StringComparison.OrdinalIgnoreCase) ||
+            ownerPath.Contains("/relations[", StringComparison.OrdinalIgnoreCase))
+            return "Pawn trackers/state";
+
+        if (ownerKind == "Bill" || className.Contains("Bill", StringComparison.OrdinalIgnoreCase) ||
+            ownerPath.Contains("/billStack[", StringComparison.OrdinalIgnoreCase))
+            return "Bills/work orders";
+
+        if (ownerPath.Contains("/zoneManager[", StringComparison.OrdinalIgnoreCase) ||
+            ownerPath.Contains("/zones[", StringComparison.OrdinalIgnoreCase) ||
+            ownerPath.Contains("/areaManager[", StringComparison.OrdinalIgnoreCase) ||
+            ownerPath.Contains("/areas[", StringComparison.OrdinalIgnoreCase) ||
+            className.Contains("Zone_", StringComparison.OrdinalIgnoreCase) ||
+            className.Contains("Area_", StringComparison.OrdinalIgnoreCase))
+            return "Zones/areas";
+
+        if (ownerPath.Contains("/storageGroup", StringComparison.OrdinalIgnoreCase) ||
+            className.Contains("StorageGroup", StringComparison.OrdinalIgnoreCase))
+            return "Storage groups";
+
+        if (ownerPath.Contains("/components[", StringComparison.OrdinalIgnoreCase) ||
+            className.Contains("MapComponent", StringComparison.OrdinalIgnoreCase) ||
+            className.Contains("WorldComponent", StringComparison.OrdinalIgnoreCase) ||
+            className.Contains("GameComponent", StringComparison.OrdinalIgnoreCase))
+            return "Map/game components";
+
+        if (ownerPath.Contains("/worldPawns[", StringComparison.OrdinalIgnoreCase))
+            return "World-pawn references";
+        if (ownerPath.Contains("/worldObjects[", StringComparison.OrdinalIgnoreCase))
+            return "World-object references";
+        if (ownerPath.Contains("/factionManager[", StringComparison.OrdinalIgnoreCase) ||
+            ownerPath.Contains("/factions[", StringComparison.OrdinalIgnoreCase))
+            return "Faction state";
+        if (ownerPath.Contains("/researchManager[", StringComparison.OrdinalIgnoreCase))
+            return "Research state";
+        if (ownerKind is "Thing" or "Pawn" || ownerPath.Contains("/maps[", StringComparison.OrdinalIgnoreCase))
+            return "Map Things/buildings";
+        return "Global state/other";
     }
 
     private static CompressedPayloadRecord AnalyzePayload(string elementName, string path, string text, NodeFrame? parent)
@@ -849,7 +910,8 @@ internal static class ScribeInventoryAnalyzer
                 throw new InvalidOperationException("Scribe reference resolution candidate test failed.");
             if (inventory.UnresolvedReferenceCandidateCount < 1)
                 throw new InvalidOperationException("Unresolved reference candidate test failed.");
-            if (!inventory.DependencyEdges.Any(x => x.SourceClassName == "Verse.Building" && x.FieldName == "map" && x.TargetLoadId == "Map_7" && x.TargetResolved))
+            if (!inventory.DependencyEdges.Any(x => x.SourceClassName == "Verse.Building" && x.FieldName == "map" && x.TargetLoadId == "Map_7" && x.TargetResolved &&
+                x.DependencyGroup == "Map Things/buildings"))
                 throw new InvalidOperationException("Owner-associated resolved dependency edge test failed.");
             if (!inventory.DependencyEdges.Any(x => x.SourceClassName == "Verse.Building" && x.FieldName == "target" && x.TargetLoadId == "Thing_Missing998" && !x.TargetResolved))
                 throw new InvalidOperationException("Owner-associated unresolved dependency edge test failed.");
