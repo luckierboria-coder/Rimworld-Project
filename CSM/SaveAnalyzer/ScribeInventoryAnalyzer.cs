@@ -468,7 +468,7 @@ internal static class ScribeInventoryAnalyzer
         {
             batch.Add(definition);
             if (batch.Count < LoadIdSortChunkSize) continue;
-            var runPath = Path.Combine(tempDirectory, "loadid-definitions-sort-" + runIndex++.ToString("D5", System.Globalization.CultureInfo.InvariantCulture) + ".jsonl");
+            var runPath = Path.Combine(tempDirectory, "loadid-definitions-sort-" + (runIndex++).ToString("D5", System.Globalization.CultureInfo.InvariantCulture) + ".jsonl");
             WriteSortedLoadIdRun(batch, runPath);
             runs.Add(runPath);
             batch.Clear();
@@ -476,7 +476,7 @@ internal static class ScribeInventoryAnalyzer
 
         if (batch.Count > 0)
         {
-            var runPath = Path.Combine(tempDirectory, "loadid-definitions-sort-" + runIndex++.ToString("D5", System.Globalization.CultureInfo.InvariantCulture) + ".jsonl");
+            var runPath = Path.Combine(tempDirectory, "loadid-definitions-sort-" + (runIndex++).ToString("D5", System.Globalization.CultureInfo.InvariantCulture) + ".jsonl");
             WriteSortedLoadIdRun(batch, runPath);
             runs.Add(runPath);
             batch.Clear();
