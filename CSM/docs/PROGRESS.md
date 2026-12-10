@@ -6,9 +6,10 @@ feature/csm-m1-save-analyzer
 
 ## Current checkpoint
 
-- Latest fully validated checkpoint before this update: 2a0a80ad9597fff343a473e1e11a20ab648a98fa.
-- GitHub Actions run 48466074308: Linux and Windows portable builds and synthetic self-tests passed.
-- Subsequent M1.2.2 commits are extending namespace-aware graph resolution and subsystem candidates; their CI results are tracked separately and must pass before those changes are considered validated.
+- Latest fully validated checkpoint before Def-name indexing: 6c8219d99331b5e09f9af32d9e48a7462dd064f3.
+- GitHub Actions run 48469365545: Linux and Windows portable builds and synthetic self-tests passed.
+- Namespace-aware target resolution and subsystem-candidate code were included in that validated line.
+- Subsequent M1.2.3 Def-name indexing changes are undergoing CI; do not treat them as validated until the latest Linux and Windows jobs pass.
 - A self-contained Windows x64 artifact is also published by the workflow and runs the same self-tests without requiring a separate .NET installation.
 - A private user-supplied source save and matching ModsConfig.xml have been inspected locally. Neither file, their hashes, colony identifiers, nor their Mod list are committed to this public repository.
 - The source save was not modified. No target B save was supplied, so A/B preflight and migration have not been run.
@@ -151,3 +152,14 @@ feature/csm-m1-save-analyzer
 - Synthetic fixtures cover parent-object context, component/container relationships, namespace isolation, unique target-node linking, ambiguous target non-linking, and BillStack/zone/area/storage/component/Pawn tracker subsystem candidates.
 - All labels remain static structural candidates, not runtime ownership, Scribe reference or migration-authority proof.
 - Current code changes are undergoing CI. Do not process the user's real save yet; use it only after the CSM parser and synthetic validation work is complete.
+
+## M1.2.3 — Serialized Def-name candidate inventory (initial, in progress)
+
+- Added a complete in-memory index of scalar `def`, `defName`, `recipe` and `*Def` field candidates.
+- Each candidate records the exact serialized value, source field, path, nearest Class owner, owner kind/path and owner LoadID when reconstructable.
+- Added conservative type hints from field names only (`RecipeDef` for `recipe`, `ThingDef` for `thingDef`, unspecified for `def`/`defName`). These hints are not runtime type validation.
+- DefName frequency aggregation now preserves exact case using ordinal comparison; case variants are not silently merged.
+- Markdown output includes Def candidate counts, field-name hint counts, frequent values and a small owner-associated sample.
+- Synthetic tests cover `def`, `thingDef`, `recipe`, owner LoadID linkage and case-variant preservation.
+- No DefDatabase, active assembly or BackCompatibility lookup is performed. These values must not be treated as proof that a Def is loaded or missing.
+- Current Def-name indexing code is undergoing CI. Real user saves remain deferred until the parser and synthetic regression suite are complete.
