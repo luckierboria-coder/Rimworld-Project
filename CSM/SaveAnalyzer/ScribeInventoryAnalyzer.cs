@@ -26,6 +26,10 @@ internal sealed class ScribeInventoryResult
     public Dictionary<string, int> IndexRecordCounts { get; } = new(StringComparer.OrdinalIgnoreCase);
     public int TruncatedTextNodeCount { get; set; }
     public List<TruncatedTextNodeRecord> TruncatedTextNodes { get; } = [];
+    internal StreamWriter? ReferenceCandidateWriter { get; set; }
+    internal string? ReferenceCandidateSpoolPath { get; set; }
+    internal string? ResolvedReferenceCandidateSpoolPath { get; set; }
+    internal string? DependencyEdgeSpoolPath { get; set; }
     public int CandidateReferenceCount { get; set; }
     public int UnresolvedReferenceCandidateCount { get; set; }
     public int AmbiguousReferenceCandidateCount { get; set; }
@@ -156,54 +160,75 @@ internal static class ScribeInventoryAnalyzer
     public static ScribeInventoryResult Analyze(string path, string sourceLabel, string? opaqueDirectory)
     {
         var result = new ScribeInventoryResult();
-        var settings = new XmlReaderSettings
-        {
-            DtdProcessing = DtdProcessing.Prohibit,
-            XmlResolver = null,
-            IgnoreComments = true,
-            IgnoreWhitespace = false,
-            MaxCharactersInDocument = 2_000_000_000,
-            MaxCharactersFromEntities = 1024
-        };
+        var spoolDirectory = Path.Combine(Path.GetTempPath(), "CSM-Scribe-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(spoolDirectory);
+        result.ReferenceCandidateSpoolPath = Path.Combine(spoolDirectory, "reference-candidates.raw.jsonl");
+        result.ResolvedReferenceCandidateSpoolPath = Path.Combine(spoolDirectory, "reference-candidates.resolved.jsonl");
+        result.DependencyEdgeSpoolPath = Path.Combine(spoolDirectory, "dependency-edges.jsonl");
 
-        using var stream = new FileStream(Path.GetFullPath(path), FileMode.Open, FileAccess.Read, FileShare.Read);
-        using var reader = XmlReader.Create(stream, settings);
-        if (!string.IsNullOrWhiteSpace(opaqueDirectory))
+        try
         {
-            Directory.CreateDirectory(opaqueDirectory);
-            var archivePath = Path.Combine(opaqueDirectory, sourceLabel + "-opaque-nodes.zip");
-            result.OpaqueArchiveFileName = Path.GetFileName(archivePath);
-            using var archiveStream = new FileStream(archivePath, FileMode.Create, FileAccess.Write, FileShare.None);
-            using var archive = new ZipArchive(archiveStream, ZipArchiveMode.Create);
-            ScanReader(reader, [], null, result, sourceLabel, opaqueDirectory, archive, allowOpaqueCapture: true);
-        }
-        else
-        {
-            ScanReader(reader, [], null, result, sourceLabel, opaqueDirectory, null, allowOpaqueCapture: true);
-        }
+            var settings = new XmlReaderSettings
+            {
+                DtdProcessing = DtdProcessing.Prohibit,
+                XmlResolver = null,
+                IgnoreComments = true,
+                IgnoreWhitespace = false,
+                MaxCharactersInDocument = 2_000_000_000,
+                MaxCharactersFromEntities = 1024
+            };
 
-        BuildReferenceResolution(result);
-        BuildDependencyClosures(result);
-        if (!string.IsNullOrWhiteSpace(opaqueDirectory))
-            WriteIndexArchive(result, opaqueDirectory, sourceLabel);
-        if (result.SerializedObjectCount == 0)
-            result.Warnings.Add("No Scribe nodes with a Class attribute were identified. Object indexing may be incomplete for this save schema.");
-        if (result.LoadIdDefinitions.Count == 0)
-            result.Warnings.Add("No supported LoadID definitions could be reconstructed from serialized object fields.");
-        if (result.UnresolvedReferenceCandidateCount > 0)
-            result.Warnings.Add("Unresolved LoadID values are candidates only. Some referenced types may not be indexed, may be outside the serialized object set, or may use version/Mod-specific identity rules.");
-        if (result.OpaqueNodes.Count > 0)
-            result.Warnings.Add("Opaque sidecars contain standalone XML re-serializations of fully qualified non-core Class-typed subtrees, not byte-for-byte source slices. The original .rws remains unchanged. This heuristic does not capture every unknown child element embedded inside a core Class node.");
-        if (result.AmbiguousClassCounts.Count > 0)
-            result.Warnings.Add("Unqualified Class names are reported as ambiguous and are not copied to Mod sidecars: vanilla RimWorld commonly serializes core types without namespaces, and static XML alone cannot safely distinguish those from Mod types.");
-        if (result.CompressedPayloads.Any(x => x.Status != "decoded"))
-            result.Warnings.Add("One or more Deflate/base64 payload candidates could not be decoded or exceeded the bounded text-capture limit. Their original save nodes remain untouched.");
-        if (result.TruncatedTextNodeCount > 0)
-            result.Warnings.Add("Some XML text nodes exceeded the analyzer's bounded capture limit. Their full text was not retained in memory; affected payloads are explicitly marked and must be audited before migration.");
-        if (result.DefReferenceCandidates.Count > 0)
-            result.Warnings.Add("Def-name entries are static scalar-field candidates with field-name hints only. No DefDatabase lookup, Mod assembly availability check or BackCompatibility resolution was performed.");
-        result.Warnings.Add("This static index does not execute Scribe ExposeData, PostLoadInit, BackCompatibility, DefDatabase lookup or CrossRefHandler. It is not a proof that references resolve in the game runtime.");
-        return result;
+            using (var stream = new FileStream(Path.GetFullPath(path), FileMode.Open, FileAccess.Read, FileShare.Read))
+            using (var reader = XmlReader.Create(stream, settings))
+            using (var referenceWriter = new StreamWriter(
+                new FileStream(result.ReferenceCandidateSpoolPath, FileMode.Create, FileAccess.Write, FileShare.None),
+                new UTF8Encoding(false)))
+            {
+                result.ReferenceCandidateWriter = referenceWriter;
+                if (!string.IsNullOrWhiteSpace(opaqueDirectory))
+                {
+                    Directory.CreateDirectory(opaqueDirectory);
+                    var archivePath = Path.Combine(opaqueDirectory, sourceLabel + "-opaque-nodes.zip");
+                    result.OpaqueArchiveFileName = Path.GetFileName(archivePath);
+                    using var archiveStream = new FileStream(archivePath, FileMode.Create, FileAccess.Write, FileShare.None);
+                    using var archive = new ZipArchive(archiveStream, ZipArchiveMode.Create);
+                    ScanReader(reader, [], null, result, sourceLabel, opaqueDirectory, archive, allowOpaqueCapture: true);
+                }
+                else
+                {
+                    ScanReader(reader, [], null, result, sourceLabel, opaqueDirectory, null, allowOpaqueCapture: true);
+                }
+            }
+
+            result.ReferenceCandidateWriter = null;
+            BuildReferenceResolution(result);
+            BuildDependencyClosures(result);
+            if (!string.IsNullOrWhiteSpace(opaqueDirectory))
+                WriteIndexArchive(result, opaqueDirectory, sourceLabel);
+            if (result.SerializedObjectCount == 0)
+                result.Warnings.Add("No Scribe nodes with a Class attribute were identified. Object indexing may be incomplete for this save schema.");
+            if (result.LoadIdDefinitions.Count == 0)
+                result.Warnings.Add("No supported LoadID definitions could be reconstructed from serialized object fields.");
+            if (result.UnresolvedReferenceCandidateCount > 0)
+                result.Warnings.Add("Unresolved LoadID values are candidates only. Some referenced types may not be indexed, may be outside the serialized object set, or may use version/Mod-specific identity rules.");
+            if (result.OpaqueNodes.Count > 0)
+                result.Warnings.Add("Opaque sidecars contain standalone XML re-serializations of fully qualified non-core Class-typed subtrees, not byte-for-byte source slices. The original .rws remains unchanged. This heuristic does not capture every unknown child element embedded inside a core Class node.");
+            if (result.AmbiguousClassCounts.Count > 0)
+                result.Warnings.Add("Unqualified Class names are reported as ambiguous and are not copied to Mod sidecars: vanilla RimWorld commonly serializes core types without namespaces, and static XML alone cannot safely distinguish those from Mod types.");
+            if (result.CompressedPayloads.Any(x => x.Status != "decoded"))
+                result.Warnings.Add("One or more Deflate/base64 payload candidates could not be decoded or exceeded the bounded text-capture limit. Their original save nodes remain untouched.");
+            if (result.TruncatedTextNodeCount > 0)
+                result.Warnings.Add("Some XML text nodes exceeded the analyzer's bounded capture limit. Their full text was not retained in memory; affected payloads are explicitly marked and must be audited before migration.");
+            if (result.DefReferenceCandidates.Count > 0)
+                result.Warnings.Add("Def-name entries are static scalar-field candidates with field-name hints only. No DefDatabase lookup, Mod assembly availability check or BackCompatibility resolution was performed.");
+            result.Warnings.Add("This static index does not execute Scribe ExposeData, PostLoadInit, BackCompatibility, DefDatabase lookup or CrossRefHandler. It is not a proof that references resolve in the game runtime.");
+            return result;
+        }
+        finally
+        {
+            result.ReferenceCandidateWriter = null;
+            try { Directory.Delete(spoolDirectory, recursive: true); } catch { }
+        }
     }
 
     private static void WriteIndexArchive(ScribeInventoryResult result, string outputDirectory, string sourceLabel)
@@ -223,8 +248,8 @@ internal static class ScribeInventoryAnalyzer
                 WriteJsonLines(archive, "loadid-definitions.jsonl", result.LoadIdDefinitions),
                 WriteJsonLines(archive, "structural-containment.jsonl", result.StructuralContainment),
                 WriteJsonLines(archive, "def-reference-candidates.jsonl", result.DefReferenceCandidates),
-                WriteJsonLines(archive, "loadid-reference-candidates.jsonl", result.ReferenceCandidates),
-                WriteJsonLines(archive, "dependency-edges.jsonl", result.DependencyEdges),
+                WriteJsonLinesFromFile(archive, "loadid-reference-candidates.jsonl", result.ResolvedReferenceCandidateSpoolPath ?? throw new InvalidOperationException("Resolved reference spool is unavailable.")),
+                WriteJsonLinesFromFile(archive, "dependency-edges.jsonl", result.DependencyEdgeSpoolPath ?? throw new InvalidOperationException("Dependency edge spool is unavailable.")),
                 WriteJsonLines(archive, "unresolved-reference-candidates.jsonl", result.UnresolvedReferenceCandidates),
                 WriteJsonLines(archive, "duplicate-loadids.jsonl", result.DuplicateLoadIds),
                 WriteJsonLines(archive, "opaque-node-metadata.jsonl", result.OpaqueNodes),
@@ -322,6 +347,48 @@ internal static class ScribeInventoryAnalyzer
         var actualManifestJson = manifestReader.ReadToEnd();
         if (!string.Equals(actualManifestJson, expectedManifestJson, StringComparison.Ordinal))
             throw new InvalidDataException("Index archive manifest content does not match the manifest used to create the archive.");
+    }
+
+    private static IndexArchiveEntryManifest WriteJsonLinesFromFile(ZipArchive archive, string entryName, string sourcePath)
+    {
+        var entry = archive.CreateEntry(entryName, CompressionLevel.Optimal);
+        using var source = new FileStream(sourcePath, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, FileOptions.SequentialScan);
+        using var entryStream = entry.Open();
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        var buffer = new byte[81920];
+        long byteCount = 0;
+        long newlineCount = 0;
+        var lastByte = -1;
+        int read;
+        while ((read = source.Read(buffer, 0, buffer.Length)) > 0)
+        {
+            entryStream.Write(buffer, 0, read);
+            hash.AppendData(buffer, 0, read);
+            byteCount += read;
+            for (var i = 0; i < read; i++)
+                if (buffer[i] == 10)
+                    newlineCount++;
+            lastByte = buffer[read - 1];
+        }
+
+        var recordCount = newlineCount + (byteCount > 0 && lastByte != 10 ? 1 : 0);
+        return new IndexArchiveEntryManifest(entryName, checked((int)recordCount), byteCount,
+            Convert.ToHexString(hash.GetHashAndReset()));
+    }
+
+    private static IEnumerable<T> ReadJsonLines<T>(string path)
+    {
+        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, FileOptions.SequentialScan);
+        using var reader = new StreamReader(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: false);
+        string? line;
+        while ((line = reader.ReadLine()) is not null)
+        {
+            if (line.Length == 0) continue;
+            var record = JsonSerializer.Deserialize<T>(line);
+            if (record is null)
+                throw new InvalidDataException("A JSONL index spool contains a null record: " + path);
+            yield return record;
+        }
     }
 
     private static IndexArchiveEntryManifest WriteJsonLines<T>(ZipArchive archive, string entryName, IEnumerable<T> records)
@@ -833,7 +900,10 @@ internal static class ScribeInventoryAnalyzer
             Increment(result.DependencyGroupCounts, ClassifyDependencyGroup(ownerClassName, ownerKind, ownerPath, fieldName));
         }
 
-        result.ReferenceCandidates.Add(candidate);
+        var writer = result.ReferenceCandidateWriter
+            ?? throw new InvalidOperationException("Reference candidate spool writer is not available during XML scanning.");
+        writer.Write(JsonSerializer.Serialize(candidate));
+        writer.Write((char)10);
     }
 
     private static void BuildReferenceResolution(ScribeInventoryResult result)
@@ -862,60 +932,82 @@ internal static class ScribeInventoryAnalyzer
             result.DefReferenceCandidates[i] = candidate with { OwnerLoadId = ownerLoadId };
         }
 
-        for (var i = 0; i < result.ReferenceCandidates.Count; i++)
+        var resolvedReferencePath = result.ResolvedReferenceCandidateSpoolPath
+            ?? throw new InvalidOperationException("Resolved reference spool path is unavailable.");
+        var dependencyEdgePath = result.DependencyEdgeSpoolPath
+            ?? throw new InvalidOperationException("Dependency edge spool path is unavailable.");
+        var sampleIndex = 0;
+        using (var referenceWriter = new StreamWriter(
+            new FileStream(resolvedReferencePath, FileMode.Create, FileAccess.Write, FileShare.None),
+            new UTF8Encoding(false)))
+        using (var edgeWriter = new StreamWriter(
+            new FileStream(dependencyEdgePath, FileMode.Create, FileAccess.Write, FileShare.None),
+            new UTF8Encoding(false)))
         {
-            var candidate = result.ReferenceCandidates[i];
-            var matches = definitionGroups.TryGetValue(candidate.LoadId, out var found) ? found : new List<LoadIdDefinitionRecord>();
-            var definitionCount = matches.Count;
-            var uniquelyResolved = definitionCount == 1;
-            var resolution = definitionCount switch
+            foreach (var rawCandidate in ReadJsonLines<LoadIdReferenceRecord>(
+                result.ReferenceCandidateSpoolPath ?? throw new InvalidOperationException("Raw reference spool path is unavailable.")))
             {
-                0 => "Unresolved",
-                1 => "Unique",
-                _ => "Ambiguous"
-            };
-            Increment(result.ReferenceResolutionCounts, resolution);
-            if (definitionCount > 1)
-                result.AmbiguousReferenceCandidateCount++;
+                var candidate = rawCandidate;
+                var matches = definitionGroups.TryGetValue(candidate.LoadId, out var found) ? found : [];
+                var definitionCount = matches.Count;
+                var uniquelyResolved = definitionCount == 1;
+                var resolution = definitionCount switch
+                {
+                    0 => "Unresolved",
+                    1 => "Unique",
+                    _ => "Ambiguous"
+                };
+                Increment(result.ReferenceResolutionCounts, resolution);
+                if (definitionCount > 1)
+                    result.AmbiguousReferenceCandidateCount++;
 
-            candidate = candidate with
-            {
-                Resolved = uniquelyResolved,
-                TargetDefinitionCount = definitionCount,
-                TargetNamespace = GetLoadIdNamespace(candidate.LoadId)
-            };
-            result.ReferenceCandidates[i] = candidate;
+                candidate = candidate with
+                {
+                    Resolved = uniquelyResolved,
+                    TargetDefinitionCount = definitionCount,
+                    TargetNamespace = GetLoadIdNamespace(candidate.LoadId)
+                };
+                referenceWriter.Write(JsonSerializer.Serialize(candidate));
+                referenceWriter.Write((char)10);
+                if (sampleIndex < MaxReportSamples)
+                    result.ReferenceCandidates.Add(candidate);
+                sampleIndex++;
 
-            if (candidate.OwnerPath is null)
-                continue;
+                if (candidate.OwnerPath is null)
+                    continue;
 
-            var sourceLoadId = definitionsByPath.TryGetValue(candidate.OwnerPath, out var ownerId) ? ownerId : null;
-            var severity = ClassifyReferenceSeverity(candidate.FieldName, candidate.Prefix);
-            var scope = ClassifyMigrationScope(candidate.OwnerPath);
-            var group = ClassifyDependencyGroup(candidate.OwnerClassName, candidate.OwnerKind, candidate.OwnerPath, candidate.FieldName);
-            result.DependencyEdgeRecordCount++;
-            result.DependencyEdges.Add(new DependencyEdgeRecord(
-                sourceLoadId,
-                candidate.OwnerClassName,
-                candidate.OwnerKind,
-                candidate.OwnerPath,
-                candidate.FieldName,
-                candidate.LoadId,
-                PrefixToKind(candidate.Prefix),
-                uniquelyResolved,
-                definitionCount,
-                "Static LoadID-shaped text associated with nearest Class node; not runtime-confirmed Scribe_References",
-                severity,
-                scope,
-                group)
-            {
-                FieldEvidence = candidate.FieldEvidence,
-                SourceNamespace = sourceLoadId is null ? "Unknown" : GetLoadIdNamespace(sourceLoadId),
-                TargetNamespace = candidate.TargetNamespace,
-                TargetObjectPath = uniquelyResolved ? matches[0].Path : null,
-                SourceMigrationDomain = ClassifyMigrationDomain(candidate.OwnerPath, candidate.OwnerKind ?? string.Empty),
-                SourceSubsystemCandidate = ClassifyObjectSubsystem(candidate.OwnerPath, candidate.OwnerClassName, candidate.OwnerKind)
-            });
+                var sourceLoadId = definitionsByPath.TryGetValue(candidate.OwnerPath, out var ownerId) ? ownerId : null;
+                var severity = ClassifyReferenceSeverity(candidate.FieldName, candidate.Prefix);
+                var scope = ClassifyMigrationScope(candidate.OwnerPath);
+                var dependencyGroup = ClassifyDependencyGroup(candidate.OwnerClassName, candidate.OwnerKind, candidate.OwnerPath, candidate.FieldName);
+                var edge = new DependencyEdgeRecord(
+                    sourceLoadId,
+                    candidate.OwnerClassName,
+                    candidate.OwnerKind,
+                    candidate.OwnerPath,
+                    candidate.FieldName,
+                    candidate.LoadId,
+                    PrefixToKind(candidate.Prefix),
+                    uniquelyResolved,
+                    definitionCount,
+                    "Static LoadID-shaped text associated with nearest Class node; not runtime-confirmed Scribe_References",
+                    severity,
+                    scope,
+                    dependencyGroup)
+                {
+                    FieldEvidence = candidate.FieldEvidence,
+                    SourceNamespace = sourceLoadId is null ? "Unknown" : GetLoadIdNamespace(sourceLoadId),
+                    TargetNamespace = candidate.TargetNamespace,
+                    TargetObjectPath = uniquelyResolved ? matches[0].Path : null,
+                    SourceMigrationDomain = ClassifyMigrationDomain(candidate.OwnerPath, candidate.OwnerKind ?? string.Empty),
+                    SourceSubsystemCandidate = ClassifyObjectSubsystem(candidate.OwnerPath, candidate.OwnerClassName, candidate.OwnerKind)
+                };
+                edgeWriter.Write(JsonSerializer.Serialize(edge));
+                edgeWriter.Write((char)10);
+                result.DependencyEdgeRecordCount++;
+                if (result.DependencyEdges.Count < MaxReportSamples)
+                    result.DependencyEdges.Add(edge);
+            }
         }
 
         foreach (var item in result.ReferenceCountsById.OrderBy(x => x.Key, StringComparer.Ordinal))
@@ -936,17 +1028,6 @@ internal static class ScribeInventoryAnalyzer
                 };
             result.UnresolvedReferenceCandidates.Add(first with { Resolved = false, TargetDefinitionCount = 0 });
         }
-
-        result.DependencyEdges.Sort((left, right) =>
-        {
-            var compare = StringComparer.Ordinal.Compare(left.SourcePath, right.SourcePath);
-            if (compare != 0) return compare;
-            compare = StringComparer.Ordinal.Compare(left.FieldName, right.FieldName);
-            if (compare != 0) return compare;
-            compare = StringComparer.Ordinal.Compare(left.TargetLoadId, right.TargetLoadId);
-            if (compare != 0) return compare;
-            return StringComparer.Ordinal.Compare(left.TargetObjectPath, right.TargetObjectPath);
-        });
     }
 
     private static bool IsPayloadFieldName(string fieldName) =>
@@ -982,11 +1063,25 @@ internal static class ScribeInventoryAnalyzer
         var childrenByParent = result.StructuralContainment
             .GroupBy(x => x.ParentClassPath, StringComparer.Ordinal)
             .ToDictionary(x => x.Key, x => x.OrderBy(y => y.ChildClassPath, StringComparer.Ordinal).ToList(), StringComparer.Ordinal);
-        var edgesBySource = result.DependencyEdges
-            .Where(x => x.SourcePath is not null)
-            .GroupBy(x => x.SourcePath!, StringComparer.Ordinal)
-            .ToDictionary(x => x.Key, x => x.OrderBy(y => y.FieldName, StringComparer.Ordinal)
-                .ThenBy(y => y.TargetLoadId, StringComparer.Ordinal).ToList(), StringComparer.Ordinal);
+        var edgesBySource = new Dictionary<string, List<DependencyEdgeRecord>>(StringComparer.Ordinal);
+        foreach (var edge in ReadJsonLines<DependencyEdgeRecord>(
+            result.DependencyEdgeSpoolPath ?? throw new InvalidOperationException("Dependency edge spool path is unavailable.")))
+        {
+            if (edge.SourcePath is null) continue;
+            if (!edgesBySource.TryGetValue(edge.SourcePath, out var sourceEdges))
+            {
+                sourceEdges = [];
+                edgesBySource.Add(edge.SourcePath, sourceEdges);
+            }
+            sourceEdges.Add(edge);
+        }
+        foreach (var sourceEdges in edgesBySource.Values)
+            sourceEdges.Sort((left, right) =>
+            {
+                var compare = StringComparer.Ordinal.Compare(left.FieldName, right.FieldName);
+                if (compare != 0) return compare;
+                return StringComparer.Ordinal.Compare(left.TargetLoadId, right.TargetLoadId);
+            });
 
         var roots = result.Objects
             .Where(x => x.Kind == "Map" && x.MigrationDomain == "MapContainer")
@@ -1733,8 +1828,9 @@ internal static class ScribeInventoryAnalyzer
             var large = Analyze(largeSave, "large", null);
             if (large.Objects.Count != 5001)
                 throw new InvalidOperationException("Complete object indexing above the former 5,000-record cap failed.");
-            if (large.ReferenceCandidates.Count != 10002 || large.DependencyEdges.Count != 10002)
-                throw new InvalidOperationException("Complete reference/dependency indexing above the former 10,000-record cap failed.");
+            if (large.ReferenceCandidateRecordCount != 10002 || large.ReferenceCandidates.Count != MaxReportSamples ||
+                large.DependencyEdgeRecordCount != 10002 || large.DependencyEdges.Count != MaxReportSamples)
+                throw new InvalidOperationException("Disk-backed reference/edge indexing did not preserve all records while bounding report samples.");
 
             var largeIndexDirectory = Path.Combine(temp, "large-index-output");
             var largeIndexed = Analyze(largeSave, "large-indexed", largeIndexDirectory);
