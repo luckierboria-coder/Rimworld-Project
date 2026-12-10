@@ -13,6 +13,8 @@ internal sealed class ScribeInventoryResult
     public int SerializedObjectCount { get; set; }
     public int ObjectRecordCount { get; set; }
     public int LoadIdDefinitionCount { get; set; }
+    public int UniqueLoadIdDefinitionIdCount { get; set; }
+    public int DuplicateLoadIdGroupCount { get; set; }
     public int ReferenceCandidateRecordCount { get; set; }
     public int DependencyEdgeRecordCount { get; set; }
     public int StructuralContainmentCount { get; set; }
@@ -38,6 +40,8 @@ internal sealed class ScribeInventoryResult
     internal List<MapRootCandidate> MapRoots { get; } = [];
     internal StreamWriter? LoadIdDefinitionWriter { get; set; }
     internal string? LoadIdDefinitionSpoolPath { get; set; }
+    internal string? SortedLoadIdDefinitionSpoolPath { get; set; }
+    internal string? IndexArchivePath { get; set; }
     internal Dictionary<string, LoadIdDefinitionRecord> UniqueLoadIdDefinitions { get; } = new(StringComparer.Ordinal);
     internal Dictionary<string, List<LoadIdDefinitionRecord>> DuplicateLoadIdDefinitions { get; } = new(StringComparer.Ordinal);
     internal Dictionary<string, string> LoadIdByObjectPath { get; } = new(StringComparer.Ordinal);
@@ -199,6 +203,7 @@ internal static class ScribeInventoryAnalyzer
         result.ObjectSpoolPath = Path.Combine(spoolDirectory, "objects.jsonl");
         result.StructuralContainmentSpoolPath = Path.Combine(spoolDirectory, "structural-containment.jsonl");
         result.LoadIdDefinitionSpoolPath = Path.Combine(spoolDirectory, "loadid-definitions.jsonl");
+        result.SortedLoadIdDefinitionSpoolPath = Path.Combine(spoolDirectory, "loadid-definitions.sorted.jsonl");
         result.DefReferenceCandidateSpoolPath = Path.Combine(spoolDirectory, "def-reference-candidates.raw.jsonl");
         result.ResolvedDefReferenceCandidateSpoolPath = Path.Combine(spoolDirectory, "def-reference-candidates.resolved.jsonl");
         result.OpaqueNodeSpoolPath = Path.Combine(spoolDirectory, "opaque-node-metadata.jsonl");
@@ -267,7 +272,10 @@ internal static class ScribeInventoryAnalyzer
             BuildReferenceResolution(result);
             BuildDependencyClosures(result);
             if (!string.IsNullOrWhiteSpace(opaqueDirectory))
+            {
+                SortLoadIdDefinitions(result.LoadIdDefinitionSpoolPath!, result.SortedLoadIdDefinitionSpoolPath!, spoolDirectory);
                 WriteIndexArchive(result, opaqueDirectory, sourceLabel);
+            }
             if (result.SerializedObjectCount == 0)
                 result.Warnings.Add("No Scribe nodes with a Class attribute were identified. Object indexing may be incomplete for this save schema.");
             if (result.LoadIdDefinitions.Count == 0)
@@ -314,6 +322,7 @@ internal static class ScribeInventoryAnalyzer
             [
                 WriteJsonLinesFromFile(archive, "objects.jsonl", result.ObjectSpoolPath ?? throw new InvalidOperationException("Object spool is unavailable.")),
                 WriteJsonLinesFromFile(archive, "loadid-definitions.jsonl", result.LoadIdDefinitionSpoolPath ?? throw new InvalidOperationException("LoadID definition spool is unavailable.")),
+                WriteJsonLinesFromFile(archive, "loadid-definitions-sorted.jsonl", result.SortedLoadIdDefinitionSpoolPath ?? throw new InvalidOperationException("Sorted LoadID definition spool is unavailable.")),
                 WriteJsonLinesFromFile(archive, "structural-containment.jsonl", result.StructuralContainmentSpoolPath ?? throw new InvalidOperationException("Structural containment spool is unavailable.")),
                 WriteJsonLinesFromFile(archive, "def-reference-candidates.jsonl", result.ResolvedDefReferenceCandidateSpoolPath ?? throw new InvalidOperationException("Resolved Def reference spool is unavailable.")),
                 WriteJsonLinesFromFile(archive, "loadid-reference-candidates.jsonl", result.ResolvedReferenceCandidateSpoolPath ?? throw new InvalidOperationException("Resolved reference spool is unavailable.")),
@@ -351,6 +360,7 @@ internal static class ScribeInventoryAnalyzer
         VerifyIndexArchive(archivePath, manifest, manifestJson);
 
         result.IndexArchiveFileName = Path.GetFileName(archivePath);
+        result.IndexArchivePath = archivePath;
         result.IndexManifest = manifest;
         result.IndexManifestSha256 = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(manifestJson)));
         using (var archiveFile = new FileStream(archivePath, FileMode.Open, FileAccess.Read, FileShare.Read))
@@ -358,6 +368,7 @@ internal static class ScribeInventoryAnalyzer
         result.IndexArchiveVerified = true;
         result.IndexRecordCounts["objects"] = result.ObjectRecordCount;
         result.IndexRecordCounts["loadIdDefinitions"] = result.LoadIdDefinitionCount;
+        result.IndexRecordCounts["loadIdDefinitionsSorted"] = result.LoadIdDefinitionCount;
         result.IndexRecordCounts["structuralContainment"] = result.StructuralContainmentCount;
         result.IndexRecordCounts["defReferenceCandidates"] = result.DefReferenceCandidateCount;
         result.IndexRecordCounts["loadIdReferenceCandidates"] = result.ReferenceCandidateRecordCount;
@@ -442,6 +453,130 @@ internal static class ScribeInventoryAnalyzer
         var recordCount = newlineCount + (byteCount > 0 && lastByte != 10 ? 1 : 0);
         return new IndexArchiveEntryManifest(entryName, checked((int)recordCount), byteCount,
             Convert.ToHexString(hash.GetHashAndReset()));
+    }
+
+    private const int LoadIdSortChunkSize = 50000;
+    private const int LoadIdSortMergeFanIn = 32;
+
+    private static void SortLoadIdDefinitions(string inputPath, string outputPath, string tempDirectory)
+    {
+        var runs = new List<string>();
+        var batch = new List<LoadIdDefinitionRecord>(LoadIdSortChunkSize);
+        var runIndex = 0;
+
+        foreach (var definition in ReadJsonLines<LoadIdDefinitionRecord>(inputPath))
+        {
+            batch.Add(definition);
+            if (batch.Count < LoadIdSortChunkSize) continue;
+            var runPath = Path.Combine(tempDirectory, "loadid-definitions-sort-" + runIndex++.ToString("D5", System.Globalization.CultureInfo.InvariantCulture) + ".jsonl");
+            WriteSortedLoadIdRun(batch, runPath);
+            runs.Add(runPath);
+            batch.Clear();
+        }
+
+        if (batch.Count > 0)
+        {
+            var runPath = Path.Combine(tempDirectory, "loadid-definitions-sort-" + runIndex++.ToString("D5", System.Globalization.CultureInfo.InvariantCulture) + ".jsonl");
+            WriteSortedLoadIdRun(batch, runPath);
+            runs.Add(runPath);
+            batch.Clear();
+        }
+
+        if (runs.Count == 0)
+        {
+            File.WriteAllText(outputPath, string.Empty, new UTF8Encoding(false));
+            return;
+        }
+
+        var pass = 0;
+        while (runs.Count > 1)
+        {
+            var nextRuns = new List<string>();
+            for (var start = 0; start < runs.Count; start += LoadIdSortMergeFanIn)
+            {
+                var group = runs.Skip(start).Take(LoadIdSortMergeFanIn).ToList();
+                if (group.Count == 1)
+                {
+                    nextRuns.Add(group[0]);
+                    continue;
+                }
+
+                var mergedPath = Path.Combine(tempDirectory,
+                    "loadid-definitions-merge-" + pass.ToString("D2", System.Globalization.CultureInfo.InvariantCulture) +
+                    "-" + nextRuns.Count.ToString("D5", System.Globalization.CultureInfo.InvariantCulture) + ".jsonl");
+                MergeSortedLoadIdRuns(group, mergedPath);
+                foreach (var runPath in group)
+                    File.Delete(runPath);
+                nextRuns.Add(mergedPath);
+            }
+            runs = nextRuns;
+            pass++;
+        }
+
+        if (File.Exists(outputPath))
+            File.Delete(outputPath);
+        File.Move(runs[0], outputPath);
+    }
+
+    private static void WriteSortedLoadIdRun(List<LoadIdDefinitionRecord> records, string path)
+    {
+        records.Sort((left, right) =>
+        {
+            var compare = StringComparer.Ordinal.Compare(left.LoadId, right.LoadId);
+            if (compare != 0) return compare;
+            return StringComparer.Ordinal.Compare(left.Path, right.Path);
+        });
+        using var writer = new StreamWriter(new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None), new UTF8Encoding(false));
+        foreach (var record in records)
+            writer.WriteLine(JsonSerializer.Serialize(record));
+    }
+
+    private static void MergeSortedLoadIdRuns(IReadOnlyList<string> runPaths, string outputPath)
+    {
+        var readers = new List<StreamReader>(runPaths.Count);
+        var comparer = Comparer<(string LoadId, string Path, int ReaderIndex)>.Create((left, right) =>
+        {
+            var compare = StringComparer.Ordinal.Compare(left.LoadId, right.LoadId);
+            if (compare != 0) return compare;
+            compare = StringComparer.Ordinal.Compare(left.Path, right.Path);
+            if (compare != 0) return compare;
+            return left.ReaderIndex.CompareTo(right.ReaderIndex);
+        });
+        var queue = new PriorityQueue<(LoadIdDefinitionRecord Record, int ReaderIndex), (string LoadId, string Path, int ReaderIndex)>(comparer);
+
+        try
+        {
+            for (var i = 0; i < runPaths.Count; i++)
+            {
+                var reader = new StreamReader(new FileStream(runPaths[i], FileMode.Open, FileAccess.Read, FileShare.Read), Encoding.UTF8, detectEncodingFromByteOrderMarks: false);
+                readers.Add(reader);
+                var first = ReadNextLoadIdDefinition(reader);
+                if (first is not null)
+                    queue.Enqueue((first, i), (first.LoadId, first.Path, i));
+            }
+
+            using var writer = new StreamWriter(new FileStream(outputPath, FileMode.Create, FileAccess.Write, FileShare.None), new UTF8Encoding(false));
+            while (queue.TryDequeue(out var item, out _))
+            {
+                writer.WriteLine(JsonSerializer.Serialize(item.Record));
+                var next = ReadNextLoadIdDefinition(readers[item.ReaderIndex]);
+                if (next is not null)
+                    queue.Enqueue((next, item.ReaderIndex), (next.LoadId, next.Path, item.ReaderIndex));
+            }
+        }
+        finally
+        {
+            foreach (var reader in readers)
+                reader.Dispose();
+        }
+    }
+
+    private static LoadIdDefinitionRecord? ReadNextLoadIdDefinition(StreamReader reader)
+    {
+        var line = reader.ReadLine();
+        if (line is null) return null;
+        return JsonSerializer.Deserialize<LoadIdDefinitionRecord>(line)
+            ?? throw new InvalidDataException("A sorted LoadID definition run contains a null record.");
     }
 
     private static IEnumerable<T> ReadJsonLines<T>(string path)
@@ -1068,6 +1203,9 @@ internal static class ScribeInventoryAnalyzer
         foreach (var item in result.DuplicateLoadIdDefinitions.OrderBy(x => x.Key, StringComparer.Ordinal))
             result.DuplicateLoadIds.Add(new LoadIdDuplicateRecord(item.Key, item.Value.Count,
                 item.Value.Select(x => x.Path).OrderBy(x => x, StringComparer.Ordinal).ToList()));
+        result.UniqueLoadIdDefinitionIdCount = result.UniqueLoadIdDefinitions.Count;
+        result.DuplicateLoadIdGroupCount = result.DuplicateLoadIdDefinitions.Count;
+
 
         var definitionsByPath = result.LoadIdByObjectPath;
 
@@ -2065,6 +2203,7 @@ internal static class ScribeInventoryAnalyzer
             if (File.Exists(large.ReferenceCandidateSpoolPath!) || File.Exists(large.ResolvedReferenceCandidateSpoolPath!) ||
                 File.Exists(large.DependencyEdgeSpoolPath!) || File.Exists(large.ObjectSpoolPath!) ||
                 File.Exists(large.StructuralContainmentSpoolPath!) || File.Exists(large.LoadIdDefinitionSpoolPath!) ||
+                (large.SortedLoadIdDefinitionSpoolPath is not null && File.Exists(large.SortedLoadIdDefinitionSpoolPath)) ||
                 File.Exists(large.DefReferenceCandidateSpoolPath!) || File.Exists(large.ResolvedDefReferenceCandidateSpoolPath!) ||
                 File.Exists(large.OpaqueNodeSpoolPath!) || File.Exists(large.UnresolvedReferenceSpoolPath!))
                 throw new InvalidOperationException("Temporary JSONL index spool files were not cleaned up after analysis.");
@@ -2080,6 +2219,7 @@ internal static class ScribeInventoryAnalyzer
             if (!largeIndexed.IndexArchiveVerified || string.IsNullOrWhiteSpace(largeIndexed.IndexArchiveSha256) ||
                 largeIndexed.IndexRecordCounts.GetValueOrDefault("objects") != 5001 ||
                 largeIndexed.IndexRecordCounts.GetValueOrDefault("loadIdDefinitions") != 5001 ||
+                largeIndexed.IndexRecordCounts.GetValueOrDefault("loadIdDefinitionsSorted") != 5001 ||
                 largeIndexed.IndexRecordCounts.GetValueOrDefault("defReferenceCandidates") != 5001 ||
                 largeIndexed.IndexRecordCounts.GetValueOrDefault("loadIdReferenceCandidates") != 15003 ||
                 largeIndexed.IndexRecordCounts.GetValueOrDefault("dependencyEdges") != 15003 ||
@@ -2108,6 +2248,7 @@ internal static class ScribeInventoryAnalyzer
                 }
                 if (CountLines(indexArchive, "objects.jsonl") != 5001 ||
                     CountLines(indexArchive, "loadid-definitions.jsonl") != 5001 ||
+                    CountLines(indexArchive, "loadid-definitions-sorted.jsonl") != 5001 ||
                     CountLines(indexArchive, "def-reference-candidates.jsonl") != 5001 ||
                     CountLines(indexArchive, "loadid-reference-candidates.jsonl") != 15003 ||
                     CountLines(indexArchive, "dependency-edges.jsonl") != 15003 ||
