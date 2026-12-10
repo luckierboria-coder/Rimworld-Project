@@ -66,7 +66,7 @@ internal static class Program
         "UniqueIDsManager", "WorldPawns", "ResearchManager", "BillStack", "ZoneManager",
         "AreaManager", "StorageGroup", "FactionManager", "WorldObject", "MapComponent",
         "GameComponent", "Ideo", "Precept", "GameCondition", "Hediff", "Gene", "Ability",
-        "Quest", "Lord", "Caravan", "Pawn", "Map", "World", "Thing"
+        "Quest", "Lord", "Caravan", "Pawn", "Map", "World", "Thing", "MetadataSignatureProvider"
     ];
 
     public static int Main(string[] args)
@@ -492,9 +492,12 @@ internal static class Program
                     var method = reader.GetMethodDefinition(methodHandle);
                     var name = reader.GetString(method.Name);
                     var signature = method.DecodeSignature(signatureProvider, genericContext: null);
-                    var formatted = signature.ReturnType + " " + name + "(" +
+                    var genericParameterCount = method.GetGenericParameters().Count;
+                    var genericSuffix = genericParameterCount == 0 ? string.Empty : "<" + genericParameterCount + " generic parameter(s)>";
+                    var formatted = signature.ReturnType + " " + name + genericSuffix + "(" +
                         string.Join(", ", signature.ParameterTypes) + ")";
-                    return new AssemblyMethodAudit(name, formatted, method.Attributes.ToString());
+                    return new AssemblyMethodAudit(name, formatted, method.Attributes.ToString(),
+                        method.ImplAttributes.ToString(), genericParameterCount);
                 })
                 .OrderBy(x => x.Name, StringComparer.Ordinal)
                 .ThenBy(x => x.Signature, StringComparer.Ordinal)
@@ -511,10 +514,22 @@ internal static class Program
                 .OrderBy(x => x.Name, StringComparer.Ordinal)
                 .ToList();
 
+            var interfaces = type.GetInterfaceImplementations()
+                .Select(interfaceHandle => FormatTypeHandle(reader, reader.GetInterfaceImplementation(interfaceHandle).Interface))
+                .OrderBy(x => x, StringComparer.Ordinal)
+                .ToList();
+            var nestedTypes = type.GetNestedTypes()
+                .Select(nestedHandle => FormatTypeHandle(reader, nestedHandle))
+                .OrderBy(x => x, StringComparer.Ordinal)
+                .ToList();
+
             types.Add(new AssemblyTypeAudit(
                 fullName,
                 FormatTypeHandle(reader, type.BaseType),
                 type.Attributes.ToString(),
+                type.GetGenericParameters().Count,
+                interfaces,
+                nestedTypes,
                 methods,
                 fields));
         }
@@ -605,17 +620,25 @@ internal static class Program
         if (handle.Kind == HandleKind.TypeDefinition)
         {
             var type = reader.GetTypeDefinition((TypeDefinitionHandle)handle);
-            var ns = type.Namespace.IsNil ? string.Empty : reader.GetString(type.Namespace);
             var name = reader.GetString(type.Name);
+            var declaringType = type.GetDeclaringType();
+            if (!declaringType.IsNil)
+                return FormatTypeHandle(reader, declaringType) + "+" + name;
+            var ns = type.Namespace.IsNil ? string.Empty : reader.GetString(type.Namespace);
             return string.IsNullOrEmpty(ns) ? name : ns + "." + name;
         }
         if (handle.Kind == HandleKind.TypeReference)
         {
             var type = reader.GetTypeReference((TypeReferenceHandle)handle);
-            var ns = type.Namespace.IsNil ? string.Empty : reader.GetString(type.Namespace);
             var name = reader.GetString(type.Name);
+            if (type.ResolutionScope.Kind == HandleKind.TypeReference)
+                return FormatTypeHandle(reader, type.ResolutionScope) + "+" + name;
+            var ns = type.Namespace.IsNil ? string.Empty : reader.GetString(type.Namespace);
             return string.IsNullOrEmpty(ns) ? name : ns + "." + name;
         }
+        if (handle.Kind == HandleKind.TypeSpecification)
+            return reader.GetTypeSpecification((TypeSpecificationHandle)handle)
+                .DecodeSignature(new MetadataSignatureProvider(), genericContext: null);
         return handle.Kind.ToString();
     }
 
@@ -649,9 +672,12 @@ internal static class Program
             b.AppendLine("### " + type.FullName);
             b.AppendLine("- Base type: " + (string.IsNullOrEmpty(type.BaseType) ? "—" : type.BaseType));
             b.AppendLine("- Attributes: " + type.Attributes);
+            b.AppendLine("- Generic parameters: " + type.GenericParameterCount);
+            b.AppendLine("- Interfaces: " + (type.Interfaces.Count == 0 ? "—" : string.Join(", ", type.Interfaces)));
+            b.AppendLine("- Nested types: " + (type.NestedTypes.Count == 0 ? "—" : string.Join(", ", type.NestedTypes)));
             b.AppendLine("- Methods:");
             foreach (var method in type.Methods)
-                b.AppendLine("  - `" + method.Signature + "` [" + method.Attributes + "]");
+                b.AppendLine("  - `" + method.Signature + "` [" + method.Attributes + "; " + method.ImplementationAttributes + "]");
             b.AppendLine("- Fields:");
             foreach (var field in type.Fields)
                 b.AppendLine("  - `" + field.FieldType + " " + field.Name + "` [" + field.Attributes + "]");
@@ -1111,7 +1137,10 @@ internal static class Program
                 var ownAssemblyAudit = InspectAssembly(ownAssemblyPath);
                 if (ownAssemblyAudit.AssemblyName != "CSM.SaveAnalyzer" ||
                     !ownAssemblyAudit.Types.Any(x => x.FullName == "CSM.SaveAnalyzer.ScribeInventoryAnalyzer" &&
-                        x.Methods.Any(method => method.Name == "Analyze" && method.Signature.Contains("ScribeInventoryResult", StringComparison.Ordinal))))
+                        x.Methods.Any(method => method.Name == "Analyze" && method.Signature.Contains("ScribeInventoryResult", StringComparison.Ordinal))) ||
+                    !ownAssemblyAudit.Types.Any(x => x.FullName == "CSM.SaveAnalyzer.ScribeInventoryAnalyzer+NodeFrame") ||
+                    !ownAssemblyAudit.Types.Any(x => x.FullName == "CSM.SaveAnalyzer.Program+MetadataSignatureProvider" &&
+                        x.Interfaces.Any(name => name.Contains("ISignatureTypeProvider", StringComparison.Ordinal))))
                     throw new InvalidOperationException("PE metadata assembly inspection test failed.");
                 Console.WriteLine("- Managed PE metadata assembly inspection: PASS");
             }
@@ -1164,9 +1193,11 @@ internal static class Program
 
     private sealed record Options(string? Source, string? Target, string? SourceMods, string? TargetMods, string? Output);
     private sealed record AssemblyReferenceAudit(string Name, string Version, string Culture);
-    private sealed record AssemblyMethodAudit(string Name, string Signature, string Attributes);
+    private sealed record AssemblyMethodAudit(string Name, string Signature, string Attributes,
+        string ImplementationAttributes, int GenericParameterCount);
     private sealed record AssemblyFieldAudit(string Name, string FieldType, string Attributes);
     private sealed record AssemblyTypeAudit(string FullName, string BaseType, string Attributes,
+        int GenericParameterCount, List<string> Interfaces, List<string> NestedTypes,
         List<AssemblyMethodAudit> Methods, List<AssemblyFieldAudit> Fields);
     private sealed record AssemblyAuditReport(DateTimeOffset GeneratedUtc, string AnalyzerVersion, string FileName,
         long SizeBytes, string Sha256, string AssemblyName, string AssemblyVersion, string Culture, string ModuleVersionId,
