@@ -17,6 +17,7 @@ internal sealed class ScribeInventoryResult
     public int DependencyEdgeRecordCount { get; set; }
     public int StructuralContainmentCount { get; set; }
     public int DefReferenceCandidateCount { get; set; }
+    public int UnresolvedReferenceRecordCount { get; set; }
     public int OpaqueNodeCount { get; set; }
     public string? IndexArchiveFileName { get; set; }
     public string? IndexManifestSha256 { get; set; }
@@ -45,6 +46,9 @@ internal sealed class ScribeInventoryResult
     internal StreamWriter? DefReferenceCandidateWriter { get; set; }
     internal string? DefReferenceCandidateSpoolPath { get; set; }
     internal string? ResolvedDefReferenceCandidateSpoolPath { get; set; }
+    internal StreamWriter? OpaqueNodeWriter { get; set; }
+    internal string? OpaqueNodeSpoolPath { get; set; }
+    internal string? UnresolvedReferenceSpoolPath { get; set; }
 
     internal IReadOnlyList<LoadIdDefinitionRecord> GetLoadIdDefinitions(string loadId)
     {
@@ -193,6 +197,8 @@ internal static class ScribeInventoryAnalyzer
         result.LoadIdDefinitionSpoolPath = Path.Combine(spoolDirectory, "loadid-definitions.jsonl");
         result.DefReferenceCandidateSpoolPath = Path.Combine(spoolDirectory, "def-reference-candidates.raw.jsonl");
         result.ResolvedDefReferenceCandidateSpoolPath = Path.Combine(spoolDirectory, "def-reference-candidates.resolved.jsonl");
+        result.OpaqueNodeSpoolPath = Path.Combine(spoolDirectory, "opaque-node-metadata.jsonl");
+        result.UnresolvedReferenceSpoolPath = Path.Combine(spoolDirectory, "unresolved-reference-candidates.jsonl");
 
         try
         {
@@ -220,6 +226,9 @@ internal static class ScribeInventoryAnalyzer
             using (var defReferenceWriter = new StreamWriter(
                 new FileStream(result.DefReferenceCandidateSpoolPath!, FileMode.Create, FileAccess.Write, FileShare.None),
                 new UTF8Encoding(false)))
+            using (var opaqueNodeWriter = new StreamWriter(
+                new FileStream(result.OpaqueNodeSpoolPath!, FileMode.Create, FileAccess.Write, FileShare.None),
+                new UTF8Encoding(false)))
             using (var referenceWriter = new StreamWriter(
                 new FileStream(result.ReferenceCandidateSpoolPath!, FileMode.Create, FileAccess.Write, FileShare.None),
                 new UTF8Encoding(false)))
@@ -228,6 +237,7 @@ internal static class ScribeInventoryAnalyzer
                 result.StructuralContainmentWriter = containmentWriter;
                 result.LoadIdDefinitionWriter = loadIdDefinitionWriter;
                 result.DefReferenceCandidateWriter = defReferenceWriter;
+                result.OpaqueNodeWriter = opaqueNodeWriter;
                 result.ReferenceCandidateWriter = referenceWriter;
                 if (!string.IsNullOrWhiteSpace(opaqueDirectory))
                 {
@@ -249,6 +259,7 @@ internal static class ScribeInventoryAnalyzer
             result.StructuralContainmentWriter = null;
             result.LoadIdDefinitionWriter = null;
             result.DefReferenceCandidateWriter = null;
+            result.OpaqueNodeWriter = null;
             BuildReferenceResolution(result);
             BuildDependencyClosures(result);
             if (!string.IsNullOrWhiteSpace(opaqueDirectory))
@@ -279,6 +290,7 @@ internal static class ScribeInventoryAnalyzer
             result.StructuralContainmentWriter = null;
             result.LoadIdDefinitionWriter = null;
             result.DefReferenceCandidateWriter = null;
+            result.OpaqueNodeWriter = null;
             try { Directory.Delete(spoolDirectory, recursive: true); } catch { }
         }
     }
@@ -302,9 +314,9 @@ internal static class ScribeInventoryAnalyzer
                 WriteJsonLinesFromFile(archive, "def-reference-candidates.jsonl", result.ResolvedDefReferenceCandidateSpoolPath ?? throw new InvalidOperationException("Resolved Def reference spool is unavailable.")),
                 WriteJsonLinesFromFile(archive, "loadid-reference-candidates.jsonl", result.ResolvedReferenceCandidateSpoolPath ?? throw new InvalidOperationException("Resolved reference spool is unavailable.")),
                 WriteJsonLinesFromFile(archive, "dependency-edges.jsonl", result.DependencyEdgeSpoolPath ?? throw new InvalidOperationException("Dependency edge spool is unavailable.")),
-                WriteJsonLines(archive, "unresolved-reference-candidates.jsonl", result.UnresolvedReferenceCandidates),
+                WriteJsonLinesFromFile(archive, "unresolved-reference-candidates.jsonl", result.UnresolvedReferenceSpoolPath ?? throw new InvalidOperationException("Unresolved reference spool is unavailable.")),
                 WriteJsonLines(archive, "duplicate-loadids.jsonl", result.DuplicateLoadIds),
-                WriteJsonLines(archive, "opaque-node-metadata.jsonl", result.OpaqueNodes),
+                WriteJsonLinesFromFile(archive, "opaque-node-metadata.jsonl", result.OpaqueNodeSpoolPath ?? throw new InvalidOperationException("Opaque metadata spool is unavailable.")),
                 WriteJsonLines(archive, "compressed-payloads.jsonl", result.CompressedPayloads),
                 WriteJsonLines(archive, "dependency-closures.jsonl", result.DependencyClosures),
                 WriteJsonLines(archive, "truncated-text-nodes.jsonl", result.TruncatedTextNodes)
@@ -346,7 +358,7 @@ internal static class ScribeInventoryAnalyzer
         result.IndexRecordCounts["defReferenceCandidates"] = result.DefReferenceCandidateCount;
         result.IndexRecordCounts["loadIdReferenceCandidates"] = result.ReferenceCandidateRecordCount;
         result.IndexRecordCounts["dependencyEdges"] = result.DependencyEdgeRecordCount;
-        result.IndexRecordCounts["unresolvedReferenceCandidates"] = result.UnresolvedReferenceCandidates.Count;
+        result.IndexRecordCounts["unresolvedReferenceCandidates"] = result.UnresolvedReferenceRecordCount;
         result.IndexRecordCounts["duplicateLoadIds"] = result.DuplicateLoadIds.Count;
         result.IndexRecordCounts["opaqueNodes"] = result.OpaqueNodeCount;
         result.IndexRecordCounts["compressedPayloads"] = result.CompressedPayloads.Count;
@@ -590,7 +602,7 @@ internal static class ScribeInventoryAnalyzer
     {
         var bytes = Encoding.UTF8.GetBytes(xml);
         var hash = Convert.ToHexString(SHA256.HashData(bytes));
-        var index = result.OpaqueNodes.Count + 1;
+        var index = result.OpaqueNodeCount + 1;
         var fileName = sourceLabel + "-opaque-" + index.ToString("D5", System.Globalization.CultureInfo.InvariantCulture) + ".xml";
 
         if (opaqueArchive is not null)
@@ -605,7 +617,13 @@ internal static class ScribeInventoryAnalyzer
         }
 
         result.OpaqueNodeCount++;
-        result.OpaqueNodes.Add(new OpaqueNodeRecord(className, path, fileName, bytes.LongLength, hash));
+        var record = new OpaqueNodeRecord(className, path, fileName, bytes.LongLength, hash);
+        var metadataWriter = result.OpaqueNodeWriter
+            ?? throw new InvalidOperationException("Opaque metadata spool writer is not available during XML scanning.");
+        metadataWriter.Write(JsonSerializer.Serialize(record));
+        metadataWriter.Write((char)10);
+        if (result.OpaqueNodes.Count < MaxReportSamples)
+            result.OpaqueNodes.Add(record);
     }
 
     private static bool IsNonCoreClass(string className)
@@ -1132,25 +1150,36 @@ internal static class ScribeInventoryAnalyzer
             }
         }
 
-        foreach (var item in result.ReferenceCountsById.OrderBy(x => x.Key, StringComparer.Ordinal))
+        using (var unresolvedWriter = new StreamWriter(
+            new FileStream(result.UnresolvedReferenceSpoolPath ?? throw new InvalidOperationException("Unresolved reference spool path is unavailable."),
+                FileMode.Create, FileAccess.Write, FileShare.None),
+            new UTF8Encoding(false)))
         {
-            var definitionCount = result.DuplicateLoadIdDefinitions.TryGetValue(item.Key, out var duplicateMatches)
-                ? duplicateMatches.Count
-                : result.UniqueLoadIdDefinitions.ContainsKey(item.Key) ? 1 : 0;
-            if (definitionCount > 0) continue;
+            foreach (var item in result.ReferenceCountsById.OrderBy(x => x.Key, StringComparer.Ordinal))
+            {
+                var definitionCount = result.DuplicateLoadIdDefinitions.TryGetValue(item.Key, out var duplicateMatches)
+                    ? duplicateMatches.Count
+                    : result.UniqueLoadIdDefinitions.ContainsKey(item.Key) ? 1 : 0;
+                if (definitionCount > 0) continue;
 
-            result.UnresolvedReferenceCandidateCount += item.Value;
-            var match = LoadIdPattern.Match(item.Key);
-            var prefix = match.Success ? match.Groups["prefix"].Value : "Unknown";
-            var first = result.ReferenceFirstCandidateById.TryGetValue(item.Key, out var candidate)
-                ? candidate
-                : new LoadIdReferenceRecord(item.Key, prefix,
-                    result.ReferenceFirstPathById.TryGetValue(item.Key, out var path) ? path : string.Empty,
-                    false, null, null, null, string.Empty, 0)
-                {
-                    TargetNamespace = CanonicalLoadIdNamespace(prefix)
-                };
-            result.UnresolvedReferenceCandidates.Add(first with { Resolved = false, TargetDefinitionCount = 0 });
+                result.UnresolvedReferenceCandidateCount += item.Value;
+                var match = LoadIdPattern.Match(item.Key);
+                var prefix = match.Success ? match.Groups["prefix"].Value : "Unknown";
+                var first = result.ReferenceFirstCandidateById.TryGetValue(item.Key, out var candidate)
+                    ? candidate
+                    : new LoadIdReferenceRecord(item.Key, prefix,
+                        result.ReferenceFirstPathById.TryGetValue(item.Key, out var path) ? path : string.Empty,
+                        false, null, null, null, string.Empty, 0)
+                    {
+                        TargetNamespace = CanonicalLoadIdNamespace(prefix)
+                    };
+                var unresolved = first with { Resolved = false, TargetDefinitionCount = 0 };
+                unresolvedWriter.Write(JsonSerializer.Serialize(unresolved));
+                unresolvedWriter.Write((char)10);
+                result.UnresolvedReferenceRecordCount++;
+                if (result.UnresolvedReferenceCandidates.Count < MaxReportSamples)
+                    result.UnresolvedReferenceCandidates.Add(unresolved);
+            }
         }
     }
 
@@ -1937,7 +1966,9 @@ internal static class ScribeInventoryAnalyzer
                     largeWriter.Write(id);
                     largeWriter.Write("</target><owner>");
                     largeWriter.Write(id);
-                    largeWriter.Write("</owner></li>");
+                    largeWriter.Write("</owner><target>Thing_Missing");
+                    largeWriter.Write(id);
+                    largeWriter.Write("</target></li>");
                 }
                 largeWriter.Write("</things></li></maps></game></savegame>");
             }
@@ -1947,13 +1978,16 @@ internal static class ScribeInventoryAnalyzer
                 throw new InvalidOperationException("Disk-backed object/LoadID indexing did not preserve all records while bounding report samples.");
             if (large.DefReferenceCandidateCount != 5001 || large.DefReferenceCandidates.Count != MaxReportSamples)
                 throw new InvalidOperationException("Disk-backed Def-reference indexing did not preserve all records while bounding report samples.");
-            if (large.ReferenceCandidateRecordCount != 10002 || large.ReferenceCandidates.Count != MaxReportSamples ||
-                large.DependencyEdgeRecordCount != 10002 || large.DependencyEdges.Count != MaxReportSamples)
+            if (large.ReferenceCandidateRecordCount != 15003 || large.ReferenceCandidates.Count != MaxReportSamples ||
+                large.DependencyEdgeRecordCount != 15003 || large.DependencyEdges.Count != MaxReportSamples ||
+                large.UnresolvedReferenceCandidateCount != 5001 || large.UnresolvedReferenceRecordCount != 5001 ||
+                large.UnresolvedReferenceCandidates.Count != MaxReportSamples)
                 throw new InvalidOperationException("Disk-backed reference/edge indexing did not preserve all records while bounding report samples.");
             if (File.Exists(large.ReferenceCandidateSpoolPath!) || File.Exists(large.ResolvedReferenceCandidateSpoolPath!) ||
                 File.Exists(large.DependencyEdgeSpoolPath!) || File.Exists(large.ObjectSpoolPath!) ||
                 File.Exists(large.StructuralContainmentSpoolPath!) || File.Exists(large.LoadIdDefinitionSpoolPath!) ||
-                File.Exists(large.DefReferenceCandidateSpoolPath!) || File.Exists(large.ResolvedDefReferenceCandidateSpoolPath!))
+                File.Exists(large.DefReferenceCandidateSpoolPath!) || File.Exists(large.ResolvedDefReferenceCandidateSpoolPath!) ||
+                File.Exists(large.OpaqueNodeSpoolPath!) || File.Exists(large.UnresolvedReferenceSpoolPath!))
                 throw new InvalidOperationException("Temporary JSONL index spool files were not cleaned up after analysis.");
 
             var largeIndexDirectory = Path.Combine(temp, "large-index-output");
@@ -1962,8 +1996,9 @@ internal static class ScribeInventoryAnalyzer
                 largeIndexed.IndexRecordCounts.GetValueOrDefault("objects") != 5001 ||
                 largeIndexed.IndexRecordCounts.GetValueOrDefault("loadIdDefinitions") != 5001 ||
                 largeIndexed.IndexRecordCounts.GetValueOrDefault("defReferenceCandidates") != 5001 ||
-                largeIndexed.IndexRecordCounts.GetValueOrDefault("loadIdReferenceCandidates") != 10002 ||
-                largeIndexed.IndexRecordCounts.GetValueOrDefault("dependencyEdges") != 10002)
+                largeIndexed.IndexRecordCounts.GetValueOrDefault("loadIdReferenceCandidates") != 15003 ||
+                largeIndexed.IndexRecordCounts.GetValueOrDefault("dependencyEdges") != 15003 ||
+                largeIndexed.IndexRecordCounts.GetValueOrDefault("unresolvedReferenceCandidates") != 5001)
                 throw new InvalidOperationException("Full JSONL index archive record-count test failed.");
             TrimForReport(largeIndexed);
             if (largeIndexed.Objects.Count != MaxReportSamples || largeIndexed.ReferenceCandidates.Count != MaxReportSamples ||
@@ -1986,8 +2021,9 @@ internal static class ScribeInventoryAnalyzer
                 if (CountLines(indexArchive, "objects.jsonl") != 5001 ||
                     CountLines(indexArchive, "loadid-definitions.jsonl") != 5001 ||
                     CountLines(indexArchive, "def-reference-candidates.jsonl") != 5001 ||
-                    CountLines(indexArchive, "loadid-reference-candidates.jsonl") != 10002 ||
-                    CountLines(indexArchive, "dependency-edges.jsonl") != 10002)
+                    CountLines(indexArchive, "loadid-reference-candidates.jsonl") != 15003 ||
+                    CountLines(indexArchive, "dependency-edges.jsonl") != 15003 ||
+                    CountLines(indexArchive, "unresolved-reference-candidates.jsonl") != 5001)
                     throw new InvalidOperationException("Full JSONL index archive completeness test failed.");
             }
 
