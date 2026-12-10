@@ -778,6 +778,16 @@ internal static class Program
         b.AppendLine("- Object subsystem candidates:");
         foreach (var item in inventory.ObjectSubsystemCounts.OrderBy(x => x.Key, StringComparer.OrdinalIgnoreCase))
             b.AppendLine("  - " + item.Key + ": " + item.Value);
+        if (inventory.Objects.Count > 0)
+        {
+            b.AppendLine();
+            b.AppendLine("Sample serialized object nodes (first 25 in XML order):");
+            b.AppendLine();
+            b.AppendLine("| Class | Kind | Candidate LoadID | Parent Class | Relationship | Migration domain | Subsystem |");
+            b.AppendLine("|---|---|---|---|---|---|---|");
+            foreach (var item in inventory.Objects.Take(25))
+                b.AppendLine($"| {item.ClassName} | {item.Kind} | {item.CandidateLoadId ?? "—"} | {item.ParentObjectClassName ?? "—"} | {item.ObjectRelationship} | {item.MigrationDomain} | {item.SubsystemCandidate} |");
+        }
         b.AppendLine("- Serialized Def-name scalar candidates: " + inventory.DefReferenceCandidates.Count);
         foreach (var item in inventory.DefTypeHintCounts.OrderBy(x => x.Key, StringComparer.OrdinalIgnoreCase))
             b.AppendLine("  - " + item.Key + ": " + item.Value);
