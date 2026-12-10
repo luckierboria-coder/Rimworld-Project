@@ -479,9 +479,7 @@ internal static class Program
         foreach (var handle in reader.TypeDefinitions)
         {
             var type = reader.GetTypeDefinition(handle);
-            var typeName = reader.GetString(type.Name);
-            var typeNamespace = type.Namespace.IsNil ? string.Empty : reader.GetString(type.Namespace);
-            var fullName = string.IsNullOrEmpty(typeNamespace) ? typeName : typeNamespace + "." + typeName;
+            var fullName = FormatTypeHandle(reader, handle);
             if (!AssemblyAuditTypeTokens.Any(token => fullName.Contains(token, StringComparison.OrdinalIgnoreCase)))
                 continue;
 
@@ -494,8 +492,17 @@ internal static class Program
                     var signature = method.DecodeSignature(signatureProvider, genericContext: null);
                     var genericParameterCount = method.GetGenericParameters().Count;
                     var genericSuffix = genericParameterCount == 0 ? string.Empty : "<" + genericParameterCount + " generic parameter(s)>";
+                    var parameterNames = method.GetParameters()
+                        .Select(parameterHandle => reader.GetParameter(parameterHandle))
+                        .Where(parameter => parameter.SequenceNumber > 0 && !parameter.Name.IsNil)
+                        .ToDictionary(parameter => (int)parameter.SequenceNumber,
+                            parameter => reader.GetString(parameter.Name));
+                    var formattedParameters = signature.ParameterTypes
+                        .Select((parameterType, index) => parameterNames.TryGetValue(index + 1, out var parameterName)
+                            ? parameterType + " " + parameterName
+                            : parameterType);
                     var formatted = signature.ReturnType + " " + name + genericSuffix + "(" +
-                        string.Join(", ", signature.ParameterTypes) + ")";
+                        string.Join(", ", formattedParameters) + ")";
                     return new AssemblyMethodAudit(name, formatted, method.Attributes.ToString(),
                         method.ImplAttributes.ToString(), genericParameterCount);
                 })
@@ -1148,7 +1155,10 @@ internal static class Program
                         x.Methods.Any(method => method.Name == "Analyze" && method.Signature.Contains("ScribeInventoryResult", StringComparison.Ordinal))) ||
                     !ownAssemblyAudit.Types.Any(x => x.FullName == "CSM.SaveAnalyzer.ScribeInventoryAnalyzer+NodeFrame") ||
                     !ownAssemblyAudit.Types.Any(x => x.FullName == "CSM.SaveAnalyzer.Program+MetadataSignatureProvider" &&
-                        x.Interfaces.Any(name => name.Contains("ISignatureTypeProvider", StringComparison.Ordinal))))
+                        x.Interfaces.Any(name => name.Contains("ISignatureTypeProvider", StringComparison.Ordinal)) &&
+                        x.Methods.Any(method => method.Name == "GetGenericInstantiation" &&
+                            method.Signature.Contains("genericType", StringComparison.Ordinal) &&
+                            method.Signature.Contains("typeArguments", StringComparison.Ordinal))))
                     throw new InvalidOperationException("PE metadata assembly inspection test failed.");
                 Console.WriteLine("- Managed PE metadata assembly inspection: PASS");
             }
