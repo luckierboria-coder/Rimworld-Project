@@ -143,6 +143,16 @@ internal static class Program
                 FindDuplicates(sourceMods.ActiveMods), FindDuplicates(targetMods.ActiveMods));
         }
 
+        var sourceSaveIds = new HashSet<string>(source.SaveModIds, StringComparer.OrdinalIgnoreCase);
+        var targetSaveIds = new HashSet<string>(target.SaveModIds, StringComparer.OrdinalIgnoreCase);
+        var embeddedModDiff = new EmbeddedModDiff(
+            sourceSaveIds.Except(targetSaveIds, StringComparer.OrdinalIgnoreCase).OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList(),
+            targetSaveIds.Except(sourceSaveIds, StringComparer.OrdinalIgnoreCase).OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList(),
+            source.SaveModIds.SequenceEqual(target.SaveModIds, StringComparer.OrdinalIgnoreCase),
+            FindDuplicates(source.SaveModIds), FindDuplicates(target.SaveModIds));
+        var sourceSaveModComparison = sourceMods is null ? null : CompareSaveMods(source, sourceMods);
+        var targetSaveModComparison = targetMods is null ? null : CompareSaveMods(target, targetMods);
+
         var sourceDefNames = source.ScribeInventory.DefReferenceCandidates.Select(x => x.DefName).ToHashSet(StringComparer.Ordinal);
         var targetDefNames = target.ScribeInventory.DefReferenceCandidates.Select(x => x.DefName).ToHashSet(StringComparer.Ordinal);
         var defUsageDiff = new DefUsageDiff(
@@ -159,6 +169,10 @@ internal static class Program
         };
         if (sourceMods is null || targetMods is null)
             warnings.Add("One or both ModsConfig.xml files were not supplied; Mod/Def compatibility analysis is incomplete.");
+        if (sourceSaveModComparison is not null && (!sourceSaveModComparison.LoadOrderEqual || sourceSaveModComparison.DuplicateInSave.Count > 0 || sourceSaveModComparison.DuplicateInConfig.Count > 0))
+            warnings.Add("Source A embedded meta/modIds and ModsConfig.xml differ or contain duplicate PackageIds.");
+        if (targetSaveModComparison is not null && (!targetSaveModComparison.LoadOrderEqual || targetSaveModComparison.DuplicateInSave.Count > 0 || targetSaveModComparison.DuplicateInConfig.Count > 0))
+            warnings.Add("Target B embedded meta/modIds and ModsConfig.xml differ or contain duplicate PackageIds.");
         if (defUsageDiff.SourceOnly.Count > 0 || defUsageDiff.TargetOnly.Count > 0)
             warnings.Add("A/B Def-name usage differences are based only on serialized scalar candidates. They do not indicate whether a Def is loaded or missing from either runtime.");
         if (source.Payloads.Count + target.Payloads.Count > 0)
@@ -177,7 +191,8 @@ internal static class Program
 
         return new Report(DateTimeOffset.UtcNow, "0.3.0-alpha",
             "Static read-only XML inventory. Not a migration-readiness certification.",
-            source, target, sourceMods, targetMods, modDiff, defUsageDiff, sectionRows, warnings);
+            source, target, sourceMods, targetMods, modDiff, embeddedModDiff,
+            sourceSaveModComparison, targetSaveModComparison, defUsageDiff, sectionRows, warnings);
     }
 
     private static SaveSummary ScanSave(string path)
@@ -291,6 +306,19 @@ internal static class Program
         return result;
     }
 
+    private static ModSaveComparison CompareSaveMods(SaveSummary save, ModsSummary config)
+    {
+        var saveIds = new HashSet<string>(save.SaveModIds, StringComparer.OrdinalIgnoreCase);
+        var configIds = new HashSet<string>(config.ActiveMods, StringComparer.OrdinalIgnoreCase);
+        return new ModSaveComparison(
+            save.SaveModIds.Count,
+            config.ActiveMods.Count,
+            save.SaveModIds.SequenceEqual(config.ActiveMods, StringComparer.OrdinalIgnoreCase),
+            configIds.Except(saveIds, StringComparer.OrdinalIgnoreCase).OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList(),
+            saveIds.Except(configIds, StringComparer.OrdinalIgnoreCase).OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList(),
+            FindDuplicates(save.SaveModIds), FindDuplicates(config.ActiveMods));
+    }
+
     private static SingleReport AnalyzeSource(Options options, string opaqueDirectory)
     {
         var source = ScanSave(options.Source!);
@@ -309,15 +337,7 @@ internal static class Program
         }
         else
         {
-            var saveIds = new HashSet<string>(source.SaveModIds, StringComparer.OrdinalIgnoreCase);
-            var configIds = new HashSet<string>(sourceMods.ActiveMods, StringComparer.OrdinalIgnoreCase);
-            comparison = new ModSaveComparison(
-                source.SaveModIds.Count,
-                sourceMods.ActiveMods.Count,
-                source.SaveModIds.SequenceEqual(sourceMods.ActiveMods, StringComparer.OrdinalIgnoreCase),
-                configIds.Except(saveIds, StringComparer.OrdinalIgnoreCase).OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList(),
-                saveIds.Except(configIds, StringComparer.OrdinalIgnoreCase).OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList(),
-                FindDuplicates(source.SaveModIds), FindDuplicates(sourceMods.ActiveMods));
+            comparison = CompareSaveMods(source, sourceMods);
             if (comparison.MissingFromSave.Count > 0 || comparison.MissingFromConfig.Count > 0 || comparison.DuplicateInSave.Count > 0 || comparison.DuplicateInConfig.Count > 0)
                 warnings.Add("The embedded Mod list and supplied ModsConfig.xml differ or contain duplicate PackageIds. Verify the intended load order before using this save as a migration source.");
         }
@@ -360,6 +380,15 @@ internal static class Program
             Console.Error.WriteLine("Single-source analysis failed: " + ex.Message);
             return 2;
         }
+    }
+
+    private static void AppendSaveModComparison(StringBuilder b, string title, ModSaveComparison? comparison)
+    {
+        b.AppendLine("- " + title + ": " + (comparison is null ? "not compared (ModsConfig missing)" :
+            "order identical=" + comparison.LoadOrderEqual + "; missing from save=" + string.Join(", ", comparison.MissingFromSave) +
+            "; missing from config=" + string.Join(", ", comparison.MissingFromConfig) +
+            "; duplicate save IDs=" + string.Join(", ", comparison.DuplicateInSave) +
+            "; duplicate config IDs=" + string.Join(", ", comparison.DuplicateInConfig)));
     }
 
     private static string ToSingleMarkdown(SingleReport report)
@@ -495,6 +524,18 @@ internal static class Program
             b.AppendLine("- B-only expansions: " + string.Join(", ", report.Mods?.TargetOnlyExpansions ?? []));
         }
         b.AppendLine();
+        b.AppendLine("## Embedded save Mod metadata");
+        b.AppendLine();
+        b.AppendLine("- A embedded PackageIds: " + report.Source.SaveModIds.Count);
+        b.AppendLine("- B embedded PackageIds: " + report.Target.SaveModIds.Count);
+        b.AppendLine("- Embedded lists identical in order: " + report.EmbeddedMods.LoadOrderEqual);
+        b.AppendLine("- A-only embedded PackageIds: " + string.Join(", ", report.EmbeddedMods.SourceOnly));
+        b.AppendLine("- B-only embedded PackageIds: " + string.Join(", ", report.EmbeddedMods.TargetOnly));
+        b.AppendLine("- Duplicate IDs in A metadata: " + string.Join(", ", report.EmbeddedMods.SourceDuplicates));
+        b.AppendLine("- Duplicate IDs in B metadata: " + string.Join(", ", report.EmbeddedMods.TargetDuplicates));
+        AppendSaveModComparison(b, "A metadata vs A ModsConfig", report.SourceSaveModComparison);
+        AppendSaveModComparison(b, "B metadata vs B ModsConfig", report.TargetSaveModComparison);
+        b.AppendLine();
         b.AppendLine("## Serialized Def-name usage comparison");
         b.AppendLine();
         b.AppendLine("- A-only serialized Def-name candidates: " + report.DefUsage.SourceOnly.Count);
@@ -574,7 +615,7 @@ internal static class Program
             var ma = Path.Combine(temp, "A-ModsConfig.xml");
             var mb = Path.Combine(temp, "B-ModsConfig.xml");
             File.WriteAllText(a, "<savegame><meta><gameVersion>test-build-A</gameVersion><modIds><li>ludeon.rimworld</li><li>example.source</li></modIds></meta><game><tickManager><ticksGame>10</ticksGame></tickManager><researchManager><currentProj>Smithing</currentProj></researchManager><world><worldObjects><li>Map_12</li></worldObjects></world><maps><li><things><li Class=\"Pawn\"><id>Thing_Human123</id><def>PawnKind_Human</def><thingDef>ThingDef_Common</thingDef></li></things></li></maps></game></savegame>");
-            File.WriteAllText(b, "<savegame><meta><gameVersion>test-build-B</gameVersion></meta><game><tickManager><ticksGame>20</ticksGame></tickManager><researchManager /><world><worldObjects /></world><maps><li><things><li Class=\"Pawn\"><id>Thing_Human999</id><def>PawnKind_Alien</def><thingDef>ThingDef_Common</thingDef></li></things></li></maps></game></savegame>");
+            File.WriteAllText(b, "<savegame><meta><gameVersion>test-build-B</gameVersion><modIds><li>ludeon.rimworld</li><li>example.target</li><li>example.target</li></modIds></meta><game><tickManager><ticksGame>20</ticksGame></tickManager><researchManager /><world><worldObjects /></world><maps><li><things><li Class=\"Pawn\"><id>Thing_Human999</id><def>PawnKind_Alien</def><thingDef>ThingDef_Common</thingDef></li></things></li></maps></game></savegame>");
             File.WriteAllText(ma, "<ModsConfigData><activeMods><li>ludeon.rimworld</li><li>example.source</li></activeMods><knownExpansions><li>royalty</li></knownExpansions></ModsConfigData>");
             File.WriteAllText(mb, "<ModsConfigData><activeMods><li>ludeon.rimworld</li><li>example.target</li></activeMods><knownExpansions><li>royalty</li><li>ideology</li></knownExpansions></ModsConfigData>");
 
@@ -588,6 +629,13 @@ internal static class Program
                 throw new InvalidOperationException("ModsConfig PackageId difference test failed.");
             if (report.Mods is null || !report.Mods.TargetOnlyExpansions.Contains("ideology"))
                 throw new InvalidOperationException("Known expansion difference test failed.");
+            if (!report.EmbeddedMods.SourceOnly.Contains("example.source", StringComparer.OrdinalIgnoreCase) ||
+                !report.EmbeddedMods.TargetOnly.Contains("example.target", StringComparer.OrdinalIgnoreCase) ||
+                !report.EmbeddedMods.TargetDuplicates.Contains("example.target", StringComparer.OrdinalIgnoreCase) ||
+                report.SourceSaveModComparison?.LoadOrderEqual != true ||
+                report.TargetSaveModComparison?.LoadOrderEqual != false ||
+                !report.TargetSaveModComparison.DuplicateInSave.Contains("example.target", StringComparer.OrdinalIgnoreCase))
+                throw new InvalidOperationException("A/B embedded Mod metadata and ModsConfig comparison test failed.");
             if (!report.DefUsage.SourceOnly.Contains("PawnKind_Human", StringComparer.Ordinal) ||
                 !report.DefUsage.TargetOnly.Contains("PawnKind_Alien", StringComparer.Ordinal) ||
                 !report.DefUsage.Shared.Contains("ThingDef_Common", StringComparer.Ordinal))
@@ -628,6 +676,7 @@ internal static class Program
             Console.WriteLine("- Reference-token extraction: PASS");
             Console.WriteLine("- ModsConfig comparison: PASS");
             Console.WriteLine("- A/B serialized Def-name usage comparison (not runtime availability): PASS");
+            Console.WriteLine("- Embedded A/B Mod metadata and per-save ModsConfig comparison: PASS");
             Console.WriteLine("- Input immutability: PASS");
             ScribeInventoryAnalyzer.RunSelfTests();
             return 0;
@@ -657,6 +706,8 @@ internal static class Program
     private sealed record VersionRow(string Path, string Value);
     private sealed record PayloadRow(string Path, string Element, int Characters, string Reason);
     private sealed record SectionRow(string Name, int SourceCount, int TargetCount);
+    private sealed record EmbeddedModDiff(List<string> SourceOnly, List<string> TargetOnly, bool LoadOrderEqual,
+        List<string> SourceDuplicates, List<string> TargetDuplicates);
     private sealed record DefUsageDiff(List<string> SourceOnly, List<string> TargetOnly, List<string> Shared);
     private sealed record ModDiff(List<string> SourceOnly, List<string> TargetOnly, bool LoadOrderEqual,
         List<string> SourceOnlyExpansions, List<string> TargetOnlyExpansions, bool ExpansionListEqual,
@@ -664,7 +715,8 @@ internal static class Program
     private sealed record ModsSummary(string FileName, string Sha256, List<string> ActiveMods, List<string> KnownExpansions);
     private sealed record Report(DateTimeOffset GeneratedUtc, string AnalyzerVersion, string Scope,
         SaveSummary Source, SaveSummary Target, ModsSummary? SourceMods, ModsSummary? TargetMods,
-        ModDiff? Mods, DefUsageDiff DefUsage, List<SectionRow> Sections, List<string> Warnings);
+        ModDiff? Mods, EmbeddedModDiff EmbeddedMods, ModSaveComparison? SourceSaveModComparison,
+        ModSaveComparison? TargetSaveModComparison, DefUsageDiff DefUsage, List<SectionRow> Sections, List<string> Warnings);
     private sealed record ModSaveComparison(int SaveMetaCount, int ConfigCount, bool LoadOrderEqual,
         List<string> MissingFromSave, List<string> MissingFromConfig, List<string> DuplicateInSave, List<string> DuplicateInConfig);
     private sealed record SingleReport(DateTimeOffset GeneratedUtc, string AnalyzerVersion, string Scope,
