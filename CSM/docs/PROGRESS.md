@@ -6,15 +6,14 @@ feature/csm-m1-save-analyzer
 
 ## Current checkpoint
 
-- Latest fully validated checkpoint before Def-name indexing: 6c8219d99331b5e09f9af32d9e48a7462dd064f3.
-- GitHub Actions run 48469365545: Linux and Windows portable builds and synthetic self-tests passed.
-- Namespace-aware target resolution and subsystem-candidate code were included in that validated line.
-- Subsequent M1.2.3 Def-name indexing changes are undergoing CI; do not treat them as validated until the latest Linux and Windows jobs pass.
-- A self-contained Windows x64 artifact is also published by the workflow and runs the same self-tests without requiring a separate .NET installation.
-- A private user-supplied source save and matching ModsConfig.xml have been inspected locally. Neither file, their hashes, colony identifiers, nor their Mod list are committed to this public repository.
-- The source save was not modified. No target B save was supplied, so A/B preflight and migration have not been run.
-- No migration engine has been started.
-
+- Current branch: `feature/csm-m1-save-analyzer`.
+- The analyzer now contains M1.2.1–M1.2.6 work: namespace-aware reference indexing, subsystem candidates, Def-name inventory, A/B metadata comparison, map-rooted dependency closure, cross-save LoadID collision preflight, the frozen Mode B authority matrix, and read-only PE metadata inspection.
+- The M1.2.6 metadata audit is being hardened: nested type identity, implemented interfaces, generic arity, method implementation attributes and parameter names are included in the report. Its synthetic regression test checks nested type names and interface/member metadata.
+- Latest code commit: `dcdb624bdbc8788467ea87879cb00a543802f038` (analyzer version 0.4.0-alpha); CI is running. Do not call this latest increment fully validated until Linux and Windows jobs both pass.
+- Earlier CI run `48473746565` passed Linux build, synthetic tests and portable publish; Windows was still running at the time of that check. The preceding run `48473673208` exposed the nested-type audit regression, which was fixed in a later commit.
+- A private user-supplied source save and matching ModsConfig.xml have been inspected locally in the earlier workflow. Neither file, their hashes, colony identifiers, nor their Mod list are committed to this public repository.
+- The source save remains read-only. No target B save has been supplied; no A/B migration preflight or migration has been run.
+- No migration engine or save-writing code has been started. The analyzer remains a read-only foundation for the future migration Mod.
 ## Frozen M0 requirements
 
 - Mode A: transfer the selected source map as a full map unit while retaining target B's world.
@@ -258,3 +257,13 @@ feature/csm-m1-save-analyzer
 - Corrected `SharedOrGlobalDependencyCandidate` to match M0's unknown Mod component/reference rule: preserve source raw payload where possible, classify/report it, and block output if loss may corrupt the save.
 - Cross-save conflicts in this domain now receive a raw-payload preservation/blocking disposition instead of being treated as B-authoritative or overwriteable.
 - Added a synthetic shared GameComponent-like LoadID collision to verify the policy disposition.
+
+
+### M1.2.6 follow-up — nested type identity and richer member signatures
+
+- Assembly type names are now built through recursive metadata-handle formatting. Nested TypeDefinitions and nested TypeReferences use `Outer+Inner` names rather than losing their declaring type.
+- TypeSpecification base types are decoded through the signature provider rather than reported only as a metadata handle kind.
+- Assembly audit records implemented interfaces, nested type names, type generic-parameter counts, method generic-parameter counts, method implementation attributes and field signatures.
+- Method signatures now include parameter names when the PE metadata contains them; absent parameter names remain omitted rather than guessed.
+- Synthetic self-test verifies `ScribeInventoryAnalyzer+NodeFrame`, `Program+MetadataSignatureProvider`, its `ISignatureTypeProvider` interface and named `GetGenericInstantiation` parameters.
+- Analyzer version advanced to 0.4.0-alpha. The latest Linux/Windows CI for this version is pending; do not claim the checkpoint validated until both jobs pass.
