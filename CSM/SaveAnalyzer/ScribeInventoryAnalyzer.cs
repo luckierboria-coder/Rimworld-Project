@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Xml;
 
@@ -10,6 +11,15 @@ namespace CSM.SaveAnalyzer;
 internal sealed class ScribeInventoryResult
 {
     public int SerializedObjectCount { get; set; }
+    public int ObjectRecordCount { get; set; }
+    public int LoadIdDefinitionCount { get; set; }
+    public int ReferenceCandidateRecordCount { get; set; }
+    public int DependencyEdgeRecordCount { get; set; }
+    public int StructuralContainmentCount { get; set; }
+    public int DefReferenceCandidateCount { get; set; }
+    public int OpaqueNodeCount { get; set; }
+    public string? IndexArchiveFileName { get; set; }
+    public Dictionary<string, int> IndexRecordCounts { get; } = new(StringComparer.OrdinalIgnoreCase);
     public int TruncatedTextNodeCount { get; set; }
     public List<TruncatedTextNodeRecord> TruncatedTextNodes { get; } = [];
     public int CandidateReferenceCount { get; set; }
@@ -102,6 +112,7 @@ internal sealed record TruncatedTextNodeRecord(string ElementName, string Path, 
 internal static class ScribeInventoryAnalyzer
 {
     private const int MaxDecodedPayloadBytes = 64 * 1024 * 1024;
+    private const int MaxReportSamples = 500;
     private const int MaxCapturedScalarTextCharacters = 4096;
     private const int MaxCapturedPayloadTextCharacters = 16 * 1024 * 1024;
 
@@ -166,6 +177,8 @@ internal static class ScribeInventoryAnalyzer
 
         BuildReferenceResolution(result);
         BuildDependencyClosures(result);
+        if (!string.IsNullOrWhiteSpace(opaqueDirectory))
+            WriteIndexArchive(result, opaqueDirectory, sourceLabel);
         if (result.SerializedObjectCount == 0)
             result.Warnings.Add("No Scribe nodes with a Class attribute were identified. Object indexing may be incomplete for this save schema.");
         if (result.LoadIdDefinitions.Count == 0)
@@ -184,6 +197,72 @@ internal static class ScribeInventoryAnalyzer
             result.Warnings.Add("Def-name entries are static scalar-field candidates with field-name hints only. No DefDatabase lookup, Mod assembly availability check or BackCompatibility resolution was performed.");
         result.Warnings.Add("This static index does not execute Scribe ExposeData, PostLoadInit, BackCompatibility, DefDatabase lookup or CrossRefHandler. It is not a proof that references resolve in the game runtime.");
         return result;
+    }
+
+    private static void WriteIndexArchive(ScribeInventoryResult result, string outputDirectory, string sourceLabel)
+    {
+        Directory.CreateDirectory(outputDirectory);
+        var archivePath = Path.Combine(outputDirectory, sourceLabel + "-index.zip");
+        using var archiveStream = new FileStream(archivePath, FileMode.Create, FileAccess.Write, FileShare.None);
+        using var archive = new ZipArchive(archiveStream, ZipArchiveMode.Create);
+
+        WriteJsonLines(archive, "objects.jsonl", result.Objects);
+        WriteJsonLines(archive, "loadid-definitions.jsonl", result.LoadIdDefinitions);
+        WriteJsonLines(archive, "structural-containment.jsonl", result.StructuralContainment);
+        WriteJsonLines(archive, "def-reference-candidates.jsonl", result.DefReferenceCandidates);
+        WriteJsonLines(archive, "loadid-reference-candidates.jsonl", result.ReferenceCandidates);
+        WriteJsonLines(archive, "dependency-edges.jsonl", result.DependencyEdges);
+        WriteJsonLines(archive, "unresolved-reference-candidates.jsonl", result.UnresolvedReferenceCandidates);
+        WriteJsonLines(archive, "duplicate-loadids.jsonl", result.DuplicateLoadIds);
+        WriteJsonLines(archive, "opaque-node-metadata.jsonl", result.OpaqueNodes);
+        WriteJsonLines(archive, "compressed-payloads.jsonl", result.CompressedPayloads);
+        WriteJsonLines(archive, "dependency-closures.jsonl", result.DependencyClosures);
+
+        result.IndexArchiveFileName = Path.GetFileName(archivePath);
+        result.IndexRecordCounts["objects"] = result.ObjectRecordCount;
+        result.IndexRecordCounts["loadIdDefinitions"] = result.LoadIdDefinitionCount;
+        result.IndexRecordCounts["structuralContainment"] = result.StructuralContainmentCount;
+        result.IndexRecordCounts["defReferenceCandidates"] = result.DefReferenceCandidateCount;
+        result.IndexRecordCounts["loadIdReferenceCandidates"] = result.ReferenceCandidateRecordCount;
+        result.IndexRecordCounts["dependencyEdges"] = result.DependencyEdgeRecordCount;
+        result.IndexRecordCounts["unresolvedReferenceCandidates"] = result.UnresolvedReferenceCandidates.Count;
+        result.IndexRecordCounts["duplicateLoadIds"] = result.DuplicateLoadIds.Count;
+        result.IndexRecordCounts["opaqueNodes"] = result.OpaqueNodeCount;
+        result.IndexRecordCounts["compressedPayloads"] = result.CompressedPayloads.Count;
+        result.IndexRecordCounts["dependencyClosures"] = result.DependencyClosures.Count;
+    }
+
+    private static void WriteJsonLines<T>(ZipArchive archive, string entryName, IEnumerable<T> records)
+    {
+        var entry = archive.CreateEntry(entryName, CompressionLevel.Optimal);
+        using var entryStream = entry.Open();
+        using var writer = new StreamWriter(entryStream, new UTF8Encoding(false));
+        foreach (var record in records)
+        {
+            JsonSerializer.Serialize(writer, record);
+            writer.WriteLine();
+        }
+    }
+
+    public static void TrimForReport(ScribeInventoryResult result)
+    {
+        TrimSample(result.Objects);
+        TrimSample(result.StructuralContainment);
+        TrimSample(result.DefReferenceCandidates);
+        TrimSample(result.ReferenceCandidates);
+        TrimSample(result.DependencyEdges);
+        TrimSample(result.UnresolvedReferenceCandidates);
+        TrimSample(result.OpaqueNodes);
+        TrimSample(result.LoadIdDefinitions);
+    }
+
+    private static void TrimSample<T>(List<T> records)
+    {
+        if (records.Count <= MaxReportSamples) return;
+        var sample = records.Take(MaxReportSamples).ToArray();
+        records.Clear();
+        records.AddRange(sample);
+        records.TrimExcess();
     }
 
     private static void ScanReader(
@@ -296,6 +375,7 @@ internal static class ScribeInventoryAnalyzer
             result.Warnings.Add("Opaque class node was identified but no sidecar archive was configured: " + path);
         }
 
+        result.OpaqueNodeCount++;
         result.OpaqueNodes.Add(new OpaqueNodeRecord(className, path, fileName, bytes.LongLength, hash));
     }
 
@@ -353,6 +433,7 @@ internal static class ScribeInventoryAnalyzer
                 var typeHint = InferDefTypeHint(frame.Name);
                 Increment(result.DefNameCounts, text);
                 Increment(result.DefTypeHintCounts, typeHint);
+                result.DefReferenceCandidateCount++;
                 result.DefReferenceCandidates.Add(new DefReferenceCandidateRecord(
                     text, frame.Name, typeHint, frame.Path, frame.OwnerClassName, frame.OwnerKind, frame.OwnerPath,
                     "Serialized scalar field-name candidate; not validated against DefDatabase."));
@@ -394,6 +475,7 @@ internal static class ScribeInventoryAnalyzer
         Increment(result.MigrationDomainCounts, migrationDomain);
         Increment(result.ObjectRelationshipCounts, objectRelationship);
         Increment(result.ObjectSubsystemCounts, subsystem);
+        result.ObjectRecordCount++;
         result.Objects.Add(new ScribeObjectRecord(className, kind, frame.Path, defName, loadId, basis)
         {
             MigrationDomain = migrationDomain,
@@ -404,11 +486,17 @@ internal static class ScribeInventoryAnalyzer
             SubsystemCandidate = subsystem
         });
         if (frame.EnclosingClassPath is not null)
+        {
+            result.StructuralContainmentCount++;
             result.StructuralContainment.Add(new StructuralContainmentRecord(frame.EnclosingClassPath, frame.Path, kind, loadId,
                 "Nested serialized Class node; structural containment only, not verified Scribe deep ownership"));
+        }
 
         if (!string.IsNullOrWhiteSpace(loadId))
+        {
+            result.LoadIdDefinitionCount++;
             result.LoadIdDefinitions.Add(new LoadIdDefinitionRecord(loadId, GetLoadIdNamespace(loadId), className, kind, frame.Path, defName, migrationDomain, subsystem, basis ?? "inferred identity"));
+        }
     }
 
     private static string Classify(string className, string path)
@@ -609,6 +697,7 @@ internal static class ScribeInventoryAnalyzer
         string fieldName, string? ownerClassName, string? ownerKind, string? ownerPath)
     {
         result.CandidateReferenceCount++;
+        result.ReferenceCandidateRecordCount++;
         Increment(result.ReferencePrefixCounts, prefix);
         Increment(result.ReferenceCountsById, loadId);
         result.ReferenceFirstPathById.TryAdd(loadId, path);
@@ -694,6 +783,7 @@ internal static class ScribeInventoryAnalyzer
             var severity = ClassifyReferenceSeverity(candidate.FieldName, candidate.Prefix);
             var scope = ClassifyMigrationScope(candidate.OwnerPath);
             var group = ClassifyDependencyGroup(candidate.OwnerClassName, candidate.OwnerKind, candidate.OwnerPath, candidate.FieldName);
+            result.DependencyEdgeRecordCount++;
             result.DependencyEdges.Add(new DependencyEdgeRecord(
                 sourceLoadId,
                 candidate.OwnerClassName,
@@ -1557,6 +1647,21 @@ internal static class ScribeInventoryAnalyzer
             var archivePath = Path.Combine(opaquePath, inventory.OpaqueArchiveFileName);
             if (!File.Exists(archivePath))
                 throw new InvalidOperationException("Unknown Mod XML archive file test failed.");
+            if (string.IsNullOrWhiteSpace(inventory.IndexArchiveFileName) ||
+                !File.Exists(Path.Combine(opaquePath, inventory.IndexArchiveFileName)) ||
+                inventory.IndexRecordCounts.GetValueOrDefault("objects") != inventory.ObjectRecordCount ||
+                inventory.IndexRecordCounts.GetValueOrDefault("dependencyEdges") != inventory.DependencyEdgeRecordCount)
+                throw new InvalidOperationException("Complete JSONL index archive metadata test failed.");
+            using (var indexStream = new FileStream(Path.Combine(opaquePath, inventory.IndexArchiveFileName), FileMode.Open, FileAccess.Read, FileShare.Read))
+            using (var indexArchive = new ZipArchive(indexStream, ZipArchiveMode.Read))
+            {
+                var objectsEntry = indexArchive.GetEntry("objects.jsonl")
+                    ?? throw new InvalidOperationException("Object JSONL index entry missing.");
+                using var objectStream = objectsEntry.Open();
+                using var objectReader = new StreamReader(objectStream);
+                if (!objectReader.ReadToEnd().Contains("Thing_SteelWall42", StringComparison.Ordinal))
+                    throw new InvalidOperationException("Full object JSONL index content test failed.");
+            }
             using (var archiveStream = new FileStream(archivePath, FileMode.Open, FileAccess.Read, FileShare.Read))
             using (var archive = new ZipArchive(archiveStream, ZipArchiveMode.Read))
             {
@@ -1581,6 +1686,7 @@ internal static class ScribeInventoryAnalyzer
             Console.WriteLine("- Base64 + zlib/raw Deflate + raw Base64 ushort-grid decoding: PASS");
             Console.WriteLine("- Unknown Mod Class subtree archive: PASS");
             Console.WriteLine("- Bounded XML text capture and identity-only parent value retention: PASS");
+            Console.WriteLine("- Complete JSONL index archive generation: PASS");
             Console.WriteLine("- Input immutability: PASS");
         }
         finally
