@@ -228,7 +228,7 @@ internal static class ScribeInventoryAnalyzer
                     CompleteFrame(frame, parent, result);
                 }
             }
-            else if (reader.NodeType is XmlNodeType.Text or XmlNodeType.CDATA or XmlNodeType.SignificantWhitespace or XmlNodeType.Whitespace)
+            else if (reader.NodeType is XmlNodeType.Text or XmlNodeType.CDATA or XmlNodeType.SignificantWhitespace)
             {
                 if (stack.Count > 0)
                     stack[^1].AppendText(reader.Value);
@@ -1330,6 +1330,22 @@ internal static class ScribeInventoryAnalyzer
         Directory.CreateDirectory(temp);
         try
         {
+            var boundedResult = new ScribeInventoryResult();
+            var boundedOwner = new NodeFrame("thing", "/thing[1]", "Verse.Thing", null);
+            var identityField = new NodeFrame("id", "/thing[1]/id[1]", null, boundedOwner);
+            identityField.AppendText("Thing_Bounded42");
+            CompleteFrame(identityField, boundedOwner, boundedResult);
+            var largeScalarField = new NodeFrame("description", "/thing[1]/description[1]", null, boundedOwner);
+            largeScalarField.AppendText(new string('x', MaxCapturedScalarTextCharacters + 32));
+            CompleteFrame(largeScalarField, boundedOwner, boundedResult);
+            var largePayloadField = new NodeFrame("compressedThingMap", "/thing[1]/compressedThingMap[1]", null, boundedOwner);
+            largePayloadField.AppendText(new string('A', MaxCapturedPayloadTextCharacters + 32));
+            CompleteFrame(largePayloadField, boundedOwner, boundedResult);
+            if (!boundedOwner.DirectValues.TryGetValue("id", out var boundedId) || boundedId != "Thing_Bounded42" ||
+                boundedOwner.DirectValues.ContainsKey("description") || boundedResult.TruncatedTextNodeCount != 2 ||
+                boundedResult.CompressedPayloads.Count != 1 || boundedResult.CompressedPayloads[0].Status != "skipped-input-limit")
+                throw new InvalidOperationException("Bounded XML text capture and identity-only parent value retention test failed.");
+
             var savePath = Path.Combine(temp, "synthetic.rws");
             var opaquePath = Path.Combine(temp, "opaque");
             var rawGrid = new byte[12];
@@ -1555,6 +1571,7 @@ internal static class ScribeInventoryAnalyzer
             Console.WriteLine("- Duplicate LoadID detection: PASS");
             Console.WriteLine("- Base64 + zlib/raw Deflate + raw Base64 ushort-grid decoding: PASS");
             Console.WriteLine("- Unknown Mod Class subtree archive: PASS");
+            Console.WriteLine("- Bounded XML text capture and identity-only parent value retention: PASS");
             Console.WriteLine("- Input immutability: PASS");
         }
         finally
