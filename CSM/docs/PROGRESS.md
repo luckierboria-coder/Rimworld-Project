@@ -6,9 +6,9 @@ feature/csm-m1-save-analyzer
 
 ## Current checkpoint
 
-- Latest implementation checkpoint: 9be82727a03520d3f35d53f836ec43b622123150.
-- GitHub Actions run 48439886688: build, synthetic self-tests, publish and artifact upload all passed.
-- Artifact: CSM-SaveAnalyzer-net10 (97,875 bytes).
+- Latest implementation checkpoint: dd6eff6eab542d3e2690e923f464559edbf23a71.
+- GitHub Actions run 48440907775: build, synthetic self-tests, publish and artifact upload all passed.
+- Artifact: CSM-SaveAnalyzer-net10 (99,442 bytes).
 - A private user-supplied source save and matching ModsConfig.xml have been inspected locally. Neither file, their hashes, colony identifiers, nor their Mod list are committed to this public repository.
 - The source save was not modified. No target B save was supplied, so A/B preflight and migration have not been run.
 - No migration engine has been started.
@@ -45,7 +45,7 @@ feature/csm-m1-save-analyzer
 - Native compressedThingMapDeflate and compressedThingMap handling.
 - Decodes compressed Thing-map payloads as candidate little-endian ushort-per-cell grids and validates cell count against MapInfo.Size where available.
 - Reports shortHash frequencies; does not map them to ThingDef names without runtime DefDatabase/back-compat data.
-- Preserves fully qualified non-core Class-typed XML subtrees in sidecars with structural path, UTF-8 length and SHA-256.
+- Preserves fully qualified non-core Class-typed XML subtrees as entries in one compressed ZIP archive, with structural path, UTF-8 length and SHA-256.
 - Unqualified Class names are now treated as ambiguous rather than automatically classified as Mod classes. This avoids mistaking common vanilla serialized types such as Pawn, Plant, Building and ThingWithComps for Mod types.
 - Sidecars are XML re-serializations, not byte-for-byte slices. The original save remains untouched.
 - Synthetic tests cover zlib, raw Deflate fallback, raw Base64 grid, duplicate IDs, unresolved references, unknown Mod sidecars, unqualified-Class ambiguity and input immutability.
@@ -56,8 +56,10 @@ feature/csm-m1-save-analyzer
 - Candidate edges record source Class/path/kind, source LoadID when indexed, field name, target LoadID/prefix/kind, target definition count, static resolution status, potential-impact tier and migration scope.
 - Edge confidence is explicitly labeled as a static LoadID-shaped text candidate, not a runtime-confirmed Scribe_References edge.
 - Counts include all detected candidates with an owner; detailed edge records are capped to the analyzer's stored reference sample limit.
-- Unqualified Class names are reported separately as ambiguous and are not emitted as Mod sidecars.
+- Candidate edges are grouped into Pawn trackers/state, ThingOwner/container contents, bills/work orders, zones/areas, storage groups, map/game components, world objects, faction/research state, map Things/buildings and global state.
+- Unqualified Class names are reported separately as ambiguous and are not emitted as Mod archive entries.
 - Added analyze-source so an A save can be inventoried before target B exists; it also compares embedded meta/modIds with the supplied ModsConfig activeMods list and order.
+- Bundled unknown Mod XML snapshots into a single compressed archive rather than creating thousands of loose files.
 
 ## Evidence boundaries
 
