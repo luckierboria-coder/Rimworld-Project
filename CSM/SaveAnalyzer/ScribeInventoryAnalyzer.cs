@@ -18,6 +18,7 @@ internal sealed class ScribeInventoryResult
     public Dictionary<string, int> ObjectKindCounts { get; } = new(StringComparer.OrdinalIgnoreCase);
     public Dictionary<string, int> MigrationDomainCounts { get; } = new(StringComparer.OrdinalIgnoreCase);
     public Dictionary<string, int> ObjectRelationshipCounts { get; } = new(StringComparer.OrdinalIgnoreCase);
+    public Dictionary<string, int> ObjectSubsystemCounts { get; } = new(StringComparer.OrdinalIgnoreCase);
     public Dictionary<string, int> DefNameCounts { get; } = new(StringComparer.OrdinalIgnoreCase);
     public List<ScribeObjectRecord> Objects { get; } = [];
     public List<StructuralContainmentRecord> StructuralContainment { get; } = [];
@@ -53,6 +54,7 @@ internal sealed record ScribeObjectRecord(string ClassName, string Kind, string 
     public string ObjectRelationship { get; init; } = "Unknown";
     public string RelationshipEvidence { get; init; } = "Structural XML containment only; not verified Scribe ownership";
     public string CandidateLoadIdNamespace { get; init; } = "Unknown";
+    public string SubsystemCandidate { get; init; } = "UnclassifiedRequiresAudit";
 }
 internal sealed record LoadIdDefinitionRecord(string LoadId, string LoadIdNamespace, string Kind, string Path, string IdentityBasis);
 internal sealed record LoadIdDuplicateRecord(string LoadId, int DefinitionCount, List<string> Paths);
@@ -75,6 +77,7 @@ internal sealed record DependencyEdgeRecord(string? SourceLoadId, string? Source
     public bool IsUniquelyResolved => TargetDefinitionCount == 1;
     public string ResolutionStatus => TargetDefinitionCount switch { 0 => "Not indexed", 1 => "Unique candidate", _ => "Ambiguous duplicate candidates" };
     public string SourceMigrationDomain { get; init; } = "Unknown";
+    public string SourceSubsystemCandidate { get; init; } = "UnclassifiedRequiresAudit";
 }
 internal sealed record OpaqueNodeRecord(string ClassName, string Path, string FileName, long Utf8Bytes, string Sha256);
 internal sealed record CompressedPayloadRecord(string ElementName, string Path, string Status, string Format, int EncodedBytes, int DecodedBytes, string? DecodedSha256, int? MapWidth, int? MapVerticalSize, int? MapHeight, int? ExpectedCellCount, int? DecodedCellCount, int? NonZeroCellCount, int? UniqueShortHashCount, bool? LengthMatchesMapSize, List<ShortHashCount> TopShortHashes, string? Detail);
@@ -330,15 +333,18 @@ internal static class ScribeInventoryAnalyzer
         var (loadId, basis) = DeriveLoadId(frame, kind, defName);
         var migrationDomain = ClassifyMigrationDomain(frame.Path, kind);
         var objectRelationship = ClassifyObjectRelationship(frame, kind);
+        var subsystem = ClassifyObjectSubsystem(frame, kind);
         Increment(result.MigrationDomainCounts, migrationDomain);
         Increment(result.ObjectRelationshipCounts, objectRelationship);
+        Increment(result.ObjectSubsystemCounts, subsystem);
         result.Objects.Add(new ScribeObjectRecord(className, kind, frame.Path, defName, loadId, basis)
         {
             MigrationDomain = migrationDomain,
             CandidateLoadIdNamespace = loadId is null ? "Unknown" : GetLoadIdNamespace(loadId),
             ParentObjectPath = frame.EnclosingClassPath,
             ParentObjectClassName = frame.EnclosingClassName,
-            ObjectRelationship = objectRelationship
+            ObjectRelationship = objectRelationship,
+            SubsystemCandidate = subsystem
         });
         if (frame.EnclosingClassPath is not null)
             result.StructuralContainment.Add(new StructuralContainmentRecord(frame.EnclosingClassPath, frame.Path, kind, loadId,
@@ -641,7 +647,8 @@ internal static class ScribeInventoryAnalyzer
                 SourceNamespace = sourceLoadId is null ? "Unknown" : GetLoadIdNamespace(sourceLoadId),
                 TargetNamespace = candidate.TargetNamespace,
                 TargetObjectPath = uniquelyResolved ? matches[0].Path : null,
-                SourceMigrationDomain = ClassifyMigrationDomain(candidate.OwnerPath, candidate.OwnerKind ?? string.Empty)
+                SourceMigrationDomain = ClassifyMigrationDomain(candidate.OwnerPath, candidate.OwnerKind ?? string.Empty),
+                SourceSubsystemCandidate = ClassifyObjectSubsystem(candidate.OwnerPath, candidate.OwnerClassName, candidate.OwnerKind)
             });
         }
 
@@ -727,6 +734,70 @@ internal static class ScribeInventoryAnalyzer
         if (frame.Path.Contains("/factions[", StringComparison.OrdinalIgnoreCase))
             return "FactionRegistryMemberCandidate";
         return frame.EnclosingClassPath is null ? "TopLevelSerializedObjectCandidate" : "NestedSerializedObjectCandidate";
+    }
+
+    private static string ClassifyObjectSubsystem(NodeFrame frame, string kind) =>
+        ClassifyObjectSubsystem(frame.Path, frame.ClassName, kind, frame.EnclosingClassName);
+
+    private static string ClassifyObjectSubsystem(string path, string? className, string? kind, string? parentClassName = null)
+    {
+        var typeName = (className ?? string.Empty).Split(',')[0].Trim();
+        var parentType = (parentClassName ?? string.Empty).Split(',')[0].Trim();
+
+        if (kind == "Map" || path.Contains("/maps[", StringComparison.OrdinalIgnoreCase) &&
+            Regex.IsMatch(path, @"/maps\\[\\d+\\]/li\\[\\d+\\]$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
+            return "MapContainers";
+        if (path.Contains("/worldPawns[", StringComparison.OrdinalIgnoreCase))
+            return "WorldPawnsRegistry";
+        if (path.Contains("/worldObjects[", StringComparison.OrdinalIgnoreCase))
+            return "WorldObjectsRegistry";
+        if (path.Contains("/factionManager[", StringComparison.OrdinalIgnoreCase) ||
+            path.Contains("/factions[", StringComparison.OrdinalIgnoreCase))
+            return "FactionRegistry";
+        if (path.Contains("/researchManager[", StringComparison.OrdinalIgnoreCase))
+            return "ResearchManager";
+        if (path.Contains("/billStack[", StringComparison.OrdinalIgnoreCase) ||
+            path.Contains("/bills[", StringComparison.OrdinalIgnoreCase) || kind == "Bill" ||
+            typeName.Contains("BillStack", StringComparison.OrdinalIgnoreCase))
+            return "BillStack";
+        if (path.Contains("/zoneManager[", StringComparison.OrdinalIgnoreCase) ||
+            path.Contains("/zones[", StringComparison.OrdinalIgnoreCase) || kind == "Zone")
+            return "Zones";
+        if (path.Contains("/areaManager[", StringComparison.OrdinalIgnoreCase) ||
+            path.Contains("/areas[", StringComparison.OrdinalIgnoreCase) || kind == "Area")
+            return "Areas";
+        if (path.Contains("/storageGroup", StringComparison.OrdinalIgnoreCase) ||
+            typeName.Contains("StorageGroup", StringComparison.OrdinalIgnoreCase))
+            return "StorageGroups";
+        if (typeName.Contains("MapComponent", StringComparison.OrdinalIgnoreCase) ||
+            path.Contains("/mapComponents[", StringComparison.OrdinalIgnoreCase))
+            return "MapComponents";
+        if (typeName.Contains("WorldComponent", StringComparison.OrdinalIgnoreCase) ||
+            typeName.Contains("GameComponent", StringComparison.OrdinalIgnoreCase) ||
+            path.Contains("/gameComponents[", StringComparison.OrdinalIgnoreCase) ||
+            path.Contains("/worldComponents[", StringComparison.OrdinalIgnoreCase))
+            return "WorldOrGameComponents";
+
+        string[] pawnTrackerSegments =
+        [
+            "/needs[", "/healthTracker[", "/skills[", "/apparel[", "/equipment[", "/inventory[",
+            "/genes[", "/abilities[", "/relations[", "/story[", "/records[", "/mindState[",
+            "/jobs[", "/stances[", "/workSettings[", "/guest[", "/royalty[", "/ideo[",
+            "/ageTracker[", "/carryTracker[", "/drafter[", "/timetable[", "/training[",
+            "/foodRestriction[", "/drugPolicy[", "/outfits[", "/mechanitor["
+        ];
+        if (pawnTrackerSegments.Any(segment => path.Contains(segment, StringComparison.OrdinalIgnoreCase)) ||
+            parentType.Equals("Pawn", StringComparison.OrdinalIgnoreCase))
+            return "PawnTrackersAndState";
+
+        if (typeName.Contains("ThingOwner", StringComparison.OrdinalIgnoreCase) ||
+            path.Contains("/innerContainer[", StringComparison.OrdinalIgnoreCase) ||
+            path.Contains("/innerList[", StringComparison.OrdinalIgnoreCase) ||
+            path.Contains("/contents[", StringComparison.OrdinalIgnoreCase))
+            return "ThingOwnerContainers";
+        if (path.Contains("/maps[", StringComparison.OrdinalIgnoreCase) && kind is "Thing" or "Pawn")
+            return "MapThingsAndPawns";
+        return "UnclassifiedRequiresAudit";
     }
 
     private static string ClassifyMigrationDomain(string path, string kind)
