@@ -82,7 +82,8 @@ internal static class Program
             Console.WriteLine("JSON: " + jsonPath);
             Console.WriteLine("Markdown: " + markdownPath);
             if (Directory.Exists(opaqueDirectory))
-                Console.WriteLine("Opaque Mod XML sidecars: " + opaqueDirectory);
+                Console.WriteLine("Opaque Mod XML archive: " + Path.Combine(opaqueDirectory,
+                    report.Source.ScribeInventory?.OpaqueArchiveFileName ?? (Path.GetFileName(opaqueDirectory) + "-opaque-nodes.zip")));
             Console.WriteLine("No migration or save modification was performed.");
             return 0;
         }
@@ -338,7 +339,8 @@ internal static class Program
             Console.WriteLine("JSON: " + fullPrefix + ".json");
             Console.WriteLine("Markdown: " + fullPrefix + ".md");
             if (Directory.Exists(opaqueDirectory))
-                Console.WriteLine("Opaque Mod XML sidecars: " + opaqueDirectory);
+                Console.WriteLine("Opaque Mod XML archive: " + Path.Combine(opaqueDirectory,
+                    report.Source.ScribeInventory?.OpaqueArchiveFileName ?? (Path.GetFileName(opaqueDirectory) + "-opaque-nodes.zip")));
             Console.WriteLine("No migration or save modification was performed.");
             return 0;
         }
@@ -664,6 +666,8 @@ internal static class Program
         b.AppendLine("- Reference candidates without a Class owner: " + inventory.UnownedReferenceCandidateCount);
         b.AppendLine("- Ambiguous unqualified Class nodes: " + inventory.AmbiguousClassCounts.Values.Sum());
         b.AppendLine("- Opaque Mod XML nodes: " + inventory.OpaqueNodes.Count);
+        if (!string.IsNullOrWhiteSpace(inventory.OpaqueArchiveFileName))
+            b.AppendLine("- Opaque XML archive: " + inventory.OpaqueArchiveFileName);
         b.AppendLine();
 
         if (inventory.DependencyScopeCounts.Count > 0 || inventory.DependencySeverityCounts.Count > 0)
@@ -725,7 +729,7 @@ internal static class Program
 
         if (inventory.OpaqueNodes.Count > 0)
         {
-            b.AppendLine("Opaque Mod XML sidecars:");
+            b.AppendLine("Opaque Mod XML archive entries (first 20):");
             foreach (var item in inventory.OpaqueNodes.Take(20))
                 b.AppendLine("- " + item.ClassName + " — " + item.FileName + " (SHA-256 " + item.Sha256 + ")");
             b.AppendLine();
