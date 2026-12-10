@@ -42,6 +42,9 @@ internal sealed class ScribeInventoryResult
     internal Dictionary<string, LoadIdDefinitionRecord> UniqueLoadIdDefinitions { get; } = new(StringComparer.Ordinal);
     internal Dictionary<string, List<LoadIdDefinitionRecord>> DuplicateLoadIdDefinitions { get; } = new(StringComparer.Ordinal);
     internal Dictionary<string, string> LoadIdByObjectPath { get; } = new(StringComparer.Ordinal);
+    internal StreamWriter? DefReferenceCandidateWriter { get; set; }
+    internal string? DefReferenceCandidateSpoolPath { get; set; }
+    internal string? ResolvedDefReferenceCandidateSpoolPath { get; set; }
 
     internal IReadOnlyList<LoadIdDefinitionRecord> GetLoadIdDefinitions(string loadId)
     {
@@ -188,6 +191,8 @@ internal static class ScribeInventoryAnalyzer
         result.ObjectSpoolPath = Path.Combine(spoolDirectory, "objects.jsonl");
         result.StructuralContainmentSpoolPath = Path.Combine(spoolDirectory, "structural-containment.jsonl");
         result.LoadIdDefinitionSpoolPath = Path.Combine(spoolDirectory, "loadid-definitions.jsonl");
+        result.DefReferenceCandidateSpoolPath = Path.Combine(spoolDirectory, "def-reference-candidates.raw.jsonl");
+        result.ResolvedDefReferenceCandidateSpoolPath = Path.Combine(spoolDirectory, "def-reference-candidates.resolved.jsonl");
 
         try
         {
@@ -212,6 +217,9 @@ internal static class ScribeInventoryAnalyzer
             using (var loadIdDefinitionWriter = new StreamWriter(
                 new FileStream(result.LoadIdDefinitionSpoolPath!, FileMode.Create, FileAccess.Write, FileShare.None),
                 new UTF8Encoding(false)))
+            using (var defReferenceWriter = new StreamWriter(
+                new FileStream(result.DefReferenceCandidateSpoolPath!, FileMode.Create, FileAccess.Write, FileShare.None),
+                new UTF8Encoding(false)))
             using (var referenceWriter = new StreamWriter(
                 new FileStream(result.ReferenceCandidateSpoolPath!, FileMode.Create, FileAccess.Write, FileShare.None),
                 new UTF8Encoding(false)))
@@ -219,6 +227,7 @@ internal static class ScribeInventoryAnalyzer
                 result.ObjectWriter = objectWriter;
                 result.StructuralContainmentWriter = containmentWriter;
                 result.LoadIdDefinitionWriter = loadIdDefinitionWriter;
+                result.DefReferenceCandidateWriter = defReferenceWriter;
                 result.ReferenceCandidateWriter = referenceWriter;
                 if (!string.IsNullOrWhiteSpace(opaqueDirectory))
                 {
@@ -239,6 +248,7 @@ internal static class ScribeInventoryAnalyzer
             result.ObjectWriter = null;
             result.StructuralContainmentWriter = null;
             result.LoadIdDefinitionWriter = null;
+            result.DefReferenceCandidateWriter = null;
             BuildReferenceResolution(result);
             BuildDependencyClosures(result);
             if (!string.IsNullOrWhiteSpace(opaqueDirectory))
@@ -268,6 +278,7 @@ internal static class ScribeInventoryAnalyzer
             result.ObjectWriter = null;
             result.StructuralContainmentWriter = null;
             result.LoadIdDefinitionWriter = null;
+            result.DefReferenceCandidateWriter = null;
             try { Directory.Delete(spoolDirectory, recursive: true); } catch { }
         }
     }
@@ -288,7 +299,7 @@ internal static class ScribeInventoryAnalyzer
                 WriteJsonLinesFromFile(archive, "objects.jsonl", result.ObjectSpoolPath ?? throw new InvalidOperationException("Object spool is unavailable.")),
                 WriteJsonLinesFromFile(archive, "loadid-definitions.jsonl", result.LoadIdDefinitionSpoolPath ?? throw new InvalidOperationException("LoadID definition spool is unavailable.")),
                 WriteJsonLinesFromFile(archive, "structural-containment.jsonl", result.StructuralContainmentSpoolPath ?? throw new InvalidOperationException("Structural containment spool is unavailable.")),
-                WriteJsonLines(archive, "def-reference-candidates.jsonl", result.DefReferenceCandidates),
+                WriteJsonLinesFromFile(archive, "def-reference-candidates.jsonl", result.ResolvedDefReferenceCandidateSpoolPath ?? throw new InvalidOperationException("Resolved Def reference spool is unavailable.")),
                 WriteJsonLinesFromFile(archive, "loadid-reference-candidates.jsonl", result.ResolvedReferenceCandidateSpoolPath ?? throw new InvalidOperationException("Resolved reference spool is unavailable.")),
                 WriteJsonLinesFromFile(archive, "dependency-edges.jsonl", result.DependencyEdgeSpoolPath ?? throw new InvalidOperationException("Dependency edge spool is unavailable.")),
                 WriteJsonLines(archive, "unresolved-reference-candidates.jsonl", result.UnresolvedReferenceCandidates),
@@ -652,9 +663,15 @@ internal static class ScribeInventoryAnalyzer
                 Increment(result.DefNameCounts, text);
                 Increment(result.DefTypeHintCounts, typeHint);
                 result.DefReferenceCandidateCount++;
-                result.DefReferenceCandidates.Add(new DefReferenceCandidateRecord(
+                var candidate = new DefReferenceCandidateRecord(
                     text, frame.Name, typeHint, frame.Path, frame.OwnerClassName, frame.OwnerKind, frame.OwnerPath,
-                    "Serialized scalar field-name candidate; not validated against DefDatabase."));
+                    "Serialized scalar field-name candidate; not validated against DefDatabase.");
+                var writer = result.DefReferenceCandidateWriter
+                    ?? throw new InvalidOperationException("Def reference spool writer is not available during XML scanning.");
+                writer.Write(JsonSerializer.Serialize(candidate));
+                writer.Write((char)10);
+                if (result.DefReferenceCandidates.Count < MaxReportSamples)
+                    result.DefReferenceCandidates.Add(candidate);
             }
 
             // Direct identity fields belong to the owning Class node; they define an object,
@@ -1002,13 +1019,27 @@ internal static class ScribeInventoryAnalyzer
 
         var definitionsByPath = result.LoadIdByObjectPath;
 
-        for (var i = 0; i < result.DefReferenceCandidates.Count; i++)
+        var resolvedDefPath = result.ResolvedDefReferenceCandidateSpoolPath
+            ?? throw new InvalidOperationException("Resolved Def reference spool path is unavailable.");
+        result.DefReferenceCandidates.Clear();
+        var defSampleIndex = 0;
+        using (var defWriter = new StreamWriter(
+            new FileStream(resolvedDefPath, FileMode.Create, FileAccess.Write, FileShare.None),
+            new UTF8Encoding(false)))
         {
-            var candidate = result.DefReferenceCandidates[i];
-            var ownerLoadId = candidate.OwnerPath is not null && definitionsByPath.TryGetValue(candidate.OwnerPath, out var id)
-                ? id
-                : null;
-            result.DefReferenceCandidates[i] = candidate with { OwnerLoadId = ownerLoadId };
+            foreach (var candidate in ReadJsonLines<DefReferenceCandidateRecord>(
+                result.DefReferenceCandidateSpoolPath ?? throw new InvalidOperationException("Raw Def reference spool path is unavailable.")))
+            {
+                var ownerLoadId = candidate.OwnerPath is not null && definitionsByPath.TryGetValue(candidate.OwnerPath, out var id)
+                    ? id
+                    : null;
+                var resolvedCandidate = candidate with { OwnerLoadId = ownerLoadId };
+                defWriter.Write(JsonSerializer.Serialize(resolvedCandidate));
+                defWriter.Write((char)10);
+                if (defSampleIndex < MaxReportSamples)
+                    result.DefReferenceCandidates.Add(resolvedCandidate);
+                defSampleIndex++;
+            }
         }
 
         var resolvedReferencePath = result.ResolvedReferenceCandidateSpoolPath
@@ -1914,12 +1945,15 @@ internal static class ScribeInventoryAnalyzer
             if (large.ObjectRecordCount != 5001 || large.Objects.Count != MaxReportSamples ||
                 large.LoadIdDefinitionCount != 5001 || large.LoadIdDefinitions.Count != MaxReportSamples)
                 throw new InvalidOperationException("Disk-backed object/LoadID indexing did not preserve all records while bounding report samples.");
+            if (large.DefReferenceCandidateCount != 5001 || large.DefReferenceCandidates.Count != MaxReportSamples)
+                throw new InvalidOperationException("Disk-backed Def-reference indexing did not preserve all records while bounding report samples.");
             if (large.ReferenceCandidateRecordCount != 10002 || large.ReferenceCandidates.Count != MaxReportSamples ||
                 large.DependencyEdgeRecordCount != 10002 || large.DependencyEdges.Count != MaxReportSamples)
                 throw new InvalidOperationException("Disk-backed reference/edge indexing did not preserve all records while bounding report samples.");
             if (File.Exists(large.ReferenceCandidateSpoolPath!) || File.Exists(large.ResolvedReferenceCandidateSpoolPath!) ||
                 File.Exists(large.DependencyEdgeSpoolPath!) || File.Exists(large.ObjectSpoolPath!) ||
-                File.Exists(large.StructuralContainmentSpoolPath!) || File.Exists(large.LoadIdDefinitionSpoolPath!))
+                File.Exists(large.StructuralContainmentSpoolPath!) || File.Exists(large.LoadIdDefinitionSpoolPath!) ||
+                File.Exists(large.DefReferenceCandidateSpoolPath!) || File.Exists(large.ResolvedDefReferenceCandidateSpoolPath!))
                 throw new InvalidOperationException("Temporary JSONL index spool files were not cleaned up after analysis.");
 
             var largeIndexDirectory = Path.Combine(temp, "large-index-output");
@@ -1927,6 +1961,7 @@ internal static class ScribeInventoryAnalyzer
             if (!largeIndexed.IndexArchiveVerified || string.IsNullOrWhiteSpace(largeIndexed.IndexArchiveSha256) ||
                 largeIndexed.IndexRecordCounts.GetValueOrDefault("objects") != 5001 ||
                 largeIndexed.IndexRecordCounts.GetValueOrDefault("loadIdDefinitions") != 5001 ||
+                largeIndexed.IndexRecordCounts.GetValueOrDefault("defReferenceCandidates") != 5001 ||
                 largeIndexed.IndexRecordCounts.GetValueOrDefault("loadIdReferenceCandidates") != 10002 ||
                 largeIndexed.IndexRecordCounts.GetValueOrDefault("dependencyEdges") != 10002)
                 throw new InvalidOperationException("Full JSONL index archive record-count test failed.");
@@ -1950,6 +1985,7 @@ internal static class ScribeInventoryAnalyzer
                 }
                 if (CountLines(indexArchive, "objects.jsonl") != 5001 ||
                     CountLines(indexArchive, "loadid-definitions.jsonl") != 5001 ||
+                    CountLines(indexArchive, "def-reference-candidates.jsonl") != 5001 ||
                     CountLines(indexArchive, "loadid-reference-candidates.jsonl") != 10002 ||
                     CountLines(indexArchive, "dependency-edges.jsonl") != 10002)
                     throw new InvalidOperationException("Full JSONL index archive completeness test failed.");
