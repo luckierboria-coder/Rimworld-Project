@@ -278,3 +278,11 @@ feature/csm-m1-save-analyzer
 - The analyzer always emits `MigrationCertified=false` and `MigrationOutputAllowed=false`, even when no static findings are present. This matrix prioritizes evidence; it is not a runtime diagnosis or migration authorization.
 - Added synthetic coverage for duplicate target LoadIDs, ambiguous cross-save collisions and an unclassified fully-qualified serialized object. CI is running for this increment.
 - Real source save remains unprocessed by the C# analyzer until the synthetic parser/preflight suite is complete; no target B save or migration engine is available.
+
+
+### M1.3 follow-up — Mode B natural-environment protection
+
+- Tightened cross-save map-local collision disposition. A static path under `maps` is no longer described as an immediate Source Override candidate.
+- The analyzer now reports a map-local collision candidate and explicitly requires runtime natural-vs-player-created classification before Source Override can even be considered.
+- The preflight matrix checks the research merge adapter whenever both saves contain a ResearchManager section, and counts all serialized Def candidates requiring runtime DefDatabase validation (not only A/B differences).
+- This preserves M0's rule that B's natural terrain, rock, natural roofs and wild plants remain authoritative. The analyzer still does not write or override save data.
