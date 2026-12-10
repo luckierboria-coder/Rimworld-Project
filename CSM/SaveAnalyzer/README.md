@@ -9,6 +9,14 @@ Requires the .NET 10 SDK. This project intentionally has no RimWorld assembly re
     dotnet build CSM/SaveAnalyzer/CSM.SaveAnalyzer.csproj -c Release
     dotnet run --project CSM/SaveAnalyzer/CSM.SaveAnalyzer.csproj -c Release -- --self-test
 
+## Prebuilt Windows tool
+
+The CI workflow publishes a self-contained Windows x64 artifact named CSM-SaveAnalyzer-win-x64-portable. Download it from a successful GitHub Actions run, extract it, and run the executable from PowerShell. No separate .NET installation is required.
+
+    .\CSM.SaveAnalyzer.exe analyze-source --source "A.rws" --source-mods-config "ModsConfig.xml" --out "CSM-Source-Report"
+
+The analyzer is read-only. Reports and the compressed opaque-XML archive are written beside the chosen output prefix.
+
 ## Analyze one source save
 
 Useful when A is available but the destination save B has not yet been created or supplied:
