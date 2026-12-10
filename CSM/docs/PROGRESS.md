@@ -6,8 +6,9 @@ feature/csm-m1-save-analyzer
 
 ## Current checkpoint
 
-- Latest implementation checkpoint: 43fdcb6e5122d2eeb759fb669efdf6c6747bc357.
-- GitHub Actions run 48441631985: Linux build, synthetic self-tests, publish and artifact upload passed; Windows portable job is being verified.
+- Latest fully validated checkpoint before this update: 2a0a80ad9597fff343a473e1e11a20ab648a98fa.
+- GitHub Actions run 48466074308: Linux and Windows portable builds and synthetic self-tests passed.
+- Subsequent M1.2.2 commits are extending namespace-aware graph resolution and subsystem candidates; their CI results are tracked separately and must pass before those changes are considered validated.
 - A self-contained Windows x64 artifact is also published by the workflow and runs the same self-tests without requiring a separate .NET installation.
 - A private user-supplied source save and matching ModsConfig.xml have been inspected locally. Neither file, their hashes, colony identifiers, nor their Mod list are committed to this public repository.
 - The source save was not modified. No target B save was supplied, so A/B preflight and migration have not been run.
@@ -56,7 +57,7 @@ feature/csm-m1-save-analyzer
 - Candidate edges record source Class/path/kind, source LoadID when indexed, field name, target LoadID/prefix/kind, target definition count, static resolution status, potential-impact tier and migration scope.
 - Direct identity fields on their owning Class object are excluded from outgoing edges; this prevents an object's own ID from becoming a false self-dependency.
 - Edge confidence is explicitly labeled as a static LoadID-shaped text candidate, not a runtime-confirmed Scribe_References edge.
-- Counts include all detected candidates with an owner; detailed edge records are capped to the analyzer's stored reference sample limit.
+- All detected owner-associated candidates are retained as in-memory dependency edges; no fixed 10,000-edge sample cap remains. This is complete for a successful run but not yet bounded-memory.
 - Candidate edges are grouped into Pawn trackers/state, ThingOwner/container contents, bills/work orders, zones/areas, storage groups, map/game components, world objects, faction/research state, map Things/buildings and global state.
 - Unqualified Class names are reported separately as ambiguous and are not emitted as Mod archive entries.
 - Added analyze-source so an A save can be inventoried before target B exists; it also compares embedded meta/modIds with the supplied ModsConfig activeMods list and order.
@@ -100,10 +101,10 @@ feature/csm-m1-save-analyzer
 
 - Approved Mode B Source Override recorded in M0 baseline (776a402); implementation remains M2.
 - Static Class containment records added independently from reference candidate edges; opaque subtree scanning retains enclosing Class and inherited map context (97bdad5).
-- Reference evidence labels distinguish likely incidental scalar text, identity-like fields, collection entries, reference-like field names and generic LoadID-shaped text. Def/recipe scalar fields excluded. Duplicate target matches now explicitly labeled ambiguous rather than unique. Existing resolved boolean still means at least one indexed candidate, not a runtime certification.
+- Reference evidence labels distinguish likely incidental scalar text, identity-like fields, collection entries, reference-like field names and generic LoadID-shaped text. Def/recipe scalar fields excluded. Duplicate target matches now explicitly labeled ambiguous rather than unique. The `Resolved` boolean now means exactly one indexed target candidate; duplicates are ambiguous and have no selected target path. This is still static XML evidence, not runtime certification.
 - Markdown reports include evidence and resolution labels (e110e24).
-- Synthetic regression assertions added for nested opaque containment, incidental text and duplicate-target ambiguity; CI verification pending at this checkpoint.
-- Remaining: full scalable object/reference storage (existing sample caps remain), classless nodes and exact ownership adapters, runtime Def/ShortHash mapping, real-save C# execution. Historical private save and ModsConfig metadata located but raw-byte access denied in this session. No private data committed. No migration code implemented.
+- Synthetic regression assertions cover nested opaque containment, incidental text and duplicate-target ambiguity; the earlier CI run for that increment passed.
+- Remaining: bounded-memory/disk-backed indexing, classless nodes and exact ownership adapters, runtime Def/ShortHash mapping, and game-runtime validation. Real-save C# execution is intentionally deferred until CSM's parser and synthetic validation work is complete. No private data committed. No migration code implemented.
 
 ## M1.2.2 initial implementation checkpoint — 2026-12-10
 
@@ -138,3 +139,15 @@ feature/csm-m1-save-analyzer
 - Single-source and A/B reports expose duplicate PackageIds separately from missing/extra PackageIds and load-order differences.
 - Added synthetic regression coverage for duplicate PackageIds and their appearance in the single-source comparison result.
 - Analyzer version is 0.3.0-alpha.
+
+## M1.2.2 — Namespace-aware graph and subsystem candidates (in progress)
+
+- LoadID definitions and reference candidates now retain a canonical namespace independently of coarse object kind.
+- Dependency edges retain source and target namespaces. Exact full LoadID matching is used; equal numeric suffixes in `Thing_`, `Map_` and `WorldObject_` namespaces remain distinct.
+- Resolution is strict: only exactly one indexed target definition is considered uniquely resolved. Duplicate targets are ambiguous, and no arbitrary target path is assigned. The `Resolved` and `TargetResolved` booleans mean unique resolution only.
+- Unique dependency edges expose the exact target object's structural path. Ambiguous duplicate reports retain all candidate definition paths.
+- Added separate unique/ambiguous/unresolved candidate counts and deterministic edge ordering.
+- Added subsystem candidates for Map containers/residents, WorldPawns, world objects, factions, research, BillStack, zones, areas, storage groups, map/game components, Pawn tracker/state and ThingOwner containers. Edge records include the source subsystem candidate.
+- Synthetic fixtures cover parent-object context, component/container relationships, namespace isolation, unique target-node linking, ambiguous target non-linking, and BillStack/zone/area/storage/component/Pawn tracker subsystem candidates.
+- All labels remain static structural candidates, not runtime ownership, Scribe reference or migration-authority proof.
+- Current code changes are undergoing CI. Do not process the user's real save yet; use it only after the CSM parser and synthetic validation work is complete.
