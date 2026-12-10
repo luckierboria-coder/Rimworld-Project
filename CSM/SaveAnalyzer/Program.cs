@@ -1537,6 +1537,9 @@ internal static class Program
             b.AppendLine("  - " + truncated.ElementName + " at " + truncated.Path + " (" + truncated.CapturedCharacters + "/" + truncated.CaptureLimitCharacters + " chars" + (truncated.PayloadCandidate ? ", payload" : "") + ")");
         b.AppendLine("- Candidate LoadID definitions: " + inventory.LoadIdDefinitionCount);
         b.AppendLine("- Complete record index archive: " + (inventory.IndexArchiveFileName ?? "not generated"));
+        b.AppendLine("- Index format version: " + (inventory.IndexManifest?.FormatVersion ?? "—"));
+        b.AppendLine("- Index manifest SHA-256: " + (inventory.IndexManifestSha256 ?? "—"));
+        b.AppendLine("- Index manifest entries: " + (inventory.IndexManifest?.Entries.Count ?? 0));
         foreach (var item in inventory.IndexRecordCounts.OrderBy(x => x.Key, StringComparer.OrdinalIgnoreCase))
             b.AppendLine("  - " + item.Key + ": " + item.Value);
         b.AppendLine("- Candidate reference values: " + inventory.CandidateReferenceCount);
