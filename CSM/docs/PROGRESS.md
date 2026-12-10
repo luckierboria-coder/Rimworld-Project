@@ -11,11 +11,11 @@ feature/csm-m1-save-analyzer
 - M1.3 static migration preflight is implemented. It always fails closed (`MigrationCertified=false`, `MigrationOutputAllowed=false`). Mode B map-local conflicts still require exact runtime natural-vs-player-created classification before Source Override can be considered.
 - Analyzer version remains `0.4.0-alpha`; the analyzer is read-only and patch-version independent.
 - M1.4 streams high-cardinality records to temporary JSONL files during parsing/resolution: objects, LoadID definitions, structural containment, Def-reference candidates, raw/resolved LoadID references, dependency edges, unresolved-reference records and opaque-node metadata. Complete JSONL files are copied into the verified index ZIP; JSON/Markdown retain at most 500 samples per large collection.
-- LoadID identity handling uses a unique-definition dictionary plus a duplicate-only dictionary. Temporary owner-path/reference lookup maps are released after resolution; object-path, parent-child and map-root indexes are released after closure generation. Map closure reads dependency-edge JSONL records on demand through a compact source-path-to-byte-offset index rather than retaining full edge objects.
-- Latest code commit: `72603ba690058bd1723f0f9394544f74e38cfa34`. GitHub Actions run `48488195808` passed Linux build, synthetic tests, Linux portable publish/self-test, Windows portable publish/self-test, and all three artifact uploads.
+- LoadID identity handling uses a unique-definition dictionary plus a duplicate-only dictionary. Temporary owner-path/reference lookup maps are released after resolution. Map closure reads structural-containment and dependency-edge JSONL records on demand through compact parent/source-path-to-byte-offset indexes; it no longer builds a full object-path set or parent-to-child path lists, and releases its temporary indexes after closure generation.
+- Latest code commit: `bfc21fe7d3cf84219b12ec14dbb0349b615d43fa`. GitHub Actions run `48489015676` passed Linux build, synthetic tests, Linux portable publish/self-test, Windows portable publish/self-test, and all three artifact uploads.
 - Synthetic coverage includes 5,001 object records, 5,001 LoadID definitions, 5,001 Def-reference candidates, 15,003 LoadID reference/dependency-edge records, 5,001 unresolved-reference records and a separate 501-node Mod-class opaque fixture. Report samples remain bounded while complete records are archived.
 - Temporary JSONL spool cleanup is tested. Index ZIP entries are re-opened and verified by record count, uncompressed byte count and SHA-256; the embedded manifest and whole-archive hash are also verified/reported.
-- Important remaining limitation: the analyzer is not yet bounded-memory. Unique/duplicate LoadID indexes, object-path and parent-child indexes, unresolved-ID aggregation maps, and the compact source-path-to-edge-offset index still scale with save size. Compressed-payload, dependency-closure and truncated-text metadata collections also remain in memory. Large real-save memory profiling remains outstanding.
+- Important remaining limitation: the analyzer is not yet bounded-memory. Unique/duplicate LoadID indexes, unresolved-ID aggregation maps, the temporary object-path-to-LoadID owner lookup, and the compact parent/source-path-to-offset indexes still scale with save size. Compressed-payload, dependency-closure and truncated-text metadata collections also remain in memory. Large real-save memory profiling remains outstanding.
 - A private source save and matching ModsConfig.xml were inspected locally in an earlier workflow. Neither file, its hashes, colony identifiers nor its Mod list are committed to this public repository.
 - The C# analyzer has not yet completed the user's private real-save functional acceptance test. That test must compare embedded save Mod metadata with the matching ModsConfig and validate parser/report behavior; it is not intended to extract migration data. No target B save has been supplied.
 - Original saves remain read-only. No migration engine or save-writing code has been started; this analyzer remains the foundation for the future migration Mod.
@@ -81,14 +81,14 @@ feature/csm-m1-save-analyzer
 
 ## Next
 
-### M1.4.5 — Bound remaining identity and path indexes
+### M1.4.6 — Bound remaining identity and source-path indexes
 
 - Replace the unique/duplicate LoadID dictionaries and unresolved-reference aggregation maps with a disk-backed sorted/indexed store or an equivalent bounded-memory structure.
-- Replace the object-path set and parent-to-child adjacency with a disk-backed path/containment index.
-- Reduce the source-path-to-edge-offset dictionary further; use an external sorted index or staged traversal if profiling shows it is still a dominant allocation.
+- Replace the temporary object-path-to-LoadID owner lookup with a disk-backed path index or a scan-time owner-resolution strategy.
+- Reduce the parent/source-path-to-offset dictionaries further; use an external sorted index or staged traversal if profiling shows they remain dominant.
 - Preserve deterministic closure counts and all existing ambiguity/unresolved evidence while changing the storage layer.
 
-### M1.4.6 — Large-save profiling and acceptance
+### M1.4.7 — Large-save profiling and acceptance
 
 - Add repeatable large-save profiling for peak working set, managed heap, elapsed time and temporary disk use.
 - Include saves with many maps, many Mod classes, dense references, and large compressed map payloads.
@@ -349,7 +349,7 @@ feature/csm-m1-save-analyzer
 - Synthetic coverage verifies 5,001 unresolved-reference records and a separate 501-node Mod-class fixture. It checks bounded report samples, all 501 opaque XML sidecar entries, all 501 metadata JSONL records, archive integrity and temporary spool cleanup.
 - The first M1.4.3 CI attempt exposed a stale post-trim reference-count assertion and a malformed escaped XML test literal. Both were corrected; the final run passed Linux and Windows builds, self-tests, portable executables and artifact uploads.
 - Latest code commit `214a21e83ce8574665384280bc9a48bd656073d3`; GitHub Actions run `48486998098` completed successfully.
-- This does not bound total memory: the unresolved-ID aggregation and first-candidate maps remain in memory, as do the other identity/path/closure indexes and several metadata collections. Continue with M1.4.5 and M1.4.6.
+- This does not bound total memory: the unresolved-ID aggregation and first-candidate maps remain in memory, as do the other identity/path/closure indexes and several metadata collections. Continue with M1.4.6 and M1.4.7.
 
 ## M1.4.4 — Release transient indexes and reduce dependency-edge memory (implemented; CI passed)
 
@@ -361,3 +361,14 @@ feature/csm-m1-save-analyzer
 - GitHub Actions run `48487674562` passed the transient-index release change; run `48488195808` passed the offset-backed closure change on Linux and Windows, including both portable executable self-tests and all three artifact uploads.
 - Latest code commit `72603ba690058bd1723f0f9394544f74e38cfa34`.
 - This reduces retained memory and removes full dependency-edge objects from the closure adjacency, but the source-path-to-offset index and scan-time identity/path indexes still scale with save size. No bounded-memory claim is made.
+
+## M1.4.5 — Disk-backed structural containment and removal of object-path set (implemented; CI passed)
+
+- Removed the full in-memory `ObjectPaths` set and `ChildrenByParent` dictionary that previously retained one path string per serialized object/containment edge.
+- Map closure now builds a compact parent-path-to-JSONL-byte-offset index from `structural-containment.jsonl`, then reads each full containment record only when traversing that parent node.
+- Removed the redundant target-object membership lookup: `TargetObjectPath` is assigned only from a uniquely resolved LoadID definition, so a second all-object path set was unnecessary.
+- Dependency-edge traversal continues to use source-path-to-offset records, loading each complete edge from the JSONL spool only when needed.
+- Existing map closure regression tests passed, including unique, ambiguous, unresolved, incidental and repeated-link evidence. The transient-index cleanup test was updated to verify remaining owner/reference maps and map roots are released.
+- GitHub Actions run `48489015676` passed Linux and Windows builds, synthetic self-tests, portable executable self-tests and all three artifact uploads.
+- Latest code commit `bfc21fe7d3cf84219b12ec14dbb0349b615d43fa`.
+- Parent/source-path offset indexes and LoadID identity dictionaries still scale with save size. This is a memory reduction, not a bounded-memory claim.
