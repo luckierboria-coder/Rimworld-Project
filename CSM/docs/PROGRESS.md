@@ -420,3 +420,12 @@ feature/csm-m1-save-analyzer
 - Existing owner LoadID and dependency-edge source identity regression tests passed on Linux and Windows; temporary index cleanup and archive integrity checks also passed.
 - Latest code commit `4d42d23dd054d957c0a790690e37b0a73f6adb11`; GitHub Actions run `48495481456` passed both platforms and all three artifact uploads.
 - This is a compact in-memory path index, not a disk-backed path lookup and not a bounded-memory claim. Continue with M1.4.11 and M1.4.12.
+
+## M1.5.1 — Full serialized XML coverage (implementation committed; CI pending)
+
+- Added independent `inventory-xml --source A.rws --out new-inventory.zip` command.
+- Streams XML node and value events with node IDs, parent IDs, namespace, prefix, attributes, document order and text chunks. No Class/Def allowlist is used. The ZIP also retains the original source bytes, independently verified by SHA-256 after writing. XML parser normalization is not byte-for-byte lexical preservation; source.rws provides that evidence.
+- Output is created exclusively; existing files are not overwritten. DTDs are prohibited. Failed inventory output is removed.
+- Synthetic tests exercise unknown namespaced classes, attributes, long Unicode text, CDATA, comments, processing instructions, source immutability and existing-output preservation.
+- Implementation commits `64156b34a5bd9682e6a61b5bef4ed0597892917d` and `38a0b31b84911bb923ac61cde43b5f3ada6a34b1`.
+- This is structural coverage, not runtime semantic coverage. Next: canonical typed object/field mapping, unknown-field evidence, runtime type/Def registry and Scribe validation, then real-save acceptance. Runtime-only state not serialized in the input cannot be recovered from XML alone. No migration writer is authorized in this milestone.
