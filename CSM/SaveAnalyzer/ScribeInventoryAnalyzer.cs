@@ -35,8 +35,6 @@ internal sealed class ScribeInventoryResult
     internal StreamWriter? StructuralContainmentWriter { get; set; }
     internal string? ObjectSpoolPath { get; set; }
     internal string? StructuralContainmentSpoolPath { get; set; }
-    internal HashSet<string> ObjectPaths { get; } = new(StringComparer.Ordinal);
-    internal Dictionary<string, List<string>> ChildrenByParent { get; } = new(StringComparer.Ordinal);
     internal List<MapRootCandidate> MapRoots { get; } = [];
     internal StreamWriter? LoadIdDefinitionWriter { get; set; }
     internal string? LoadIdDefinitionSpoolPath { get; set; }
@@ -766,7 +764,6 @@ internal static class ScribeInventoryAnalyzer
         Increment(result.ObjectRelationshipCounts, objectRelationship);
         Increment(result.ObjectSubsystemCounts, subsystem);
         result.ObjectRecordCount++;
-        result.ObjectPaths.Add(frame.Path);
 
         var objectRecord = new ScribeObjectRecord(className, kind, frame.Path, defName, loadId, basis)
         {
@@ -799,12 +796,6 @@ internal static class ScribeInventoryAnalyzer
             if (result.StructuralContainment.Count < MaxReportSamples)
                 result.StructuralContainment.Add(containment);
 
-            if (!result.ChildrenByParent.TryGetValue(frame.EnclosingClassPath, out var children))
-            {
-                children = [];
-                result.ChildrenByParent.Add(frame.EnclosingClassPath, children);
-            }
-            children.Add(frame.Path);
         }
 
         if (!string.IsNullOrWhiteSpace(loadId))
@@ -1254,18 +1245,27 @@ internal static class ScribeInventoryAnalyzer
 
     private static void BuildDependencyClosures(ScribeInventoryResult result)
     {
-        var objectPaths = result.ObjectPaths;
-        var childrenByParent = result.ChildrenByParent;
         if (result.MapRoots.Count == 0)
         {
-            objectPaths.Clear();
-            childrenByParent.Clear();
             result.MapRoots.Clear();
             return;
         }
 
-        // Keep only source-path -> JSONL byte offsets in memory. The dependency edge records
-        // themselves remain on disk and are read only when a closure visits their source node.
+        // Keep only source/parent path -> compact JSONL offsets in memory. Full object,
+        // containment and dependency-edge records remain on disk and are loaded on demand.
+        var containmentOffsetsByParent = new Dictionary<string, List<long>>(StringComparer.Ordinal);
+        var containmentSpoolPath = result.StructuralContainmentSpoolPath
+            ?? throw new InvalidOperationException("Structural containment spool path is unavailable.");
+        foreach (var indexed in ReadJsonLinesWithOffsets<StructuralContainmentRecord>(containmentSpoolPath))
+        {
+            if (!containmentOffsetsByParent.TryGetValue(indexed.Record.ParentClassPath, out var offsets))
+            {
+                offsets = [];
+                containmentOffsetsByParent.Add(indexed.Record.ParentClassPath, offsets);
+            }
+            offsets.Add(indexed.Offset);
+        }
+
         var edgeOffsetsBySource = new Dictionary<string, List<(string FieldName, string TargetLoadId, long Offset)>>(StringComparer.Ordinal);
         var edgeSpoolPath = result.DependencyEdgeSpoolPath
             ?? throw new InvalidOperationException("Dependency edge spool path is unavailable.");
@@ -1289,6 +1289,7 @@ internal static class ScribeInventoryAnalyzer
                 return StringComparer.Ordinal.Compare(left.TargetLoadId, right.TargetLoadId);
             });
 
+        using (var containmentStream = new FileStream(containmentSpoolPath, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, FileOptions.RandomAccess))
         using (var edgeStream = new FileStream(edgeSpoolPath, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, FileOptions.RandomAccess))
         {
             foreach (var root in result.MapRoots.OrderBy(x => x.Path, StringComparer.Ordinal))
@@ -1312,11 +1313,13 @@ internal static class ScribeInventoryAnalyzer
                         continue;
                     }
 
-                    if (childrenByParent.TryGetValue(currentPath, out var children))
+                    if (containmentOffsetsByParent.TryGetValue(currentPath, out var childOffsets))
                     {
-                        foreach (var childPath in children)
+                        foreach (var childOffset in childOffsets)
                         {
+                            var containment = ReadJsonLineAt<StructuralContainmentRecord>(containmentStream, childOffset);
                             structuralCount++;
+                            var childPath = containment.ChildClassPath;
                             if (!visited.Contains(childPath))
                                 pending.Enqueue(childPath);
                             else
@@ -1349,7 +1352,9 @@ internal static class ScribeInventoryAnalyzer
                         }
 
                         uniqueCount++;
-                        if (edge.TargetObjectPath is null || !objectPaths.Contains(edge.TargetObjectPath))
+                        // TargetObjectPath is set only from the unique LoadID definition selected
+                        // during reference resolution; a second all-object path set is redundant.
+                        if (edge.TargetObjectPath is null)
                             continue;
                         if (!visited.Contains(edge.TargetObjectPath))
                             pending.Enqueue(edge.TargetObjectPath);
@@ -1373,9 +1378,8 @@ internal static class ScribeInventoryAnalyzer
             }
         }
 
+        containmentOffsetsByParent.Clear();
         edgeOffsetsBySource.Clear();
-        objectPaths.Clear();
-        childrenByParent.Clear();
         result.MapRoots.Clear();
     }
 
@@ -2039,8 +2043,7 @@ internal static class ScribeInventoryAnalyzer
                 largeWriter.Write("</things></li></maps></game></savegame>");
             }
             var large = Analyze(largeSave, "large", null);
-            if (large.ObjectPaths.Count != 0 || large.ChildrenByParent.Count != 0 || large.MapRoots.Count != 0 ||
-                large.LoadIdByObjectPath.Count != 0 || large.ReferenceCountsById.Count != 0 ||
+            if (large.MapRoots.Count != 0 || large.LoadIdByObjectPath.Count != 0 || large.ReferenceCountsById.Count != 0 ||
                 large.ReferenceFirstPathById.Count != 0 || large.ReferenceFirstCandidateById.Count != 0)
                 throw new InvalidOperationException("Transient object/reference lookup indexes were not released after analysis.");
             if (large.ObjectRecordCount != 5001 || large.Objects.Count != MaxReportSamples ||
