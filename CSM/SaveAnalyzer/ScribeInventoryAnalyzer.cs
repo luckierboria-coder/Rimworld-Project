@@ -11,6 +11,7 @@ internal sealed class ScribeInventoryResult
 {
     public int SerializedObjectCount { get; set; }
     public int TruncatedTextNodeCount { get; set; }
+    public List<TruncatedTextNodeRecord> TruncatedTextNodes { get; } = [];
     public int CandidateReferenceCount { get; set; }
     public int UnresolvedReferenceCandidateCount { get; set; }
     public int AmbiguousReferenceCandidateCount { get; set; }
@@ -96,6 +97,7 @@ internal sealed record DependencyClosureRecord(string RootObjectPath, string Roo
 internal sealed record OpaqueNodeRecord(string ClassName, string Path, string FileName, long Utf8Bytes, string Sha256);
 internal sealed record CompressedPayloadRecord(string ElementName, string Path, string Status, string Format, int EncodedBytes, int DecodedBytes, string? DecodedSha256, int? MapWidth, int? MapVerticalSize, int? MapHeight, int? ExpectedCellCount, int? DecodedCellCount, int? NonZeroCellCount, int? UniqueShortHashCount, bool? LengthMatchesMapSize, List<ShortHashCount> TopShortHashes, string? Detail);
 internal sealed record ShortHashCount(ushort ShortHash, int Count);
+internal sealed record TruncatedTextNodeRecord(string ElementName, string Path, int CapturedCharacters, int CaptureLimitCharacters, bool PayloadCandidate);
 
 internal static class ScribeInventoryAnalyzer
 {
@@ -321,6 +323,10 @@ internal static class ScribeInventoryAnalyzer
         if (frame.DirectTextTruncated)
         {
             result.TruncatedTextNodeCount++;
+            var captureLimit = IsPayloadFieldName(frame.Name) ? MaxCapturedPayloadTextCharacters : MaxCapturedScalarTextCharacters;
+            if (result.TruncatedTextNodes.Count < 1000)
+                result.TruncatedTextNodes.Add(new TruncatedTextNodeRecord(frame.Name, frame.Path, frame.DirectText.Length,
+                    captureLimit, IsPayloadFieldName(frame.Name)));
             if (IsPayloadFieldName(frame.Name))
                 result.CompressedPayloads.Add(new CompressedPayloadRecord(frame.Name, frame.Path, "skipped-input-limit",
                     "base64 payload exceeded bounded text-capture limit", frame.DirectText.Length, 0, null,
@@ -1343,7 +1349,10 @@ internal static class ScribeInventoryAnalyzer
             CompleteFrame(largePayloadField, boundedOwner, boundedResult);
             if (!boundedOwner.DirectValues.TryGetValue("id", out var boundedId) || boundedId != "Thing_Bounded42" ||
                 boundedOwner.DirectValues.ContainsKey("description") || boundedResult.TruncatedTextNodeCount != 2 ||
-                boundedResult.CompressedPayloads.Count != 1 || boundedResult.CompressedPayloads[0].Status != "skipped-input-limit")
+                boundedResult.CompressedPayloads.Count != 1 || boundedResult.CompressedPayloads[0].Status != "skipped-input-limit" ||
+                boundedResult.TruncatedTextNodes.Count != 2 ||
+                boundedResult.TruncatedTextNodes[0].Path != "/thing[1]/description[1]" ||
+                !boundedResult.TruncatedTextNodes[1].PayloadCandidate)
                 throw new InvalidOperationException("Bounded XML text capture and identity-only parent value retention test failed.");
 
             var savePath = Path.Combine(temp, "synthetic.rws");
