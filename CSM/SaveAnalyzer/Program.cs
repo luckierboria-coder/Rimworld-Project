@@ -228,10 +228,212 @@ internal static class Program
         if (!target.SectionPaths.ContainsKey("map") && !target.SectionPaths.ContainsKey("maps"))
             warnings.Add("No obvious map section was identified in target B; a schema adapter may be needed.");
 
+        var preflight = BuildMigrationPreflight(source, target, sourceMods, targetMods,
+            sourceSaveModComparison, targetSaveModComparison, modDiff, embeddedModDiff, loadIdDiff, defUsageDiff);
+
         return new Report(DateTimeOffset.UtcNow, "0.4.0-alpha",
             "Static read-only XML inventory. Not a migration-readiness certification.",
             source, target, sourceMods, targetMods, modDiff, embeddedModDiff,
-            sourceSaveModComparison, targetSaveModComparison, loadIdDiff, ModeBMigrationPolicy.ToList(), defUsageDiff, sectionRows, warnings);
+            sourceSaveModComparison, targetSaveModComparison, loadIdDiff, ModeBMigrationPolicy.ToList(),
+            preflight, defUsageDiff, sectionRows, warnings);
+    }
+
+    private static MigrationPreflightSummary BuildMigrationPreflight(
+        SaveSummary source,
+        SaveSummary target,
+        ModsSummary? sourceMods,
+        ModsSummary? targetMods,
+        ModSaveComparison? sourceSaveModComparison,
+        ModSaveComparison? targetSaveModComparison,
+        ModDiff? modDiff,
+        EmbeddedModDiff embeddedMods,
+        LoadIdDiff loadIds,
+        DefUsageDiff defUsage)
+    {
+        var findings = new List<MigrationPreflightFinding>();
+        var sourceInventory = source.ScribeInventory!;
+        var targetInventory = target.ScribeInventory!;
+
+        void Add(string code, string severity, string scope, int count, string evidence, string requiredAction)
+        {
+            if (count > 0)
+                findings.Add(new MigrationPreflightFinding(code, severity, scope, count, evidence, requiredAction));
+        }
+
+        static int Count(Dictionary<string, int> counts, string key) =>
+            counts.TryGetValue(key, out var value) ? value : 0;
+
+        Add("DUPLICATE_LOADIDS_SOURCE", "Blocker candidate", "Source A",
+            sourceInventory.DuplicateLoadIds.Count,
+            string.Join(", ", sourceInventory.DuplicateLoadIds.Take(20).Select(x => x.LoadId)),
+            "Resolve duplicate source identities with exact runtime object ownership before any migration output.");
+        Add("DUPLICATE_LOADIDS_TARGET", "Blocker candidate", "Target B",
+            targetInventory.DuplicateLoadIds.Count,
+            string.Join(", ", targetInventory.DuplicateLoadIds.Take(20).Select(x => x.LoadId)),
+            "Resolve duplicate target identities before selecting or replacing any target object.");
+        var ambiguousCollisions = loadIds.SharedIdCollisions
+            .Where(x => x.Status.Contains("Ambiguous", StringComparison.OrdinalIgnoreCase)).ToList();
+        Add("AMBIGUOUS_CROSS_SAVE_COLLISIONS", "Blocker candidate", "A/B",
+            ambiguousCollisions.Count,
+            string.Join(", ", ambiguousCollisions.Take(20).Select(x => x.LoadId)),
+            "Do not select an arbitrary source or target definition; resolve each duplicate identity set first.");
+
+        var unclassifiedSource = Count(sourceInventory.MigrationDomainCounts, "UnclassifiedRequiresAudit");
+        var unclassifiedTarget = Count(targetInventory.MigrationDomainCounts, "UnclassifiedRequiresAudit");
+        Add("UNCLASSIFIED_OBJECTS_SOURCE", "Blocker candidate", "Source A", unclassifiedSource,
+            "Objects have no reliable static migration-domain classification.",
+            "Classify ownership and semantics using the exact runtime type/Def and a verified adapter; preserve raw data or block if loss may corrupt the save.");
+        Add("UNCLASSIFIED_OBJECTS_TARGET", "Blocker candidate", "Target B", unclassifiedTarget,
+            "Objects have no reliable static migration-domain classification.",
+            "Classify target authority and ownership before any write; unknown target data must not be silently discarded.");
+
+        if (!source.SectionPaths.ContainsKey("map") && !source.SectionPaths.ContainsKey("maps"))
+            Add("SOURCE_MAP_SECTION_MISSING", "Blocker candidate", "Source A", 1,
+                "No obvious map/maps section was identified.",
+                "Identify the source map serialization root with an exact schema adapter before migration.");
+        if (!target.SectionPaths.ContainsKey("map") && !target.SectionPaths.ContainsKey("maps"))
+            Add("TARGET_MAP_SECTION_MISSING", "Blocker candidate", "Target B", 1,
+                "No obvious map/maps section was identified.",
+                "Identify the destination map serialization root before migration.");
+        if (!source.SectionPaths.ContainsKey("researchManager") || !target.SectionPaths.ContainsKey("researchManager"))
+            Add("RESEARCH_MANAGER_MISSING", "Blocker candidate", "A/B", 1,
+                "ResearchManager was not identified in both saves.",
+                "Do not proceed until the research state is located and its A+B merge behavior can be validated.");
+
+        if (sourceMods is null)
+            Add("SOURCE_MODSCONFIG_MISSING", "Manual review", "Source A", 1,
+                "No source ModsConfig.xml was supplied.",
+                "Supply the exact ModsConfig used with source A and compare it with embedded meta/modIds.");
+        if (targetMods is null)
+            Add("TARGET_MODSCONFIG_MISSING", "Manual review", "Target B", 1,
+                "No target ModsConfig.xml was supplied.",
+                "Supply the exact ModsConfig used with target B and compare it with embedded meta/modIds.");
+
+        if (sourceSaveModComparison is not null &&
+            (!sourceSaveModComparison.LoadOrderEqual || sourceSaveModComparison.MissingFromSave.Count > 0 ||
+             sourceSaveModComparison.MissingFromConfig.Count > 0 || sourceSaveModComparison.DuplicateInSave.Count > 0 ||
+             sourceSaveModComparison.DuplicateInConfig.Count > 0))
+            Add("SOURCE_MOD_METADATA_MISMATCH", "Manual review", "Source A",
+                sourceSaveModComparison.MissingFromSave.Count + sourceSaveModComparison.MissingFromConfig.Count +
+                sourceSaveModComparison.DuplicateInSave.Count + sourceSaveModComparison.DuplicateInConfig.Count +
+                (sourceSaveModComparison.LoadOrderEqual ? 0 : 1),
+                "Embedded meta/modIds and supplied source ModsConfig differ in order, membership or duplicate entries.",
+                "Confirm the exact source load order and resolve missing, extra or duplicate PackageIds.");
+        if (targetSaveModComparison is not null &&
+            (!targetSaveModComparison.LoadOrderEqual || targetSaveModComparison.MissingFromSave.Count > 0 ||
+             targetSaveModComparison.MissingFromConfig.Count > 0 || targetSaveModComparison.DuplicateInSave.Count > 0 ||
+             targetSaveModComparison.DuplicateInConfig.Count > 0))
+            Add("TARGET_MOD_METADATA_MISMATCH", "Manual review", "Target B",
+                targetSaveModComparison.MissingFromSave.Count + targetSaveModComparison.MissingFromConfig.Count +
+                targetSaveModComparison.DuplicateInSave.Count + targetSaveModComparison.DuplicateInConfig.Count +
+                (targetSaveModComparison.LoadOrderEqual ? 0 : 1),
+                "Embedded meta/modIds and supplied target ModsConfig differ in order, membership or duplicate entries.",
+                "Confirm the exact target load order and resolve missing, extra or duplicate PackageIds.");
+
+        if (modDiff is not null && (!modDiff.LoadOrderEqual || modDiff.SourceOnly.Count > 0 || modDiff.TargetOnly.Count > 0 ||
+            modDiff.SourceDuplicates.Count > 0 || modDiff.TargetDuplicates.Count > 0))
+            Add("A_B_MOD_CONFIG_DIFFERENCE", "Manual review", "A/B",
+                modDiff.SourceOnly.Count + modDiff.TargetOnly.Count + modDiff.SourceDuplicates.Count +
+                modDiff.TargetDuplicates.Count + (modDiff.LoadOrderEqual ? 0 : 1),
+                "Source and target active PackageIds or load order differ.",
+                "Audit every differing Mod, dependency and serialized component before deciding whether it can be preserved or adapted.");
+        if (!embeddedMods.LoadOrderEqual || embeddedMods.SourceOnly.Count > 0 || embeddedMods.TargetOnly.Count > 0 ||
+            embeddedMods.SourceDuplicates.Count > 0 || embeddedMods.TargetDuplicates.Count > 0)
+            Add("A_B_EMBEDDED_MOD_DIFFERENCE", "Manual review", "A/B",
+                embeddedMods.SourceOnly.Count + embeddedMods.TargetOnly.Count + embeddedMods.SourceDuplicates.Count +
+                embeddedMods.TargetDuplicates.Count + (embeddedMods.LoadOrderEqual ? 0 : 1),
+                "Embedded meta/modIds differ between A and B.",
+                "Separate intentional Mod-set differences from missing or stale metadata; verify the matching ModsConfig for each save.");
+
+        var unresolvedReferences = sourceInventory.UnresolvedReferenceCandidateCount + targetInventory.UnresolvedReferenceCandidateCount;
+        Add("UNRESOLVED_REFERENCE_CANDIDATES", "Manual review", "A/B", unresolvedReferences,
+            "Static LoadID-shaped values have no unique indexed definition in the same save.",
+            "Validate candidates against exact Scribe_References declarations and the runtime CrossRefHandler; do not assume every regex match is a real reference.");
+        var ambiguousReferences = sourceInventory.AmbiguousReferenceCandidateCount + targetInventory.AmbiguousReferenceCandidateCount;
+        Add("AMBIGUOUS_REFERENCE_CANDIDATES", "Manual review", "A/B", ambiguousReferences,
+            "Static reference candidates match multiple definitions.",
+            "Resolve the exact runtime target or classify the field as incidental; never choose the first matching object.");
+        var closureIssues = sourceInventory.DependencyClosures.Sum(x => x.AmbiguousReferenceEdgeCount + x.UnresolvedReferenceEdgeCount) +
+            targetInventory.DependencyClosures.Sum(x => x.AmbiguousReferenceEdgeCount + x.UnresolvedReferenceEdgeCount);
+        Add("MAP_DEPENDENCY_CLOSURE_INCOMPLETE", "Manual review", "A/B", closureIssues,
+            "Map-rooted candidate closure contains ambiguous or unresolved reference edges.",
+            "Validate ownership and references in the game runtime before treating the static closure as a transfer set.");
+
+        Add("SOURCE_OPAQUE_MOD_DATA", "Manual review", "Source A", sourceInventory.OpaqueNodes.Count,
+            "Fully qualified non-core Class subtrees were archived as XML sidecars.",
+            "Audit the opaque archive and verify that source Mod components can be restored; sidecars are XML re-serializations, not byte-for-byte source slices.");
+        Add("TARGET_OPAQUE_MOD_DATA", "Manual review", "Target B", targetInventory.OpaqueNodes.Count,
+            "Fully qualified non-core Class subtrees were found in target B.",
+            "Verify target Mod data that must remain authoritative and ensure destination state is not silently removed.");
+        Add("AMBIGUOUS_UNQUALIFIED_CLASSES", "Manual review", "A/B",
+            sourceInventory.AmbiguousClassCounts.Values.Sum() + targetInventory.AmbiguousClassCounts.Values.Sum(),
+            "Unqualified Class names cannot be attributed to core or Mod types from XML alone.",
+            "Resolve class identity through the exact loaded assemblies/runtime type registry.");
+
+        var colonyCandidates = Count(sourceInventory.MigrationDomainCounts, "ColonyMapContentCandidate");
+        Add("COLONY_CONTENT_CLASSIFICATION_UNVERIFIED", "Manual review", "Source A", colonyCandidates,
+            "Objects are classified as colony-map content from serialized path heuristics only.",
+            "Verify natural-vs-player-created state, ownership, Def properties, multi-cell footprint and destination legality using runtime data.");
+        Add("RESEARCH_MERGE_ADAPTER_REQUIRED", "Manual review", "A/B",
+            Count(sourceInventory.MigrationDomainCounts, "ResearchMergeCandidate") +
+            Count(targetInventory.MigrationDomainCounts, "ResearchMergeCandidate"),
+            "ResearchManager data is present but its runtime field-level merge semantics are not verified.",
+            "Union completed research and preserve unfinished progress only after exact runtime fields and conflict semantics are audited.");
+        Add("WORLD_PAWN_ADAPTER_REQUIRED", "Manual review", "A/B",
+            Count(sourceInventory.MigrationDomainCounts, "WorldPawnCandidate") +
+            Count(targetInventory.MigrationDomainCounts, "WorldPawnCandidate"),
+            "WorldPawns registry dependencies require explicit Pawn ownership and registration handling.",
+            "Use a runtime Pawn adapter to reconcile map membership, WorldPawns registration and cross-references.");
+        Add("IDEOLOGY_ADAPTER_REQUIRED", "Manual review", "A/B",
+            Count(sourceInventory.MigrationDomainCounts, "SharedIdeologyDependency") +
+            Count(targetInventory.MigrationDomainCounts, "SharedIdeologyDependency"),
+            "Ideology/precept dependencies may be shared or world-authoritative.",
+            "Preserve B ideology by default and introduce only explicitly required, runtime-validated dependencies.");
+        Add("SHARED_GLOBAL_MOD_DATA_REVIEW", "Manual review", "A/B",
+            Count(sourceInventory.MigrationDomainCounts, "SharedOrGlobalDependencyCandidate") +
+            Count(targetInventory.MigrationDomainCounts, "SharedOrGlobalDependencyCandidate"),
+            "Shared/global component data is a static candidate and may contain unknown Mod state.",
+            "Preserve source payload where possible; classify every component and block output if loss may corrupt the save.");
+        Add("DEF_DATABASE_RUNTIME_CHECK_REQUIRED", "Manual review", "A/B",
+            defUsage.SourceOnly.Count + defUsage.TargetOnly.Count,
+            "A/B serialized Def-name usage differs; this is not proof that a Def is loaded or missing.",
+            "Check each referenced Def against the exact active DefDatabase and BackCompatibility resolution in the game runtime.");
+        var failedPayloads = sourceInventory.CompressedPayloads.Count(x => x.Status != "decoded") +
+            targetInventory.CompressedPayloads.Count(x => x.Status != "decoded");
+        Add("COMPRESSED_PAYLOAD_DECODE_FAILURE", "Manual review", "A/B", failedPayloads,
+            "One or more supported-looking Base64/Deflate payload candidates could not be decoded.",
+            "Inspect payload format and version-specific compression behavior; do not rewrite or discard undecoded source data.");
+
+        var versionMismatch = source.VersionCandidates.Count == 0 || target.VersionCandidates.Count == 0 ||
+            !source.VersionCandidates.Select(x => x.Value)
+                .Intersect(target.VersionCandidates.Select(x => x.Value), StringComparer.OrdinalIgnoreCase).Any();
+        Add("GAME_VERSION_COMPATIBILITY_UNVERIFIED", "Manual review", "A/B", versionMismatch ? 1 : 0,
+            "Version tokens are absent or no shared token was found between A and B.",
+            "Verify both saves against the exact running game build; matching or newer version strings alone do not certify compatibility.");
+
+        var sourceOverrideCandidates = loadIds.SharedIdCollisions.Count(x =>
+            x.ModeBConflictDisposition.Contains("Source Override candidate only", StringComparison.Ordinal));
+        Add("SOURCE_OVERRIDE_PREVIEW_REQUIRED", "Manual review", "Mode B",
+            sourceOverrideCandidates,
+            "Static A/B collisions are only candidates for an explicitly selected Source Override.",
+            "Require preview, atomic multi-cell conflict handling, affected-reference reporting and full placement revalidation before applying override.");
+
+        Add("RUNTIME_CAPABILITY_PROFILE_MISSING", "Manual review", "A/B",
+            1,
+            "This report was produced by a standalone XML/PE metadata analyzer; no in-game runtime capability profile was supplied.",
+            "Run the future Runtime Bridge against the exact game build to validate Scribe, CrossRefHandler, LoadedObjectDirectory, DefDatabase, component restoration and placement capabilities.");
+
+        findings = findings
+            .OrderBy(x => x.Severity == "Blocker candidate" ? 0 : x.Severity == "Manual review" ? 1 : 2)
+            .ThenBy(x => x.Code, StringComparer.Ordinal)
+            .ToList();
+        var blockers = findings.Count(x => x.Severity == "Blocker candidate");
+        var manual = findings.Count(x => x.Severity == "Manual review");
+        var status = blockers > 0 ? "Static blocker candidates present" :
+            manual > 0 ? "Manual review required; runtime certification missing" :
+            "No static blocker candidates detected; runtime certification still required";
+
+        return new MigrationPreflightSummary(status, false, false, blockers, manual, findings);
     }
 
     private static SaveSummary ScanSave(string path)
@@ -987,6 +1189,21 @@ internal static class Program
         foreach (var policy in report.ModeBPolicy)
             b.AppendLine($"| {policy.Domain} | {policy.ModeBDefaultAuthority} | {policy.RequiredAction} | {policy.SafetyGate} |");
         b.AppendLine();
+        b.AppendLine("## Migration preflight risk matrix (static candidates; not a certification)");
+        b.AppendLine();
+        b.AppendLine("- Status: **" + report.Preflight.Status + "**");
+        b.AppendLine("- Migration certified: " + report.Preflight.MigrationCertified);
+        b.AppendLine("- Migration output allowed: " + report.Preflight.MigrationOutputAllowed);
+        b.AppendLine("- Blocker candidates: " + report.Preflight.BlockerCandidateCount);
+        b.AppendLine("- Manual-review findings: " + report.Preflight.ManualReviewCount);
+        b.AppendLine();
+        b.AppendLine("| Code | Severity | Scope | Count | Evidence | Required action |");
+        b.AppendLine("|---|---|---|---:|---|---|");
+        foreach (var finding in report.Preflight.Findings)
+            b.AppendLine($"| {finding.Code} | {finding.Severity} | {finding.Scope} | {finding.Count} | {finding.Evidence.Replace("|", "/")} | {finding.RequiredAction.Replace("|", "/")} |");
+        b.AppendLine();
+        b.AppendLine("> The preflight matrix prioritizes static evidence. A blocker candidate is not a runtime diagnosis; absence of findings never authorizes migration. The analyzer always keeps migration certification and output disabled.");
+        b.AppendLine();
         b.AppendLine("## Serialized Def-name usage comparison");
         b.AppendLine();
         b.AppendLine("- A-only serialized Def-name candidates: " + report.DefUsage.SourceOnly.Count);
@@ -1065,7 +1282,7 @@ internal static class Program
             var b = Path.Combine(temp, "B.rws");
             var ma = Path.Combine(temp, "A-ModsConfig.xml");
             var mb = Path.Combine(temp, "B-ModsConfig.xml");
-            File.WriteAllText(a, "<savegame><meta><gameVersion>test-build-A</gameVersion><modIds><li>ludeon.rimworld</li><li>example.source</li></modIds></meta><game><tickManager><ticksGame>10</ticksGame></tickManager><researchManager><currentProj>Smithing</currentProj></researchManager><gameComponents><li Class=\"Verse.GameComponentTest\"><loadID>Thing_GlobalComp</loadID></li></gameComponents><world><worldObjects><li>Map_12</li></worldObjects><factions><li Class=\"Faction\"><loadID>Faction_99</loadID></li></factions></world><maps><li><things><li Class=\"Pawn\"><id>Thing_Human123</id><def>PawnKind_Human</def><thingDef>ThingDef_Common</thingDef></li><li Class=\"Verse.Building\"><id>Thing_CrossDup</id><def>ThingDef_Source</def></li></things></li></maps></game></savegame>");
+            File.WriteAllText(a, "<savegame><meta><gameVersion>test-build-A</gameVersion><modIds><li>ludeon.rimworld</li><li>example.source</li></modIds></meta><orphanRoot Class=\"Example.UnknownSerializedRoot\"><value>unknown</value></orphanRoot><game><tickManager><ticksGame>10</ticksGame></tickManager><researchManager><currentProj>Smithing</currentProj></researchManager><gameComponents><li Class=\"Verse.GameComponentTest\"><loadID>Thing_GlobalComp</loadID></li></gameComponents><world><worldObjects><li>Map_12</li></worldObjects><factions><li Class=\"Faction\"><loadID>Faction_99</loadID></li></factions></world><maps><li><things><li Class=\"Pawn\"><id>Thing_Human123</id><def>PawnKind_Human</def><thingDef>ThingDef_Common</thingDef></li><li Class=\"Verse.Building\"><id>Thing_CrossDup</id><def>ThingDef_Source</def></li></things></li></maps></game></savegame>");
             File.WriteAllText(b, "<savegame><meta><gameVersion>test-build-B</gameVersion><modIds><li>ludeon.rimworld</li><li>example.target</li><li>example.target</li></modIds></meta><game><tickManager><ticksGame>20</ticksGame></tickManager><researchManager /><gameComponents><li Class=\"Verse.GameComponentTest\"><loadID>Thing_GlobalComp</loadID></li></gameComponents><world><worldObjects /><factions><li Class=\"Faction\"><loadID>Faction_99</loadID></li></factions></world><maps><li><things><li Class=\"Verse.Building\"><id>Thing_Human123</id><def>ThingDef_TargetWall</def></li><li Class=\"Pawn\"><id>Thing_Human999</id><def>PawnKind_Alien</def><thingDef>ThingDef_Common</thingDef></li><li Class=\"Verse.Building\"><id>Thing_CrossDup</id><def>ThingDef_TargetA</def></li><li Class=\"Verse.Building\"><id>Thing_CrossDup</id><def>ThingDef_TargetB</def></li></things></li></maps></game></savegame>");
             File.WriteAllText(ma, "<ModsConfigData><activeMods><li>ludeon.rimworld</li><li>example.source</li></activeMods><knownExpansions><li>royalty</li></knownExpansions></ModsConfigData>");
             File.WriteAllText(mb, "<ModsConfigData><activeMods><li>ludeon.rimworld</li><li>example.target</li></activeMods><knownExpansions><li>royalty</li><li>ideology</li></knownExpansions></ModsConfigData>");
@@ -1091,6 +1308,13 @@ internal static class Program
                 !report.ModeBPolicy.Any(x => x.Domain == "ResearchMergeCandidate" && x.ModeBDefaultAuthority == "A + B") ||
                 !report.ModeBPolicy.Any(x => x.Domain == "UnclassifiedRequiresAudit" && x.ModeBDefaultAuthority == "None"))
                 throw new InvalidOperationException("Frozen Mode B data ownership policy report test failed.");
+            if (report.Preflight.MigrationCertified || report.Preflight.MigrationOutputAllowed ||
+                report.Preflight.BlockerCandidateCount == 0 ||
+                !report.Preflight.Findings.Any(x => x.Code == "DUPLICATE_LOADIDS_TARGET" && x.Severity == "Blocker candidate") ||
+                !report.Preflight.Findings.Any(x => x.Code == "AMBIGUOUS_CROSS_SAVE_COLLISIONS" && x.Severity == "Blocker candidate") ||
+                !report.Preflight.Findings.Any(x => x.Code == "UNCLASSIFIED_OBJECTS_SOURCE" && x.Severity == "Blocker candidate"))
+                throw new InvalidOperationException("Migration preflight must expose static blockers and never certify output.");
+
             var humanCollision = report.LoadIds.SharedIdCollisions.FirstOrDefault(x => x.LoadId == "Thing_Human123");
             if (humanCollision is null || humanCollision.Status != "Unique cross-save ID collision" ||
                 humanCollision.SourceDefinitionCount != 1 || humanCollision.TargetDefinitionCount != 1 ||
@@ -1224,6 +1448,9 @@ internal static class Program
     private sealed record PayloadRow(string Path, string Element, int Characters, string Reason);
     private sealed record SectionRow(string Name, int SourceCount, int TargetCount);
     private sealed record MigrationDomainPolicy(string Domain, string ModeBDefaultAuthority, string RequiredAction, string SafetyGate);
+    private sealed record MigrationPreflightFinding(string Code, string Severity, string Scope, int Count, string Evidence, string RequiredAction);
+    private sealed record MigrationPreflightSummary(string Status, bool MigrationCertified, bool MigrationOutputAllowed,
+        int BlockerCandidateCount, int ManualReviewCount, List<MigrationPreflightFinding> Findings);
     private sealed record LoadIdCollisionRecord(string LoadId, string LoadIdNamespace,
         int SourceDefinitionCount, int TargetDefinitionCount, List<string> SourceClassNames, List<string> TargetClassNames,
         List<string> SourceKinds, List<string> TargetKinds, List<string> SourcePaths, List<string> TargetPaths,
@@ -1243,7 +1470,7 @@ internal static class Program
         SaveSummary Source, SaveSummary Target, ModsSummary? SourceMods, ModsSummary? TargetMods,
         ModDiff? Mods, EmbeddedModDiff EmbeddedMods, ModSaveComparison? SourceSaveModComparison,
         ModSaveComparison? TargetSaveModComparison, LoadIdDiff LoadIds, List<MigrationDomainPolicy> ModeBPolicy,
-        DefUsageDiff DefUsage, List<SectionRow> Sections, List<string> Warnings);
+        MigrationPreflightSummary Preflight, DefUsageDiff DefUsage, List<SectionRow> Sections, List<string> Warnings);
     private sealed record ModSaveComparison(int SaveMetaCount, int ConfigCount, bool LoadOrderEqual,
         List<string> MissingFromSave, List<string> MissingFromConfig, List<string> DuplicateInSave, List<string> DuplicateInConfig);
     private sealed record SingleReport(DateTimeOffset GeneratedUtc, string AnalyzerVersion, string Scope,
