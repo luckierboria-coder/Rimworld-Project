@@ -150,6 +150,8 @@ internal static class ScribeInventoryAnalyzer
             result.Warnings.Add("Unqualified Class names are reported as ambiguous and are not copied to Mod sidecars: vanilla RimWorld commonly serializes core types without namespaces, and static XML alone cannot safely distinguish those from Mod types.");
         if (result.CompressedPayloads.Any(x => x.Status != "decoded"))
             result.Warnings.Add("One or more Deflate/base64 payload candidates could not be decoded. Their original save nodes remain untouched.");
+        if (result.DefReferenceCandidates.Count > 0)
+            result.Warnings.Add("Def-name entries are static scalar-field candidates with field-name hints only. No DefDatabase lookup, Mod assembly availability check or BackCompatibility resolution was performed.");
         result.Warnings.Add("This static index does not execute Scribe ExposeData, PostLoadInit, BackCompatibility, DefDatabase lookup or CrossRefHandler. It is not a proof that references resolve in the game runtime.");
         return result;
     }
