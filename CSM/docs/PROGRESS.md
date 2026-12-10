@@ -7,16 +7,15 @@ feature/csm-m1-save-analyzer
 ## Current checkpoint
 
 - Current branch: `feature/csm-m1-save-analyzer`.
-- M1.2.1–M1.2.6 static analyzer work is implemented: namespace-aware reference indexing, subsystem candidates, Def-name inventory, embedded/ModsConfig A/B comparison, map-rooted dependency closure, cross-save LoadID collision preflight, frozen Mode B authority policy and PE metadata audit.
-- M1.3 static migration preflight risk matrix is implemented. It never certifies migration or allows output. The Mode B conflict policy requires runtime natural-vs-player-created classification before any map-local collision can be considered for Source Override.
-- Analyzer version: `0.4.0-alpha`. Nested type/interface/method metadata audit and preflight gates passed Linux and Windows in earlier CI runs.
-- M1.4 groundwork: bounded XML scalar/payload capture, explicit truncation path records, full JSONL index sidecar archives, and report sample trimming. Complete object/reference/edge records are preserved in `A-index.zip` / `B-index.zip`; JSON reports retain bounded samples and total record counts.
-- During A/B analysis, A's transient object/reference/edge/containment/Def/opaque lists are archived and trimmed before B is scanned. Full A LoadID definitions are retained until the cross-save collision comparison completes, then trimmed.
-- Latest code commit: `296577d40b1a67d8e8241e3ec97af4b737527358`. GitHub Actions run `48477346780` passed Linux build, synthetic tests and portable publish; Windows portable job is still running.
-- Previous JSONL archive completeness test passed Linux in run `48477199161`; Windows portable job was pending at the time of the last check.
-- Important remaining limitation: the analyzer still materializes one save's full record lists during its scan before writing the JSONL archive. Per-save peak memory is therefore not yet bounded. Disk-backed incremental indexing and representative large-save profiling remain required.
-- A private source save and matching ModsConfig.xml were inspected locally in the earlier workflow. Neither file, its hashes, colony identifiers nor its Mod list are committed to this public repository.
-- No real A/B preflight has been run in this stage. The C# analyzer has not yet processed the private source save for its functional acceptance test; no target B save has been supplied.
+- M1.1 Scribe/XML inventory and M1.2.1–M1.2.6 static reference/dependency analysis are implemented, including namespace-aware LoadID candidates, subsystem and relationship candidates, Def-name inventory, embedded/ModsConfig comparisons, map-rooted dependency closure, cross-save collision preflight and PE metadata inspection.
+- M1.3 static migration preflight is implemented. It always fails closed (`MigrationCertified=false`, `MigrationOutputAllowed=false`). Mode B map-local conflicts still require exact runtime natural-vs-player-created classification before Source Override can be considered.
+- Analyzer version: `0.4.0-alpha`; the analyzer remains read-only and patch-version independent.
+- M1.4 currently writes complete JSONL sidecar archives, keeps bounded report samples, records per-entry SHA-256/count/byte metadata, and records an index-manifest hash.
+- Latest previously verified baseline: commit `aa8157cb8d1bc82a0f8eb37460034718dd918951`; GitHub Actions run `48478008015` passed Linux build, synthetic tests, Linux portable publish/self-test, and Windows portable publish/self-test. Both platform artifacts were uploaded.
+- New M1.4 hardening is being added: reopen the completed ZIP from disk, verify every JSONL entry's record count, uncompressed byte count and SHA-256, verify the embedded manifest content, and expose the whole ZIP's SHA-256 plus a verification flag in JSON/Markdown reports. The new commits have not yet completed CI at this checkpoint.
+- Important remaining limitation: full object, LoadID-definition, reference, containment and dependency-edge collections are still materialized in memory during a single-save scan. JSONL sidecars preserve complete records but do not yet bound per-save peak memory. Disk-backed incremental indexing and representative large-save profiling remain required.
+- A private source save and matching ModsConfig.xml were inspected locally in an earlier workflow. Neither file, its hashes, colony identifiers nor its Mod list are committed to this public repository.
+- The C# analyzer has not yet completed the user's private real-save functional acceptance test. The planned test compares the save's embedded Mod metadata with the matching ModsConfig and exercises parser/report functionality; it is not intended to extract migration data. No target B save has been supplied.
 - Original saves remain read-only. No migration engine or save-writing code has been started; this analyzer remains the foundation for the future migration Mod.
 ## Frozen M0 requirements
 
@@ -80,27 +79,38 @@ feature/csm-m1-save-analyzer
 
 ## Next
 
-### M1.2.1 — Dependency semantics
+### M1.4.1 — Index archive integrity hardening
 
-1. Add explicit dependency groups for Pawn trackers and pawn-owned references.
-2. Distinguish ThingOwner/container contents from ordinary Thing references.
-3. Add BillStack/worktable, zone/area, storage-group and map-component relationship models.
-4. Separate object definitions, cross-references, scalar IDs and incidental LoadID-shaped strings more rigorously.
-5. Add evidence labels for reference-field provenance and avoid treating every regex match as a real cross-reference.
+- Verify the completed ZIP after closing and reopening it from disk.
+- Recompute every JSONL entry's record count, uncompressed byte count and SHA-256; reject missing or mismatched entries.
+- Verify the embedded manifest content and expose the archive SHA-256 plus verification status in both JSON and Markdown reports.
+- Keep the analyzer read-only; archive verification must never modify source saves.
 
-### M1.3 — Migration preflight
+### M1.4.2 — Disk-backed incremental indexing
 
-- Compare Def/PackageId availability between A and B.
-- Identify missing assemblies/Defs and unsupported serialized classes.
-- Report ID collisions, unresolved critical references and unsupported component state.
-- Produce a risk matrix; do not write or migrate saves.
+- Replace full in-memory retention of high-cardinality record collections with append-only staging stores.
+- Keep only compact indexes required for LoadID resolution, cross-save collision checks and map-rooted closure traversal.
+- Preserve complete JSONL sidecars and bounded report samples without silently dropping records.
+- Add stress tests that demonstrate peak memory growth is controlled as object/reference counts increase.
+
+### M1.5 — Canonical object model
+
+- Consolidate Pawn, Thing, Map, WorldObject, Faction, ResearchManager, Zone/Area and component candidates into explicit model records.
+- Separate serialized object identity, direct ownership, structural containment, cross-reference candidates and scalar Def references.
+- Record unknown fields and Mod component payloads without claiming they are understood.
+- Keep all classifications evidence-linked and explicitly static until runtime validation exists.
+
+### M2 — ModsConfig and runtime compatibility analysis
+
+- Finish embedded save `meta/modIds` versus the exact supplied `ModsConfig.xml` comparison.
+- Compare PackageId presence and load order without treating a package-list match as proof that all Defs or assemblies are available.
+- Prepare exact-build runtime capability checks as a separate layer; do not let static analysis authorize migration.
 
 ### Later
 
 - Runtime Bridge for exact game-version and API capability detection.
 - Runtime Def/shortHash resolution and Scribe cross-reference validation.
-- Only after preflight is reliable: migration engine and Mode A/Mode B preview.
-
+- Only after parser and preflight acceptance: migration engine and Mode A/Mode B preview.
 ## M1.2.1 incremental checkpoint — 2026-12-10
 
 - Approved Mode B Source Override recorded in M0 baseline (776a402); implementation remains M2.
@@ -309,3 +319,12 @@ feature/csm-m1-save-analyzer
 - Synthetic stress test verifies 5,001 objects and 10,002 references/edges are fully present in the JSONL archive while the report keeps 500-record samples and correct total counts.
 - Linux build, synthetic tests, portable publish and Linux self-tests passed in run `48477346780`; Windows job remains in progress.
 - This reduces retained memory across A/B analysis but does not yet bound peak memory while scanning one save. A streaming/disk-backed index during parsing is still required before large-save acceptance.
+
+## M1.4.1 — Verify completed index archive integrity (implementation added; CI pending)
+
+- Index archive creation now closes the ZIP before verification, then reopens it from disk.
+- Every manifest-listed JSONL entry is streamed through SHA-256 verification while independently counting LF-delimited records and uncompressed bytes.
+- Missing entries, count/size/hash mismatches and a missing or altered embedded manifest fail the analysis instead of producing a report that implies a complete archive.
+- The analyzer computes the finished ZIP's SHA-256 and exposes both the hash and `IndexArchiveVerified` in the structured result; Markdown reports display both.
+- Synthetic tests now require the archive to have passed on-disk verification. The next CI run must validate this increment on Linux and Windows.
+- This is archive-integrity hardening, not the disk-backed indexing milestone. Per-save peak memory is still unbounded and remains the next M1.4.2 task.
