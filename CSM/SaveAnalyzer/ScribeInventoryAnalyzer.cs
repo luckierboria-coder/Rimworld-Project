@@ -65,7 +65,7 @@ internal sealed record DefReferenceCandidateRecord(string DefName, string FieldN
     public string? OwnerLoadId { get; init; }
 }
 internal sealed record LoadIdDefinitionRecord(string LoadId, string LoadIdNamespace, string ClassName, string Kind,
-    string Path, string? DefName, string IdentityBasis);
+    string Path, string? DefName, string MigrationDomain, string SubsystemCandidate, string IdentityBasis);
 internal sealed record LoadIdDuplicateRecord(string LoadId, int DefinitionCount, List<string> Paths);
 internal sealed record LoadIdReferenceRecord(string LoadId, string Prefix, string Path, bool Resolved,
     string? OwnerClassName, string? OwnerKind, string? OwnerPath, string FieldName, int TargetDefinitionCount)
@@ -384,7 +384,7 @@ internal static class ScribeInventoryAnalyzer
                 "Nested serialized Class node; structural containment only, not verified Scribe deep ownership"));
 
         if (!string.IsNullOrWhiteSpace(loadId))
-            result.LoadIdDefinitions.Add(new LoadIdDefinitionRecord(loadId, GetLoadIdNamespace(loadId), className, kind, frame.Path, defName, basis ?? "inferred identity"));
+            result.LoadIdDefinitions.Add(new LoadIdDefinitionRecord(loadId, GetLoadIdNamespace(loadId), className, kind, frame.Path, defName, migrationDomain, subsystem, basis ?? "inferred identity"));
     }
 
     private static string Classify(string className, string path)
