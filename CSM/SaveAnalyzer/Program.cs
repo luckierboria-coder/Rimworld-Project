@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Reflection;
 using System.Reflection.Metadata;
+using System.Collections.Immutable;
 using System.Reflection.PortableExecutable;
 using System.Text;
 using System.Text.Json;
@@ -464,15 +465,30 @@ internal static class Program
             if (!AssemblyAuditTypeTokens.Any(token => fullName.Contains(token, StringComparison.OrdinalIgnoreCase)))
                 continue;
 
+            var signatureProvider = new MetadataSignatureProvider();
             var methods = type.GetMethods()
-                .Select(methodHandle => reader.GetString(reader.GetMethodDefinition(methodHandle).Name))
-                .Distinct(StringComparer.Ordinal)
-                .OrderBy(x => x, StringComparer.Ordinal)
+                .Select(methodHandle =>
+                {
+                    var method = reader.GetMethodDefinition(methodHandle);
+                    var name = reader.GetString(method.Name);
+                    var signature = method.DecodeSignature(signatureProvider, genericContext: null);
+                    var formatted = signature.ReturnType + " " + name + "(" +
+                        string.Join(", ", signature.ParameterTypes) + ")";
+                    return new AssemblyMethodAudit(name, formatted, method.Attributes.ToString());
+                })
+                .OrderBy(x => x.Name, StringComparer.Ordinal)
+                .ThenBy(x => x.Signature, StringComparer.Ordinal)
                 .ToList();
             var fields = type.GetFields()
-                .Select(fieldHandle => reader.GetString(reader.GetFieldDefinition(fieldHandle).Name))
-                .Distinct(StringComparer.Ordinal)
-                .OrderBy(x => x, StringComparer.Ordinal)
+                .Select(fieldHandle =>
+                {
+                    var field = reader.GetFieldDefinition(fieldHandle);
+                    return new AssemblyFieldAudit(
+                        reader.GetString(field.Name),
+                        field.DecodeSignature(signatureProvider, genericContext: null),
+                        field.Attributes.ToString());
+                })
+                .OrderBy(x => x.Name, StringComparer.Ordinal)
                 .ToList();
 
             types.Add(new AssemblyTypeAudit(
@@ -501,6 +517,66 @@ internal static class Program
                 "Type/member names are exact metadata evidence; this report does not prove runtime behavior or Mod compatibility.",
                 "Use an Assembly-CSharp.dll matching the exact RimWorld build before treating signatures as authoritative."
             ]);
+    }
+
+    private sealed class MetadataSignatureProvider : ISignatureTypeProvider<string, object?>
+    {
+        public string GetArrayType(string elementType, ArrayShape shape) =>
+            elementType + "[" + new string(',', Math.Max(0, shape.Rank - 1)) + "]";
+
+        public string GetByReferenceType(string elementType) => elementType + "&";
+
+        public string GetFunctionPointerType(MethodSignature<string> signature) =>
+            "methodptr " + signature.ReturnType + "(" + string.Join(", ", signature.ParameterTypes) + ")";
+
+        public string GetGenericInstantiation(string genericType, ImmutableArray<string> typeArguments) =>
+            genericType + "<" + string.Join(", ", typeArguments) + ">";
+
+        public string GetGenericMethodParameter(object? genericContext, int index) => "!!" + index;
+
+        public string GetGenericTypeParameter(object? genericContext, int index) => "!" + index;
+
+        public string GetModifiedType(string modifier, string unmodifiedType, bool isRequired) =>
+            unmodifiedType + (isRequired ? " modreq(" : " modopt(") + modifier + ")";
+
+        public string GetPinnedType(string elementType) => elementType + " pinned";
+
+        public string GetPointerType(string elementType) => elementType + "*";
+
+        public string GetPrimitiveType(PrimitiveTypeCode typeCode) => typeCode switch
+        {
+            PrimitiveTypeCode.Void => "void",
+            PrimitiveTypeCode.Boolean => "bool",
+            PrimitiveTypeCode.Char => "char",
+            PrimitiveTypeCode.SByte => "sbyte",
+            PrimitiveTypeCode.Byte => "byte",
+            PrimitiveTypeCode.Int16 => "short",
+            PrimitiveTypeCode.UInt16 => "ushort",
+            PrimitiveTypeCode.Int32 => "int",
+            PrimitiveTypeCode.UInt32 => "uint",
+            PrimitiveTypeCode.Int64 => "long",
+            PrimitiveTypeCode.UInt64 => "ulong",
+            PrimitiveTypeCode.Single => "float",
+            PrimitiveTypeCode.Double => "double",
+            PrimitiveTypeCode.String => "string",
+            PrimitiveTypeCode.IntPtr => "nint",
+            PrimitiveTypeCode.UIntPtr => "nuint",
+            PrimitiveTypeCode.Object => "object",
+            PrimitiveTypeCode.TypedReference => "TypedReference",
+            _ => typeCode.ToString()
+        };
+
+        public string GetSZArrayType(string elementType) => elementType + "[]";
+
+        public string GetTypeFromDefinition(MetadataReader reader, TypeDefinitionHandle handle, byte rawTypeKind) =>
+            FormatTypeHandle(reader, handle);
+
+        public string GetTypeFromReference(MetadataReader reader, TypeReferenceHandle handle, byte rawTypeKind) =>
+            FormatTypeHandle(reader, handle);
+
+        public string GetTypeFromSpecification(MetadataReader reader, object? genericContext,
+            TypeSpecificationHandle handle, byte rawTypeKind) =>
+            reader.GetTypeSpecification(handle).DecodeSignature(this, genericContext);
     }
 
     private static string FormatTypeHandle(MetadataReader reader, EntityHandle handle)
@@ -553,8 +629,12 @@ internal static class Program
             b.AppendLine("### " + type.FullName);
             b.AppendLine("- Base type: " + (string.IsNullOrEmpty(type.BaseType) ? "—" : type.BaseType));
             b.AppendLine("- Attributes: " + type.Attributes);
-            b.AppendLine("- Methods: " + string.Join(", ", type.Methods));
-            b.AppendLine("- Fields: " + string.Join(", ", type.Fields));
+            b.AppendLine("- Methods:");
+            foreach (var method in type.Methods)
+                b.AppendLine("  - `" + method.Signature + "` [" + method.Attributes + "]");
+            b.AppendLine("- Fields:");
+            foreach (var field in type.Fields)
+                b.AppendLine("  - `" + field.FieldType + " " + field.Name + "` [" + field.Attributes + "]");
             b.AppendLine();
         }
         b.AppendLine("## Limitations");
@@ -1000,7 +1080,7 @@ internal static class Program
                 var ownAssemblyAudit = InspectAssembly(ownAssemblyPath);
                 if (ownAssemblyAudit.AssemblyName != "CSM.SaveAnalyzer" ||
                     !ownAssemblyAudit.Types.Any(x => x.FullName == "CSM.SaveAnalyzer.ScribeInventoryAnalyzer" &&
-                        x.Methods.Contains("Analyze", StringComparer.Ordinal)))
+                        x.Methods.Any(method => method.Name == "Analyze" && method.Signature.Contains("ScribeInventoryResult", StringComparison.Ordinal))))
                     throw new InvalidOperationException("PE metadata assembly inspection test failed.");
                 Console.WriteLine("- Managed PE metadata assembly inspection: PASS");
             }
@@ -1052,7 +1132,10 @@ internal static class Program
 
     private sealed record Options(string? Source, string? Target, string? SourceMods, string? TargetMods, string? Output);
     private sealed record AssemblyReferenceAudit(string Name, string Version, string Culture);
-    private sealed record AssemblyTypeAudit(string FullName, string BaseType, string Attributes, List<string> Methods, List<string> Fields);
+    private sealed record AssemblyMethodAudit(string Name, string Signature, string Attributes);
+    private sealed record AssemblyFieldAudit(string Name, string FieldType, string Attributes);
+    private sealed record AssemblyTypeAudit(string FullName, string BaseType, string Attributes,
+        List<AssemblyMethodAudit> Methods, List<AssemblyFieldAudit> Fields);
     private sealed record AssemblyAuditReport(DateTimeOffset GeneratedUtc, string AnalyzerVersion, string FileName,
         long SizeBytes, string Sha256, string AssemblyName, string AssemblyVersion, string Culture, string ModuleVersionId,
         List<AssemblyReferenceAudit> AssemblyReferences, List<AssemblyTypeAudit> Types, List<string> Warnings);
