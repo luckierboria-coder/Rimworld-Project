@@ -15,7 +15,8 @@ internal static class FullXmlInventory
         long ValueChunks, Dictionary<string, long> NodeTypes, string NormalizedModelSha256,
         long NormalizedModelBytes, long NormalizedModelRecords, string ObjectIndexSha256,
         long ObjectIndexBytes, long ObjectIndexRecords, string ScalarIndexSha256,
-        long ScalarIndexBytes, long ScalarIndexRecords, bool RuntimeSemanticsVerified);
+        long ScalarIndexBytes, long ScalarIndexRecords, string CollectionIndexSha256,
+        long CollectionIndexBytes, long CollectionIndexRecords, bool RuntimeSemanticsVerified);
 
     public static Manifest Create(string sourcePath, string outputPath)
     {
@@ -27,6 +28,7 @@ internal static class FullXmlInventory
         string? normalizedTempPath = null;
         string? objectIndexTempPath = null;
         string? scalarIndexTempPath = null;
+        string? collectionIndexTempPath = null;
         try
         {
             Manifest manifest;
@@ -41,19 +43,23 @@ internal static class FullXmlInventory
                 long modelRecords = 0, modelBytes = 0;
                 long objectIndexRecords = 0, objectIndexBytes = 0;
                 long scalarIndexRecords = 0, scalarIndexBytes = 0;
+                long collectionIndexRecords = 0, collectionIndexBytes = 0;
                 var types = new Dictionary<string, long>(StringComparer.Ordinal);
                 var elementFrames = new Stack<ElementFrame>();
                 using var eventHash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
                 using var modelHash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
                 using var objectIndexHash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
                 using var scalarIndexHash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+                using var collectionIndexHash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
                 normalizedTempPath = outputPath + "." + Guid.NewGuid().ToString("N") + ".normalized.tmp";
                 objectIndexTempPath = outputPath + "." + Guid.NewGuid().ToString("N") + ".objects.tmp";
                 scalarIndexTempPath = outputPath + "." + Guid.NewGuid().ToString("N") + ".scalars.tmp";
+                collectionIndexTempPath = outputPath + "." + Guid.NewGuid().ToString("N") + ".collections.tmp";
                 using (var eventStream = zip.CreateEntry("xml-events.jsonl", CompressionLevel.Optimal).Open())
                 using (var modelTempStream = new FileStream(normalizedTempPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
                 using (var objectIndexTempStream = new FileStream(objectIndexTempPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
                 using (var scalarIndexTempStream = new FileStream(scalarIndexTempPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                using (var collectionIndexTempStream = new FileStream(collectionIndexTempPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
                 using (var reader = XmlReader.Create(source, new XmlReaderSettings
                 {
                     DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null,
@@ -101,6 +107,16 @@ internal static class FullXmlInventory
                         scalarIndexHash.AppendData(new byte[] { 10 });
                         scalarIndexBytes += bytes.LongLength + 1;
                         scalarIndexRecords++;
+                    }
+                    void EmitCollectionIndex(object record)
+                    {
+                        var bytes = JsonSerializer.SerializeToUtf8Bytes(record);
+                        collectionIndexTempStream.Write(bytes);
+                        collectionIndexTempStream.WriteByte(10);
+                        collectionIndexHash.AppendData(bytes);
+                        collectionIndexHash.AppendData(new byte[] { 10 });
+                        collectionIndexBytes += bytes.LongLength + 1;
+                        collectionIndexRecords++;
                     }
                     long Node(long? parent, string? fieldPath = null, long? nearestObjectNodeId = null,
                         string? nearestObjectClassCandidate = null, long? closesNodeId = null)
@@ -207,6 +223,23 @@ internal static class FullXmlInventory
                             var parentFrame = elementFrames.Count == 0 ? null : elementFrames.Peek();
                             var path = (parentFrame?.FieldPath ?? string.Empty) + "/" + reader.LocalName;
                             var candidateClass = reader.GetAttribute("Class");
+                            if (parentFrame is not null)
+                            {
+                                parentFrame.ChildElementCounts[reader.LocalName] =
+                                    parentFrame.ChildElementCounts.GetValueOrDefault(reader.LocalName) + 1;
+                                if (parentFrame.Name.Equals("li", StringComparison.OrdinalIgnoreCase))
+                                {
+                                    if (reader.LocalName.Equals("key", StringComparison.OrdinalIgnoreCase))
+                                        parentFrame.HasKeyChild = true;
+                                    if (reader.LocalName.Equals("value", StringComparison.OrdinalIgnoreCase))
+                                        parentFrame.HasValueChild = true;
+                                    if (candidateClass is not null)
+                                        parentFrame.HasClassTypedChild = true;
+                                }
+                                if (reader.LocalName.Equals("li", StringComparison.OrdinalIgnoreCase) &&
+                                    candidateClass is not null)
+                                    parentFrame.HasClassTypedLi = true;
+                            }
                             var id = Node(parentFrame?.NodeId, path,
                                 parentFrame?.NearestObjectNodeId, parentFrame?.NearestObjectClassCandidate);
                             elements++;
@@ -223,7 +256,8 @@ internal static class FullXmlInventory
                                 reader.MoveToElement();
                             }
                             if (!empty)
-                                elementFrames.Push(new ElementFrame(id, path, owningObjectNodeId, owningObjectClass));
+                                elementFrames.Push(new ElementFrame(id, path, reader.LocalName,
+                                    owningObjectNodeId, owningObjectClass));
                         }
                         else if (reader.NodeType == XmlNodeType.EndElement)
                         {
@@ -234,6 +268,37 @@ internal static class FullXmlInventory
                             Node(enclosingFrame?.NodeId, closingFrame.FieldPath,
                                 closingFrame.NearestObjectNodeId, closingFrame.NearestObjectClassCandidate,
                                 closingFrame.NodeId);
+                            if (closingFrame.Name.Equals("li", StringComparison.OrdinalIgnoreCase) &&
+                                enclosingFrame is not null)
+                            {
+                                if (closingFrame.HasKeyChild && closingFrame.HasValueChild)
+                                    enclosingFrame.HasKeyValueLi = true;
+                                if (closingFrame.HasClassTypedChild)
+                                    enclosingFrame.HasClassTypedLi = true;
+                            }
+                            var liCount = closingFrame.ChildElementCounts.GetValueOrDefault("li");
+                            var childCount = closingFrame.ChildElementCounts.Values.Sum();
+                            string? collectionShape = null;
+                            if (closingFrame.ChildElementCounts.GetValueOrDefault("keys") > 0 &&
+                                closingFrame.ChildElementCounts.GetValueOrDefault("values") > 0)
+                                collectionShape = "parallel-key-value-container-candidate";
+                            else if (liCount > 0 && closingFrame.HasKeyValueLi)
+                                collectionShape = "key-value-entry-list-candidate";
+                            else if (liCount > 0 && closingFrame.HasClassTypedLi)
+                                collectionShape = "deep-object-list-candidate";
+                            else if (liCount > 0 && liCount == childCount)
+                                collectionShape = "repeated-li-container-candidate";
+                            else if (liCount > 0)
+                                collectionShape = "mixed-li-container-candidate";
+                            if (collectionShape is not null)
+                                EmitCollectionIndex(new { recordType = "collection-shape-candidate",
+                                    containerNodeId = closingFrame.NodeId, fieldPath = closingFrame.FieldPath,
+                                    elementName = closingFrame.Name, shapeCandidate = collectionShape,
+                                    childElementCount = childCount, liItemCount = liCount,
+                                    childElementCounts = closingFrame.ChildElementCounts,
+                                    hasKeyValueEntry = closingFrame.HasKeyValueLi,
+                                    hasClassTypedListItem = closingFrame.HasClassTypedLi,
+                                    semanticStatus = "unverified-xml-collection-shape" });
                         }
                         else
                         {
@@ -272,13 +337,19 @@ internal static class FullXmlInventory
                     scalarIndexInput.CopyTo(scalarIndexEntry);
                 File.Delete(scalarIndexTempPath);
                 scalarIndexTempPath = null;
+                using (var collectionIndexEntry = zip.CreateEntry("collection-candidates.jsonl", CompressionLevel.Optimal).Open())
+                using (var collectionIndexInput = File.OpenRead(collectionIndexTempPath))
+                    collectionIndexInput.CopyTo(collectionIndexEntry);
+                File.Delete(collectionIndexTempPath);
+                collectionIndexTempPath = null;
 
-                manifest = new Manifest("1.3", sourceHash, sourceBytes,
+                manifest = new Manifest("1.4", sourceHash, sourceBytes,
                     Convert.ToHexString(eventHash.GetHashAndReset()), eventBytes, sequence, elements,
                     attributes, chunks, types, Convert.ToHexString(modelHash.GetHashAndReset()),
                     modelBytes, modelRecords, Convert.ToHexString(objectIndexHash.GetHashAndReset()),
                     objectIndexBytes, objectIndexRecords, Convert.ToHexString(scalarIndexHash.GetHashAndReset()),
-                    scalarIndexBytes, scalarIndexRecords, false);
+                    scalarIndexBytes, scalarIndexRecords, Convert.ToHexString(collectionIndexHash.GetHashAndReset()),
+                    collectionIndexBytes, collectionIndexRecords, false);
                 using var manifestStream = zip.CreateEntry("manifest.json", CompressionLevel.Optimal).Open();
                 JsonSerializer.Serialize(manifestStream, manifest, new JsonSerializerOptions { WriteIndented = true });
             }
@@ -356,6 +427,22 @@ internal static class FullXmlInventory
                     scalarIndexLines != manifest.ScalarIndexRecords ||
                     Convert.ToHexString(scalarIndexHash.GetHashAndReset()) != manifest.ScalarIndexSha256)
                     throw new InvalidDataException("Scalar candidate index integrity/count verification failed.");
+
+                var collectionIndex = zip.GetEntry("collection-candidates.jsonl") ??
+                    throw new InvalidDataException("Missing collection shape candidate index.");
+                using var collectionIndexStream = collectionIndex.Open();
+                using var collectionIndexHash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+                long collectionIndexLength = 0, collectionIndexLines = 0;
+                while ((read = collectionIndexStream.Read(bytes, 0, bytes.Length)) > 0)
+                {
+                    collectionIndexHash.AppendData(bytes, 0, read);
+                    collectionIndexLength += read;
+                    for (var i = 0; i < read; i++) if (bytes[i] == 10) collectionIndexLines++;
+                }
+                if (collectionIndexLength != manifest.CollectionIndexBytes ||
+                    collectionIndexLines != manifest.CollectionIndexRecords ||
+                    Convert.ToHexString(collectionIndexHash.GetHashAndReset()) != manifest.CollectionIndexSha256)
+                    throw new InvalidDataException("Collection shape candidate index integrity/count verification failed.");
             }
             return manifest;
         }
@@ -367,13 +454,28 @@ internal static class FullXmlInventory
                 File.Delete(objectIndexTempPath);
             if (scalarIndexTempPath is not null && File.Exists(scalarIndexTempPath))
                 File.Delete(scalarIndexTempPath);
+            if (collectionIndexTempPath is not null && File.Exists(collectionIndexTempPath))
+                File.Delete(collectionIndexTempPath);
             if (created) File.Delete(outputPath);
             throw;
         }
     }
 
-    private sealed record ElementFrame(long NodeId, string FieldPath,
-        long? NearestObjectNodeId, string? NearestObjectClassCandidate);
+    private sealed class ElementFrame(long nodeId, string fieldPath, string name,
+        long? nearestObjectNodeId, string? nearestObjectClassCandidate)
+    {
+        public long NodeId { get; } = nodeId;
+        public string FieldPath { get; } = fieldPath;
+        public string Name { get; } = name;
+        public long? NearestObjectNodeId { get; } = nearestObjectNodeId;
+        public string? NearestObjectClassCandidate { get; } = nearestObjectClassCandidate;
+        public Dictionary<string, int> ChildElementCounts { get; } = new(StringComparer.Ordinal);
+        public bool HasKeyChild { get; set; }
+        public bool HasValueChild { get; set; }
+        public bool HasClassTypedChild { get; set; }
+        public bool HasKeyValueLi { get; set; }
+        public bool HasClassTypedLi { get; set; }
+    }
 
     private static string ClassifyLexicalValue(string value)
     {
