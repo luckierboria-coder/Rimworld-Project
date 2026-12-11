@@ -1675,6 +1675,13 @@ internal static class Program
             Console.WriteLine("- Input immutability: PASS");
             ScribeInventoryAnalyzer.RunSelfTests();
             FullXmlInventory.SelfTest(temp);
+            var assemblyCatalog = InspectAssembly(typeof(Program).Assembly.Location, includeAllTypes: true);
+            if (assemblyCatalog.Types.Count == 0 ||
+                assemblyCatalog.Types.Any(type => type.Methods.Count != 0) ||
+                !assemblyCatalog.Types.Any(type => type.Fields.Count > 0) ||
+                !assemblyCatalog.Types.Any(type => type.Properties.Count > 0))
+                throw new InvalidOperationException("All-types assembly field/property catalog self-test failed.");
+            Console.WriteLine("- Complete PE type/field/property catalog mode (methods omitted): PASS");
             return 0;
         }
         catch (Exception ex)
