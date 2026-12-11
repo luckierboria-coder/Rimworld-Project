@@ -1991,12 +1991,32 @@ internal static class Program
                 File.Copy(ownAssemblyPath, Path.Combine(assemblySetNested, "duplicate-copy.dll"));
                 File.WriteAllText(Path.Combine(assemblySetDirectory, "not-managed.dll"), "not a managed PE");
                 var assemblySet = InspectAssemblySet(assemblySetDirectory,
-                    Path.Combine(temp, "assembly-set-output"), recursive: true);
+                    Path.Combine(temp, "assembly-set-output"), recursive: true, includeSemanticMembers: true);
                 if (assemblySet.InspectedAssemblyCount != 2 || assemblySet.IssueCount != 1 ||
                     assemblySet.TypeDefinitionCount == 0 || assemblySet.DuplicateTypeNameCount == 0 ||
                     !File.Exists(assemblySet.ManifestPath) || !File.Exists(assemblySet.AssembliesPath) ||
                     !File.Exists(assemblySet.TypesPath))
                     throw new InvalidOperationException("Multi-assembly catalog inventory/duplicate/error handling test failed.");
+                var catalogHasEnumConstants = false;
+                var catalogHasMethodParameters = false;
+                foreach (var catalogLine in File.ReadLines(assemblySet.TypesPath))
+                {
+                    using var catalogDocument = JsonDocument.Parse(catalogLine);
+                    var typeRecord = catalogDocument.RootElement.GetProperty("type");
+                    var fullName = typeRecord.GetProperty("FullName").GetString() ?? string.Empty;
+                    if (fullName.Contains("SyntheticLookMode", StringComparison.Ordinal) &&
+                        typeRecord.GetProperty("EnumConstants").EnumerateArray().Any(item =>
+                            item.GetProperty("Name").GetString() == "Deep" &&
+                            item.GetProperty("Value").GetInt32() == 2))
+                        catalogHasEnumConstants = true;
+                    if (fullName.Contains("SyntheticScribe_Values", StringComparison.Ordinal) &&
+                        typeRecord.GetProperty("Methods").EnumerateArray().Any(method =>
+                            method.GetProperty("Name").GetString() == "Look" &&
+                            method.GetProperty("ParameterNames").EnumerateArray().Any(name => name.GetString() == "label")))
+                        catalogHasMethodParameters = true;
+                }
+                if (!catalogHasEnumConstants || !catalogHasMethodParameters)
+                    throw new InvalidOperationException("Assembly-set semantic member catalog did not retain enum constants and Scribe method parameter metadata.");
                 Console.WriteLine("- Multi-assembly catalog, nested scan, duplicate preservation and invalid DLL reporting: PASS");
             }
             else
