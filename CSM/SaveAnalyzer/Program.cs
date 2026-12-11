@@ -1918,6 +1918,78 @@ internal static class Program
             Console.WriteLine("- Input immutability: PASS");
             ScribeInventoryAnalyzer.RunSelfTests();
             FullXmlInventory.SelfTest(temp);
+
+            var multiCatalogSource = Path.Combine(temp, "multi-catalog-source.rws");
+            var multiCatalogInventory = Path.Combine(temp, "multi-catalog-source.zip");
+            File.WriteAllText(multiCatalogSource,
+                "<savegame><object Class='Example.Mod'><health>42</health><inheritedField>9</inheritedField></object>" +
+                "<duplicate Class='Duplicate.Type'><value>x</value></duplicate></savegame>");
+            FullXmlInventory.Create(multiCatalogSource, multiCatalogInventory);
+            var multiCatalogPath = Path.Combine(temp, "multi-assembly-types.jsonl");
+            using (var catalogWriter = new StreamWriter(multiCatalogPath, false, new UTF8Encoding(false)))
+            {
+                void WriteType(string relativePath, string assemblyName, string sha, string mvid,
+                    string fullName, string baseType, object[] fields)
+                {
+                    catalogWriter.WriteLine(JsonSerializer.Serialize(new
+                    {
+                        sourceAssembly = new
+                        {
+                            relativePath,
+                            AssemblyName = assemblyName,
+                            AssemblyVersion = "1.0.0.0",
+                            Sha256 = sha,
+                            ModuleVersionId = mvid
+                        },
+                        type = new
+                        {
+                            FullName = fullName,
+                            BaseType = baseType,
+                            Fields = fields,
+                            Properties = Array.Empty<object>()
+                        }
+                    }));
+                }
+                WriteType("game/Assembly-CSharp.dll", "Game.Core", new string('A', 64), Guid.NewGuid().ToString("D"),
+                    "Example.Mod", "Base.Mod",
+                    [new { Name = "health", FieldType = "System.Int32", Attributes = "Private" }]);
+                WriteType("game/Assembly-CSharp.dll", "Game.Core", new string('A', 64), Guid.NewGuid().ToString("D"),
+                    "Base.Mod", "",
+                    [new { Name = "inheritedField", FieldType = "System.Int32", Attributes = "Private" }]);
+                WriteType("mods/One.dll", "Mod.One", new string('B', 64), Guid.NewGuid().ToString("D"),
+                    "Duplicate.Type", "",
+                    [new { Name = "value", FieldType = "System.String", Attributes = "Private" }]);
+                WriteType("mods/Two.dll", "Mod.Two", new string('C', 64), Guid.NewGuid().ToString("D"),
+                    "Duplicate.Type", "",
+                    [new { Name = "value", FieldType = "System.String", Attributes = "Private" }]);
+            }
+            var multiCorrelationPath = Path.Combine(temp, "multi-catalog-correlation.jsonl");
+            var multiCorrelation = FullXmlFieldCorrelation.Run(
+                multiCatalogInventory, multiCatalogPath, multiCorrelationPath);
+            var foundAmbiguousExactType = false;
+            var foundInheritedAssemblyProvenance = false;
+            foreach (var correlationLine in File.ReadLines(multiCorrelationPath))
+            {
+                using var correlationDocument = JsonDocument.Parse(correlationLine);
+                var correlationRecord = correlationDocument.RootElement;
+                if (correlationRecord.GetProperty("recordType").GetString() != "field-type-correlation")
+                    continue;
+                if (correlationRecord.GetProperty("classMatchStatus").GetString() == "ambiguous-exact-type-name")
+                    foundAmbiguousExactType = true;
+                if (correlationRecord.GetProperty("fieldName").GetString() == "inheritedField" &&
+                    correlationRecord.GetProperty("memberCandidates").EnumerateArray().Any(member =>
+                        member.GetProperty("declaringType").GetString() == "Base.Mod" &&
+                        member.GetProperty("inheritanceDepth").GetInt32() == 1 &&
+                        member.GetProperty("declaringAssembly").GetProperty("AssemblyName").GetString() == "Game.Core"))
+                    foundInheritedAssemblyProvenance = true;
+            }
+            if (multiCorrelation.CatalogSourceKind != "assembly-set-jsonl" ||
+                multiCorrelation.CatalogAssemblyCount != 3 || multiCorrelation.CatalogTypeDefinitionCount != 4 ||
+                multiCorrelation.ExactClassMatches != 2 || multiCorrelation.UnresolvedClassCandidates != 1 ||
+                multiCorrelation.MatchedFieldNames != 2 || !foundAmbiguousExactType ||
+                !foundInheritedAssemblyProvenance)
+                throw new InvalidOperationException("Multi-assembly XML correlation, duplicate ambiguity or member provenance test failed.");
+            Console.WriteLine("- Multi-assembly XML correlation, duplicate ambiguity and inherited member provenance: PASS");
             var assemblyPath = Path.Combine(AppContext.BaseDirectory,
                 typeof(Program).Assembly.GetName().Name + ".dll");
             if (File.Exists(assemblyPath))
