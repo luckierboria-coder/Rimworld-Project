@@ -571,11 +571,11 @@ The existing bounded-memory limitation recorded in the current checkpoint remain
 - Added a synthetic multi-assembly fixture covering exact matches, inherited members across catalogued types, duplicate full-name ambiguity and source-assembly provenance.
 - The synthetic fixture is deterministic. Exact RimWorld/Mod assembly validation remains pending the current game-build DLL inputs.
 
-## M1.6-B.1 — Metadata-only Scribe/DefDatabase IL inspection (implementation committed; CI pending)
+## M1.6-B.1 — Metadata-only Scribe/DefDatabase IL inspection (implemented; Linux and Windows CI passed)
 
 - Added `inspect-scribe` to decode managed method-body IL from a supplied PE without loading or executing the assembly.
 - Default scan targets lifecycle method names: `ExposeData`, `ResolveReferences`, `PostLoadInit`, `PostLoad`, `PostExposeData` and `FinalizeInit`; `--all-methods` enables a complete method-body scan.
 - Emits source assembly SHA-256/MVID, method tokens/RVAs, decoded IL instruction counts, `ldstr` literal candidates, Scribe/DefDatabase call-site candidates and relevant Scribe/LookMode/LoadSaveMode field accesses.
 - Nearby string literals and integer constants are explicitly marked as candidates, not proven Scribe argument or enum bindings.
-- Added synthetic IL decoding and Scribe callsite/label-candidate tests using an internal fixture; exact game/Mod assembly inspection remains pending current-build DLL inputs.
+- Added synthetic IL decoding and Scribe callsite/label-candidate tests using an internal fixture. GitHub Actions run `48708845157` passed .NET build, synthetic self-tests, Linux portable publish/self-test, Windows portable publish/self-test and all three artifact uploads. Artifacts: `CSM-SaveAnalyzer-net10` (267,624 bytes), `CSM-SaveAnalyzer-linux-x64-portable` (33,062,103 bytes), `CSM-SaveAnalyzer-win-x64-portable` (33,123,729 bytes). Exact game/Mod assembly inspection remains pending current-build DLL inputs.
 - This is static IL evidence only. It does not yet prove Scribe stack argument mapping, indirect calls, Harmony-patched behavior, runtime serialization success or custom post-load reconstruction.
