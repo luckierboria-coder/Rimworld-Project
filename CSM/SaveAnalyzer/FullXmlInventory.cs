@@ -628,6 +628,8 @@ internal static class FullXmlInventory
             result.ScalarIndexRecords < 7 || result.ScalarIndexBytes <= 0 ||
             result.ScalarIndexSha256.Length != 64 || result.CollectionIndexRecords < 6 ||
             result.CollectionIndexBytes <= 0 || result.CollectionIndexSha256.Length != 64 ||
+            result.FieldPathIndexRecords <= 0 || result.FieldPathIndexBytes <= 0 ||
+            result.FieldPathIndexSha256.Length != 64 ||
             result.NodeTypes.GetValueOrDefault("Comment") != 1 ||
             result.NodeTypes.GetValueOrDefault("ProcessingInstruction") != 1 ||
             result.RuntimeSemanticsVerified || !before.SequenceEqual(File.ReadAllBytes(source)))
@@ -801,6 +803,31 @@ internal static class FullXmlInventory
                 shapes.GetValueOrDefault("/savegame/unknown/deep") != "deep-object-list-candidate")
                 throw new InvalidOperationException("Conservative collection shape inference failed.");
         }
+        var fieldStatsOutput = Path.Combine(directory, "full-xml-field-stats.jsonl");
+        var fieldStats = FullXmlFieldStatistics.Run(output, fieldStatsOutput, "Example.Mod", "/savegame/unknown/list");
+        if (fieldStats.MatchedFieldPathRecords != 1 ||
+            fieldStats.ScannedFieldPathRecords != result.FieldPathIndexRecords)
+            throw new InvalidOperationException("Field path statistics class/path filtering failed.");
+        using (var statsReader = new StreamReader(fieldStatsOutput))
+        {
+            string? line;
+            var foundListStats = false;
+            while ((line = statsReader.ReadLine()) is not null)
+            {
+                using var doc = JsonDocument.Parse(line);
+                var root = doc.RootElement;
+                if (root.TryGetProperty("recordType", out var type) &&
+                    type.GetString() == "field-path-statistics" &&
+                    root.GetProperty("fieldPath").GetString() == "/savegame/unknown/list")
+                {
+                    foundListStats = root.GetProperty("collectionCandidates").GetInt64() == 1 &&
+                        root.GetProperty("collectionShapeCounts").GetProperty("repeated-li-container-candidate").GetInt64() == 1 &&
+                        root.GetProperty("nearestObjectClassCandidate").GetString() == "Example.Mod";
+                }
+            }
+            if (!foundListStats)
+                throw new InvalidOperationException("Field path aggregate statistics content failed.");
+        }
         var classQueryOutput = Path.Combine(directory, "full-xml-query-class.jsonl");
         var classQuery = FullXmlQuery.Run(output, classQueryOutput, "Example.Mod", null);
         if (classQuery.MatchedObjectCount != 1 || classQuery.IncludedObjectCount != 3 ||
@@ -834,5 +861,6 @@ internal static class FullXmlInventory
             throw new InvalidOperationException("Existing inventory output was overwritten.");
         Console.WriteLine("- Full XML event coverage, long text, source bytes and output immutability: PASS");
         Console.WriteLine("- Full XML class/path query, scalar and collection evidence, nested-object inclusion and path-boundary filtering: PASS");
+        Console.WriteLine("- Authenticated field-path aggregate statistics, class/path filters and collection evidence: PASS");
     }
 }
