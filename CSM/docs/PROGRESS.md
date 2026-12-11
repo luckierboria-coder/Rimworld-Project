@@ -508,3 +508,12 @@ feature/csm-m1-save-analyzer
 - Synthetic tests verify the field index manifest, a known list-container aggregate, candidate Class/path filtering and collection-shape counts.
 - This remains aggregate XML evidence. Candidate Class names are not CLR type verification, and field paths are not asserted to be actual C# field names or Scribe semantic paths.
 - Implementation commits: `f6525782eecd4ef99ebab95120e628ec8ef5dddf`, `847d43704bf1468286c6d5b542a4e22eb5fe19d1`, `804fc16ff476013ab39a6afb660b559fdcb22649`, `6fd3dc1fb661e23cef2e8f59a1cf5e01c2d985e7`, `a61d306e0f46607184bb7e9763a340358b3b1e0c`.
+
+
+## M1.5.7 — Complete assembly type/field/property catalog mode (implementation committed; CI pending)
+
+- Extended `inspect-assembly` with `--all-types`, which includes all managed type definitions instead of the default token-filtered audit.
+- Catalog mode exports base types, interfaces, nested types, field names/signatures and property names/types/accessors; method bodies and method lists are omitted to keep the catalog focused.
+- Uses PE metadata only. The inspected assembly is not loaded or executed.
+- Added synthetic self-test against the analyzer's own managed assembly to require type, field and property records and ensure methods are omitted in catalog mode.
+- The resulting catalog is intended to be generated from the exact target-version `Assembly-CSharp.dll` and relevant Mod assemblies. It is evidence for later XML-to-CLR correlation, not proof of Scribe semantics or runtime object validity.
