@@ -207,6 +207,7 @@ internal static class FullXmlFieldCorrelation
                         {
                             kind = member.Kind,
                             declaredType = member.DeclaredType,
+                            declaredTypeShape = ClrTypeShape.Parse(member.DeclaredType),
                             attributes = member.Attributes,
                             declaringType = member.DeclaringType,
                             inheritanceDepth = member.InheritanceDepth
