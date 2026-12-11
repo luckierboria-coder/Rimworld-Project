@@ -520,3 +520,13 @@ feature/csm-m1-save-analyzer
 
 - Final validation for M1.5.6 + M1.5.7: GitHub Actions run `48696176981` passed .NET build, full synthetic tests, Linux self-contained executable tests, Windows self-contained build and Windows executable tests. Artifacts: `CSM-SaveAnalyzer-net10` (222,450 bytes), `CSM-SaveAnalyzer-linux-x64-portable` (33,021,614 bytes), `CSM-SaveAnalyzer-win-x64-portable` (33,072,351 bytes).
 - An earlier single-file publish attempt caught an IL3000 analyzer warning from `Assembly.Location` in the self-test. The test now resolves the sidecar DLL via `AppContext.BaseDirectory` and skips only when running from a single-file bundle without a sidecar; normal managed and Windows/Linux builds validate the catalog test.
+
+
+## M1.5.8 — XML field to CLR metadata correlation candidates (implementation committed; CI pending)
+
+- Added `correlate-xml`, joining normalized XML Element/Attribute records to the nearest candidate object Class and a supplied `inspect-assembly --all-types` JSON catalog.
+- Uses exact full type-name matching first; a unique simple type-name match is emitted as a weaker candidate, and ambiguous/unresolved classes are kept explicit.
+- Compares exact case-sensitive XML field names against catalog field and property names; emits declared member types, attributes, source node IDs, field paths and namespace URI.
+- Verifies normalized-model SHA-256, byte length and record count before correlation. Output is JSONL and is created exclusively.
+- Synthetic fixture tests verify two field matches, one property match, exact class resolution and unmatched structural wrapper names.
+- This is not Scribe binding proof. It cannot yet resolve inheritance, custom Scribe callbacks, generic collection types, DefDatabase bindings or runtime object initialization.
