@@ -22,6 +22,10 @@ internal sealed record ScribeIlInspectionResult(
     long DefDatabaseCallCount,
     long StateFieldAccessCount,
     int EnumConstantCount,
+    int ApiCatalogMethodCount,
+    int ApiCatalogEnumConstantCount,
+    string? ApiCatalogPath,
+    string? ApiCatalogSha256,
     int IssueCount,
     string MethodsPath,
     string ManifestPath);
@@ -33,7 +37,10 @@ internal sealed record ScribeIlInspectionResult(
 internal static class ScribeIlAnalyzer
 {
     private sealed record MethodTarget(string DeclaringType, string Name, string Signature,
-        List<string> ParameterTypes, List<string> ParameterNames, bool HasThis, bool ReturnsValue)
+        List<string> ParameterTypes, List<string> ParameterNames, bool HasThis, bool ReturnsValue,
+        int GenericParameterCount, string ResolutionStatus, string? SourceAssemblyName,
+        string? SourceAssemblyVersion, string? SourceAssemblySha256, string? SourceModuleVersionId,
+        string? SourceRelativePath, List<string> SourceAssemblyCandidates)
     {
         public string Display => DeclaringType + "::" + Name;
     }
@@ -58,9 +65,18 @@ internal static class ScribeIlAnalyzer
     private sealed record StackValue(string Kind, string? Value, int SourceOffset);
     private sealed record CallArgumentCandidate(int ParameterIndex, string ParameterName,
         string ParameterType, string ValueKind, string? Value, int SourceInstructionOffset,
-        List<string> EnumValueCandidates);
+        List<EnumValueCandidate> EnumValueCandidates);
     private sealed record CallArgumentAnalysis(string Status, List<CallArgumentCandidate> Arguments);
-    private sealed record EnumValueCandidate(string EnumType, string Name);
+    private sealed record EnumValueCandidate(string EnumType, string Name, string AssemblyName,
+        string AssemblyVersion, string AssemblySha256, string ModuleVersionId, string RelativePath);
+    private sealed record ApiCatalog(
+        Dictionary<string, List<MethodTarget>> Methods,
+        Dictionary<string, List<EnumValueCandidate>> EnumConstants,
+        string Sha256,
+        int AssemblyCount,
+        int TypeCount,
+        int MethodCount,
+        int EnumConstantCount);
 
     private static readonly HashSet<string> LifecycleMethodNames = new(StringComparer.Ordinal)
     {
@@ -73,7 +89,7 @@ internal static class ScribeIlAnalyzer
             .Select(field => (OpCode)field.GetValue(null)!)
             .ToDictionary(opcode => unchecked((ushort)opcode.Value));
 
-    public static ScribeIlInspectionResult Run(string assemblyPath, string outputPrefix, bool allMethods)
+    public static ScribeIlInspectionResult Run(string assemblyPath, string outputPrefix, bool allMethods, string? apiCatalogPath = null)
     {
         var fullPath = Path.GetFullPath(assemblyPath);
         var info = new FileInfo(fullPath);
