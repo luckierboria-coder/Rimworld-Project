@@ -123,7 +123,31 @@ These are design constraints for the later migration system, **not permission to
 - Before reverting or deleting files, inspect their contents and history. Revert only the identified unapproved experiment; do not erase valid source history or unrelated work.
 - Every implementation change must include appropriate synthetic tests, documentation updates and a verified build/test result. If the environment cannot run a test, state that explicitly.
 
-## 5. Immediate next actions
+## 5. Current implementation snapshot
+
+This snapshot prevents Agents from confusing the approved roadmap with experimental commits or stale progress fragments.
+
+| Area | Current status | Validation |
+|---|---|---|
+| M1.1–M1.3 | Implemented in the historical project baseline | Historical records; do not treat as current CI |
+| M1.4 | Bounded-memory/full-index/JSONL work remains an outstanding completion gate | Real large-save profiling and acceptance still required |
+| M1.5 | Pawn/Thing/Map/World recognition, field-path indexes and XML-to-CLR member/ inheritance correlation were recorded through M1.5.9 | Historical CI recorded 2026-12-11; real-save completeness remains unproven |
+| M1.6-A.1–A.3 | Assembly-set inventory, duplicate-safe correlation, semantic method metadata and enum constants implemented | Linux/Windows CI run `48712042136` passed |
+| M1.6-B.1 | Metadata-only IL decoding and Scribe/DefDatabase callsite detection implemented | Linux/Windows CI run `48708845157` passed |
+| M1.6-B.2 | Call-target signatures and in-assembly parameter names implemented | Linux/Windows CI run `48709351659` passed |
+| M1.6-B.3 | Conservative basic-block-local argument candidates implemented | Linux/Windows CI run `48710344379` passed |
+| M1.6-B.4 | LookMode/LoadSaveMode enum candidates and Scribe state field attribution implemented | Linux/Windows CI run `48711097320` passed |
+| M1.6-B.5 | Cross-assembly Scribe/DefDatabase method and enum resolution via semantic API catalog implemented | Linux/Windows CI run `48713953318` passed |
+| M1.6-B.6 | Lifecycle call-graph/custom callback tracing | Not started |
+| M1.6-C | DefDatabase/Def candidate resolution with ModsConfig and patch awareness | Not started |
+
+Current code is maintained on `feature/csm-m1-save-analyzer`. The default `main` branch contains this roadmap and the direction correction so that Agents opening the default branch see the same authority.
+
+### Exact-build input gap
+
+The current known RimWorld baseline is 1.7.4985, but the analyzer must remain patch-version agnostic. No current-build 1.7.4985 `Assembly-CSharp.dll` or relevant Mod DLL set was available in the current work session. A historical `Managed.zip` from RimWorld 1.5.4063 must not be used as evidence for 1.7.4985 Scribe/DefDatabase semantics. Generic parser development can continue, but exact-build semantic conclusions require matching current game and Mod assemblies.
+
+## 6. Immediate next actions
 
 1. M1.6-A.1–A.3 are implemented and passed Linux/Windows CI: complete assembly-set inventory, duplicate-safe XML-to-assembly correlation, and semantic method/enum metadata catalogs.
 2. M1.6-B.1–B.5 are implemented and passed Linux/Windows CI: metadata-only IL decoding, Scribe/DefDatabase callsite detection, parameter/stack argument candidates, LookMode/LoadSaveMode evidence, and cross-assembly API/enum resolution with ambiguity and provenance handling.
