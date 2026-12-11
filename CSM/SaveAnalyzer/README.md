@@ -184,3 +184,16 @@ CSM.SaveAnalyzer inspect-assembly --assembly "RimWorldWin64_Data/Managed/Assembl
 ```
 
 The output is PE metadata only: the assembly is not loaded or executed. It provides exact field/property names and declared signatures for later correlation with serialized XML field paths. It does not itself prove that a serialized XML element maps to a particular CLR member or that Scribe restores it with the declared type.
+
+
+### Correlate XML field names with CLR metadata candidates
+
+After generating an all-types catalog from the exact game build (and, separately, the relevant Mod assemblies), correlate serialized XML field names against declared CLR fields/properties:
+
+```
+CSM.SaveAnalyzer correlate-xml --inventory A-full-xml.zip --catalog RimWorld-TypeCatalog.json --out xml-clr-correlations.jsonl
+```
+
+The command verifies the normalized XML model hash/count, then compares each serialized Element/Attribute name with the owning candidate Class and catalog type/member names. It reports exact type-name matches, unique simple-name-only candidates, unresolved classes, field-name matches, property-name matches and unmatched names. The output retains source node IDs and paths.
+
+This is deliberately a metadata correlation layer. A name match does not prove that Scribe binds the XML node to that member, that the field is active in this save, or that runtime initialization succeeds. Unmatched names may be Scribe wrappers, collection entries, custom serializers, inherited members not represented in the catalog or Mod-specific serialization conventions.
