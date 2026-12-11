@@ -65,6 +65,8 @@ This is the next direction. Build on the existing `inspect-assembly` and `correl
 - Do not load or execute inspected assemblies merely to inspect metadata. The existing PE metadata-only safety model remains in force.
 
 #### M1.6-B: Scribe serialization semantics
+
+First implementation increment: metadata-only IL inspection of lifecycle methods and direct Scribe/DefDatabase call sites. The `inspect-scribe` command records method-body evidence, source assembly SHA-256/MVID, nearby string/integer candidates and relevant state-field accesses. It must not treat nearby literals as proven argument bindings. Next work is precise stack/argument mapping, enum-value resolution and custom callback/call-graph analysis against the current supplied game/Mod assemblies.
 - Trace actual RimWorld Scribe APIs and call patterns: `Scribe_Values`, `Scribe_References`, `Scribe_Defs`, `Scribe_Deep`, `Scribe_Collections`, `Look`, `LookMode`, and custom `ExposeData`/loading callbacks.
 - Determine how fields and properties are actually serialized, including labels, value kinds, deep/reference semantics, collection modes, dictionary key/value behavior and custom load-time reconstruction.
 - Use metadata/IL or source evidence matching the currently analyzed game build where available; do not hard-code a single RimWorld patch version. Distinguish exact target-build evidence, public decompiled reference evidence, static inference and pending runtime verification.
