@@ -545,13 +545,7 @@ feature/csm-m1-save-analyzer
 - The first M1.5.9 test run found a JSON casing mismatch in the synthetic assertion (nested record properties serialized in PascalCase). The correlation output was normalized to explicit camelCase member objects; the rerun passed on Linux and Windows.
 
 
-## M1.5.10 — Structured CLR member type-shape candidates (implementation committed; CI pending)
 
-- Added a conservative parser for the metadata signature strings emitted by `inspect-assembly --all-types`.
-- Field/property correlation output now includes a structured `declaredTypeShape` alongside the original signature. It distinguishes named types, generic instances, arrays, by-reference types, pointers, generic parameters, function pointers and unparsed signatures.
-- Recognizes only a small explicit set of standard .NET sequence and dictionary interfaces/types as collection-shape candidates. Unknown Mod containers remain unclassified; no collection semantics are inferred from their names.
-- Nested generic arguments and multidimensional array rank are retained recursively.
-- Added synthetic assertions for List<T>, nested Dictionary<TKey,List<T>>, multidimensional arrays, method generic parameters, unknown generic containers and malformed signatures.
-- These records are CLR metadata shape evidence only. They do not establish Scribe_Collections usage, serialized key/value semantics, actual collection contents, or runtime field values.
-- Code commits: `968923277168e4469d67e54319a85354e5665858` (signature parser), `995ccecbdee437dc38efdb156441e1158519a61d` (correlation output), `7fd2c145fd021e334449c8fa64843f94734d2b88` (synthetic tests).
-- Next: verify the parser against exact target-build Assembly-CSharp and selected Mod catalogs; then correlate XML collection-shape candidates to declared CLR member types without promoting static evidence to runtime facts. Real-save C# acceptance and bounded-memory profiling remain outstanding.
+## Direction correction — authoritative CSM roadmap
+
+An unapproved M1.5.10 CLR display-signature experiment was not an accepted milestone and has been removed from this progress record. Its code was not retained in the default branch. Use `CSM/DEVELOPMENT-ROADMAP.md` as the authoritative project objective, phase sequence and Agent instruction. The active implementation work is maintained on `feature/csm-m1-save-analyzer`.
