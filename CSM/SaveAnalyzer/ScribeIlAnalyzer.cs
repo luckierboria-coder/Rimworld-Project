@@ -216,6 +216,7 @@ internal static class ScribeIlAnalyzer
                             scribeAndDefCallSites = calls,
                             scribeStateFieldAccesses = fields,
                             evidenceStatus = "static-il-callsite-candidate-not-runtime-verified",
+                            argumentMappingWarning = "Arguments are a conservative linear/basic-block stack approximation. Branch merges, exception paths, indirect calls and unknown variable stack effects may leave mappings unavailable.",
                             labelMappingWarning = "Nearby string literals and integer constants are candidates only; argument-to-parameter mapping is not proven by proximity."
                         }));
                         methodRecordCount++;
@@ -361,6 +362,135 @@ internal static class ScribeIlAnalyzer
         {
             SyntheticScribe_Values.Look(ref value, "synthetic-scribe-label");
         }
+    }
+
+    private static Dictionary<int, CallArgumentAnalysis> AnalyzeCallArguments(IReadOnlyList<Instruction> instructions)
+    {
+        var branchTargets = instructions.SelectMany(item => item.BranchTargets).ToHashSet();
+        var stack = new List<StackValue>();
+        var result = new Dictionary<int, CallArgumentAnalysis>();
+
+        foreach (var instruction in instructions)
+        {
+            if (branchTargets.Contains(instruction.Offset))
+                stack.Clear();
+
+            var opcode = instruction.OpCodeInfo;
+            if (instruction.TokenKind == "method" && instruction.ResolvedMethod is { } target &&
+                opcode.Name is "call" or "callvirt" or "newobj")
+            {
+                var instanceSlots = opcode.Name == "newobj" || !target.HasThis ? 0 : 1;
+                var popCount = target.ParameterTypes.Count + instanceSlots;
+                var arguments = new List<CallArgumentCandidate>();
+                var enoughStack = stack.Count >= popCount;
+                if (enoughStack)
+                {
+                    var argumentStart = stack.Count - popCount + instanceSlots;
+                    for (var parameterIndex = 0; parameterIndex < target.ParameterTypes.Count; parameterIndex++)
+                    {
+                        var value = stack[argumentStart + parameterIndex];
+                        var parameterName = parameterIndex < target.ParameterNames.Count &&
+                            !string.IsNullOrWhiteSpace(target.ParameterNames[parameterIndex])
+                            ? target.ParameterNames[parameterIndex] : "arg" + parameterIndex;
+                        arguments.Add(new CallArgumentCandidate(parameterIndex, parameterName,
+                            target.ParameterTypes[parameterIndex], value.Kind, value.Value, value.SourceOffset));
+                    }
+                    if (popCount > 0)
+                        stack.RemoveRange(stack.Count - popCount, popCount);
+                }
+                else
+                {
+                    stack.Clear();
+                }
+
+                result[instruction.Offset] = new CallArgumentAnalysis(
+                    enoughStack ? "linear-stack-candidates-basic-block" : "insufficient-stack-context",
+                    arguments);
+
+                if (opcode.Name == "newobj" || target.ReturnsValue)
+                    stack.Add(new StackValue("unknown", null, instruction.Offset));
+            }
+            else if (opcode.Name == "dup")
+            {
+                if (stack.Count == 0) stack.Clear();
+                else stack.Add(stack[^1]);
+            }
+            else if (instruction.StringLiteral is not null)
+            {
+                stack.Add(new StackValue("string-literal", instruction.StringLiteral, instruction.Offset));
+            }
+            else if (instruction.IntegerConstant is not null)
+            {
+                stack.Add(new StackValue("integer-constant", instruction.IntegerConstant.Value.ToString(System.Globalization.CultureInfo.InvariantCulture), instruction.Offset));
+            }
+            else if (opcode.Name == "ldnull")
+            {
+                stack.Add(new StackValue("null", null, instruction.Offset));
+            }
+            else
+            {
+                var popCount = FixedPopCount(opcode.StackBehaviourPop);
+                var pushCount = FixedPushCount(opcode.StackBehaviourPush);
+                if (popCount is null || pushCount is null || stack.Count < popCount.Value)
+                {
+                    stack.Clear();
+                }
+                else
+                {
+                    if (popCount.Value > 0)
+                        stack.RemoveRange(stack.Count - popCount.Value, popCount.Value);
+                    for (var i = 0; i < pushCount.Value; i++)
+                        stack.Add(new StackValue("unknown", null, instruction.Offset));
+                }
+            }
+
+            if (opcode.FlowControl is FlowControl.Branch or FlowControl.Cond_Branch or FlowControl.Return or FlowControl.Throw)
+                stack.Clear();
+        }
+
+        return result;
+    }
+
+    private static int? FixedPopCount(StackBehaviour behaviour) => behaviour switch
+    {
+        StackBehaviour.Pop0 => 0,
+        StackBehaviour.Pop1 or StackBehaviour.Popi or StackBehaviour.Popref => 1,
+        StackBehaviour.Pop1_pop1 or StackBehaviour.Popi_pop1 or StackBehaviour.Popi_popi or
+            StackBehaviour.Popi_popi8 or StackBehaviour.Popi_popr4 or StackBehaviour.Popi_popr8 or
+            StackBehaviour.Popref_pop1 or StackBehaviour.Popref_popi => 2,
+        StackBehaviour.Popi_popi_popi or StackBehaviour.Popref_popi_popi or
+            StackBehaviour.Popref_popi_popi8 or StackBehaviour.Popref_popi_popr4 or
+            StackBehaviour.Popref_popi_popr8 or StackBehaviour.Popref_popi_popref => 3,
+        _ => null
+    };
+
+    private static int? FixedPushCount(StackBehaviour behaviour) => behaviour switch
+    {
+        StackBehaviour.Push0 => 0,
+        StackBehaviour.Push1 or StackBehaviour.Pushi or StackBehaviour.Pushi8 or
+            StackBehaviour.Pushr4 or StackBehaviour.Pushr8 or StackBehaviour.Pushref => 1,
+        StackBehaviour.Push1_push1 => 2,
+        _ => null
+    };
+
+    private static List<int> GetBranchTargets(OpCode opcode, ReadOnlySpan<byte> operand, int operandStart, int operandLength)
+    {
+        var targets = new List<int>();
+        var nextOffset = operandStart + operandLength;
+        if (opcode.OperandType == OperandType.ShortInlineBrTarget)
+            targets.Add(nextOffset + unchecked((sbyte)operand[0]));
+        else if (opcode.OperandType == OperandType.InlineBrTarget)
+            targets.Add(nextOffset + BinaryPrimitives.ReadInt32LittleEndian(operand));
+        else if (opcode.OperandType == OperandType.InlineSwitch)
+        {
+            var count = BinaryPrimitives.ReadInt32LittleEndian(operand[..4]);
+            for (var i = 0; i < count; i++)
+            {
+                var delta = BinaryPrimitives.ReadInt32LittleEndian(operand.Slice(4 + i * 4, 4));
+                targets.Add(nextOffset + delta);
+            }
+        }
+        return targets;
     }
 
     private static List<Instruction> DecodeInstructions(
