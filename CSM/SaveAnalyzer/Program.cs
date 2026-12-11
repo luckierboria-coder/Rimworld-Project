@@ -90,6 +90,9 @@ internal static class Program
         if (args[0].Equals("field-stats-xml", StringComparison.OrdinalIgnoreCase))
             return RunFullXmlFieldStatistics(args.Skip(1).ToArray());
 
+        if (args[0].Equals("correlate-xml", StringComparison.OrdinalIgnoreCase))
+            return RunFullXmlFieldCorrelation(args.Skip(1).ToArray());
+
         if (args[0].Equals("analyze-source", StringComparison.OrdinalIgnoreCase))
             return RunSingleSource(args.Skip(1).ToArray());
 
@@ -209,6 +212,38 @@ internal static class Program
         catch (Exception ex)
         {
             Console.Error.WriteLine("Field path statistics query failed: " + ex.Message);
+            return 2;
+        }
+    }
+
+    private static int RunFullXmlFieldCorrelation(string[] args)
+    {
+        try
+        {
+            var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            for (var i = 0; i < args.Length; i++)
+            {
+                var key = args[i];
+                if (key is not ("--inventory" or "--catalog" or "--out"))
+                    throw new ArgumentException("Unknown correlate-xml option: " + key);
+                if (i + 1 >= args.Length || args[i + 1].StartsWith("--", StringComparison.Ordinal))
+                    throw new ArgumentException("Missing value for " + key);
+                if (!values.TryAdd(key, args[++i]))
+                    throw new ArgumentException("Duplicate option: " + key);
+            }
+            if (!values.TryGetValue("--inventory", out var inventory) ||
+                !values.TryGetValue("--catalog", out var catalog) ||
+                !values.TryGetValue("--out", out var output))
+                throw new ArgumentException("correlate-xml requires --inventory, --catalog and --out.");
+            var result = FullXmlFieldCorrelation.Run(inventory, catalog, output);
+            Console.WriteLine(JsonSerializer.Serialize(result, new JsonSerializerOptions { WriteIndented = true }));
+            Console.WriteLine("XML-to-CLR field correlation candidates: " + Path.GetFullPath(output));
+            Console.WriteLine("Metadata correlation only; Scribe/runtime semantics are not certified.");
+            return 0;
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine("XML field correlation failed: " + ex.Message);
             return 2;
         }
     }
@@ -1717,6 +1752,7 @@ internal static class Program
         Console.WriteLine("  inventory-xml --source A.rws --out new-inventory.zip");
         Console.WriteLine("  query-xml --inventory A-full-xml.zip (--class Verse.Pawn | --path /savegame/maps) --out query.jsonl");
         Console.WriteLine("  field-stats-xml --inventory A-full-xml.zip [--class Verse.Pawn] [--path /savegame/maps] --out field-stats.jsonl");
+        Console.WriteLine("  correlate-xml --inventory A-full-xml.zip --catalog RimWorld-TypeCatalog.json --out field-correlations.jsonl");
         Console.WriteLine("  --self-test");
         Console.WriteLine("Assembly inspection reads PE metadata only; it does not load or execute the inspected assembly.");
         Console.WriteLine("Save analysis remains read-only and does not certify migration safety.");
