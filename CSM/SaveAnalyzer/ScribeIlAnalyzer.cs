@@ -828,7 +828,8 @@ internal static class ScribeIlAnalyzer
     private static List<Instruction> DecodeInstructions(
         MetadataReader reader, byte[] il,
         IReadOnlyDictionary<MethodDefinitionHandle, string> methodOwners,
-        IReadOnlyDictionary<FieldDefinitionHandle, string> fieldOwners)
+        IReadOnlyDictionary<FieldDefinitionHandle, string> fieldOwners,
+        IReadOnlyDictionary<string, List<MethodTarget>>? externalMethods)
     {
         var instructions = new List<Instruction>();
         var position = 0;
@@ -867,7 +868,7 @@ internal static class ScribeIlAnalyzer
             {
                 var handle = MetadataTokens.EntityHandle(BinaryPrimitives.ReadInt32LittleEndian(operand));
                 tokenKind = "method";
-                var target = ResolveMethod(reader, handle, methodOwners);
+                var target = ResolveMethod(reader, handle, methodOwners, externalMethods);
                 resolvedMethod = target;
                 tokenTarget = target?.Display;
                 tokenSignature = target?.Signature;
@@ -972,11 +973,12 @@ internal static class ScribeIlAnalyzer
 
     private static MethodTarget? ResolveMethod(
         MetadataReader reader, EntityHandle handle,
-        IReadOnlyDictionary<MethodDefinitionHandle, string> methodOwners)
+        IReadOnlyDictionary<MethodDefinitionHandle, string> methodOwners,
+        IReadOnlyDictionary<string, List<MethodTarget>>? externalMethods)
     {
         var provider = new SignatureNameProvider();
         if (handle.Kind == HandleKind.MethodSpecification)
-            return ResolveMethod(reader, reader.GetMethodSpecification((MethodSpecificationHandle)handle).Method, methodOwners);
+            return ResolveMethod(reader, reader.GetMethodSpecification((MethodSpecificationHandle)handle).Method, methodOwners, externalMethods);
         if (handle.Kind == HandleKind.MethodDefinition)
         {
             var methodHandle = (MethodDefinitionHandle)handle;
@@ -992,7 +994,9 @@ internal static class ScribeIlAnalyzer
                 .ToList();
             var formatted = signature.ReturnType + " " + name + "(" +
                 string.Join(", ", signature.ParameterTypes) + ")";
-            return new MethodTarget(owner, name, formatted, signature.ParameterTypes.ToList(), parameterNames, signature.Header.IsInstance, signature.ReturnType != "Void");
+            return new MethodTarget(owner, name, formatted, signature.ParameterTypes.ToList(), parameterNames,
+                signature.Header.IsInstance, signature.ReturnType != "Void", method.GetGenericParameters().Count,
+                "same-assembly-method-definition", null, null, null, null, null, []);
         }
         if (handle.Kind == HandleKind.MemberReference)
         {
@@ -1001,7 +1005,26 @@ internal static class ScribeIlAnalyzer
             var signature = member.DecodeMethodSignature(provider, genericContext: null);
             var formatted = signature.ReturnType + " " + name + "(" +
                 string.Join(", ", signature.ParameterTypes) + ")";
-            return new MethodTarget(FormatTypeHandle(reader, member.Parent), name, formatted, signature.ParameterTypes.ToList(), [], signature.Header.IsInstance, signature.ReturnType != "Void");
+            var declaringType = FormatTypeHandle(reader, member.Parent);
+            var parameterTypes = signature.ParameterTypes.ToList();
+            var referenceTarget = new MethodTarget(declaringType, name, formatted, parameterTypes, [],
+                signature.Header.IsInstance, signature.ReturnType != "Void", signature.GenericParameterCount,
+                "member-reference-signature-only", null, null, null, null, null, []);
+            var key = BuildMethodKey(declaringType, name, parameterTypes,
+                signature.GenericParameterCount, signature.Header.IsInstance, signature.ReturnType);
+            if (externalMethods is not null && externalMethods.TryGetValue(key, out var candidates))
+            {
+                if (candidates.Count == 1)
+                    return candidates[0] with { ResolutionStatus = "resolved-from-api-catalog" };
+                if (candidates.Count > 1)
+                    return referenceTarget with
+                    {
+                        ResolutionStatus = "ambiguous-api-catalog-definitions",
+                        SourceAssemblyCandidates = candidates.SelectMany(candidate => candidate.SourceAssemblyCandidates)
+                            .Distinct(StringComparer.OrdinalIgnoreCase).ToList()
+                    };
+            }
+            return referenceTarget;
         }
         return null;
     }
