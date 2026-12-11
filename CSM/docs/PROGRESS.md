@@ -498,7 +498,7 @@ feature/csm-m1-save-analyzer
 - The scalar type labels and collection patterns are only structural hints. No actual Scribe generic type, enum type, CLR field type or DefDatabase binding is established.
 
 
-## M1.5.6 — Field-path aggregate statistics index (implementation committed; CI pending)
+## M1.5.6 — Field-path aggregate statistics index (implemented; Linux and Windows CI passed)
 
 - Added manifest format 1.5 and `field-path-statistics.jsonl`, grouped by structural field path and nearest candidate object Class.
 - Each aggregate record tracks XML node-kind counts, normalized value-chunk counts, bounded lexical scalar candidate counts/types, and collection-shape candidate counts/types.
@@ -510,10 +510,13 @@ feature/csm-m1-save-analyzer
 - Implementation commits: `f6525782eecd4ef99ebab95120e628ec8ef5dddf`, `847d43704bf1468286c6d5b542a4e22eb5fe19d1`, `804fc16ff476013ab39a6afb660b559fdcb22649`, `6fd3dc1fb661e23cef2e8f59a1cf5e01c2d985e7`, `a61d306e0f46607184bb7e9763a340358b3b1e0c`.
 
 
-## M1.5.7 — Complete assembly type/field/property catalog mode (implementation committed; CI pending)
+## M1.5.7 — Complete assembly type/field/property catalog mode (implemented; Linux and Windows CI passed)
 
 - Extended `inspect-assembly` with `--all-types`, which includes all managed type definitions instead of the default token-filtered audit.
 - Catalog mode exports base types, interfaces, nested types, field names/signatures and property names/types/accessors; method bodies and method lists are omitted to keep the catalog focused.
 - Uses PE metadata only. The inspected assembly is not loaded or executed.
 - Added synthetic self-test against the analyzer's own managed assembly to require type, field and property records and ensure methods are omitted in catalog mode. The sidecar test is skipped only in single-file bundles, where the managed assembly is embedded and has no standalone DLL path; the regular managed build executes the test.
 - The resulting catalog is intended to be generated from the exact target-version `Assembly-CSharp.dll` and relevant Mod assemblies. It is evidence for later XML-to-CLR correlation, not proof of Scribe semantics or runtime object validity.
+
+- Final validation for M1.5.6 + M1.5.7: GitHub Actions run `48696176981` passed .NET build, full synthetic tests, Linux self-contained executable tests, Windows self-contained build and Windows executable tests. Artifacts: `CSM-SaveAnalyzer-net10` (222,450 bytes), `CSM-SaveAnalyzer-linux-x64-portable` (33,021,614 bytes), `CSM-SaveAnalyzer-win-x64-portable` (33,072,351 bytes).
+- An earlier single-file publish attempt caught an IL3000 analyzer warning from `Assembly.Location` in the self-test. The test now resolves the sidecar DLL via `AppContext.BaseDirectory` and skips only when running from a single-file bundle without a sidecar; normal managed and Windows/Linux builds validate the catalog test.
