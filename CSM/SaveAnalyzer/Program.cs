@@ -99,6 +99,9 @@ internal static class Program
         if (args[0].Equals("inspect-assembly", StringComparison.OrdinalIgnoreCase))
             return RunAssemblyInspection(args.Skip(1).ToArray());
 
+        if (args[0].Equals("inspect-assembly-set", StringComparison.OrdinalIgnoreCase))
+            return RunAssemblySetInspection(args.Skip(1).ToArray());
+
         if (!args[0].Equals("analyze", StringComparison.OrdinalIgnoreCase))
         {
             Console.Error.WriteLine("Unknown command: " + args[0]);
@@ -872,6 +875,197 @@ internal static class Program
             Console.Error.WriteLine("Assembly inspection failed: " + ex.Message);
             return 2;
         }
+    }
+
+    private static int RunAssemblySetInspection(string[] args)
+    {
+        try
+        {
+            var directory = GetNamedArgument(args, "--directory");
+            if (string.IsNullOrWhiteSpace(directory))
+                throw new ArgumentException("--directory is required for inspect-assembly-set.");
+            var prefix = GetNamedArgument(args, "--out") ?? Path.Combine(Environment.CurrentDirectory,
+                "CSM-Assembly-Set-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss"));
+            var result = InspectAssemblySet(directory, prefix,
+                recursive: !args.Contains("--top-level-only", StringComparer.OrdinalIgnoreCase));
+            Console.WriteLine("Assembly-set metadata catalog complete (NO CODE EXECUTED).");
+            Console.WriteLine("Assemblies inspected: " + result.InspectedAssemblyCount);
+            Console.WriteLine("Type definitions: " + result.TypeDefinitionCount);
+            Console.WriteLine("Duplicate full type names: " + result.DuplicateTypeNameCount);
+            Console.WriteLine("Rejected/unreadable files: " + result.IssueCount);
+            Console.WriteLine("Manifest: " + result.ManifestPath);
+            return 0;
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine("Assembly-set inspection failed: " + ex.Message);
+            return 2;
+        }
+    }
+
+    private static AssemblySetInspectionResult InspectAssemblySet(string directory, string outputPrefix, bool recursive)
+    {
+        var root = Path.GetFullPath(directory);
+        if (!Directory.Exists(root)) throw new DirectoryNotFoundException("Assembly directory not found: " + root);
+        var prefix = Path.GetFullPath(outputPrefix);
+        var outputDirectory = Path.GetDirectoryName(prefix);
+        if (!string.IsNullOrWhiteSpace(outputDirectory)) Directory.CreateDirectory(outputDirectory);
+        var files = Directory.EnumerateFiles(root, "*.dll",
+                recursive ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly)
+            .OrderBy(path => Path.GetRelativePath(root, path), StringComparer.OrdinalIgnoreCase).ToList();
+        if (files.Count == 0) throw new InvalidOperationException("No .dll files were found in the supplied directory.");
+
+        var assembliesPath = prefix + ".assemblies.jsonl";
+        var typesPath = prefix + ".types.jsonl";
+        var duplicatesPath = prefix + ".duplicate-types.jsonl";
+        var unresolvedPath = prefix + ".unresolved-references.jsonl";
+        var issuesPath = prefix + ".issues.jsonl";
+        var manifestPath = prefix + ".manifest.json";
+        var identityPaths = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+        var identities = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var typePaths = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+        var references = new List<(string Source, string Path, AssemblyReferenceAudit Reference)>();
+        var inspected = 0;
+        var typeCount = 0;
+        var issueCount = 0;
+
+        using (var assemblies = new StreamWriter(assembliesPath, false, new UTF8Encoding(false)))
+        using (var types = new StreamWriter(typesPath, false, new UTF8Encoding(false)))
+        using (var issues = new StreamWriter(issuesPath, false, new UTF8Encoding(false)))
+        {
+            foreach (var file in files)
+            {
+                var relative = Path.GetRelativePath(root, file).Replace('\\', '/');
+                try
+                {
+                    var report = InspectAssembly(file, includeAllTypes: true);
+                    var identity = report.AssemblyName + "|" + report.AssemblyVersion + "|" + report.Culture;
+                    identities.Add(identity);
+                    if (!identityPaths.TryGetValue(identity, out var paths))
+                        identityPaths[identity] = paths = [];
+                    paths.Add(relative);
+
+                    JsonSerializer.Serialize(assemblies, new
+                    {
+                        relativePath = relative, report.FileName, report.SizeBytes, report.Sha256,
+                        report.AssemblyName, report.AssemblyVersion, report.Culture, report.ModuleVersionId,
+                        report.AssemblyReferences, typeDefinitionCount = report.Types.Count
+                    });
+                    assemblies.WriteLine();
+                    foreach (var reference in report.AssemblyReferences)
+                        references.Add((report.AssemblyName, relative, reference));
+                    foreach (var type in report.Types)
+                    {
+                        JsonSerializer.Serialize(types, new
+                        {
+                            sourceAssembly = new { relativePath = relative, report.AssemblyName,
+                                report.AssemblyVersion, report.Sha256, report.ModuleVersionId },
+                            type
+                        });
+                        types.WriteLine();
+                        if (!typePaths.TryGetValue(type.FullName, out var locations))
+                            typePaths[type.FullName] = locations = [];
+                        locations.Add(relative);
+                        typeCount++;
+                    }
+                    inspected++;
+                }
+                catch (Exception ex)
+                {
+                    issueCount++;
+                    JsonSerializer.Serialize(issues, new
+                    {
+                        relativePath = relative, status = "rejected-or-unreadable",
+                        exceptionType = ex.GetType().FullName, message = ex.Message
+                    });
+                    issues.WriteLine();
+                }
+            }
+        }
+
+        var duplicateCount = 0;
+        using (var writer = new StreamWriter(duplicatesPath, false, new UTF8Encoding(false)))
+        {
+            foreach (var item in typePaths.Where(x => x.Value.Count > 1).OrderBy(x => x.Key, StringComparer.Ordinal))
+            {
+                duplicateCount++;
+                JsonSerializer.Serialize(writer, new { fullName = item.Key, definitionCount = item.Value.Count, sourceAssemblies = item.Value });
+                writer.WriteLine();
+            }
+        }
+
+        var unresolvedCount = 0;
+        using (var writer = new StreamWriter(unresolvedPath, false, new UTF8Encoding(false)))
+        {
+            foreach (var item in references.Where(x => !identities.Contains(x.Reference.Name + "|" + x.Reference.Version + "|" + x.Reference.Culture))
+                         .OrderBy(x => x.Source, StringComparer.OrdinalIgnoreCase)
+                         .ThenBy(x => x.Reference.Name, StringComparer.OrdinalIgnoreCase))
+            {
+                unresolvedCount++;
+                JsonSerializer.Serialize(writer, new
+                {
+                    sourceAssembly = item.Source, sourcePath = item.Path, reference = item.Reference,
+                    status = "not-present-in-supplied-assembly-set",
+                    note = "May be a framework or external runtime dependency; not proof of a missing game dependency."
+                });
+                writer.WriteLine();
+            }
+        }
+
+        static (long Bytes, string Sha256) FileEvidence(string path)
+        {
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+            return (stream.Length, Convert.ToHexString(SHA256.HashData(stream)));
+        }
+        var duplicateIdentities = identityPaths.Where(x => x.Value.Count > 1)
+            .OrderBy(x => x.Key, StringComparer.OrdinalIgnoreCase)
+            .Select(x => new { nameVersionCulture = x.Key, sourcePaths = x.Value }).ToList();
+        var evidence = new Dictionary<string, object>();
+        foreach (var pair in new[]
+        {
+            ("assemblies", assembliesPath, inspected), ("types", typesPath, typeCount),
+            ("duplicateTypes", duplicatesPath, duplicateCount), ("unresolvedReferences", unresolvedPath, unresolvedCount),
+            ("issues", issuesPath, issueCount)
+        })
+        {
+            var file = FileEvidence(pair.Item2);
+            evidence[pair.Item1] = new { fileName = Path.GetFileName(pair.Item2), bytes = file.Bytes,
+                sha256 = file.Sha256, recordCount = pair.Item3 };
+        }
+        var manifest = new
+        {
+            schemaVersion = 1, generatedUtc = DateTimeOffset.UtcNow, analyzerVersion = "0.4.0-alpha",
+            inputDirectoryName = Path.GetFileName(root.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)),
+            recursive, candidateDllFileCount = files.Count, inspectedAssemblyCount = inspected,
+            rejectedOrUnreadableFileCount = issueCount, typeDefinitionCount = typeCount,
+            duplicateFullTypeNameCount = duplicateCount, duplicateNameVersionCultureTupleCount = duplicateIdentities.Count,
+            unresolvedReferenceCount = unresolvedCount, duplicateNameVersionCultureTuples = duplicateIdentities,
+            records = evidence,
+            evidenceLimitations = new[]
+            {
+                "PE metadata only: assemblies were not loaded or executed.",
+                "Every type record retains source file SHA-256 and module MVID provenance.",
+                "Duplicate full type names are retained; no arbitrary winner is selected.",
+                "References absent from this supplied set may be framework or external dependencies.",
+                "This catalog does not establish Scribe semantics, DefDatabase registration or runtime load success."
+            }
+        };
+        File.WriteAllText(manifestPath, JsonSerializer.Serialize(manifest, new JsonSerializerOptions { WriteIndented = true }), new UTF8Encoding(false));
+        File.WriteAllText(prefix + ".md",
+            "# CSM Assembly Set Catalog\n\n" +
+            "- Candidate DLL files: " + files.Count + "\n" +
+            "- Inspected managed assemblies: " + inspected + "\n" +
+            "- Rejected/unreadable files: " + issueCount + "\n" +
+            "- Type definitions: " + typeCount + "\n" +
+            "- Duplicate full type names: " + duplicateCount + "\n" +
+            "- Duplicate name/version/culture tuples: " + duplicateIdentities.Count + "\n" +
+            "- References not found in supplied set: " + unresolvedCount + "\n\n" +
+            "Complete JSONL records are authenticated by the manifest byte counts and SHA-256 values. " +
+            "Assemblies were not loaded or executed. Unresolved references may be framework dependencies. " +
+            "Duplicate type definitions are preserved without selecting a winner.\n", new UTF8Encoding(false));
+        if (inspected == 0) throw new BadImageFormatException("No managed assemblies were inspected. See " + issuesPath);
+        return new AssemblySetInspectionResult(inspected, typeCount, duplicateCount, issueCount,
+            manifestPath, assembliesPath, typesPath);
     }
 
     private static AssemblyAuditReport InspectAssembly(string path, bool includeAllTypes = false)
@@ -1690,6 +1884,20 @@ internal static class Program
                             method.Signature.Contains("typeArguments", StringComparison.Ordinal))))
                     throw new InvalidOperationException("PE metadata assembly inspection test failed.");
                 Console.WriteLine("- Managed PE metadata assembly inspection: PASS");
+                var assemblySetDirectory = Path.Combine(temp, "assembly-set-input");
+                var assemblySetNested = Path.Combine(assemblySetDirectory, "nested");
+                Directory.CreateDirectory(assemblySetNested);
+                File.Copy(ownAssemblyPath, Path.Combine(assemblySetDirectory, "first.dll"));
+                File.Copy(ownAssemblyPath, Path.Combine(assemblySetNested, "duplicate-copy.dll"));
+                File.WriteAllText(Path.Combine(assemblySetDirectory, "not-managed.dll"), "not a managed PE");
+                var assemblySet = InspectAssemblySet(assemblySetDirectory,
+                    Path.Combine(temp, "assembly-set-output"), recursive: true);
+                if (assemblySet.InspectedAssemblyCount != 2 || assemblySet.IssueCount != 1 ||
+                    assemblySet.TypeDefinitionCount == 0 || assemblySet.DuplicateTypeNameCount == 0 ||
+                    !File.Exists(assemblySet.ManifestPath) || !File.Exists(assemblySet.AssembliesPath) ||
+                    !File.Exists(assemblySet.TypesPath))
+                    throw new InvalidOperationException("Multi-assembly catalog inventory/duplicate/error handling test failed.");
+                Console.WriteLine("- Multi-assembly catalog, nested scan, duplicate preservation and invalid DLL reporting: PASS");
             }
             else
             {
@@ -1748,6 +1956,7 @@ internal static class Program
         Console.WriteLine("CSM Save Analyzer (read-only)");
         Console.WriteLine("  analyze-source --source A.rws [--source-mods-config A.xml] [--out report-prefix]");
         Console.WriteLine("  inspect-assembly --assembly Assembly-CSharp.dll [--all-types] [--out report-prefix]");
+        Console.WriteLine("  inspect-assembly-set --directory Managed-or-Mod-Assemblies [--top-level-only] [--out report-prefix]");
         Console.WriteLine("  analyze --source A.rws --target B.rws [--source-mods-config A.xml] [--target-mods-config B.xml] [--out report-prefix]");
         Console.WriteLine("  inventory-xml --source A.rws --out new-inventory.zip");
         Console.WriteLine("  query-xml --inventory A-full-xml.zip (--class Verse.Pawn | --path /savegame/maps) --out query.jsonl");
@@ -1769,6 +1978,8 @@ internal static class Program
         int GenericParameterCount, List<string> Interfaces, List<string> NestedTypes,
         List<AssemblyMethodAudit> Methods, List<AssemblyFieldAudit> Fields,
         List<AssemblyPropertyAudit> Properties);
+    private sealed record AssemblySetInspectionResult(int InspectedAssemblyCount, int TypeDefinitionCount,
+        int DuplicateTypeNameCount, int IssueCount, string ManifestPath, string AssembliesPath, string TypesPath);
     private sealed record AssemblyAuditReport(DateTimeOffset GeneratedUtc, string AnalyzerVersion, string FileName,
         long SizeBytes, string Sha256, string AssemblyName, string AssemblyVersion, string Culture, string ModuleVersionId,
         List<AssemblyReferenceAudit> AssemblyReferences, List<AssemblyTypeAudit> Types, List<string> Warnings);
