@@ -1928,6 +1928,9 @@ internal static class Program
             var multiCatalogPath = Path.Combine(temp, "multi-assembly-types.jsonl");
             using (var catalogWriter = new StreamWriter(multiCatalogPath, false, new UTF8Encoding(false)))
             {
+                const string gameMvid = "11111111-1111-4111-8111-111111111111";
+                const string modOneMvid = "22222222-2222-4222-8222-222222222222";
+                const string modTwoMvid = "33333333-3333-4333-8333-333333333333";
                 void WriteType(string relativePath, string assemblyName, string sha, string mvid,
                     string fullName, string baseType, object[] fields)
                 {
@@ -1950,16 +1953,16 @@ internal static class Program
                         }
                     }));
                 }
-                WriteType("game/Assembly-CSharp.dll", "Game.Core", new string('A', 64), Guid.NewGuid().ToString("D"),
+                WriteType("game/Assembly-CSharp.dll", "Game.Core", new string('A', 64), gameMvid,
                     "Example.Mod", "Base.Mod",
                     [new { Name = "health", FieldType = "System.Int32", Attributes = "Private" }]);
-                WriteType("game/Assembly-CSharp.dll", "Game.Core", new string('A', 64), Guid.NewGuid().ToString("D"),
+                WriteType("game/Assembly-CSharp.dll", "Game.Core", new string('A', 64), gameMvid,
                     "Base.Mod", "",
                     [new { Name = "inheritedField", FieldType = "System.Int32", Attributes = "Private" }]);
-                WriteType("mods/One.dll", "Mod.One", new string('B', 64), Guid.NewGuid().ToString("D"),
+                WriteType("mods/One.dll", "Mod.One", new string('B', 64), modOneMvid,
                     "Duplicate.Type", "",
                     [new { Name = "value", FieldType = "System.String", Attributes = "Private" }]);
-                WriteType("mods/Two.dll", "Mod.Two", new string('C', 64), Guid.NewGuid().ToString("D"),
+                WriteType("mods/Two.dll", "Mod.Two", new string('C', 64), modTwoMvid,
                     "Duplicate.Type", "",
                     [new { Name = "value", FieldType = "System.String", Attributes = "Private" }]);
             }
