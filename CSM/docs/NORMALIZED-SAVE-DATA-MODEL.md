@@ -85,7 +85,6 @@ Use the read-only `query-xml` command to inspect the full inventory without extr
 ```
 CSM.SaveAnalyzer query-xml --inventory A-full-xml.zip --class Verse.Pawn --out pawn-query.jsonl
 CSM.SaveAnalyzer query-xml --inventory A-full-xml.zip --path /savegame/maps --out map-fields.jsonl
-CSM.SaveAnalyzer query-xml --inventory A-full-xml.zip --path /savegame/maps/thing/#text --out one-field.jsonl
 ```
 
 The class filter is exact and case-sensitive. Matching candidate objects include nested candidate objects. The path filter applies to normalized node/value field paths and respects path-segment boundaries. Path-only queries include candidate object headers for candidate ancestors of the selected field path. When both filters are supplied, both conditions constrain the selected object subtree and field records.
