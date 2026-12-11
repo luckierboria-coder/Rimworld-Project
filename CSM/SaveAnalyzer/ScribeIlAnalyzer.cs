@@ -615,6 +615,19 @@ internal static class ScribeIlAnalyzer
         return new ApiCatalog(methods, enumConstants, hash, assemblies.Count, typeCount, methodCount, enumConstantCount);
     }
 
+    private static string RequiredString(JsonElement element, string propertyName)
+    {
+        if (!element.TryGetProperty(propertyName, out var value) || value.ValueKind != JsonValueKind.String)
+            throw new InvalidDataException("Required string property missing from API catalog: " + propertyName);
+        return value.GetString() ?? string.Empty;
+    }
+
+    private static string OptionalString(JsonElement element, string propertyName)
+    {
+        return element.TryGetProperty(propertyName, out var value) && value.ValueKind == JsonValueKind.String
+            ? value.GetString() ?? string.Empty : string.Empty;
+    }
+
     private static List<string> ReadStringArray(JsonElement element, string propertyName)
     {
         if (!element.TryGetProperty(propertyName, out var array) || array.ValueKind != JsonValueKind.Array)
