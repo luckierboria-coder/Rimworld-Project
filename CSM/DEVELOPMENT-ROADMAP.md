@@ -123,10 +123,11 @@ These are design constraints for the later migration system, **not permission to
 
 ## 5. Immediate next actions
 
-1. Audit the current M1.5.9 code and the exact target-build assembly inputs available to the user.
-2. Define the M1.6-A assembly-set catalog and cross-assembly type-resolution behavior against the existing PE metadata schema.
-3. Implement M1.6-A incrementally with synthetic multi-assembly fixtures, ambiguity/unresolved cases and SHA-256/MVID provenance.
-4. Then proceed to M1.6-B Scribe semantic tracing, followed by M1.6-C DefDatabase resolution.
-5. Keep M1.4 bounded-memory profiling and real-save acceptance visible as outstanding completion gates; do not silently mark them complete.
+1. M1.6-A.1–A.3 are implemented and passed Linux/Windows CI: complete assembly-set inventory, duplicate-safe XML-to-assembly correlation, and optional semantic method/enum metadata catalogs.
+2. Next implement M1.6-B.5: consume the semantic `*.types.jsonl` catalog when inspecting Mod assemblies, resolving external Scribe/DefDatabase method parameter names and external LookMode/LoadSaveMode enum values without choosing ambiguous definitions.
+3. Then extend IL control-flow/callback analysis for custom ExposeData/PostLoad behavior, keeping all static evidence and runtime evidence explicitly separate.
+4. Proceed to M1.6-C DefDatabase/Def candidate resolution with ModsConfig load order, direct XML definitions, patch operations and unresolved/duplicate cases; do not claim final runtime DefDatabase state from XML candidates alone.
+5. Validate against the current supplied game/Mod assemblies. Do not use the historical RimWorld 1.5.4063 Managed.zip as evidence for the current known 1.7.4985 baseline; do not hard-code a patch version.
+6. Keep M1.4 bounded-memory profiling and real-save acceptance visible as outstanding completion gates; do not silently mark them complete.
 
 **Do not begin migration-writing Mod development during these phases.**
