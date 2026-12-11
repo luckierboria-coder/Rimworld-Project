@@ -36,11 +36,15 @@ internal static class FullXmlQuery
             if (formatVersion != "1.2")
                 throw new InvalidDataException($"Unsupported full XML inventory format: {formatVersion}.");
             var sourceHash = RequiredString(root, "SourceSha256");
+            var eventCount = RequiredInt64(root, "Events");
+            var normalizedRecordCount = RequiredInt64(root, "NormalizedModelRecords");
+            if (normalizedRecordCount != eventCount)
+                throw new InvalidDataException("Manifest event and normalized record counts disagree.");
             VerifyEntry(archive, "source.rws", sourceHash, RequiredInt64(root, "SourceBytes"), null);
             VerifyEntry(archive, "xml-events.jsonl", RequiredString(root, "EventsSha256"),
-                RequiredInt64(root, "EventsBytes"), RequiredInt64(root, "Events"));
+                RequiredInt64(root, "EventsBytes"), eventCount);
             VerifyEntry(archive, "normalized-records.jsonl", RequiredString(root, "NormalizedModelSha256"),
-                RequiredInt64(root, "NormalizedModelBytes"), RequiredInt64(root, "NormalizedModelRecords"));
+                RequiredInt64(root, "NormalizedModelBytes"), normalizedRecordCount);
             VerifyEntry(archive, "object-candidates.jsonl", RequiredString(root, "ObjectIndexSha256"),
                 RequiredInt64(root, "ObjectIndexBytes"), RequiredInt64(root, "ObjectIndexRecords"));
 
