@@ -114,6 +114,7 @@ These are design constraints for the later migration system, **not permission to
 - Label evidence as one of: observed save/XML fact; exact target-build metadata/IL; public reference-source evidence; static candidate/inference; runtime-verified fact; pending verification.
 - Never describe a Class/field-name match, LoadID-shaped token, DefName-like string, collection-shaped XML node or CLR signature as runtime truth without the required Scribe/runtime evidence.
 - Never claim CI passed unless the exact commit's current GitHub Actions run is complete and successful on all required jobs. Historical CI records are not current CI evidence.
+- Do not substitute historical assemblies from another RimWorld build for current-build evidence. The previously supplied historical `Managed.zip` corresponds to RimWorld 1.5.4063; it is not valid evidence for the current known 1.7.4985 baseline. If current-build game/Mod DLLs are unavailable, continue building generic parser capability but do not claim current-build Scribe/DefDatabase semantics.
 - Never put the user's private save, private ModsConfig, private identifiers or derived private lists into a public commit.
 - Before reverting or deleting files, inspect their contents and history. Revert only the identified unapproved experiment; do not erase valid source history or unrelated work.
 - Every implementation change must include appropriate synthetic tests, documentation updates and a verified build/test result. If the environment cannot run a test, state that explicitly.
