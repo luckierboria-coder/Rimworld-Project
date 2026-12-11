@@ -277,3 +277,18 @@ The `*.types.jsonl` records then include:
 - Method metadata for types whose names identify Scribe, DefDatabase, LookMode or LoadSaveMode APIs.
 
 Without `--include-semantic-members`, the assembly-set catalog remains a smaller type/field/property/enum inventory and omits method definitions. Duplicate type/method definitions are retained with source assembly provenance; no arbitrary winner is selected.
+
+
+### M1.6-B.5 — Cross-assembly Scribe/DefDatabase API resolution
+
+First build a semantic catalog from the exact game/Mod assembly set:
+
+    dotnet run --project CSM/SaveAnalyzer/CSM.SaveAnalyzer.csproj -c Release -- inspect-assembly-set --directory "RimWorldWin64_Data/Managed" --include-semantic-members --out "CSM-Game-API"
+
+Then inspect a Mod assembly while supplying that catalog:
+
+    dotnet run --project CSM/SaveAnalyzer/CSM.SaveAnalyzer.csproj -c Release -- inspect-scribe --assembly "SomeMod.dll" --api-catalog "CSM-Game-API.types.jsonl" --out "CSM-Mod-Scribe-IL"
+
+The analyzer matches external MemberReference calls by declaring type, method name, generic arity, instance/static shape, return type and parameter signature. A unique catalog match supplies parameter names and source assembly SHA-256/MVID provenance. Multiple distinct definitions remain explicitly ambiguous; identical copies of the same assembly identity are deduplicated. The same catalog supplies external LookMode/LoadSaveMode enum values with provenance.
+
+The catalog must be generated from the same game/Mod build set being inspected. A catalog from a different RimWorld or Mod version is not valid semantic evidence. No build number is hard-coded.
