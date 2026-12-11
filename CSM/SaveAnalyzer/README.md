@@ -157,3 +157,19 @@ The full XML inventory also includes `scalar-candidates.jsonl`. It stores comple
 ### Collection-shape candidate index
 
 The archive includes `collection-candidates.jsonl`, which records repeated `li` containers, `li` entries with `key` and `value`, parallel `keys`/`values` containers, and `li` entries containing Class-typed child objects. These are unverified XML shape candidates, not assertions about runtime List/Dictionary/array types. Empty containers remain unclassified.
+
+
+### Field-path aggregate statistics (inventory format 1.5)
+
+Every new full XML inventory includes `field-path-statistics.jsonl`, authenticated by the manifest. It aggregates records by structural field path and nearest candidate object Class, with node-kind counts, value-chunk counts, lexical scalar candidate counts, and collection-shape candidate counts. It is an aggregate index: it does not claim that a path is a CLR field or that a candidate Class is runtime-verified.
+
+Export/filter the statistics with:
+
+```
+CSM.SaveAnalyzer field-stats-xml --inventory A-full-xml.zip --out all-field-stats.jsonl
+CSM.SaveAnalyzer field-stats-xml --inventory A-full-xml.zip --class Verse.Pawn --out pawn-field-stats.jsonl
+CSM.SaveAnalyzer field-stats-xml --inventory A-full-xml.zip --path /savegame/maps --out map-field-stats.jsonl
+CSM.SaveAnalyzer field-stats-xml --inventory A-full-xml.zip --class Verse.Pawn --path /savegame/maps --out pawn-map-field-stats.jsonl
+```
+
+The class filter is exact and case-sensitive; the path filter is a segment-aware prefix. The command verifies the field-path index hash, byte length and record count before exporting. It creates a new output file and never modifies the save or inventory.
