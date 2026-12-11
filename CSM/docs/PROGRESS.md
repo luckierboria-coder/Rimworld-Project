@@ -430,7 +430,7 @@ feature/csm-m1-save-analyzer
 - Implementation commits `64156b34a5bd9682e6a61b5bef4ed0597892917d` and `38a0b31b84911bb923ac61cde43b5f3ada6a34b1`.
 - This is structural coverage, not runtime semantic coverage. Next: canonical typed object/field mapping, unknown-field evidence, runtime type/Def registry and Scribe validation, then real-save acceptance. Runtime-only state not serialized in the input cannot be recovered from XML alone. No migration writer is authorized in this milestone.
 
-## M1.5.2 — Normalized XML object/field record layer (schema v1 implemented; CI validation in progress)
+## M1.5.2 — Normalized XML object/field record layer (schema v1 implemented; Linux and Windows CI passed)
 
 - Added `normalized-records.jsonl` to every full XML inventory archive. It emits one normalized `xml-node` record for each parser node and one `xml-value` record for each value chunk.
 - Node records carry source node ID, parent ID, XML node type/depth, conservative XML role, field name, qualified-name components, empty-element marker, explicit end-element close-node link and an unverified candidate `Class` attribute. Value records carry source node ID, chunk index and raw decoded character data.
@@ -438,5 +438,26 @@ feature/csm-m1-save-analyzer
 - Synthetic tests verify unknown Mod Class retention, exact node/value coverage, parent-before-child provenance, value-to-node provenance, long Unicode chunks, source immutability and archive non-overwrite.
 - Markdown reports now expose normalized model counts and hash. Schema contract documented in `CSM/docs/NORMALIZED-SAVE-DATA-MODEL.md`.
 - Code commits: `3aa5b93f82f8755e2ce9e5c0f1f7b978657dad8f`, `dd4286d9bcba3adf517ccdaaacb89866f94d06a1`, `a7e474c71593244640ca87fe7573cdc8860d59c5`, `5262ba5125a8c46a4d56391e9a9c2bcadf46da2e`, `949d214900c780590b453ab49c718948e5937cea`, `7457424516ca4d60c7e4abbc30c08ac796fc09c5`, `5c284391277dbd3fa18125f3be28b18e220157c3`. Schema doc commit: `fd89a432d1fac23d43de9d2d511b1533980ed2be` (clarified by `e27bc84c49ed070871fc80a0c063cf59e07c020d`).
-- First CI attempt `48686404177` compiled cleanly but exposed a ZIP writer constraint (cannot open another ZIP entry while the previous entry remains open). Corrected by streaming normalized JSONL to a temporary disk spool and adding it after the XML event entry closes. End-element records now reference their enclosing parent and explicitly identify the matching opening node via `closesNodeId`. Fix validation is running in `48686875335`.
+- First CI attempt `48686404177` compiled cleanly but exposed a ZIP writer constraint (cannot open another ZIP entry while the previous entry remains open). Corrected by streaming normalized JSONL to a temporary disk spool and adding it after the XML event entry closes. End-element records now reference their enclosing parent and explicitly identify the matching opening node via `closesNodeId`. The disk-spool fix passed Linux and Windows CI in `48686875335`.
 - This is a lossless structural record layer, not yet a semantic Pawn/Thing/Map field model. XML class labels remain candidates; Scribe and runtime type/Def validation are not performed. No migration writing is included.
+
+
+## M1.5.3 — Structural field paths and object-candidate index (implemented; Linux and Windows CI passed)
+
+- Normalized node/value records now carry structural `fieldPath` values. Attributes use `/@name`; text, CDATA, whitespace, comments and processing instructions use explicit node markers.
+- Every field/value record records the nearest ancestor-or-self element with a `Class` attribute as `nearestObjectNodeId` and `nearestObjectClassCandidate`. This remains structural ownership evidence, not verified runtime ownership.
+- Added `object-candidates.jsonl`, one record for every element with a `Class` attribute, including its source node ID, nearest enclosing candidate object ID, candidate class, field path and namespace URI.
+- Manifest format is now 1.2 and authenticates the object index with SHA-256, byte count and record count. The archive verifier checks all three.
+- Synthetic tests now include nested unknown Mod classes and validate object parent links, attribute paths, end-element paths, scalar owner propagation, full normalized-record coverage, archive integrity and source immutability.
+- Markdown source reports expose normalized model and object-index statistics. Schema and README documentation describe path ambiguity, stable node identity and unverified candidate semantics.
+- Code commits: `878841f2ac758b6446bcdee7affc782a074ff924`, `86e4a63055ffddf225b3c6d3b5062bfc5793eadf`, `bdd80d02c263eac8b2fc982a181d6ba9d26c38f8`, `7fac22a72a53d9d56094c876d85a0f9ccb86ed86`, `95a79a2e2ccf4e22fc8b4e7a953686355a2559f4`, `6b819e1ebfdc54ed351f83a62cd2398fe56b814c`, `2992eac692f6c09e011c449b04db3750ddc35732`. Schema/README docs commits: `4c7d1e148768067773dd0ec01e2fc527caefe4a0`, `8ac802b6b23792021641bf31c2aa02137e080b53`, `ed6be0fece489b05aa04abfad0659a17262de097`.
+- GitHub Actions run `48689005738` passed Linux build, synthetic tests, Linux self-contained executable tests, Windows self-contained build and Windows executable tests. All three artifacts uploaded successfully.
+- The normalized model remains a structural representation. It does not yet resolve RimWorld/Mod CLR types, infer Scribe collection semantics, validate DefDatabase entries or prove runtime ownership.
+
+## Next: M1.5.4 — Streamable field/object query layer
+
+- Add a read-only query command over the full XML inventory archive.
+- Support exact candidate Class filtering and structural path filtering without loading the entire archive into memory.
+- Return candidate object records and their field/value evidence with source node IDs and integrity provenance.
+- Add tests for nested object selection, duplicate sibling paths, empty fields, unknown Mod classes and large archives.
+- After query semantics are stable, move to versioned RimWorld assembly metadata and Scribe/type interpretation. Runtime-only state still cannot be recovered from serialized XML.
