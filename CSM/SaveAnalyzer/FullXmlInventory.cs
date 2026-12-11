@@ -70,7 +70,7 @@ internal static class FullXmlInventory
                         modelBytes += bytes.LongLength + 1;
                         modelRecords++;
                     }
-                    long Node(long? parent)
+                    long Node(long? parent, long? modelParent = null, long? closesNodeId = null)
                     {
                         var id = ++nodes;
                         var type = reader.NodeType.ToString();
@@ -79,7 +79,8 @@ internal static class FullXmlInventory
                         Emit(new { kind = "node", id, parent, type, depth = reader.Depth,
                             name = reader.LocalName, prefix = reader.Prefix, ns = reader.NamespaceURI,
                             empty = reader.NodeType == XmlNodeType.Element && reader.IsEmptyElement });
-                        EmitModel(new { recordType = "xml-node", sourceNodeId = id, parentNodeId = parent,
+                        EmitModel(new { recordType = "xml-node", sourceNodeId = id,
+                            parentNodeId = modelParent ?? parent, closesNodeId,
                             nodeType = type, depth = reader.Depth, name = reader.LocalName,
                             prefix = reader.Prefix, namespaceUri = reader.NamespaceURI,
                             isEmptyElement = reader.NodeType == XmlNodeType.Element && reader.IsEmptyElement,
@@ -128,7 +129,8 @@ internal static class FullXmlInventory
                         }
                         else if (reader.NodeType == XmlNodeType.EndElement)
                         {
-                            Node(parents.Pop());
+                            var closingNodeId = parents.Pop();
+                            Node(closingNodeId, parents.Count == 0 ? null : parents.Peek(), closingNodeId);
                         }
                         else
                         {
@@ -262,6 +264,9 @@ internal static class FullXmlInventory
                     if (root.TryGetProperty("parentNodeId", out var parent) &&
                         parent.ValueKind != JsonValueKind.Null && !seenNodeIds.Contains(parent.GetInt64()))
                         throw new InvalidOperationException("Normalized model parent does not precede its child.");
+                    if (root.TryGetProperty("closesNodeId", out var closes) &&
+                        closes.ValueKind != JsonValueKind.Null && !seenNodeIds.Contains(closes.GetInt64()))
+                        throw new InvalidOperationException("Normalized end-element record has no matching open element.");
                     if (root.TryGetProperty("candidateObjectClass", out var cls) &&
                         cls.GetString() == "Example.Mod")
                         foundUnknownClass = true;
