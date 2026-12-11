@@ -296,6 +296,8 @@ internal static class FullXmlInventory
                                     elementName = closingFrame.Name, shapeCandidate = collectionShape,
                                     childElementCount = childCount, liItemCount = liCount,
                                     childElementCounts = closingFrame.ChildElementCounts,
+                                    nearestObjectNodeId = closingFrame.NearestObjectNodeId,
+                                    nearestObjectClassCandidate = closingFrame.NearestObjectClassCandidate,
                                     hasKeyValueEntry = closingFrame.HasKeyValueLi,
                                     hasClassTypedListItem = closingFrame.HasClassTypedLi,
                                     semanticStatus = "unverified-xml-collection-shape" });
