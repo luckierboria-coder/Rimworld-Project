@@ -1,3 +1,7 @@
+> **Agent instruction:** This file is a historical progress log, not the source of truth for project direction. Before any CSM work, read [`CSM/DEVELOPMENT-ROADMAP.md`](../DEVELOPMENT-ROADMAP.md); it overrides stale, superseded or unapproved notes in this log.
+
+---
+
 # CSM Development Progress
 
 ## Current branch
