@@ -886,7 +886,7 @@ internal static class ScribeIlAnalyzer
                 if (handle.Kind is HandleKind.MethodDefinition or HandleKind.MethodSpecification)
                 {
                     tokenKind = "method";
-                    var target = ResolveMethod(reader, handle, methodOwners);
+                    var target = ResolveMethod(reader, handle, methodOwners, externalMethods);
                     resolvedMethod = target;
                     tokenTarget = target?.Display;
                     tokenSignature = target?.Signature;
