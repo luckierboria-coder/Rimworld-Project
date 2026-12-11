@@ -504,15 +504,20 @@ internal static class FullXmlInventory
         var output = Path.Combine(directory, "full-xml-test.zip");
         var value = new string('x', 20000) + "汉字😀";
         File.WriteAllText(source, "<?xml version='1.0'?><savegame xmlns:m='urn:mod' flag='x' boolFlag='true' intFlag='42'><m:unknown Class='Example.Mod'>" +
-            value + "<nested Class='Nested.Mod'>child</nested><![CDATA[<data>]]><!--comment--><?test data?><empty/></m:unknown></savegame>", new UTF8Encoding(false));
+            value + "<nested Class='Nested.Mod'>child</nested><list><li>one</li><li>two</li></list>" +
+            "<dict><li><key>k</key><value>v</value></li></dict>" +
+            "<parallel><keys><li>k</li></keys><values><li>v</li></values></parallel>" +
+            "<deep><li><item Class='NestedItem.Mod'>x</item></li></deep>" +
+            "<![CDATA[<data>]]><!--comment--><?test data?><empty/></m:unknown></savegame>", new UTF8Encoding(false));
         var before = File.ReadAllBytes(source);
         var result = Create(source, output);
-        if (result.Elements != 4 || result.Attributes != 6 || result.ValueChunks < 6 ||
+        if (result.Elements != 19 || result.Attributes != 7 || result.ValueChunks < 12 ||
             result.NormalizedModelRecords != result.Events || result.NormalizedModelBytes <= 0 ||
             result.NormalizedModelSha256.Length != 64 || result.ObjectIndexRecords != 2 ||
             result.ObjectIndexBytes <= 0 || result.ObjectIndexSha256.Length != 64 ||
             result.ScalarIndexRecords < 7 || result.ScalarIndexBytes <= 0 ||
-            result.ScalarIndexSha256.Length != 64 ||
+            result.ScalarIndexSha256.Length != 64 || result.CollectionIndexRecords < 6 ||
+            result.CollectionIndexBytes <= 0 || result.CollectionIndexSha256.Length != 64 ||
             result.NodeTypes.GetValueOrDefault("Comment") != 1 ||
             result.NodeTypes.GetValueOrDefault("ProcessingInstruction") != 1 ||
             result.RuntimeSemanticsVerified || !before.SequenceEqual(File.ReadAllBytes(source)))
@@ -622,12 +627,14 @@ internal static class FullXmlInventory
                 using var doc = JsonDocument.Parse(line);
                 candidates.Add(doc.RootElement.Clone());
             }
-            if (candidates.Count != 2 ||
+            if (candidates.Count != 3 ||
                 candidates[0].GetProperty("classNameCandidate").GetString() != "Example.Mod" ||
                 candidates[0].GetProperty("parentObjectNodeId").ValueKind != JsonValueKind.Null ||
                 candidates[1].GetProperty("classNameCandidate").GetString() != "Nested.Mod" ||
                 candidates[1].GetProperty("parentObjectNodeId").GetInt64() != candidates[0].GetProperty("objectNodeId").GetInt64() ||
-                candidates[1].GetProperty("fieldPath").GetString() != "/savegame/unknown/nested")
+                candidates[1].GetProperty("fieldPath").GetString() != "/savegame/unknown/nested" ||
+                candidates[2].GetProperty("classNameCandidate").GetString() != "NestedItem.Mod" ||
+                candidates[2].GetProperty("parentObjectNodeId").GetInt64() != candidates[0].GetProperty("objectNodeId").GetInt64())
                 throw new InvalidOperationException("Object candidate index hierarchy/identity failed.");
         }
         using (var zip = ZipFile.OpenRead(output))
@@ -661,9 +668,31 @@ internal static class FullXmlInventory
                 !foundNestedText || foundOversizeText)
                 throw new InvalidOperationException("Bounded lexical scalar candidate index failed.");
         }
+        using (var zip = ZipFile.OpenRead(output))
+        using (var collectionIndex = zip.GetEntry("collection-candidates.jsonl")!.Open())
+        using (var reader = new StreamReader(collectionIndex))
+        {
+            var shapes = new Dictionary<string, string>(StringComparer.Ordinal);
+            long records = 0;
+            string? line;
+            while ((line = reader.ReadLine()) is not null)
+            {
+                records++;
+                using var doc = JsonDocument.Parse(line);
+                var root = doc.RootElement;
+                shapes[root.GetProperty("fieldPath").GetString()!] =
+                    root.GetProperty("shapeCandidate").GetString()!;
+            }
+            if (records != result.CollectionIndexRecords ||
+                shapes.GetValueOrDefault("/savegame/unknown/list") != "repeated-li-container-candidate" ||
+                shapes.GetValueOrDefault("/savegame/unknown/dict") != "key-value-entry-list-candidate" ||
+                shapes.GetValueOrDefault("/savegame/unknown/parallel") != "parallel-key-value-container-candidate" ||
+                shapes.GetValueOrDefault("/savegame/unknown/deep") != "deep-object-list-candidate")
+                throw new InvalidOperationException("Conservative collection shape inference failed.");
+        }
         var classQueryOutput = Path.Combine(directory, "full-xml-query-class.jsonl");
         var classQuery = FullXmlQuery.Run(output, classQueryOutput, "Example.Mod", null);
-        if (classQuery.MatchedObjectCount != 1 || classQuery.IncludedObjectCount != 2 ||
+        if (classQuery.MatchedObjectCount != 1 || classQuery.IncludedObjectCount != 3 ||
             classQuery.MatchedRecordCount == 0)
             throw new InvalidOperationException("Class-filtered query did not include the nested object subtree.");
         var pathQueryOutput = Path.Combine(directory, "full-xml-query-path.jsonl");
