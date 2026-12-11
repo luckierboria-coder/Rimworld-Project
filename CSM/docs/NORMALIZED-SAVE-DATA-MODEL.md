@@ -109,7 +109,7 @@ Current labels include:
 
 These labels describe lexical shape only. For example, the string `true` may be a string field rather than a boolean field, and `null` may be an ordinary string or a Scribe reference null token. Enum names and Def names remain strings. Values longer than 256 characters are omitted from this auxiliary scalar index but remain fully present in the normalized value stream.
 
-The manifest authenticates the scalar candidate index with SHA-256, byte length and record count. The query command verifies this entry before producing results.
+The manifest (format 1.4) authenticates the scalar candidate index and collection-shape candidate index with SHA-256, byte length and record count. The query command verifies this entry before producing results.
 
 
 ## Collection-shape candidate index (M1.5.5)
