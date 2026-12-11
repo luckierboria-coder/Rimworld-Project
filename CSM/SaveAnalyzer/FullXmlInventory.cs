@@ -13,7 +13,8 @@ internal static class FullXmlInventory
     internal sealed record Manifest(string FormatVersion, string SourceSha256, long SourceBytes,
         string EventsSha256, long EventsBytes, long Events, long Elements, long Attributes,
         long ValueChunks, Dictionary<string, long> NodeTypes, string NormalizedModelSha256,
-        long NormalizedModelBytes, long NormalizedModelRecords, bool RuntimeSemanticsVerified);
+        long NormalizedModelBytes, long NormalizedModelRecords, string ObjectIndexSha256,
+        long ObjectIndexBytes, long ObjectIndexRecords, bool RuntimeSemanticsVerified);
 
     public static Manifest Create(string sourcePath, string outputPath)
     {
@@ -23,6 +24,7 @@ internal static class FullXmlInventory
         source.Position = 0;
         bool created = false;
         string? normalizedTempPath = null;
+        string? objectIndexTempPath = null;
         try
         {
             Manifest manifest;
@@ -35,13 +37,17 @@ internal static class FullXmlInventory
                 source.Position = 0;
                 long sequence = 0, nodes = 0, elements = 0, attributes = 0, chunks = 0, eventBytes = 0;
                 long modelRecords = 0, modelBytes = 0;
+                long objectIndexRecords = 0, objectIndexBytes = 0;
                 var types = new Dictionary<string, long>(StringComparer.Ordinal);
                 var elementFrames = new Stack<ElementFrame>();
                 using var eventHash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
                 using var modelHash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+                using var objectIndexHash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
                 normalizedTempPath = outputPath + "." + Guid.NewGuid().ToString("N") + ".normalized.tmp";
+                objectIndexTempPath = outputPath + "." + Guid.NewGuid().ToString("N") + ".objects.tmp";
                 using (var eventStream = zip.CreateEntry("xml-events.jsonl", CompressionLevel.Optimal).Open())
                 using (var modelTempStream = new FileStream(normalizedTempPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                using (var objectIndexTempStream = new FileStream(objectIndexTempPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
                 using (var reader = XmlReader.Create(source, new XmlReaderSettings
                 {
                     DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null,
@@ -70,6 +76,16 @@ internal static class FullXmlInventory
                         modelBytes += bytes.LongLength + 1;
                         modelRecords++;
                     }
+                    void EmitObjectIndex(object record)
+                    {
+                        var bytes = JsonSerializer.SerializeToUtf8Bytes(record);
+                        objectIndexTempStream.Write(bytes);
+                        objectIndexTempStream.WriteByte(10);
+                        objectIndexHash.AppendData(bytes);
+                        objectIndexHash.AppendData(new byte[] { 10 });
+                        objectIndexBytes += bytes.LongLength + 1;
+                        objectIndexRecords++;
+                    }
                     long Node(long? parent, string? fieldPath = null, long? nearestObjectNodeId = null,
                         string? nearestObjectClassCandidate = null, long? closesNodeId = null)
                     {
@@ -96,6 +112,11 @@ internal static class FullXmlInventory
                             empty = reader.NodeType == XmlNodeType.Element && reader.IsEmptyElement });
                         var owningObjectNodeId = candidateClass is not null ? id : nearestObjectNodeId;
                         var owningObjectClass = candidateClass ?? nearestObjectClassCandidate;
+                        if (candidateClass is not null)
+                            EmitObjectIndex(new { recordType = "object-candidate", objectNodeId = id,
+                                parentObjectNodeId = nearestObjectNodeId, classNameCandidate = candidateClass,
+                                fieldPath, namespaceUri = reader.NamespaceURI,
+                                semanticStatus = "unverified-class-candidate" });
                         EmitModel(new { recordType = "xml-node", sourceNodeId = id,
                             parentNodeId = parent, closesNodeId, fieldPath,
                             nearestObjectNodeId = owningObjectNodeId,
@@ -200,11 +221,17 @@ internal static class FullXmlInventory
                     normalizedInput.CopyTo(normalizedEntry);
                 File.Delete(normalizedTempPath);
                 normalizedTempPath = null;
+                using (var objectIndexEntry = zip.CreateEntry("object-candidates.jsonl", CompressionLevel.Optimal).Open())
+                using (var objectIndexInput = File.OpenRead(objectIndexTempPath))
+                    objectIndexInput.CopyTo(objectIndexEntry);
+                File.Delete(objectIndexTempPath);
+                objectIndexTempPath = null;
 
-                manifest = new Manifest("1.1", sourceHash, sourceBytes,
+                manifest = new Manifest("1.2", sourceHash, sourceBytes,
                     Convert.ToHexString(eventHash.GetHashAndReset()), eventBytes, sequence, elements,
                     attributes, chunks, types, Convert.ToHexString(modelHash.GetHashAndReset()),
-                    modelBytes, modelRecords, false);
+                    modelBytes, modelRecords, Convert.ToHexString(objectIndexHash.GetHashAndReset()),
+                    objectIndexBytes, objectIndexRecords, false);
                 using var manifestStream = zip.CreateEntry("manifest.json", CompressionLevel.Optimal).Open();
                 JsonSerializer.Serialize(manifestStream, manifest, new JsonSerializerOptions { WriteIndented = true });
             }
@@ -250,6 +277,22 @@ internal static class FullXmlInventory
                     Convert.ToHexString(modelHash.GetHashAndReset()) != manifest.NormalizedModelSha256 ||
                     modelLines != manifest.Events)
                     throw new InvalidDataException("Normalized XML model integrity/count verification failed.");
+
+                var objectIndex = zip.GetEntry("object-candidates.jsonl") ??
+                    throw new InvalidDataException("Missing object candidate index.");
+                using var objectIndexStream = objectIndex.Open();
+                using var objectIndexHash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+                long objectIndexLength = 0, objectIndexLines = 0;
+                while ((read = objectIndexStream.Read(bytes, 0, bytes.Length)) > 0)
+                {
+                    objectIndexHash.AppendData(bytes, 0, read);
+                    objectIndexLength += read;
+                    for (var i = 0; i < read; i++) if (bytes[i] == 10) objectIndexLines++;
+                }
+                if (objectIndexLength != manifest.ObjectIndexBytes ||
+                    objectIndexLines != manifest.ObjectIndexRecords ||
+                    Convert.ToHexString(objectIndexHash.GetHashAndReset()) != manifest.ObjectIndexSha256)
+                    throw new InvalidDataException("Object candidate index integrity/count verification failed.");
             }
             return manifest;
         }
@@ -257,6 +300,8 @@ internal static class FullXmlInventory
         {
             if (normalizedTempPath is not null && File.Exists(normalizedTempPath))
                 File.Delete(normalizedTempPath);
+            if (objectIndexTempPath is not null && File.Exists(objectIndexTempPath))
+                File.Delete(objectIndexTempPath);
             if (created) File.Delete(outputPath);
             throw;
         }
