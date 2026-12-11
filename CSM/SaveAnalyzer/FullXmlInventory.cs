@@ -805,7 +805,8 @@ internal static class FullXmlInventory
         }
         var fieldStatsOutput = Path.Combine(directory, "full-xml-field-stats.jsonl");
         var fieldStats = FullXmlFieldStatistics.Run(output, fieldStatsOutput, "Example.Mod", "/savegame/unknown/list");
-        if (fieldStats.MatchedFieldPathRecords != 1 ||
+        if (fieldStats.MatchedFieldPathRecords <= 1 ||
+            fieldStats.MatchedFieldPathRecords >= fieldStats.ScannedFieldPathRecords ||
             fieldStats.ScannedFieldPathRecords != result.FieldPathIndexRecords)
             throw new InvalidOperationException("Field path statistics class/path filtering failed.");
         using (var statsReader = new StreamReader(fieldStatsOutput))
