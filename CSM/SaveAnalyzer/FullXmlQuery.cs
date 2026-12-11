@@ -13,7 +13,10 @@ internal sealed record FullXmlQueryResult(
     long MatchedObjectCount,
     long IncludedObjectCount,
     long MatchedRecordCount,
-    long ScannedRecordCount);
+    long ScannedRecordCount,
+    long MatchedNormalizedRecordCount,
+    long MatchedScalarCandidateCount,
+    long MatchedCollectionCandidateCount);
 
 internal static class FullXmlQuery
 {
@@ -112,16 +115,18 @@ internal static class FullXmlQuery
             }
 
             long scannedRecords = 0, matchedRecords = 0;
-            using (var records = RequiredEntry(archive, "normalized-records.jsonl").Open())
-            using (var reader = new StreamReader(records, Encoding.UTF8, true))
+            long matchedNormalized = 0, matchedScalars = 0, matchedCollections = 0;
+            void CopyMatchingRecords(string entryName, bool requiresOwner, string recordType)
             {
+                using var records = RequiredEntry(archive, entryName).Open();
+                using var reader = new StreamReader(records, Encoding.UTF8, true);
                 string? line;
                 while ((line = reader.ReadLine()) is not null)
                 {
                     scannedRecords++;
                     using var document = JsonDocument.Parse(line);
                     var item = document.RootElement;
-                    if (classFilter is not null &&
+                    if (classFilter is not null && requiresOwner &&
                         (!item.TryGetProperty("nearestObjectNodeId", out var owner) ||
                          owner.ValueKind == JsonValueKind.Null ||
                          !selectedObjectIds.Contains(owner.GetInt64())))
@@ -133,11 +138,18 @@ internal static class FullXmlQuery
                         continue;
                     writer.WriteLine(line);
                     matchedRecords++;
+                    if (recordType == "normalized") matchedNormalized++;
+                    else if (recordType == "scalar") matchedScalars++;
+                    else if (recordType == "collection") matchedCollections++;
                 }
             }
+            CopyMatchingRecords("normalized-records.jsonl", true, "normalized");
+            CopyMatchingRecords("scalar-candidates.jsonl", true, "scalar");
+            CopyMatchingRecords("collection-candidates.jsonl", true, "collection");
 
             var result = new FullXmlQueryResult(sourceHash, formatVersion, classFilter, pathFilter,
-                matchedObjects, includedObjects, matchedRecords, scannedRecords);
+                matchedObjects, includedObjects, matchedRecords, scannedRecords,
+                matchedNormalized, matchedScalars, matchedCollections);
             writer.WriteLine(JsonSerializer.Serialize(new
             {
                 recordType = "query-summary",
@@ -148,7 +160,10 @@ internal static class FullXmlQuery
                 result.MatchedObjectCount,
                 result.IncludedObjectCount,
                 result.MatchedRecordCount,
-                result.ScannedRecordCount
+                result.ScannedRecordCount,
+                result.MatchedNormalizedRecordCount,
+                result.MatchedScalarCandidateCount,
+                result.MatchedCollectionCandidateCount
             }));
             writer.Flush();
             return result;
