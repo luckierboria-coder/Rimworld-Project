@@ -461,3 +461,25 @@ feature/csm-m1-save-analyzer
 - Return candidate object records and their field/value evidence with source node IDs and integrity provenance.
 - Add tests for nested object selection, duplicate sibling paths, empty fields, unknown Mod classes and large archives.
 - After query semantics are stable, move to versioned RimWorld assembly metadata and Scribe/type interpretation. Runtime-only state still cannot be recovered from serialized XML.
+
+
+## M1.5.4 — Streaming query over full XML inventory (implemented; Linux and Windows CI passed)
+
+- Added `query-xml` CLI with exact candidate Class filtering and structural field-path prefix filtering.
+- Class queries include the selected candidate object's nested candidate-object subtree. Path-only queries include candidate object headers for candidate ancestors and emit only node/value records under the selected field path.
+- Path comparisons respect XML path-segment boundaries; the synthetic suite tests that `/savegame/unknownish` does not match `/savegame/unknown`.
+- Query verifies the source byte entry, XML event stream, normalized record stream and object-candidate index against the archive manifest before returning data.
+- Query output is JSONL with query header, candidate-object headers, matching normalized node/value records and a summary. Output creation is exclusive; existing files are not overwritten. Input save and inventory archive remain read-only.
+- Query uses a set of selected candidate object IDs for class-filtered subtree selection and streams normalized records from the archive. Broad class filters can therefore retain memory proportional to the selected candidate-object count; the full XML record stream is never materialized in memory.
+- Synthetic tests cover exact class selection, nested-object inclusion, path-only field extraction and path-boundary isolation.
+- Code commits: `2256fb05517ae932b447eab94fe86287aa7fa6c8`, `0880f54aa487644c183e4918762057af13b35e97`, `9748f740d5400e179b6e88a5c0458b99902797df`, `ed16f32be52d9aef19b75b64006faded6c9ce499`, `c64f98ba96dc38d777baa04d054b7a4cab51d806`, `8b6c37a01f99efb47b5c25fc0f6a0cfa6185b088`. Documentation commits: `1eb809c3cda9f5cd688ff391e8e8bf0c6b3c7432`, `6d9cf0c90fe74032e96c522d757b14b1487e9a73`, `57f90d795aed97ee17039934cb3511002724ca88`, `509d00726248358981b7f36c6ec0b8cb3aff6ffd`.
+- GitHub Actions run `48690432073` passed .NET build, Linux synthetic tests, Linux self-contained executable tests, Windows self-contained build and Windows executable tests. All three artifacts uploaded successfully.
+- The query is structural and candidate-based. It does not resolve CLR runtime types, Scribe collection semantics, DefDatabase availability or runtime object ownership.
+
+## Next: M1.5.5 — Typed value candidates and collection-shape inference
+
+- Preserve raw values and add conservative lexical type candidates only where the complete scalar value can be safely observed.
+- Identify common Scribe collection shapes (list, dictionary, array, item/value wrappers) as structural candidates without assuming runtime generic types.
+- Keep all inferences explicitly unverified and retain the source node/path/object provenance.
+- Add fixtures for empty collections, repeated list items, dictionary key/value pairs, booleans, integer/float values, enums, empty strings and malformed data.
+- After this, integrate exact target-version RimWorld assembly metadata and a versioned type/field registry. DefDatabase and Scribe runtime validation remain separate.
