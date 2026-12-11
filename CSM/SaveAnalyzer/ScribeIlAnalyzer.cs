@@ -118,7 +118,9 @@ internal static class ScribeIlAnalyzer
         var assemblyVersion = assembly.Version.ToString();
         var mvid = module.Mvid.IsNil ? string.Empty : reader.GetGuid(module.Mvid).ToString("D");
 
-        var enumConstants = ReadEnumConstants(reader);
+        var localEnumConstants = ReadEnumConstants(reader, assemblyName, assemblyVersion, assemblyHash, mvid, info.Name);
+        var apiCatalog = string.IsNullOrWhiteSpace(apiCatalogPath) ? null : LoadApiCatalog(apiCatalogPath);
+        var enumConstants = MergeEnumConstants(localEnumConstants, apiCatalog?.EnumConstants);
         var enumValuesByInteger = BuildRelevantEnumValueCandidates(enumConstants);
         var enumConstantCount = enumConstants.Values.Sum(names => names.Count);
         var methodOwners = new Dictionary<MethodDefinitionHandle, string>();
@@ -159,7 +161,7 @@ internal static class ScribeIlAnalyzer
                     {
                         var body = peReader.GetMethodBody(method.RelativeVirtualAddress);
                         var il = body.GetILBytes() ?? Array.Empty<byte>();
-                        var instructions = DecodeInstructions(reader, il, methodOwners, fieldOwners);
+                        var instructions = DecodeInstructions(reader, il, methodOwners, fieldOwners, apiCatalog?.Methods);
                         var callArgumentAnalyses = AnalyzeCallArguments(instructions, enumConstants);
                         var methodStringLiteralCount = instructions.Count(item => item.StringLiteral is not null);
                         var stringLiterals = instructions
@@ -207,7 +209,16 @@ internal static class ScribeIlAnalyzer
                                                     valueKind = argument.ValueKind,
                                                     value = argument.Value,
                                                     sourceInstructionOffset = argument.SourceInstructionOffset,
-                                                    enumValueCandidates = argument.EnumValueCandidates
+                                                    enumValueCandidates = argument.EnumValueCandidates.Select(candidate => new
+                                                    {
+                                                        enumType = candidate.EnumType,
+                                                        name = candidate.Name,
+                                                        assemblyName = candidate.AssemblyName,
+                                                        assemblyVersion = candidate.AssemblyVersion,
+                                                        assemblySha256 = candidate.AssemblySha256,
+                                                        moduleVersionId = candidate.ModuleVersionId,
+                                                        relativePath = candidate.RelativePath
+                                                    }).ToList()
                                                 }).ToList()
                                                 : [],
                                             family,
@@ -255,7 +266,16 @@ internal static class ScribeIlAnalyzer
                                     offset = item.Offset,
                                     value = item.IntegerConstant,
                                     candidates = enumValuesByInteger.TryGetValue(item.IntegerConstant!.Value, out var enumCandidates)
-                                        ? enumCandidates.Select(candidate => new { enumType = candidate.EnumType, name = candidate.Name }).ToList()
+                                        ? enumCandidates.Select(candidate => new
+                                        {
+                                            enumType = candidate.EnumType,
+                                            name = candidate.Name,
+                                            assemblyName = candidate.AssemblyName,
+                                            assemblyVersion = candidate.AssemblyVersion,
+                                            assemblySha256 = candidate.AssemblySha256,
+                                            moduleVersionId = candidate.ModuleVersionId,
+                                            relativePath = candidate.RelativePath
+                                        }).ToList()
                                         : []
                                 }).ToList(),
                             scribeAndDefCallSites = calls,
@@ -310,6 +330,10 @@ internal static class ScribeIlAnalyzer
             defDatabaseCallCount,
             stateFieldAccessCount,
             enumConstantCount,
+            apiCatalog?.MethodCount ?? 0,
+            apiCatalog?.EnumConstantCount ?? 0,
+            apiCatalogPath,
+            apiCatalog?.Sha256,
             issueCount,
             records = new
             {
@@ -344,7 +368,9 @@ internal static class ScribeIlAnalyzer
 
         return new ScribeIlInspectionResult(assemblyName, assemblyVersion, assemblyHash, mvid,
             methodRecordCount, instructionCount, stringLiteralCount, scribeCallCount,
-            defDatabaseCallCount, stateFieldAccessCount, enumConstantCount, issueCount, methodsPath, manifestPath);
+            defDatabaseCallCount, stateFieldAccessCount, enumConstantCount,
+            apiCatalog?.MethodCount ?? 0, apiCatalog?.EnumConstantCount ?? 0,
+            apiCatalogPath, apiCatalog?.Sha256, issueCount, methodsPath, manifestPath);
     }
 
     public static void SelfTest(string assemblyPath, string outputPrefix)
