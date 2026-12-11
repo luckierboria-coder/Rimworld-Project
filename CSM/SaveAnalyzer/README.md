@@ -198,7 +198,6 @@ The command verifies the normalized XML model hash/count, then compares each ser
 
 This is deliberately a metadata correlation layer. A name match does not prove that Scribe binds the XML node to that member, that the field is active in this save, or that runtime initialization succeeds. Unmatched names may be Scribe wrappers, collection entries, custom serializers, inherited members not represented in the catalog or Mod-specific serialization conventions.
 
+## Project direction
 
-## Structured CLR type-shape candidates
-
-The `correlate-xml` JSONL output includes `declaredTypeShape` for each matched CLR field/property. The recursive shape preserves generic arguments, array rank, pointer/by-reference wrappers and generic parameter positions. Only explicitly recognized standard .NET sequence/dictionary types receive collection-shape candidate flags; unknown Mod collection classes remain unclassified. This is not proof of Scribe collection semantics or runtime behavior.
+Before making CSM changes, read the authoritative [CSM Development Roadmap](../DEVELOPMENT-ROADMAP.md). It defines the frozen objective, phase order, non-goals, validation rules and Agent operating constraints. Do not use obsolete progress fragments or unapproved experiments to redirect development.
