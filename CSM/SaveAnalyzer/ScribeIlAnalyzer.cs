@@ -21,6 +21,7 @@ internal sealed record ScribeIlInspectionResult(
     long ScribeCallCount,
     long DefDatabaseCallCount,
     long StateFieldAccessCount,
+    int EnumConstantCount,
     int IssueCount,
     string MethodsPath,
     string ManifestPath);
@@ -56,7 +57,8 @@ internal static class ScribeIlAnalyzer
         List<int> BranchTargets);
     private sealed record StackValue(string Kind, string? Value, int SourceOffset);
     private sealed record CallArgumentCandidate(int ParameterIndex, string ParameterName,
-        string ParameterType, string ValueKind, string? Value, int SourceInstructionOffset);
+        string ParameterType, string ValueKind, string? Value, int SourceInstructionOffset,
+        List<string> EnumValueCandidates);
     private sealed record CallArgumentAnalysis(string Status, List<CallArgumentCandidate> Arguments);
 
     private static readonly HashSet<string> LifecycleMethodNames = new(StringComparer.Ordinal)
@@ -99,6 +101,8 @@ internal static class ScribeIlAnalyzer
         var assemblyVersion = assembly.Version.ToString();
         var mvid = module.Mvid.IsNil ? string.Empty : reader.GetGuid(module.Mvid).ToString("D");
 
+        var enumConstants = ReadEnumConstants(reader);
+        var enumConstantCount = enumConstants.Values.Sum(names => names.Count);
         var methodOwners = new Dictionary<MethodDefinitionHandle, string>();
         foreach (var typeHandle in reader.TypeDefinitions)
         {
@@ -135,7 +139,7 @@ internal static class ScribeIlAnalyzer
                         var body = peReader.GetMethodBody(method.RelativeVirtualAddress);
                         var il = body.GetILBytes() ?? Array.Empty<byte>();
                         var instructions = DecodeInstructions(reader, il, methodOwners);
-                        var callArgumentAnalyses = AnalyzeCallArguments(instructions);
+                        var callArgumentAnalyses = AnalyzeCallArguments(instructions, enumConstants);
                         var methodStringLiteralCount = instructions.Count(item => item.StringLiteral is not null);
                         var stringLiterals = instructions
                             .Where(item => item.StringLiteral is not null)
@@ -181,7 +185,8 @@ internal static class ScribeIlAnalyzer
                                                     parameterType = argument.ParameterType,
                                                     valueKind = argument.ValueKind,
                                                     value = argument.Value,
-                                                    sourceInstructionOffset = argument.SourceInstructionOffset
+                                                    sourceInstructionOffset = argument.SourceInstructionOffset,
+                                                    enumValueCandidates = argument.EnumValueCandidates
                                                 }).ToList()
                                                 : [],
                                             family,
@@ -273,6 +278,7 @@ internal static class ScribeIlAnalyzer
             scribeCallCount,
             defDatabaseCallCount,
             stateFieldAccessCount,
+            enumConstantCount,
             issueCount,
             records = new
             {
@@ -285,6 +291,7 @@ internal static class ScribeIlAnalyzer
                 "Call sites identify statically referenced methods; indirect calls, delegates, reflection and runtime patching may alter behavior.",
                 "Nearby string literals and integer constants are not proven argument bindings.",
                 "A Scribe API call does not alone prove the runtime object was successfully serialized or loaded.",
+                "Enum value names are resolved only when the enum definition is present in this inspected assembly; external enum references remain unresolved.",
                 "Use assemblies matching the current game and Mod build; no RimWorld patch version is hard-coded."
             }
         };
@@ -306,7 +313,7 @@ internal static class ScribeIlAnalyzer
 
         return new ScribeIlInspectionResult(assemblyName, assemblyVersion, assemblyHash, mvid,
             methodRecordCount, instructionCount, stringLiteralCount, scribeCallCount,
-            defDatabaseCallCount, stateFieldAccessCount, issueCount, methodsPath, manifestPath);
+            defDatabaseCallCount, stateFieldAccessCount, enumConstantCount, issueCount, methodsPath, manifestPath);
     }
 
     public static void SelfTest(string assemblyPath, string outputPrefix)
@@ -375,7 +382,8 @@ internal static class ScribeIlAnalyzer
         }
     }
 
-    private static Dictionary<int, CallArgumentAnalysis> AnalyzeCallArguments(IReadOnlyList<Instruction> instructions)
+    private static Dictionary<int, CallArgumentAnalysis> AnalyzeCallArguments(
+        IReadOnlyList<Instruction> instructions, IReadOnlyDictionary<string, List<string>> enumConstants)
     {
         var branchTargets = instructions.SelectMany(item => item.BranchTargets).ToHashSet();
         var stack = new List<StackValue>();
@@ -403,8 +411,16 @@ internal static class ScribeIlAnalyzer
                         var parameterName = parameterIndex < target.ParameterNames.Count &&
                             !string.IsNullOrWhiteSpace(target.ParameterNames[parameterIndex])
                             ? target.ParameterNames[parameterIndex] : "arg" + parameterIndex;
+                        var parameterType = target.ParameterTypes[parameterIndex];
+                        var enumValueCandidates = new List<string>();
+                        if (value.Kind == "integer-constant" &&
+                            int.TryParse(value.Value, System.Globalization.NumberStyles.Integer,
+                                System.Globalization.CultureInfo.InvariantCulture, out var enumValue) &&
+                            enumConstants.TryGetValue(parameterType + "|" + enumValue.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                                out var enumNames))
+                            enumValueCandidates.AddRange(enumNames);
                         arguments.Add(new CallArgumentCandidate(parameterIndex, parameterName,
-                            target.ParameterTypes[parameterIndex], value.Kind, value.Value, value.SourceOffset));
+                            parameterType, value.Kind, value.Value, value.SourceOffset, enumValueCandidates));
                     }
                     if (popCount > 0)
                         stack.RemoveRange(stack.Count - popCount, popCount);
