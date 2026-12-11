@@ -263,3 +263,17 @@ The analysis retains string literals, integer constants, null and unknown values
 The IL report reads enum literal constants from the inspected assembly. Integer arguments are associated with enum member names only when the call parameter's exact enum type is defined in that same assembly; aliases are preserved. Integer constants elsewhere in lifecycle methods also receive candidate names for enum types containing `LookMode` or `LoadSaveMode`, which helps identify collection modes and load-state comparisons such as `PostLoadInit`.
 
 Same-assembly field tokens are resolved to their declaring type, allowing Scribe state fields to be identified. Enum references defined only in another assembly remain unresolved; inspect the defining game assembly or provide a matching multi-assembly metadata source before claiming a resolution.
+
+
+### M1.6-A.3 — Semantic metadata in multi-assembly catalogs
+
+For cross-assembly Scribe/DefDatabase analysis, generate the assembly-set catalog with semantic metadata enabled:
+
+    dotnet run --project CSM/SaveAnalyzer/CSM.SaveAnalyzer.csproj -c Release -- inspect-assembly-set --directory "RimWorldWin64_Data/Managed" --include-semantic-members --out "CSM-Assembly-Set-Semantic"
+
+The `*.types.jsonl` records then include:
+- Enum literal names and numeric values for enum definitions in each inspected assembly.
+- Method signatures, return types, parameter types, parameter names and instance/static calling shape for lifecycle methods across types.
+- Method metadata for types whose names identify Scribe, DefDatabase, LookMode or LoadSaveMode APIs.
+
+Without `--include-semantic-members`, the assembly-set catalog remains a smaller type/field/property/enum inventory and omits method definitions. Duplicate type/method definitions are retained with source assembly provenance; no arbitrary winner is selected.
