@@ -24,6 +24,8 @@ Fields:
 - `sourceNodeId`: monotonically increasing ID matching the source node ID in `xml-events.jsonl`.
 - `parentNodeId`: parent source node ID, or null for document-level nodes. End-element records point to the enclosing parent and use `closesNodeId` to identify the matching start-element record.
 - `nodeType`: XmlReader node kind (Element, Attribute, Text, CDATA, Comment, EndElement, etc.).
+- `xmlRole`: conservative XML-structural label (object-candidate, element, attribute, text, cdata, whitespace, significant-whitespace, end-element, comment, processing-instruction or other-xml-node). It is not a game semantic type.
+- `fieldName`: local XML name for Element and Attribute nodes; null for other node kinds.
 - `depth`: XML reader depth.
 - `name`, `prefix`, `namespaceUri`: XML qualified-name components.
 - `isEmptyElement`: empty-element marker.
