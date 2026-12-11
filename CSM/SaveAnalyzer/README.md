@@ -110,3 +110,10 @@ CSM.SaveAnalyzer inventory-xml --source A.rws --out new-inventory.zip
 The archive contains exact input bytes (`source.rws`), a streaming node/value event inventory (`xml-events.jsonl`), and a manifest with SHA-256, byte counts, event counts and node-type statistics. Node IDs and parent IDs preserve hierarchy and record order; large text is split into value chunks. No Class allowlist is required. The archive is reopened and its raw/event entries checked against their hashes and counts. Existing full-XML archives are not overwritten; choose a fresh output prefix. The raw input is private: keep the generated archive local; never publish it to the repository. Extra disk space and processing time are required.
 
 XML events reflect XML parser normalization, not lexical bytes; the raw input preserves lexical data. This does not resolve runtime types, DefDatabase, custom Scribe semantics, or information never serialized in the save. Real-save semantic acceptance remains pending.
+
+
+## Normalized object/field records (M1.5.2 schema v1)
+
+Every full XML inventory now includes `normalized-records.jsonl`. It is a streaming-friendly normalized representation with one `xml-node` record per XML parser node and one `xml-value` record per decoded value chunk. Records retain stable source node IDs, parent IDs, node kind, depth, qualified-name components, candidate unqualified `Class` attribute and raw values. The manifest authenticates the stream with SHA-256, byte length and record count. The record count must equal the event count; the verifier checks parent-before-child and value-to-node provenance in the synthetic test suite.
+
+This schema intentionally does not claim semantic field typing: a `Class` attribute is an unverified candidate, and all values remain raw character data. The schema and invariants are documented in [NORMALIZED-SAVE-DATA-MODEL.md](../docs/NORMALIZED-SAVE-DATA-MODEL.md). The next increment will add semantic field paths and efficient query indexes; versioned RimWorld runtime type metadata and Scribe/Def resolution remain separate milestones.
