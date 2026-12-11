@@ -84,6 +84,9 @@ internal static class Program
         if (args[0].Equals("inventory-xml", StringComparison.OrdinalIgnoreCase))
             return RunFullXmlInventory(args.Skip(1).ToArray());
 
+        if (args[0].Equals("query-xml", StringComparison.OrdinalIgnoreCase))
+            return RunFullXmlQuery(args.Skip(1).ToArray());
+
         if (args[0].Equals("analyze-source", StringComparison.OrdinalIgnoreCase))
             return RunSingleSource(args.Skip(1).ToArray());
 
@@ -136,6 +139,40 @@ internal static class Program
         catch (Exception ex)
         {
             Console.Error.WriteLine("Analysis failed: " + ex.Message);
+            return 2;
+        }
+    }
+
+    private static int RunFullXmlQuery(string[] args)
+    {
+        try
+        {
+            var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            for (var i = 0; i < args.Length; i++)
+            {
+                var key = args[i];
+                if (key is not ("--inventory" or "--class" or "--path" or "--out"))
+                    throw new ArgumentException("Unknown query-xml option: " + key);
+                if (i + 1 >= args.Length || args[i + 1].StartsWith("--", StringComparison.Ordinal))
+                    throw new ArgumentException("Missing value for " + key);
+                if (!values.TryAdd(key, args[++i]))
+                    throw new ArgumentException("Duplicate option: " + key);
+            }
+
+            if (!values.TryGetValue("--inventory", out var inventory) ||
+                !values.TryGetValue("--out", out var output))
+                throw new ArgumentException("query-xml requires --inventory and --out.");
+            values.TryGetValue("--class", out var classFilter);
+            values.TryGetValue("--path", out var pathFilter);
+            var result = FullXmlQuery.Run(inventory, output, classFilter, pathFilter);
+            Console.WriteLine(JsonSerializer.Serialize(result, new JsonSerializerOptions { WriteIndented = true }));
+            Console.WriteLine("Query results: " + Path.GetFullPath(output));
+            Console.WriteLine("No source save or inventory archive was modified.");
+            return 0;
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine("Full XML query failed: " + ex.Message);
             return 2;
         }
     }
@@ -1595,6 +1632,7 @@ internal static class Program
         Console.WriteLine("  inspect-assembly --assembly Assembly-CSharp.dll [--out report-prefix]");
         Console.WriteLine("  analyze --source A.rws --target B.rws [--source-mods-config A.xml] [--target-mods-config B.xml] [--out report-prefix]");
         Console.WriteLine("  inventory-xml --source A.rws --out new-inventory.zip");
+        Console.WriteLine("  query-xml --inventory A-full-xml.zip (--class Verse.Pawn | --path /savegame/maps) --out query.jsonl");
         Console.WriteLine("  --self-test");
         Console.WriteLine("Assembly inspection reads PE metadata only; it does not load or execute the inspected assembly.");
         Console.WriteLine("Save analysis remains read-only and does not certify migration safety.");
