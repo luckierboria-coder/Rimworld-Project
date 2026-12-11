@@ -727,7 +727,7 @@ internal static class ScribeIlAnalyzer
                 else if (handle.Kind is HandleKind.FieldDefinition)
                 {
                     tokenKind = "field";
-                    tokenTarget = ResolveField(reader, handle, methodOwners);
+                    tokenTarget = ResolveField(reader, handle, fieldOwners);
                 }
                 else
                 {
