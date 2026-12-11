@@ -1102,6 +1102,47 @@ internal static class Program
             manifestPath, assembliesPath, typesPath);
     }
 
+    private static List<AssemblyEnumConstantAudit> ReadAssemblyEnumConstants(
+        MetadataReader reader, TypeDefinition type)
+    {
+        if (FormatTypeHandle(reader, type.BaseType) != "System.Enum")
+            return [];
+        var constants = new List<AssemblyEnumConstantAudit>();
+        foreach (var fieldHandle in type.GetFields())
+        {
+            var field = reader.GetFieldDefinition(fieldHandle);
+            if (!field.Attributes.HasFlag(FieldAttributes.Literal))
+                continue;
+            var constantHandle = field.GetDefaultValue();
+            if (constantHandle.IsNil)
+                continue;
+            var constant = reader.GetConstant(constantHandle);
+            var value = ReadAssemblyIntegralConstant(reader, constant);
+            if (value is null)
+                continue;
+            constants.Add(new AssemblyEnumConstantAudit(
+                reader.GetString(field.Name), value.Value, constant.TypeCode.ToString()));
+        }
+        return constants.OrderBy(item => item.Value).ThenBy(item => item.Name, StringComparer.Ordinal).ToList();
+    }
+
+    private static int? ReadAssemblyIntegralConstant(MetadataReader reader, Constant constant)
+    {
+        var bytes = reader.GetBlobBytes(constant.Value);
+        return constant.TypeCode switch
+        {
+            ConstantTypeCode.SByte when bytes.Length >= 1 => unchecked((sbyte)bytes[0]),
+            ConstantTypeCode.Byte when bytes.Length >= 1 => bytes[0],
+            ConstantTypeCode.Int16 when bytes.Length >= 2 => BinaryPrimitives.ReadInt16LittleEndian(bytes),
+            ConstantTypeCode.UInt16 when bytes.Length >= 2 => BinaryPrimitives.ReadUInt16LittleEndian(bytes),
+            ConstantTypeCode.Int32 when bytes.Length >= 4 => BinaryPrimitives.ReadInt32LittleEndian(bytes),
+            ConstantTypeCode.UInt32 when bytes.Length >= 4 &&
+                BinaryPrimitives.ReadUInt32LittleEndian(bytes) <= int.MaxValue =>
+                    (int)BinaryPrimitives.ReadUInt32LittleEndian(bytes),
+            _ => null
+        };
+    }
+
     private static AssemblyAuditReport InspectAssembly(string path, bool includeAllTypes = false, bool includeSemanticMembers = false)
     {
         var fullPath = Path.GetFullPath(path);
@@ -2105,14 +2146,16 @@ internal static class Program
     private sealed record Options(string? Source, string? Target, string? SourceMods, string? TargetMods, string? Output);
     private sealed record AssemblyReferenceAudit(string Name, string Version, string Culture);
     private sealed record AssemblyMethodAudit(string Name, string Signature, string Attributes,
-        string ImplementationAttributes, int GenericParameterCount);
+        string ImplementationAttributes, int GenericParameterCount, List<string> ParameterTypes,
+        List<string> ParameterNames, string ReturnType, bool HasThis);
     private sealed record AssemblyFieldAudit(string Name, string FieldType, string Attributes);
     private sealed record AssemblyPropertyAudit(string Name, string PropertyType, string Attributes,
         string Getter, string Setter);
+    private sealed record AssemblyEnumConstantAudit(string Name, int Value, string ConstantType);
     private sealed record AssemblyTypeAudit(string FullName, string BaseType, string Attributes,
         int GenericParameterCount, List<string> Interfaces, List<string> NestedTypes,
         List<AssemblyMethodAudit> Methods, List<AssemblyFieldAudit> Fields,
-        List<AssemblyPropertyAudit> Properties);
+        List<AssemblyPropertyAudit> Properties, List<AssemblyEnumConstantAudit> EnumConstants);
     private sealed record AssemblySetInspectionResult(int InspectedAssemblyCount, int TypeDefinitionCount,
         int DuplicateTypeNameCount, int IssueCount, string ManifestPath, string AssembliesPath, string TypesPath);
     private sealed record AssemblyAuditReport(DateTimeOffset GeneratedUtc, string AnalyzerVersion, string FileName,
