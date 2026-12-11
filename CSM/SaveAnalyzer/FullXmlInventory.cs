@@ -14,7 +14,8 @@ internal static class FullXmlInventory
         string EventsSha256, long EventsBytes, long Events, long Elements, long Attributes,
         long ValueChunks, Dictionary<string, long> NodeTypes, string NormalizedModelSha256,
         long NormalizedModelBytes, long NormalizedModelRecords, string ObjectIndexSha256,
-        long ObjectIndexBytes, long ObjectIndexRecords, bool RuntimeSemanticsVerified);
+        long ObjectIndexBytes, long ObjectIndexRecords, string ScalarIndexSha256,
+        long ScalarIndexBytes, long ScalarIndexRecords, bool RuntimeSemanticsVerified);
 
     public static Manifest Create(string sourcePath, string outputPath)
     {
@@ -25,6 +26,7 @@ internal static class FullXmlInventory
         bool created = false;
         string? normalizedTempPath = null;
         string? objectIndexTempPath = null;
+        string? scalarIndexTempPath = null;
         try
         {
             Manifest manifest;
@@ -38,16 +40,20 @@ internal static class FullXmlInventory
                 long sequence = 0, nodes = 0, elements = 0, attributes = 0, chunks = 0, eventBytes = 0;
                 long modelRecords = 0, modelBytes = 0;
                 long objectIndexRecords = 0, objectIndexBytes = 0;
+                long scalarIndexRecords = 0, scalarIndexBytes = 0;
                 var types = new Dictionary<string, long>(StringComparer.Ordinal);
                 var elementFrames = new Stack<ElementFrame>();
                 using var eventHash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
                 using var modelHash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
                 using var objectIndexHash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+                using var scalarIndexHash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
                 normalizedTempPath = outputPath + "." + Guid.NewGuid().ToString("N") + ".normalized.tmp";
                 objectIndexTempPath = outputPath + "." + Guid.NewGuid().ToString("N") + ".objects.tmp";
+                scalarIndexTempPath = outputPath + "." + Guid.NewGuid().ToString("N") + ".scalars.tmp";
                 using (var eventStream = zip.CreateEntry("xml-events.jsonl", CompressionLevel.Optimal).Open())
                 using (var modelTempStream = new FileStream(normalizedTempPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
                 using (var objectIndexTempStream = new FileStream(objectIndexTempPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                using (var scalarIndexTempStream = new FileStream(scalarIndexTempPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
                 using (var reader = XmlReader.Create(source, new XmlReaderSettings
                 {
                     DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null,
@@ -85,6 +91,16 @@ internal static class FullXmlInventory
                         objectIndexHash.AppendData(new byte[] { 10 });
                         objectIndexBytes += bytes.LongLength + 1;
                         objectIndexRecords++;
+                    }
+                    void EmitScalarIndex(object record)
+                    {
+                        var bytes = JsonSerializer.SerializeToUtf8Bytes(record);
+                        scalarIndexTempStream.Write(bytes);
+                        scalarIndexTempStream.WriteByte(10);
+                        scalarIndexHash.AppendData(bytes);
+                        scalarIndexHash.AppendData(new byte[] { 10 });
+                        scalarIndexBytes += bytes.LongLength + 1;
+                        scalarIndexRecords++;
                     }
                     long Node(long? parent, string? fieldPath = null, long? nearestObjectNodeId = null,
                         string? nearestObjectClassCandidate = null, long? closesNodeId = null)
@@ -128,6 +144,20 @@ internal static class FullXmlInventory
                             candidateObjectClass = candidateClass, semanticStatus = "unverified-xml-structure" });
                         if (reader.HasValue)
                         {
+                            var scalarEligible = reader.NodeType is XmlNodeType.Attribute or XmlNodeType.Text or XmlNodeType.CDATA;
+                            var scalarValue = new StringBuilder();
+                            var scalarTooLong = false;
+                            void CaptureScalar(string value)
+                            {
+                                if (!scalarEligible || scalarTooLong) return;
+                                if (scalarValue.Length + value.Length > 256)
+                                {
+                                    scalarTooLong = true;
+                                    scalarValue.Clear();
+                                    return;
+                                }
+                                scalarValue.Append(value);
+                            }
                             var part = 0;
                             if (reader.CanReadValueChunk && reader.NodeType is XmlNodeType.Text or
                                 XmlNodeType.CDATA or XmlNodeType.Whitespace or XmlNodeType.SignificantWhitespace or XmlNodeType.Attribute)
@@ -136,6 +166,7 @@ internal static class FullXmlInventory
                                 while ((count = reader.ReadValueChunk(buffer, 0, buffer.Length)) > 0)
                                 {
                                     var value = new string(buffer, 0, count);
+                                    CaptureScalar(value);
                                     Emit(new { kind = "value", id, part, value });
                                     EmitModel(new { recordType = "xml-value", sourceNodeId = id,
                                         chunkIndex = part, fieldPath, nearestObjectNodeId = owningObjectNodeId,
@@ -147,12 +178,22 @@ internal static class FullXmlInventory
                             }
                             else
                             {
+                                CaptureScalar(reader.Value);
                                 Emit(new { kind = "value", id, part, value = reader.Value });
                                 EmitModel(new { recordType = "xml-value", sourceNodeId = id,
                                     chunkIndex = part, fieldPath, nearestObjectNodeId = owningObjectNodeId,
                                     nearestObjectClassCandidate = owningObjectClass,
                                     rawValue = reader.Value, semanticStatus = "unverified-xml-value" });
                                 chunks++;
+                            }
+                            if (scalarEligible && !scalarTooLong)
+                            {
+                                var completeValue = scalarValue.ToString();
+                                EmitScalarIndex(new { recordType = "scalar-candidate", sourceNodeId = id,
+                                    fieldPath, nearestObjectNodeId = owningObjectNodeId,
+                                    nearestObjectClassCandidate = owningObjectClass,
+                                    rawValue = completeValue, lexicalTypeCandidate = ClassifyLexicalValue(completeValue),
+                                    semanticStatus = "unverified-lexical-candidate" });
                             }
                         }
                         return id;
@@ -226,12 +267,18 @@ internal static class FullXmlInventory
                     objectIndexInput.CopyTo(objectIndexEntry);
                 File.Delete(objectIndexTempPath);
                 objectIndexTempPath = null;
+                using (var scalarIndexEntry = zip.CreateEntry("scalar-candidates.jsonl", CompressionLevel.Optimal).Open())
+                using (var scalarIndexInput = File.OpenRead(scalarIndexTempPath))
+                    scalarIndexInput.CopyTo(scalarIndexEntry);
+                File.Delete(scalarIndexTempPath);
+                scalarIndexTempPath = null;
 
-                manifest = new Manifest("1.2", sourceHash, sourceBytes,
+                manifest = new Manifest("1.3", sourceHash, sourceBytes,
                     Convert.ToHexString(eventHash.GetHashAndReset()), eventBytes, sequence, elements,
                     attributes, chunks, types, Convert.ToHexString(modelHash.GetHashAndReset()),
                     modelBytes, modelRecords, Convert.ToHexString(objectIndexHash.GetHashAndReset()),
-                    objectIndexBytes, objectIndexRecords, false);
+                    objectIndexBytes, objectIndexRecords, Convert.ToHexString(scalarIndexHash.GetHashAndReset()),
+                    scalarIndexBytes, scalarIndexRecords, false);
                 using var manifestStream = zip.CreateEntry("manifest.json", CompressionLevel.Optimal).Open();
                 JsonSerializer.Serialize(manifestStream, manifest, new JsonSerializerOptions { WriteIndented = true });
             }
@@ -293,6 +340,22 @@ internal static class FullXmlInventory
                     objectIndexLines != manifest.ObjectIndexRecords ||
                     Convert.ToHexString(objectIndexHash.GetHashAndReset()) != manifest.ObjectIndexSha256)
                     throw new InvalidDataException("Object candidate index integrity/count verification failed.");
+
+                var scalarIndex = zip.GetEntry("scalar-candidates.jsonl") ??
+                    throw new InvalidDataException("Missing scalar candidate index.");
+                using var scalarIndexStream = scalarIndex.Open();
+                using var scalarIndexHash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+                long scalarIndexLength = 0, scalarIndexLines = 0;
+                while ((read = scalarIndexStream.Read(bytes, 0, bytes.Length)) > 0)
+                {
+                    scalarIndexHash.AppendData(bytes, 0, read);
+                    scalarIndexLength += read;
+                    for (var i = 0; i < read; i++) if (bytes[i] == 10) scalarIndexLines++;
+                }
+                if (scalarIndexLength != manifest.ScalarIndexBytes ||
+                    scalarIndexLines != manifest.ScalarIndexRecords ||
+                    Convert.ToHexString(scalarIndexHash.GetHashAndReset()) != manifest.ScalarIndexSha256)
+                    throw new InvalidDataException("Scalar candidate index integrity/count verification failed.");
             }
             return manifest;
         }
@@ -302,6 +365,8 @@ internal static class FullXmlInventory
                 File.Delete(normalizedTempPath);
             if (objectIndexTempPath is not null && File.Exists(objectIndexTempPath))
                 File.Delete(objectIndexTempPath);
+            if (scalarIndexTempPath is not null && File.Exists(scalarIndexTempPath))
+                File.Delete(scalarIndexTempPath);
             if (created) File.Delete(outputPath);
             throw;
         }
@@ -309,6 +374,27 @@ internal static class FullXmlInventory
 
     private sealed record ElementFrame(long NodeId, string FieldPath,
         long? NearestObjectNodeId, string? NearestObjectClassCandidate);
+
+    private static string ClassifyLexicalValue(string value)
+    {
+        if (value.Length == 0) return "empty-string-candidate";
+        if (string.Equals(value, "null", StringComparison.OrdinalIgnoreCase))
+            return "null-token-candidate";
+        if (bool.TryParse(value, out _)) return "boolean-candidate";
+        if (long.TryParse(value, System.Globalization.NumberStyles.AllowLeadingSign,
+            System.Globalization.CultureInfo.InvariantCulture, out _))
+            return "integer-candidate";
+        const System.Globalization.NumberStyles numberStyles =
+            System.Globalization.NumberStyles.AllowLeadingSign |
+            System.Globalization.NumberStyles.AllowDecimalPoint |
+            System.Globalization.NumberStyles.AllowExponent;
+        if (decimal.TryParse(value, numberStyles, System.Globalization.CultureInfo.InvariantCulture, out _))
+            return "decimal-candidate";
+        if (double.TryParse(value, numberStyles, System.Globalization.CultureInfo.InvariantCulture, out var number) &&
+            double.IsFinite(number))
+            return "floating-point-candidate";
+        return "string-candidate";
+    }
 
     public static void SelfTest(string directory)
     {
