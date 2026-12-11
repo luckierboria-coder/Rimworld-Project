@@ -444,6 +444,7 @@ internal static class ScribeIlAnalyzer
         {
             SyntheticScribe_Values.Look(ref value, "synthetic-scribe-label");
             SyntheticScribe_Collections.Look(ref value, "synthetic-collection-label", SyntheticLookMode.Deep);
+            SyntheticScribeState.mode = SyntheticLoadSaveMode.Inactive;
             if (SyntheticScribeState.mode == SyntheticLoadSaveMode.PostLoadInit)
                 _ = value;
         }
