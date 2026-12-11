@@ -579,3 +579,11 @@ The existing bounded-memory limitation recorded in the current checkpoint remain
 - Nearby string literals and integer constants are explicitly marked as candidates, not proven Scribe argument or enum bindings.
 - Added synthetic IL decoding and Scribe callsite/label-candidate tests using an internal fixture. GitHub Actions run `48708845157` passed .NET build, synthetic self-tests, Linux portable publish/self-test, Windows portable publish/self-test and all three artifact uploads. Artifacts: `CSM-SaveAnalyzer-net10` (267,624 bytes), `CSM-SaveAnalyzer-linux-x64-portable` (33,062,103 bytes), `CSM-SaveAnalyzer-win-x64-portable` (33,123,729 bytes). Exact game/Mod assembly inspection remains pending current-build DLL inputs.
 - This is static IL evidence only. It does not yet prove Scribe stack argument mapping, indirect calls, Harmony-patched behavior, runtime serialization success or custom post-load reconstruction.
+
+## M1.6-B.2 — Call-target signatures and parameter metadata (implementation committed; CI pending)
+
+- Extended IL call-site resolution to decode method signatures from MethodDefinition and MemberReference metadata.
+- When a call resolves to a MethodDefinition in the inspected assembly, parameter names are read from the Param metadata table and included in the call-site record.
+- External MemberReference records retain their signature but do not invent parameter names absent from reference metadata.
+- Synthetic Scribe fixture now verifies that the scanner identifies the `Look` method signature, the `label` parameter name and the nearby synthetic label literal.
+- Parameter metadata identifies the API shape; stack argument-to-parameter mapping remains a separate, unimplemented analysis step.
