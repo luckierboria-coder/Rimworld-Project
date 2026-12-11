@@ -442,7 +442,7 @@ internal static class ScribeIlAnalyzer
                 if (call.GetProperty("family").GetString() == "Scribe_Collections" &&
                     call.GetProperty("argumentCandidates").EnumerateArray().Any(argument =>
                         argument.GetProperty("parameterName").GetString() == "lookMode" &&
-                        argument.GetProperty("enumValueCandidates").EnumerateArray().Any(value => value.GetString() == "Deep")))
+                        argument.GetProperty("enumValueCandidates").EnumerateArray().Any(value => value.GetProperty("name").GetString() == "Deep")))
                     foundEnumValue = true;
             }
         }
