@@ -249,3 +249,10 @@ Nearby `ldstr` values and integer constants are only candidate labels/enum argum
 Scribe/DefDatabase call-site records now include the statically decoded target signature. When the call resolves to a MethodDefinition in the inspected assembly, the report also includes parameter names from its metadata. For MemberReference calls, parameter types/signature are available but parameter names are not present in the reference metadata and are left empty.
 
 This identifies the declared API shape (for example, a string label parameter or a LookMode parameter) but still does not prove which stack value was passed to which parameter. Exact argument mapping is a separate analysis step.
+
+
+### M1.6-B.3 — Conservative call-argument candidates
+
+For direct `call`, `callvirt` and `newobj` instructions, the IL report includes a basic-block-local evaluation-stack approximation. Where enough stack context is available, candidate values are associated with the target method's parameter index, type and metadata name, including the source IL instruction offset.
+
+The analysis retains string literals, integer constants, null and unknown values. It resets stack state at branch targets/control-flow transfers and reports insufficient context rather than guessing. This is not a complete CLR control-flow/data-flow analysis: exception handlers, branch merges, indirect calls, delegates, reflection, Harmony patches and unknown variable stack effects remain unresolved. Argument candidates are static evidence, not runtime proof.
