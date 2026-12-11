@@ -1040,7 +1040,7 @@ internal static class ScribeIlAnalyzer
         if (externalMethods is null) return referenceTarget;
         var key = BuildMethodKey(referenceTarget.DeclaringType, referenceTarget.Name,
             referenceTarget.ParameterTypes, referenceTarget.GenericParameterCount,
-            referenceTarget.HasThis, referenceTarget.ReturnsValue ? referenceTarget.Signature.Split(' ')[0] : "Void");
+            referenceTarget.HasThis, referenceTarget.ReturnType);
         if (!externalMethods.TryGetValue(key, out var candidates) || candidates.Count == 0)
             return referenceTarget;
         if (candidates.Count == 1)
