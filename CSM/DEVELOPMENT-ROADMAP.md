@@ -125,9 +125,9 @@ These are design constraints for the later migration system, **not permission to
 
 ## 5. Immediate next actions
 
-1. M1.6-A.1–A.3 are implemented and passed Linux/Windows CI: complete assembly-set inventory, duplicate-safe XML-to-assembly correlation, and optional semantic method/enum metadata catalogs.
-2. Next implement M1.6-B.5: consume the semantic `*.types.jsonl` catalog when inspecting Mod assemblies, resolving external Scribe/DefDatabase method parameter names and external LookMode/LoadSaveMode enum values without choosing ambiguous definitions.
-3. Then extend IL control-flow/callback analysis for custom ExposeData/PostLoad behavior, keeping all static evidence and runtime evidence explicitly separate.
+1. M1.6-A.1–A.3 are implemented and passed Linux/Windows CI: complete assembly-set inventory, duplicate-safe XML-to-assembly correlation, and semantic method/enum metadata catalogs.
+2. M1.6-B.1–B.5 are implemented and passed Linux/Windows CI: metadata-only IL decoding, Scribe/DefDatabase callsite detection, parameter/stack argument candidates, LookMode/LoadSaveMode evidence, and cross-assembly API/enum resolution with ambiguity and provenance handling.
+3. Next implement M1.6-B.6: lifecycle call-graph and custom callback tracing for ExposeData, ResolveReferences, PostLoadInit and helper methods. Keep static reachability separate from runtime/Harmony behavior.
 4. Proceed to M1.6-C DefDatabase/Def candidate resolution with ModsConfig load order, direct XML definitions, patch operations and unresolved/duplicate cases; do not claim final runtime DefDatabase state from XML candidates alone.
 5. Validate against the current supplied game/Mod assemblies. Do not use the historical RimWorld 1.5.4063 Managed.zip as evidence for the current known 1.7.4985 baseline; do not hard-code a patch version.
 6. Keep M1.4 bounded-memory profiling and real-save acceptance visible as outstanding completion gates; do not silently mark them complete.
