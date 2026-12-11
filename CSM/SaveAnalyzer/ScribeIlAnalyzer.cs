@@ -198,6 +198,16 @@ internal static class ScribeIlAnalyzer
                                             target = item.TokenTarget,
                                             targetSignature = item.TokenSignature,
                                             targetParameterNames = item.TokenParameterNames ?? [],
+                                            targetResolutionStatus = item.ResolvedMethod?.ResolutionStatus ?? "unresolved-method-reference",
+                                            targetSourceAssembly = item.ResolvedMethod?.SourceAssemblyName is null ? null : new
+                                            {
+                                                assemblyName = item.ResolvedMethod.SourceAssemblyName,
+                                                assemblyVersion = item.ResolvedMethod.SourceAssemblyVersion,
+                                                assemblySha256 = item.ResolvedMethod.SourceAssemblySha256,
+                                                moduleVersionId = item.ResolvedMethod.SourceModuleVersionId,
+                                                relativePath = item.ResolvedMethod.SourceRelativePath
+                                            },
+                                            targetSourceAssemblyCandidates = item.ResolvedMethod?.SourceAssemblyCandidates ?? [],
                                             argumentMappingStatus = callArgumentAnalyses.TryGetValue(item.Offset, out var argumentAnalysis)
                                                 ? argumentAnalysis.Status : "unavailable",
                                             argumentCandidates = callArgumentAnalyses.TryGetValue(item.Offset, out argumentAnalysis)
