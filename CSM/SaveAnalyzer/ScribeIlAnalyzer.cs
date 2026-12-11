@@ -492,9 +492,11 @@ internal static class ScribeIlAnalyzer
         }
     }
 
-    private static Dictionary<string, List<string>> ReadEnumConstants(MetadataReader reader)
+    private static Dictionary<string, List<EnumValueCandidate>> ReadEnumConstants(
+        MetadataReader reader, string assemblyName, string assemblyVersion, string assemblySha256,
+        string moduleVersionId, string relativePath)
     {
-        var result = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+        var result = new Dictionary<string, List<EnumValueCandidate>>(StringComparer.Ordinal);
         foreach (var typeHandle in reader.TypeDefinitions)
         {
             var type = reader.GetTypeDefinition(typeHandle);
@@ -510,16 +512,132 @@ internal static class ScribeIlAnalyzer
                 var numericValue = ReadIntegralConstant(reader, constant);
                 if (numericValue is null) continue;
                 var key = enumName + "|" + numericValue.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
-                if (!result.TryGetValue(key, out var names))
-                    result.Add(key, names = []);
-                names.Add(reader.GetString(field.Name));
+                if (!result.TryGetValue(key, out var candidates))
+                    result.Add(key, candidates = []);
+                candidates.Add(new EnumValueCandidate(enumName, reader.GetString(field.Name),
+                    assemblyName, assemblyVersion, assemblySha256, moduleVersionId, relativePath));
             }
         }
         return result;
     }
 
+    private static Dictionary<string, List<EnumValueCandidate>> MergeEnumConstants(
+        IReadOnlyDictionary<string, List<EnumValueCandidate>> local,
+        IReadOnlyDictionary<string, List<EnumValueCandidate>>? external)
+    {
+        var merged = local.ToDictionary(item => item.Key, item => item.Value.ToList(), StringComparer.Ordinal);
+        if (external is null) return merged;
+        foreach (var item in external)
+        {
+            if (!merged.TryGetValue(item.Key, out var candidates))
+                merged.Add(item.Key, candidates = []);
+            foreach (var candidate in item.Value)
+                if (!candidates.Contains(candidate))
+                    candidates.Add(candidate);
+        }
+        return merged;
+    }
+
+    private static ApiCatalog LoadApiCatalog(string catalogPath)
+    {
+        var fullPath = Path.GetFullPath(catalogPath);
+        if (!File.Exists(fullPath)) throw new FileNotFoundException("API catalog JSONL not found.", fullPath);
+        var methods = new Dictionary<string, List<MethodTarget>>(StringComparer.Ordinal);
+        var enumConstants = new Dictionary<string, List<EnumValueCandidate>>(StringComparer.Ordinal);
+        var assemblies = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var typeCount = 0;
+        var methodCount = 0;
+        var enumConstantCount = 0;
+
+        using (var reader = new StreamReader(fullPath, Encoding.UTF8, true))
+        {
+            string? line;
+            while ((line = reader.ReadLine()) is not null)
+            {
+                if (string.IsNullOrWhiteSpace(line)) continue;
+                using var document = JsonDocument.Parse(line);
+                var root = document.RootElement;
+                if (!root.TryGetProperty("sourceAssembly", out var source) ||
+                    !root.TryGetProperty("type", out var type))
+                    throw new InvalidDataException("API catalog JSONL records must contain sourceAssembly and type.");
+
+                var sourceName = RequiredString(source, "AssemblyName");
+                var sourceVersion = RequiredString(source, "AssemblyVersion");
+                var sourceSha = RequiredString(source, "Sha256");
+                var sourceMvid = OptionalString(source, "ModuleVersionId");
+                var sourcePath = RequiredString(source, "relativePath");
+                assemblies.Add(sourceName + "|" + sourceVersion + "|" + sourceSha + "|" + sourceMvid);
+                var typeName = RequiredString(type, "FullName");
+                typeCount++;
+
+                if (type.TryGetProperty("Methods", out var methodArray) && methodArray.ValueKind == JsonValueKind.Array)
+                {
+                    foreach (var method in methodArray.EnumerateArray())
+                    {
+                        var name = RequiredString(method, "Name");
+                        var signature = RequiredString(method, "Signature");
+                        var parameterTypes = ReadStringArray(method, "ParameterTypes");
+                        var parameterNames = ReadStringArray(method, "ParameterNames");
+                        var returnType = RequiredString(method, "ReturnType");
+                        var hasThis = method.GetProperty("HasThis").GetBoolean();
+                        var genericCount = method.GetProperty("GenericParameterCount").GetInt32();
+                        var target = new MethodTarget(typeName, name, signature, parameterTypes,
+                            parameterNames, hasThis, returnType != "Void", genericCount,
+                            "api-catalog-definition", sourceName, sourceVersion, sourceSha,
+                            sourceMvid, sourcePath, [sourceName + "|" + sourceVersion + "|" + sourceSha + "|" + sourceMvid + "|" + sourcePath]);
+                        var key = BuildMethodKey(typeName, name, parameterTypes, genericCount, hasThis, returnType);
+                        if (!methods.TryGetValue(key, out var candidates))
+                            methods.Add(key, candidates = []);
+                        candidates.Add(target);
+                        methodCount++;
+                    }
+                }
+
+                if (type.TryGetProperty("EnumConstants", out var enumArray) && enumArray.ValueKind == JsonValueKind.Array)
+                {
+                    foreach (var constant in enumArray.EnumerateArray())
+                    {
+                        var name = RequiredString(constant, "Name");
+                        var value = constant.GetProperty("Value").GetInt32();
+                        var key = typeName + "|" + value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                        if (!enumConstants.TryGetValue(key, out var candidates))
+                            enumConstants.Add(key, candidates = []);
+                        candidates.Add(new EnumValueCandidate(typeName, name, sourceName, sourceVersion,
+                            sourceSha, sourceMvid, sourcePath));
+                        enumConstantCount++;
+                    }
+                }
+            }
+        }
+
+        using var hashStream = File.OpenRead(fullPath);
+        var hash = Convert.ToHexString(SHA256.HashData(hashStream));
+        return new ApiCatalog(methods, enumConstants, hash, assemblies.Count, typeCount, methodCount, enumConstantCount);
+    }
+
+    private static List<string> ReadStringArray(JsonElement element, string propertyName)
+    {
+        if (!element.TryGetProperty(propertyName, out var array) || array.ValueKind != JsonValueKind.Array)
+            return [];
+        return array.EnumerateArray().Select(item => item.GetString() ?? string.Empty).ToList();
+    }
+
+    private static string BuildMethodKey(string declaringType, string name, IReadOnlyList<string> parameterTypes,
+        int genericParameterCount, bool hasThis, string returnType)
+    {
+        var normalizedType = NormalizeDeclaringType(declaringType);
+        return normalizedType + "::" + name + "`" + genericParameterCount.ToString(System.Globalization.CultureInfo.InvariantCulture) +
+            "|" + (hasThis ? "instance" : "static") + "|" + returnType + "|" + string.Join("|", parameterTypes);
+    }
+
+    private static string NormalizeDeclaringType(string typeName)
+    {
+        var genericStart = typeName.IndexOf('<');
+        return genericStart < 0 ? typeName : typeName[..genericStart];
+    }
+
     private static Dictionary<int, List<EnumValueCandidate>> BuildRelevantEnumValueCandidates(
-        IReadOnlyDictionary<string, List<string>> enumConstants)
+        IReadOnlyDictionary<string, List<EnumValueCandidate>> enumConstants)
     {
         var result = new Dictionary<int, List<EnumValueCandidate>>();
         foreach (var item in enumConstants)
@@ -534,8 +652,7 @@ internal static class ScribeIlAnalyzer
 
             if (!result.TryGetValue(numericValue, out var candidates))
                 result.Add(numericValue, candidates = []);
-            foreach (var name in item.Value)
-                candidates.Add(new EnumValueCandidate(item.Key[..separator], name));
+            candidates.AddRange(item.Value);
         }
         return result;
     }
