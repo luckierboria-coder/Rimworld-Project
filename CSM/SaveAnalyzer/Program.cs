@@ -1268,7 +1268,7 @@ internal static class Program
                 .OrderBy(x => x, StringComparer.Ordinal)
                 .ToList();
 
-            var enumConstants = ReadAssemblyEnumConstants(reader, type, signatureProvider);
+            var enumConstants = ReadAssemblyEnumConstants(reader, type);
             types.Add(new AssemblyTypeAudit(
                 fullName,
                 FormatTypeHandle(reader, type.BaseType),
