@@ -594,3 +594,13 @@ The existing bounded-memory limitation recorded in the current checkpoint remain
 - The current known game-build baseline is 1.7.4985, but the analyzer remains patch-version agnostic and must not hard-code it.
 - No current-build 1.7.4985 `Assembly-CSharp.dll` or relevant Mod DLLs were found in the files accessible in this work session.
 - Historical context records an older `Managed.zip` for RimWorld 1.5.4063. That older assembly set must not be used as evidence for 1.7.4985 Scribe/DefDatabase semantics.
+
+
+## M1.6-B.3 — Conservative IL stack argument candidates (implementation committed; CI pending)
+
+- Added a basic-block-local evaluation-stack approximation for direct `call`, `callvirt` and `newobj` instructions.
+- Uses decoded target parameter count, parameter types, in-assembly parameter names and opcode stack behavior to associate candidate stack values with call parameters.
+- Preserves string literals, integer constants and unknown stack values with their source IL offsets.
+- Resets stack state at branch targets and after control-flow transfers; marks insufficient context rather than inventing argument values.
+- Synthetic Scribe fixture asserts that `"synthetic-scribe-label"` is mapped to the `label` parameter candidate.
+- This is not full CLR data-flow analysis: branch merges, exception paths, indirect calls, reflection, and unknown variable stack effects can make mappings unavailable. Do not treat candidates as runtime proof.
