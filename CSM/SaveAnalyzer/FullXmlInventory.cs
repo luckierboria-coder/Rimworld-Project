@@ -401,14 +401,16 @@ internal static class FullXmlInventory
         var source = Path.Combine(directory, "full-xml-test.rws");
         var output = Path.Combine(directory, "full-xml-test.zip");
         var value = new string('x', 20000) + "汉字😀";
-        File.WriteAllText(source, "<?xml version='1.0'?><savegame xmlns:m='urn:mod' flag='x'><m:unknown Class='Example.Mod'>" +
+        File.WriteAllText(source, "<?xml version='1.0'?><savegame xmlns:m='urn:mod' flag='x' boolFlag='true' intFlag='42'><m:unknown Class='Example.Mod'>" +
             value + "<nested Class='Nested.Mod'>child</nested><![CDATA[<data>]]><!--comment--><?test data?><empty/></m:unknown></savegame>", new UTF8Encoding(false));
         var before = File.ReadAllBytes(source);
         var result = Create(source, output);
-        if (result.Elements != 4 || result.Attributes != 4 || result.ValueChunks < 4 ||
+        if (result.Elements != 4 || result.Attributes != 6 || result.ValueChunks < 6 ||
             result.NormalizedModelRecords != result.Events || result.NormalizedModelBytes <= 0 ||
             result.NormalizedModelSha256.Length != 64 || result.ObjectIndexRecords != 2 ||
             result.ObjectIndexBytes <= 0 || result.ObjectIndexSha256.Length != 64 ||
+            result.ScalarIndexRecords < 7 || result.ScalarIndexBytes <= 0 ||
+            result.ScalarIndexSha256.Length != 64 ||
             result.NodeTypes.GetValueOrDefault("Comment") != 1 ||
             result.NodeTypes.GetValueOrDefault("ProcessingInstruction") != 1 ||
             result.RuntimeSemanticsVerified || !before.SequenceEqual(File.ReadAllBytes(source)))
@@ -525,6 +527,37 @@ internal static class FullXmlInventory
                 candidates[1].GetProperty("parentObjectNodeId").GetInt64() != candidates[0].GetProperty("objectNodeId").GetInt64() ||
                 candidates[1].GetProperty("fieldPath").GetString() != "/savegame/unknown/nested")
                 throw new InvalidOperationException("Object candidate index hierarchy/identity failed.");
+        }
+        using (var zip = ZipFile.OpenRead(output))
+        using (var scalarIndex = zip.GetEntry("scalar-candidates.jsonl")!.Open())
+        using (var reader = new StreamReader(scalarIndex))
+        {
+            var foundBoolean = false;
+            var foundInteger = false;
+            var foundNestedText = false;
+            var foundOversizeText = false;
+            long scalarRecords = 0;
+            string? line;
+            while ((line = reader.ReadLine()) is not null)
+            {
+                scalarRecords++;
+                using var doc = JsonDocument.Parse(line);
+                var root = doc.RootElement;
+                var path = root.GetProperty("fieldPath").GetString();
+                var raw = root.GetProperty("rawValue").GetString();
+                var lexical = root.GetProperty("lexicalTypeCandidate").GetString();
+                if (path == "/savegame/@boolFlag" && raw == "true" && lexical == "boolean-candidate")
+                    foundBoolean = true;
+                if (path == "/savegame/@intFlag" && raw == "42" && lexical == "integer-candidate")
+                    foundInteger = true;
+                if (path == "/savegame/unknown/nested/#text" && raw == "child" &&
+                    root.GetProperty("nearestObjectClassCandidate").GetString() == "Nested.Mod")
+                    foundNestedText = true;
+                if (raw is not null && raw.Length > 256) foundOversizeText = true;
+            }
+            if (scalarRecords != result.ScalarIndexRecords || !foundBoolean || !foundInteger ||
+                !foundNestedText || foundOversizeText)
+                throw new InvalidOperationException("Bounded lexical scalar candidate index failed.");
         }
         var classQueryOutput = Path.Combine(directory, "full-xml-query-class.jsonl");
         var classQuery = FullXmlQuery.Run(output, classQueryOutput, "Example.Mod", null);
