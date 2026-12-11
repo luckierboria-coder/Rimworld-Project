@@ -625,7 +625,7 @@ The existing bounded-memory limitation recorded in the current checkpoint remain
 - Synthetic assembly-set test verifies that a nested enum's `Deep = 2` constant and a Scribe `Look` method's `label` parameter survive the JSONL catalog. GitHub Actions run `48712042136` passed .NET build, synthetic self-tests, Linux portable publish/self-test, Windows portable publish/self-test and all three artifact uploads. Artifacts: `CSM-SaveAnalyzer-net10` (283,083 bytes), `CSM-SaveAnalyzer-linux-x64-portable` (33,083,444 bytes), `CSM-SaveAnalyzer-win-x64-portable` (33,127,272 bytes).
 - This catalog is groundwork for cross-assembly API/enum resolution; it does not establish runtime patch behavior or loaded DefDatabase state.
 
-## M1.6-B.5 — Cross-assembly Scribe/DefDatabase API catalog resolution (implementation committed; CI pending)
+## M1.6-B.5 — Cross-assembly Scribe/DefDatabase API catalog resolution (implemented; Linux and Windows CI passed)
 
 - Added optional `--api-catalog assembly-set.types.jsonl` to `inspect-scribe`.
 - Loads semantic method metadata and enum constants from the multi-assembly catalog, retaining source assembly name/version, SHA-256, MVID and relative path.
@@ -633,5 +633,5 @@ The existing bounded-memory limitation recorded in the current checkpoint remain
 - Unique method matches enrich call-site records with external parameter names and source provenance.
 - Multiple distinct assembly definitions remain ambiguous; identical copies of the same assembly identity are deduplicated rather than creating false ambiguity.
 - External LookMode/LoadSaveMode enum candidates are merged with local definitions, retaining source provenance.
-- Synthetic self-test now feeds the assembly-set catalog back into Scribe inspection and verifies unique method resolution, parameter names, enum constants, provenance and deliberate ambiguity.
+- Synthetic self-test feeds the assembly-set catalog back into Scribe inspection and verifies unique method resolution, parameter names, enum constants, provenance and deliberate ambiguity. GitHub Actions run `48713953318` passed .NET build, synthetic tests, Linux portable publish/self-test, Windows portable publish/self-test and all three artifact uploads. Artifacts: `CSM-SaveAnalyzer-net10` (292,974 bytes), `CSM-SaveAnalyzer-linux-x64-portable` (33,089,078 bytes), `CSM-SaveAnalyzer-win-x64-portable` (33,143,252 bytes).
 - The catalog must match the exact game/Mod build set. Historical assemblies from other RimWorld versions must not be substituted.
