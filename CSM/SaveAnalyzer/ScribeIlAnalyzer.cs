@@ -334,8 +334,10 @@ internal static class ScribeIlAnalyzer
                     call.GetProperty("targetSignature").GetString()!.Contains("String", StringComparison.Ordinal) &&
                     call.GetProperty("targetParameterNames").EnumerateArray().Any(parameter =>
                         parameter.GetString() == "label") &&
-                    call.GetProperty("nearbyStringLiteralCandidates").EnumerateArray().Any(literal =>
-                        literal.GetProperty("value").GetString() == "synthetic-scribe-label")))
+                    call.GetProperty("argumentCandidates").EnumerateArray().Any(argument =>
+                        argument.GetProperty("parameterName").GetString() == "label" &&
+                        argument.GetProperty("valueKind").GetString() == "string-literal" &&
+                        argument.GetProperty("value").GetString() == "synthetic-scribe-label")) )
             {
                 foundScribeCall = true;
                 break;
