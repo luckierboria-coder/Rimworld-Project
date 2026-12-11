@@ -1218,6 +1218,10 @@ internal static class Program
             b.AppendLine("- Class object candidates: " + full.ObjectIndexRecords);
             b.AppendLine("- Object candidate index SHA-256: " + full.ObjectIndexSha256);
             b.AppendLine("- Object candidate index bytes: " + full.ObjectIndexBytes);
+            b.AppendLine("- Bounded lexical scalar candidates: " + full.ScalarIndexRecords);
+            b.AppendLine("- Scalar candidate index SHA-256: " + full.ScalarIndexSha256);
+            b.AppendLine("- Scalar candidate index bytes: " + full.ScalarIndexBytes);
+            b.AppendLine("- Scalar type labels are lexical candidates only; raw values remain authoritative.");
             b.AppendLine("- Normalized records retain source node IDs, parent IDs, structural field paths, nearest candidate object ownership, XML names/namespaces and raw value chunks.");
             b.AppendLine("- Runtime semantic verification: " + full.RuntimeSemanticsVerified);
             b.AppendLine("- Archive contains the complete private input save; keep it local.");
