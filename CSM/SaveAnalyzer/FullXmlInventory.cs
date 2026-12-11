@@ -71,8 +71,7 @@ internal static class FullXmlInventory
                         modelRecords++;
                     }
                     long Node(long? parent, string? fieldPath = null, long? nearestObjectNodeId = null,
-                        string? nearestObjectClassCandidate = null, long? closesNodeId = null,
-                        bool modelParentIsExplicit = false)
+                        string? nearestObjectClassCandidate = null, long? closesNodeId = null)
                     {
                         var id = ++nodes;
                         var type = reader.NodeType.ToString();
@@ -354,6 +353,10 @@ internal static class FullXmlInventory
                     if (!root.TryGetProperty("fieldPath", out var valuePath) ||
                         string.IsNullOrWhiteSpace(valuePath.GetString()))
                         throw new InvalidOperationException("Normalized value has no field path.");
+                    if (valuePath.GetString() == "/savegame/unknown/#text" &&
+                        (root.GetProperty("nearestObjectClassCandidate").GetString() != "Example.Mod" ||
+                         root.GetProperty("nearestObjectNodeId").GetInt64() <= 0))
+                        throw new InvalidOperationException("Nested scalar did not retain its owning object identity.");
                 }
                 else throw new InvalidOperationException("Unexpected normalized record type.");
             }
