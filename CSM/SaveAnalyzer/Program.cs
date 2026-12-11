@@ -890,12 +890,14 @@ internal static class Program
                 throw new ArgumentException("--assembly is required for inspect-scribe.");
             var prefix = GetNamedArgument(args, "--out") ?? Path.Combine(Environment.CurrentDirectory,
                 "CSM-Scribe-IL-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss"));
-            var allowed = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "--assembly", "--out", "--all-methods" };
+            var apiCatalogPath = GetNamedArgument(args, "--api-catalog");
+            var allowed = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "--assembly", "--out", "--all-methods", "--api-catalog" };
             for (var i = 0; i < args.Length; i++)
                 if (args[i].StartsWith("--", StringComparison.Ordinal) && !allowed.Contains(args[i]))
                     throw new ArgumentException("Unknown inspect-scribe option: " + args[i]);
             var result = ScribeIlAnalyzer.Run(assemblyPath, prefix,
-                allMethods: args.Contains("--all-methods", StringComparer.OrdinalIgnoreCase));
+                allMethods: args.Contains("--all-methods", StringComparer.OrdinalIgnoreCase),
+                apiCatalogPath: apiCatalogPath);
             Console.WriteLine("Static IL inspection complete (NO CODE EXECUTED).");
             Console.WriteLine("Assembly: " + result.AssemblyName + " " + result.AssemblyVersion);
             Console.WriteLine("Method bodies: " + result.MethodRecordCount);
@@ -903,7 +905,10 @@ internal static class Program
             Console.WriteLine("DefDatabase call-site candidates: " + result.DefDatabaseCallCount);
             Console.WriteLine("Methods JSONL: " + result.MethodsPath);
             Console.WriteLine("Manifest: " + result.ManifestPath);
-            Console.WriteLine("Nearby literals/constants are evidence candidates, not proven argument bindings.");
+            Console.WriteLine("API catalog methods loaded: " + result.ApiCatalogMethodCount);
+            Console.WriteLine("API catalog enum constants loaded: " + result.ApiCatalogEnumConstantCount);
+            Console.WriteLine("API catalog SHA-256: " + (result.ApiCatalogSha256 ?? "not supplied"));
+            Console.WriteLine("Nearby literals/constants and stack values are static candidates, not runtime proof.");
             return 0;
         }
         catch (Exception ex)
@@ -2153,7 +2158,7 @@ internal static class Program
         Console.WriteLine("  analyze-source --source A.rws [--source-mods-config A.xml] [--out report-prefix]");
         Console.WriteLine("  inspect-assembly --assembly Assembly-CSharp.dll [--all-types] [--out report-prefix]");
         Console.WriteLine("  inspect-assembly-set --directory Managed-or-Mod-Assemblies [--top-level-only] [--include-semantic-members] [--out report-prefix]");
-        Console.WriteLine("  inspect-scribe --assembly Assembly-CSharp.dll [--all-methods] [--out report-prefix]");
+        Console.WriteLine("  inspect-scribe --assembly Assembly-CSharp.dll [--api-catalog assembly-set.types.jsonl] [--all-methods] [--out report-prefix]");
         Console.WriteLine("  analyze --source A.rws --target B.rws [--source-mods-config A.xml] [--target-mods-config B.xml] [--out report-prefix]");
         Console.WriteLine("  inventory-xml --source A.rws --out new-inventory.zip");
         Console.WriteLine("  query-xml --inventory A-full-xml.zip (--class Verse.Pawn | --path /savegame/maps) --out query.jsonl");
