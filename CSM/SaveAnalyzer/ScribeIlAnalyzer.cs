@@ -542,7 +542,8 @@ internal static class ScribeIlAnalyzer
             if (!merged.TryGetValue(item.Key, out var candidates))
                 merged.Add(item.Key, candidates = []);
             foreach (var candidate in item.Value)
-                if (!candidates.Contains(candidate))
+                if (!candidates.Any(existing => SameAssemblyIdentity(existing, candidate) &&
+                    existing.EnumType == candidate.EnumType && existing.Name == candidate.Name))
                     candidates.Add(candidate);
         }
         return merged;
@@ -598,8 +599,11 @@ internal static class ScribeIlAnalyzer
                         var key = BuildMethodKey(typeName, name, parameterTypes, genericCount, hasThis, returnType);
                         if (!methods.TryGetValue(key, out var candidates))
                             methods.Add(key, candidates = []);
-                        candidates.Add(target);
-                        methodCount++;
+                        if (!candidates.Any(existing => SameAssemblyIdentity(existing, target)))
+                        {
+                            candidates.Add(target);
+                            methodCount++;
+                        }
                     }
                 }
 
@@ -612,9 +616,14 @@ internal static class ScribeIlAnalyzer
                         var key = typeName + "|" + value.ToString(System.Globalization.CultureInfo.InvariantCulture);
                         if (!enumConstants.TryGetValue(key, out var candidates))
                             enumConstants.Add(key, candidates = []);
-                        candidates.Add(new EnumValueCandidate(typeName, name, sourceName, sourceVersion,
-                            sourceSha, sourceMvid, sourcePath));
-                        enumConstantCount++;
+                        var candidate = new EnumValueCandidate(typeName, name, sourceName, sourceVersion,
+                            sourceSha, sourceMvid, sourcePath);
+                        if (!candidates.Any(existing => SameAssemblyIdentity(existing, candidate) &&
+                            existing.EnumType == candidate.EnumType && existing.Name == candidate.Name))
+                        {
+                            candidates.Add(candidate);
+                            enumConstantCount++;
+                        }
                     }
                 }
             }
@@ -1020,24 +1029,41 @@ internal static class ScribeIlAnalyzer
             var referenceTarget = new MethodTarget(declaringType, name, formatted, parameterTypes, [],
                 signature.Header.IsInstance, signature.ReturnType != "Void", signature.GenericParameterCount,
                 "member-reference-signature-only", null, null, null, null, null, []);
-            var key = BuildMethodKey(declaringType, name, parameterTypes,
-                signature.GenericParameterCount, signature.Header.IsInstance, signature.ReturnType);
-            if (externalMethods is not null && externalMethods.TryGetValue(key, out var candidates))
-            {
-                if (candidates.Count == 1)
-                    return candidates[0] with { ResolutionStatus = "resolved-from-api-catalog" };
-                if (candidates.Count > 1)
-                    return referenceTarget with
-                    {
-                        ResolutionStatus = "ambiguous-api-catalog-definitions",
-                        SourceAssemblyCandidates = candidates.SelectMany(candidate => candidate.SourceAssemblyCandidates)
-                            .Distinct(StringComparer.OrdinalIgnoreCase).ToList()
-                    };
-            }
-            return referenceTarget;
+            return ResolveExternalMethod(referenceTarget, externalMethods);
         }
         return null;
     }
+
+    private static MethodTarget ResolveExternalMethod(
+        MethodTarget referenceTarget, IReadOnlyDictionary<string, List<MethodTarget>>? externalMethods)
+    {
+        if (externalMethods is null) return referenceTarget;
+        var key = BuildMethodKey(referenceTarget.DeclaringType, referenceTarget.Name,
+            referenceTarget.ParameterTypes, referenceTarget.GenericParameterCount,
+            referenceTarget.HasThis, referenceTarget.ReturnsValue ? referenceTarget.Signature.Split(' ')[0] : "Void");
+        if (!externalMethods.TryGetValue(key, out var candidates) || candidates.Count == 0)
+            return referenceTarget;
+        if (candidates.Count == 1)
+            return candidates[0] with { ResolutionStatus = "resolved-from-api-catalog" };
+        return referenceTarget with
+        {
+            ResolutionStatus = "ambiguous-api-catalog-definitions",
+            SourceAssemblyCandidates = candidates.SelectMany(candidate => candidate.SourceAssemblyCandidates)
+                .Distinct(StringComparer.OrdinalIgnoreCase).ToList()
+        };
+    }
+
+    private static bool SameAssemblyIdentity(MethodTarget left, MethodTarget right) =>
+        string.Equals(left.SourceAssemblyName, right.SourceAssemblyName, StringComparison.OrdinalIgnoreCase) &&
+        string.Equals(left.SourceAssemblyVersion, right.SourceAssemblyVersion, StringComparison.OrdinalIgnoreCase) &&
+        string.Equals(left.SourceAssemblySha256, right.SourceAssemblySha256, StringComparison.OrdinalIgnoreCase) &&
+        string.Equals(left.SourceModuleVersionId, right.SourceModuleVersionId, StringComparison.OrdinalIgnoreCase);
+
+    private static bool SameAssemblyIdentity(EnumValueCandidate left, EnumValueCandidate right) =>
+        string.Equals(left.AssemblyName, right.AssemblyName, StringComparison.OrdinalIgnoreCase) &&
+        string.Equals(left.AssemblyVersion, right.AssemblyVersion, StringComparison.OrdinalIgnoreCase) &&
+        string.Equals(left.AssemblySha256, right.AssemblySha256, StringComparison.OrdinalIgnoreCase) &&
+        string.Equals(left.ModuleVersionId, right.ModuleVersionId, StringComparison.OrdinalIgnoreCase);
 
     private static string? ResolveField(
         MetadataReader reader, EntityHandle handle,
