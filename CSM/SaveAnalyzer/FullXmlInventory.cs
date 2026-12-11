@@ -614,7 +614,7 @@ internal static class FullXmlInventory
         var output = Path.Combine(directory, "full-xml-test.zip");
         var value = new string('x', 20000) + "汉字😀";
         File.WriteAllText(source, "<?xml version='1.0'?><savegame xmlns:m='urn:mod' flag='x' boolFlag='true' intFlag='42'><m:unknown Class='Example.Mod'>" +
-            value + "<health>42.5</health><enabled>true</enabled><label>example</label>" +
+            value + "<health>42.5</health><enabled>true</enabled><label>example</label><inheritedField>9</inheritedField>" +
             "<nested Class='Nested.Mod'>child</nested><list><li>one</li><li>two</li></list>" +
             "<dict><li><key>k</key><value>v</value></li></dict>" +
             "<parallel><keys><li>k</li></keys><values><li>v</li></values></parallel>" +
@@ -622,7 +622,7 @@ internal static class FullXmlInventory
             "<![CDATA[<data>]]><!--comment--><?test data?><empty/></m:unknown></savegame>", new UTF8Encoding(false));
         var before = File.ReadAllBytes(source);
         var result = Create(source, output);
-        if (result.Elements != 22 || result.Attributes != 7 || result.ValueChunks < 15 ||
+        if (result.Elements != 23 || result.Attributes != 7 || result.ValueChunks < 16 ||
             result.NormalizedModelRecords != result.Events || result.NormalizedModelBytes <= 0 ||
             result.NormalizedModelSha256.Length != 64 || result.ObjectIndexRecords != 3 ||
             result.ObjectIndexBytes <= 0 || result.ObjectIndexSha256.Length != 64 ||
@@ -841,6 +841,7 @@ internal static class FullXmlInventory
                 new
                 {
                     FullName = "Example.Mod",
+                    BaseType = "Base.Mod",
                     Fields = new[]
                     {
                         new { Name = "health", FieldType = "System.Single", Attributes = "Public" },
@@ -852,14 +853,37 @@ internal static class FullXmlInventory
                             Getter = "get_label", Setter = "set_label" }
                     }
                 },
-                new { FullName = "Nested.Mod", Fields = Array.Empty<object>(), Properties = Array.Empty<object>() }
+                new { FullName = "Base.Mod", BaseType = "System.Object",
+                    Fields = new[] { new { Name = "inheritedField", FieldType = "System.Int32", Attributes = "Public" } },
+                    Properties = Array.Empty<object>() },
+                new { FullName = "Nested.Mod", BaseType = "System.Object",
+                    Fields = Array.Empty<object>(), Properties = Array.Empty<object>() }
             }
         }), new UTF8Encoding(false));
         var correlationOutput = Path.Combine(directory, "full-xml-field-correlation.jsonl");
         var correlation = FullXmlFieldCorrelation.Run(output, catalogPath, correlationOutput);
-        if (correlation.MatchedFieldNames != 2 || correlation.MatchedPropertyNames != 1 ||
-            correlation.ExactClassMatches < 3 || correlation.UnmatchedMemberNames == 0)
+        if (correlation.MatchedFieldNames != 3 || correlation.MatchedPropertyNames != 1 ||
+            correlation.ExactClassMatches < 4 || correlation.UnmatchedMemberNames == 0)
             throw new InvalidOperationException("XML-to-CLR metadata field correlation failed.");
+        using (var correlationReader = new StreamReader(correlationOutput))
+        {
+            string? line;
+            var foundInherited = false;
+            while ((line = correlationReader.ReadLine()) is not null)
+            {
+                using var doc = JsonDocument.Parse(line);
+                var root = doc.RootElement;
+                if (root.TryGetProperty("fieldName", out var name) && name.GetString() == "inheritedField")
+                {
+                    var members = root.GetProperty("memberCandidates");
+                    foundInherited = members.GetArrayLength() == 1 &&
+                        members[0].GetProperty("declaringType").GetString() == "Base.Mod" &&
+                        members[0].GetProperty("inheritanceDepth").GetInt32() == 1;
+                }
+            }
+            if (!foundInherited)
+                throw new InvalidOperationException("Inherited CLR field correlation did not retain declaring type/depth.");
+        }
 
         var classQueryOutput = Path.Combine(directory, "full-xml-query-class.jsonl");
         var classQuery = FullXmlQuery.Run(output, classQueryOutput, "Example.Mod", null);
