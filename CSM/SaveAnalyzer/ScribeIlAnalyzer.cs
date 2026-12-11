@@ -431,7 +431,7 @@ internal static class ScribeIlAnalyzer
             foreach (var call in root.GetProperty("scribeAndDefCallSites").EnumerateArray())
             {
                 if (call.GetProperty("family").GetString() == "Scribe_Values" &&
-                    call.GetProperty("targetSignature").GetString()!.Contains("String", StringComparison.Ordinal) &&
+                    call.GetProperty("targetSignature").GetString()!.Contains("string", StringComparison.Ordinal) &&
                     call.GetProperty("targetParameterNames").EnumerateArray().Any(parameter => parameter.GetString() == "label") &&
                     call.GetProperty("argumentCandidates").EnumerateArray().Any(argument =>
                         argument.GetProperty("parameterName").GetString() == "label" &&
@@ -458,7 +458,7 @@ internal static class ScribeIlAnalyzer
 
             var externalReference = new MethodTarget(
                 "CSM.SaveAnalyzer.ScribeIlAnalyzer+SyntheticScribe_Values", "Look",
-                "Void Look(Int32&, String)", ["Int32&", "String"], [], "Void",
+                "void Look(int&, string)", ["int&", "string"], [], "void",
                 false, false, 0, "member-reference-signature-only",
                 null, null, null, null, null, []);
             var resolved = ResolveExternalMethod(externalReference, catalog.Methods);
@@ -634,7 +634,7 @@ internal static class ScribeIlAnalyzer
                         var hasThis = method.GetProperty("HasThis").GetBoolean();
                         var genericCount = method.GetProperty("GenericParameterCount").GetInt32();
                         var target = new MethodTarget(typeName, name, signature, parameterTypes,
-                            parameterNames, returnType, hasThis, returnType != "Void", genericCount,
+                            parameterNames, returnType, hasThis, !IsVoidType(returnType), genericCount,
                             "api-catalog-definition", sourceName, sourceVersion, sourceSha,
                             sourceMvid, sourcePath, [sourceName + "|" + sourceVersion + "|" + sourceSha + "|" + sourceMvid + "|" + sourcePath]);
                         var key = BuildMethodKey(typeName, name, parameterTypes, genericCount, hasThis, returnType);
@@ -1055,7 +1055,7 @@ internal static class ScribeIlAnalyzer
             var formatted = signature.ReturnType + " " + name + "(" +
                 string.Join(", ", signature.ParameterTypes) + ")";
             return new MethodTarget(owner, name, formatted, signature.ParameterTypes.ToList(), parameterNames,
-                signature.ReturnType, signature.Header.IsInstance, signature.ReturnType != "Void", method.GetGenericParameters().Count,
+                signature.ReturnType, signature.Header.IsInstance, !IsVoidType(signature.ReturnType), method.GetGenericParameters().Count,
                 "same-assembly-method-definition", null, null, null, null, null, []);
         }
         if (handle.Kind == HandleKind.MemberReference)
@@ -1068,7 +1068,7 @@ internal static class ScribeIlAnalyzer
             var declaringType = FormatTypeHandle(reader, member.Parent);
             var parameterTypes = signature.ParameterTypes.ToList();
             var referenceTarget = new MethodTarget(declaringType, name, formatted, parameterTypes, [],
-                signature.ReturnType, signature.Header.IsInstance, signature.ReturnType != "Void", signature.GenericParameterCount,
+                signature.ReturnType, signature.Header.IsInstance, !IsVoidType(signature.ReturnType), signature.GenericParameterCount,
                 "member-reference-signature-only", null, null, null, null, null, []);
             return ResolveExternalMethod(referenceTarget, externalMethods);
         }
@@ -1178,19 +1178,44 @@ internal static class ScribeIlAnalyzer
         return handle.Kind.ToString();
     }
 
+    private static bool IsVoidType(string returnType) =>
+        returnType is "void" or "Void" or "System.Void";
+
     private sealed class SignatureNameProvider : ISignatureTypeProvider<string, object?>
     {
         public string GetArrayType(string elementType, ArrayShape shape) => elementType + "[" + new string(',', Math.Max(0, shape.Rank - 1)) + "]";
         public string GetByReferenceType(string elementType) => elementType + "&";
-        public string GetFunctionPointerType(MethodSignature<string> signature) => "methodptr " + signature.ReturnType;
+        public string GetFunctionPointerType(MethodSignature<string> signature) =>
+            "methodptr " + signature.ReturnType + "(" + string.Join(", ", signature.ParameterTypes) + ")";
         public string GetGenericInstantiation(string genericType, System.Collections.Immutable.ImmutableArray<string> typeArguments) =>
             genericType + "<" + string.Join(", ", typeArguments) + ">";
         public string GetGenericMethodParameter(object? genericContext, int index) => "!!" + index;
         public string GetGenericTypeParameter(object? genericContext, int index) => "!" + index;
-        public string GetModifiedType(string modifier, string unmodifiedType, bool isRequired) => unmodifiedType;
+        public string GetModifiedType(string modifier, string unmodifiedType, bool isRequired) =>
+            unmodifiedType + (isRequired ? " modreq(" : " modopt(") + modifier + ")";
         public string GetPinnedType(string elementType) => elementType + " pinned";
         public string GetPointerType(string elementType) => elementType + "*";
-        public string GetPrimitiveType(PrimitiveTypeCode typeCode) => typeCode.ToString();
+        public string GetPrimitiveType(PrimitiveTypeCode typeCode) => typeCode switch
+        {
+            PrimitiveTypeCode.Void => "void",
+            PrimitiveTypeCode.Boolean => "bool",
+            PrimitiveTypeCode.Char => "char",
+            PrimitiveTypeCode.SByte => "sbyte",
+            PrimitiveTypeCode.Byte => "byte",
+            PrimitiveTypeCode.Int16 => "short",
+            PrimitiveTypeCode.UInt16 => "ushort",
+            PrimitiveTypeCode.Int32 => "int",
+            PrimitiveTypeCode.UInt32 => "uint",
+            PrimitiveTypeCode.Int64 => "long",
+            PrimitiveTypeCode.UInt64 => "ulong",
+            PrimitiveTypeCode.Single => "float",
+            PrimitiveTypeCode.Double => "double",
+            PrimitiveTypeCode.String => "string",
+            PrimitiveTypeCode.IntPtr => "nint",
+            PrimitiveTypeCode.UIntPtr => "nuint",
+            PrimitiveTypeCode.Object => "object",
+            _ => typeCode.ToString()
+        };
         public string GetSZArrayType(string elementType) => elementType + "[]";
         public string GetTypeFromDefinition(MetadataReader reader, TypeDefinitionHandle handle, byte rawTypeKind) => FormatTypeHandle(reader, handle);
         public string GetTypeFromReference(MetadataReader reader, TypeReferenceHandle handle, byte rawTypeKind) => FormatTypeHandle(reader, handle);
