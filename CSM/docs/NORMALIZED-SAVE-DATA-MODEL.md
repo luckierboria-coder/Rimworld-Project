@@ -92,3 +92,21 @@ The class filter is exact and case-sensitive. Matching candidate objects include
 The query verifies source bytes, XML events, normalized records and object-candidate index against the manifest before returning results. It writes JSONL records (query header, candidate object headers, matching XML node/value records and summary) and never modifies the input archive or save. Existing output files are not overwritten.
 
 The query keeps selected candidate object IDs in memory when an exact class filter is used. It streams the normalized record entry and does not materialize the complete save or record stream in memory.
+
+
+## Scalar lexical candidate index (M1.5.5)
+
+The archive includes `scalar-candidates.jsonl`, containing complete short XML Attribute, Text and CDATA values up to 256 characters. Each record preserves the source node ID, field path, nearest candidate object owner, raw value and a conservative lexical type label.
+
+Current labels include:
+- `empty-string-candidate`
+- `null-token-candidate`
+- `boolean-candidate`
+- `integer-candidate`
+- `decimal-candidate`
+- `floating-point-candidate`
+- `string-candidate`
+
+These labels describe lexical shape only. For example, the string `true` may be a string field rather than a boolean field, and `null` may be an ordinary string or a Scribe reference null token. Enum names and Def names remain strings. Values longer than 256 characters are omitted from this auxiliary scalar index but remain fully present in the normalized value stream.
+
+The manifest authenticates the scalar candidate index with SHA-256, byte length and record count. The query command verifies this entry before producing results.
