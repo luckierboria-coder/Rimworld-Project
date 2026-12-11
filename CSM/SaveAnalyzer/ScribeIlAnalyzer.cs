@@ -31,7 +31,7 @@ internal sealed record ScribeIlInspectionResult(
 /// </summary>
 internal static class ScribeIlAnalyzer
 {
-    private sealed record MethodTarget(string DeclaringType, string Name)
+    private sealed record MethodTarget(string DeclaringType, string Name, string Signature, List<string> ParameterNames)
     {
         public string Display => DeclaringType + "::" + Name;
     }
@@ -47,7 +47,9 @@ internal static class ScribeIlAnalyzer
         string? StringLiteral,
         int? IntegerConstant,
         string? TokenKind,
-        string? TokenTarget);
+        string? TokenTarget,
+        string? TokenSignature,
+        List<string>? TokenParameterNames);
 
     private static readonly HashSet<string> LifecycleMethodNames = new(StringComparer.Ordinal)
     {
@@ -158,6 +160,8 @@ internal static class ScribeIlAnalyzer
                                             offset = item.Offset,
                                             opcode = item.OpCode,
                                             target = item.TokenTarget,
+                                            targetSignature = item.TokenSignature,
+                                            targetParameterNames = item.TokenParameterNames ?? [],
                                             family,
                                             nearbyStringLiteralCandidates = nearby,
                                             nearbyIntegerConstantCandidates = nearbyInts
@@ -313,6 +317,9 @@ internal static class ScribeIlAnalyzer
             if (root.TryGetProperty("methodName", out var name) && name.GetString() == "ExposeData" &&
                 root.GetProperty("scribeAndDefCallSites").EnumerateArray().Any(call =>
                     call.GetProperty("family").GetString() == "Scribe_Values" &&
+                    call.GetProperty("targetSignature").GetString()!.Contains("String", StringComparison.Ordinal) &&
+                    call.GetProperty("targetParameterNames").EnumerateArray().Any(parameter =>
+                        parameter.GetString() == "label") &&
                     call.GetProperty("nearbyStringLiteralCandidates").EnumerateArray().Any(literal =>
                         literal.GetProperty("value").GetString() == "synthetic-scribe-label")))
             {
@@ -364,6 +371,8 @@ internal static class ScribeIlAnalyzer
             int? integer = null;
             string? tokenKind = null;
             string? tokenTarget = null;
+            string? tokenSignature = null;
+            List<string>? tokenParameterNames = null;
             var operandStart = position;
             var operandLength = GetOperandLength(opcode, il, position);
             if (position + operandLength > il.Length)
@@ -380,7 +389,10 @@ internal static class ScribeIlAnalyzer
             {
                 var handle = MetadataTokens.EntityHandle(BinaryPrimitives.ReadInt32LittleEndian(operand));
                 tokenKind = "method";
-                tokenTarget = ResolveMethod(reader, handle, methodOwners);
+                var target = ResolveMethod(reader, handle, methodOwners);
+                tokenTarget = target?.Display;
+                tokenSignature = target?.Signature;
+                tokenParameterNames = target?.ParameterNames;
             }
             else if (opcode.OperandType == OperandType.InlineField)
             {
@@ -391,10 +403,19 @@ internal static class ScribeIlAnalyzer
             else if (opcode.OperandType == OperandType.InlineTok)
             {
                 var handle = MetadataTokens.EntityHandle(BinaryPrimitives.ReadInt32LittleEndian(operand));
-                if (handle.Kind is HandleKind.MethodDefinition or HandleKind.MemberReference or HandleKind.MethodSpecification)
+                if (handle.Kind is HandleKind.MethodDefinition or HandleKind.MethodSpecification)
                 {
                     tokenKind = "method";
-                    tokenTarget = ResolveMethod(reader, handle, methodOwners);
+                    var target = ResolveMethod(reader, handle, methodOwners);
+                    tokenTarget = target?.Display;
+                    tokenSignature = target?.Signature;
+                    tokenParameterNames = target?.ParameterNames;
+                }
+                else if (handle.Kind is HandleKind.MemberReference)
+                {
+                    var member = reader.GetMemberReference((MemberReferenceHandle)handle);
+                    tokenKind = "member-reference";
+                    tokenTarget = FormatTypeHandle(reader, member.Parent) + "::" + reader.GetString(member.Name);
                 }
                 else if (handle.Kind is HandleKind.FieldDefinition)
                 {
@@ -438,7 +459,7 @@ internal static class ScribeIlAnalyzer
             }
 
             instructions.Add(new Instruction(offset, opcode.Name ?? value.ToString("X4"),
-                literal, integer, tokenKind, tokenTarget));
+                literal, integer, tokenKind, tokenTarget, tokenSignature, tokenParameterNames));
             position = operandStart + operandLength;
         }
         return instructions;
@@ -467,10 +488,11 @@ internal static class ScribeIlAnalyzer
         return checked(4 + count * 4);
     }
 
-    private static string? ResolveMethod(
+    private static MethodTarget? ResolveMethod(
         MetadataReader reader, EntityHandle handle,
         IReadOnlyDictionary<MethodDefinitionHandle, string> methodOwners)
     {
+        var provider = new SignatureNameProvider();
         if (handle.Kind == HandleKind.MethodSpecification)
             return ResolveMethod(reader, reader.GetMethodSpecification((MethodSpecificationHandle)handle).Method, methodOwners);
         if (handle.Kind == HandleKind.MethodDefinition)
@@ -478,12 +500,26 @@ internal static class ScribeIlAnalyzer
             var methodHandle = (MethodDefinitionHandle)handle;
             var method = reader.GetMethodDefinition(methodHandle);
             var owner = methodOwners.TryGetValue(methodHandle, out var typeName) ? typeName : "<unknown-type>";
-            return owner + "::" + reader.GetString(method.Name);
+            var name = reader.GetString(method.Name);
+            var signature = method.DecodeSignature(provider, genericContext: null);
+            var parameterNames = method.GetParameters()
+                .Select(parameterHandle => reader.GetParameter(parameterHandle))
+                .Where(parameter => parameter.SequenceNumber > 0 && !parameter.Name.IsNil)
+                .OrderBy(parameter => parameter.SequenceNumber)
+                .Select(parameter => reader.GetString(parameter.Name))
+                .ToList();
+            var formatted = signature.ReturnType + " " + name + "(" +
+                string.Join(", ", signature.ParameterTypes) + ")";
+            return new MethodTarget(owner, name, formatted, parameterNames);
         }
         if (handle.Kind == HandleKind.MemberReference)
         {
             var member = reader.GetMemberReference((MemberReferenceHandle)handle);
-            return FormatTypeHandle(reader, member.Parent) + "::" + reader.GetString(member.Name);
+            var name = reader.GetString(member.Name);
+            var signature = member.DecodeMethodSignature(provider, genericContext: null);
+            var formatted = signature.ReturnType + " " + name + "(" +
+                string.Join(", ", signature.ParameterTypes) + ")";
+            return new MethodTarget(FormatTypeHandle(reader, member.Parent), name, formatted, []);
         }
         return null;
     }
