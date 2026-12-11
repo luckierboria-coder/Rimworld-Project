@@ -36,7 +36,7 @@ internal static class FullXmlInventory
                 long sequence = 0, nodes = 0, elements = 0, attributes = 0, chunks = 0, eventBytes = 0;
                 long modelRecords = 0, modelBytes = 0;
                 var types = new Dictionary<string, long>(StringComparer.Ordinal);
-                var parents = new Stack<long>();
+                var elementFrames = new Stack<ElementFrame>();
                 using var eventHash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
                 using var modelHash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
                 normalizedTempPath = outputPath + "." + Guid.NewGuid().ToString("N") + ".normalized.tmp";
@@ -70,7 +70,9 @@ internal static class FullXmlInventory
                         modelBytes += bytes.LongLength + 1;
                         modelRecords++;
                     }
-                    long Node(long? parent, long? modelParent = null, long? closesNodeId = null, bool modelParentIsExplicit = false)
+                    long Node(long? parent, string? fieldPath = null, long? nearestObjectNodeId = null,
+                        string? nearestObjectClassCandidate = null, long? closesNodeId = null,
+                        bool modelParentIsExplicit = false)
                     {
                         var id = ++nodes;
                         var type = reader.NodeType.ToString();
@@ -93,8 +95,12 @@ internal static class FullXmlInventory
                         Emit(new { kind = "node", id, parent, type, depth = reader.Depth,
                             name = reader.LocalName, prefix = reader.Prefix, ns = reader.NamespaceURI,
                             empty = reader.NodeType == XmlNodeType.Element && reader.IsEmptyElement });
+                        var owningObjectNodeId = candidateClass is not null ? id : nearestObjectNodeId;
+                        var owningObjectClass = candidateClass ?? nearestObjectClassCandidate;
                         EmitModel(new { recordType = "xml-node", sourceNodeId = id,
-                            parentNodeId = modelParentIsExplicit ? modelParent : parent, closesNodeId,
+                            parentNodeId = parent, closesNodeId, fieldPath,
+                            nearestObjectNodeId = owningObjectNodeId,
+                            nearestObjectClassCandidate = owningObjectClass,
                             nodeType = type, xmlRole, depth = reader.Depth, name = reader.LocalName,
                             fieldName = reader.NodeType is XmlNodeType.Element or XmlNodeType.Attribute ? reader.LocalName : null,
                             prefix = reader.Prefix, namespaceUri = reader.NamespaceURI,
@@ -112,7 +118,9 @@ internal static class FullXmlInventory
                                     var value = new string(buffer, 0, count);
                                     Emit(new { kind = "value", id, part, value });
                                     EmitModel(new { recordType = "xml-value", sourceNodeId = id,
-                                        chunkIndex = part, rawValue = value, semanticStatus = "unverified-xml-value" });
+                                        chunkIndex = part, fieldPath, nearestObjectNodeId = owningObjectNodeId,
+                                        nearestObjectClassCandidate = owningObjectClass,
+                                        rawValue = value, semanticStatus = "unverified-xml-value" });
                                     part++;
                                     chunks++;
                                 }
@@ -121,7 +129,9 @@ internal static class FullXmlInventory
                             {
                                 Emit(new { kind = "value", id, part, value = reader.Value });
                                 EmitModel(new { recordType = "xml-value", sourceNodeId = id,
-                                    chunkIndex = part, rawValue = reader.Value, semanticStatus = "unverified-xml-value" });
+                                    chunkIndex = part, fieldPath, nearestObjectNodeId = owningObjectNodeId,
+                                    nearestObjectClassCandidate = owningObjectClass,
+                                    rawValue = reader.Value, semanticStatus = "unverified-xml-value" });
                                 chunks++;
                             }
                         }
@@ -133,26 +143,58 @@ internal static class FullXmlInventory
                         if (reader.NodeType == XmlNodeType.Element)
                         {
                             var empty = reader.IsEmptyElement;
-                            var id = Node(parents.Count == 0 ? null : parents.Peek());
+                            var parentFrame = elementFrames.Count == 0 ? null : elementFrames.Peek();
+                            var path = (parentFrame?.FieldPath ?? string.Empty) + "/" + reader.LocalName;
+                            var candidateClass = reader.GetAttribute("Class");
+                            var id = Node(parentFrame?.NodeId, path,
+                                parentFrame?.NearestObjectNodeId, parentFrame?.NearestObjectClassCandidate);
                             elements++;
+                            var owningObjectNodeId = candidateClass is not null ? id : parentFrame?.NearestObjectNodeId;
+                            var owningObjectClass = candidateClass ?? parentFrame?.NearestObjectClassCandidate;
                             if (reader.MoveToFirstAttribute())
                             {
-                                do { Node(id); attributes++; } while (reader.MoveToNextAttribute());
+                                do
+                                {
+                                    Node(id, path + "/@" + reader.LocalName,
+                                        owningObjectNodeId, owningObjectClass);
+                                    attributes++;
+                                } while (reader.MoveToNextAttribute());
                                 reader.MoveToElement();
                             }
-                            if (!empty) parents.Push(id);
+                            if (!empty)
+                                elementFrames.Push(new ElementFrame(id, path, owningObjectNodeId, owningObjectClass));
                         }
                         else if (reader.NodeType == XmlNodeType.EndElement)
                         {
-                            var closingNodeId = parents.Pop();
-                            Node(closingNodeId, parents.Count == 0 ? null : parents.Peek(), closingNodeId, modelParentIsExplicit: true);
+                            if (elementFrames.Count == 0)
+                                throw new InvalidDataException("Unexpected XML end element.");
+                            var closingFrame = elementFrames.Pop();
+                            var enclosingFrame = elementFrames.Count == 0 ? null : elementFrames.Peek();
+                            Node(enclosingFrame?.NodeId, closingFrame.FieldPath,
+                                closingFrame.NearestObjectNodeId, closingFrame.NearestObjectClassCandidate,
+                                closingFrame.NodeId);
                         }
                         else
                         {
-                            Node(parents.Count == 0 ? null : parents.Peek());
+                            var parentFrame = elementFrames.Count == 0 ? null : elementFrames.Peek();
+                            var suffix = reader.NodeType switch
+                            {
+                                XmlNodeType.Text => "#text",
+                                XmlNodeType.CDATA => "#cdata",
+                                XmlNodeType.Whitespace => "#whitespace",
+                                XmlNodeType.SignificantWhitespace => "#significant-whitespace",
+                                XmlNodeType.Comment => "#comment",
+                                XmlNodeType.ProcessingInstruction => "#pi:" + reader.Name,
+                                XmlNodeType.XmlDeclaration => "#xml-declaration",
+                                XmlNodeType.DocumentType => "#doctype",
+                                _ => "#"+reader.NodeType.ToString().ToLowerInvariant()
+                            };
+                            var path = (parentFrame?.FieldPath ?? string.Empty) + "/" + suffix;
+                            Node(parentFrame?.NodeId, path,
+                                parentFrame?.NearestObjectNodeId, parentFrame?.NearestObjectClassCandidate);
                         }
                     }
-                    if (parents.Count != 0) throw new InvalidDataException("Unclosed XML elements.");
+                    if (elementFrames.Count != 0) throw new InvalidDataException("Unclosed XML elements.");
                 }
                 using (var normalizedEntry = zip.CreateEntry("normalized-records.jsonl", CompressionLevel.Optimal).Open())
                 using (var normalizedInput = File.OpenRead(normalizedTempPath))
@@ -221,6 +263,9 @@ internal static class FullXmlInventory
         }
     }
 
+    private sealed record ElementFrame(long NodeId, string FieldPath,
+        long? NearestObjectNodeId, string? NearestObjectClassCandidate);
+
     public static void SelfTest(string directory)
     {
         var source = Path.Combine(directory, "full-xml-test.rws");
@@ -285,7 +330,18 @@ internal static class FullXmlInventory
                     if (root.TryGetProperty("candidateObjectClass", out var cls) &&
                         cls.GetString() == "Example.Mod" &&
                         root.GetProperty("xmlRole").GetString() == "object-candidate")
+                    {
                         foundUnknownClass = true;
+                        if (root.GetProperty("fieldPath").GetString() != "/savegame/unknown" ||
+                            root.GetProperty("nearestObjectNodeId").GetInt64() != nodeId)
+                            throw new InvalidOperationException("Object root path/ownership indexing failed.");
+                    }
+                    if (root.GetProperty("nodeType").GetString() == "Attribute" &&
+                        root.GetProperty("fieldPath").GetString() != "/savegame/unknown/@Class")
+                        throw new InvalidOperationException("Attribute field path indexing failed.");
+                    if (root.GetProperty("nodeType").GetString() == "EndElement" &&
+                        root.GetProperty("fieldPath").GetString() != "/savegame/unknown")
+                        throw new InvalidOperationException("End-element field path indexing failed.");
                     if (root.GetProperty("nodeType").GetString() == "Attribute" &&
                         root.GetProperty("xmlRole").GetString() != "attribute")
                         throw new InvalidOperationException("Attribute role classification failed.");
@@ -295,6 +351,9 @@ internal static class FullXmlInventory
                     modelValues++;
                     if (!seenNodeIds.Contains(root.GetProperty("sourceNodeId").GetInt64()))
                         throw new InvalidOperationException("Normalized value has no preceding source node.");
+                    if (!root.TryGetProperty("fieldPath", out var valuePath) ||
+                        string.IsNullOrWhiteSpace(valuePath.GetString()))
+                        throw new InvalidOperationException("Normalized value has no field path.");
                 }
                 else throw new InvalidOperationException("Unexpected normalized record type.");
             }
