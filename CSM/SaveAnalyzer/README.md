@@ -1,0 +1,204 @@
+# CSM Save Analyzer
+
+Read-only first-stage analyzer for RimWorld Colony Save Migration.
+
+## Build
+
+Requires the .NET 10 SDK. This project intentionally has no RimWorld assembly reference and does not import the repository's RimWorld reference props. It is not pinned to a specific RimWorld patch version.
+
+    dotnet build CSM/SaveAnalyzer/CSM.SaveAnalyzer.csproj -c Release
+    dotnet run --project CSM/SaveAnalyzer/CSM.SaveAnalyzer.csproj -c Release -- --self-test
+
+## Prebuilt Windows tool
+
+The CI workflow publishes a self-contained Windows x64 artifact named CSM-SaveAnalyzer-win-x64-portable. Download it from a successful GitHub Actions run, extract it, and run the executable from PowerShell. No separate .NET installation is required.
+
+    .\CSM.SaveAnalyzer.exe analyze-source --source "A.rws" --source-mods-config "ModsConfig.xml" --out "CSM-Source-Report"
+
+The analyzer is read-only. Reports and the compressed opaque-XML archive are written beside the chosen output prefix.
+
+## Analyze one source save
+
+Useful when A is available but the destination save B has not yet been created or supplied:
+
+    dotnet run --project CSM/SaveAnalyzer/CSM.SaveAnalyzer.csproj -c Release -- analyze-source --source A.rws --source-mods-config A-ModsConfig.xml --out CSM-Source-Report
+
+The single-source report compares the save's embedded meta/modIds list with the supplied ModsConfig activeMods list, including load order. It does not claim A/B compatibility.
+
+## Analyze two saves
+
+    dotnet run --project CSM/SaveAnalyzer/CSM.SaveAnalyzer.csproj -c Release -- analyze --source A.rws --target B.rws --source-mods-config A-ModsConfig.xml --target-mods-config B-ModsConfig.xml --out CSM-Report
+
+Both ModsConfig arguments are optional. If either is missing, the report marks Mod/Def compatibility as incomplete.
+
+The command writes:
+- CSM-Report.json
+- CSM-Report.md
+- CSM-Report.opaque/ when non-core Class-typed XML subtrees are found
+
+## Alpha scope
+
+- Opens two .rws files read-only.
+- Computes SHA-256 fingerprints.
+- Inventories XML element names, structural section paths, Class attributes, candidate version tokens, ID-like fields, reference-shaped tokens and large/compressed-looking text nodes.
+- Compares embedded save `meta/modIds` with `ModsConfig.xml` active PackageIds, preserving list order and duplicate entries; reports missing/extra IDs, load-order mismatch and duplicate PackageIds. Compares known expansions when available.
+- Builds a Scribe Class-node index and coarse Pawn/Thing/Map/WorldObject/Faction/Zone/Area/ResearchManager categories.
+- Reconstructs candidate LoadIDs for selected core types, indexes LoadID-shaped reference values and reports duplicate/unresolved candidates.
+- Associates each stored reference candidate with its nearest serialized Class owner and emits a static dependency-edge inventory with target-index status, dependency group, potential impact and migration scope. Direct identity fields are excluded from outgoing edges to prevent false self-dependencies.
+- Streams full object, structural-containment, LoadID-definition, Def-reference, resolved LoadID-reference and dependency-edge records to temporary JSONL spools during parsing/resolution. The report model retains at most 500 samples per large collection; compact lookup/path indexes remain in memory, so this is not yet a bounded-memory store.
+- Adds path-based migration-domain candidates to objects and dependency edges so later migration adapters can distinguish map-local colony content, world-authoritative data, research merge candidates, world pawns and shared/global dependencies. These are heuristics, not final migration authority.
+- Retains LoadID namespaces independently from object kinds and links a dependency edge to a target object path only when exactly one exact-LoadID definition exists. Duplicate targets remain explicitly ambiguous and are never resolved by choosing the first match.
+- Sorts dependency edges deterministically and reports unique, ambiguous and unresolved candidate counts separately.
+- Builds map-rooted candidate dependency-closure summaries by traversing serialized Class containment and unique reference edges, while reporting ambiguous, unresolved, incidental and repeated-link evidence. This is not a migration copy list.
+- Adds subsystem candidates for Pawn trackers/state, ThingOwner containers, BillStack, zones/areas, storage groups, ideology/precepts, map/world/game components and world/faction registries. These are routing hints for later semantic adapters, not copy-authority decisions.
+- Indexes serialized `def`, `defName`, `recipe` and `*Def` scalar candidates with owner paths and field-name type hints. These values are not checked against the active runtime DefDatabase.
+- Compares the exact-case serialized Def-name candidate sets found in A and B, labelling A-only/B-only/shared usage. These differences are not evidence of runtime Def availability or absence.
+- Compares A/B LoadID definitions, detects shared identity collisions and within-save duplicates, and reports Class/kind/DefName/migration-domain differences. Mode B Source Override is only a candidate when both objects are colony map content; B world authority and destination Map containers are preserved, research requires merging, and unknown domains block output. No save data is changed.
+- Includes the frozen M0 Mode B authority matrix in A/B reports so every conflict candidate is interpreted against B-world authority, A-colony transfer, A+B research merge and unknown-domain blocking rules.
+- Compares embedded `meta/modIds` in A and B separately from their external ModsConfig files, and cross-checks each save's embedded list against its own config, including order and duplicate IDs.
+- Treats unqualified Class names as ambiguous instead of assuming they are Mod classes; only fully qualified non-core Class nodes are written to opaque sidecars.
+- Probes Base64/Deflate fields. For compressedThingMap payloads, it checks the native little-endian ushort-per-cell grid shape and map-size consistency. Other nested map payloads receive conservative byte-width or packed-bit size candidates when their decoded lengths match the map dimensions.
+- Writes fully qualified non-core Class-typed XML subtrees as entries in one compressed ZIP archive under the .opaque directory, with path, size and SHA-256.
+- Writes JSON and Markdown reports. After closing the index ZIP, reopens it from disk and verifies every JSONL entry's record count, uncompressed byte count and SHA-256, plus the embedded manifest content; the report records the whole ZIP SHA-256 and verification status.
+- Includes synthetic self-tests for XML inventory, Mod comparison, reference indexing, map payload decoding, opaque sidecars and input immutability.
+
+## Limitations
+
+This is the read-only analysis foundation for the future migration engine, not a standalone end product or a migration engine.
+
+## Migration preflight risk matrix
+
+A/B reports include an evidence-linked risk matrix with blocker candidates and manual-review findings. It highlights duplicate/ambiguous LoadIDs, unclassified objects, missing map/research roots, Mod metadata differences, unresolved references, incomplete map dependency closure, opaque Mod payloads, unverified colony classification, research/WorldPawns/ideology adapters, DefDatabase checks, undecoded payloads, version uncertainty and Source Override preview requirements.
+
+This is a static triage aid only. The report always keeps `MigrationCertified=false` and `MigrationOutputAllowed=false`; it never authorizes save writing or migration.
+
+## Exact game assembly metadata audit
+
+The `inspect-assembly --assembly Assembly-CSharp.dll` command reads managed PE metadata without loading or executing the target assembly. It records assembly identity, MVID, SHA-256, referenced assemblies, and types/methods/fields relevant to Scribe, cross-reference resolution, object directories, DefDatabase, maps, pawns, world objects, components, research, ideology and other migration-critical systems. Use the exact `Assembly-CSharp.dll` from the target RimWorld build; metadata names are evidence, not runtime behavior proof. It does not execute RimWorld Scribe, resolve cross-references through the game runtime, map ThingDef short hashes through DefDatabase, validate Def availability, instantiate Mod components, merge research, validate Mode B placement or write saves. Unknown Mod fields embedded inside core Class nodes may not be captured by the sidecar heuristic. It must not be used to infer that a save is safe to migrate.
+
+The analyzer records version tokens found in the save; it does not hard-code the current game patch. The future in-game Runtime Bridge will inspect the running game's version and assembly identity, then probe required types and members by capability. Unknown capability profiles remain read-only and cannot perform migration.
+
+See ../docs/PROGRESS.md for the current project checkpoint and next development steps.
+
+See ../docs/M1.1-SCRIBE-AND-MAP-PAYLOADS.md for the evidence-based Scribe and map payload notes.
+
+
+Mode B safety note: a map-local A/B collision is not an automatic Source Override candidate. The static analyzer cannot reliably distinguish natural terrain, rocks, wild plants and natural roofs from player-created content. Runtime classification must happen before any future Source Override preview.
+
+
+## Large-save capture limits
+
+The analyzer retains only identity/Def scalar fields needed for LoadID reconstruction in parent frames. Ordinary text fields are capped at 4 KiB; recognized compressed map payload text is capped at 16 MiB and decoded payloads at 64 MiB. Oversize fields are listed by exact XML path and are flagged in the preflight report rather than silently treated as complete.
+
+Unresolved-reference candidates and opaque-node metadata are streamed to temporary JSONL files and copied into the verified index ZIP; the report retains at most 500 samples of each. Raw LoadID reference candidates are externally sorted in bounded chunks, then unresolved records are produced by streaming one LoadID group at a time while retaining only its first candidate and occurrence count. Map dependency closure reads structural-containment and dependency-edge records from disk through compact parent/source-path-to-byte-offset indexes. The analyzer no longer keeps a full object-path set or parent-to-child path lists, and releases temporary closure indexes after use. Each save writes a bounded externally sorted `loadid-definitions-sorted.jsonl` entry into its verified index ZIP. The index manifest is now format 1.1. A/B comparison merge-joins the sorted archive streams; A's identity dictionaries are released before B is scanned, and B's dictionaries are released before comparison. Per-analysis telemetry records elapsed time, sampled working set/managed heap, process-lifetime peak working set, temporary spool bytes/file count and phase samples; JSON and Markdown reports expose the measurements and caveats. Owner resolution now stores object-path keys with 64-bit offsets into the LoadID definition spool rather than retaining duplicate LoadID strings; the path-key dictionary still scales with object count and is released after resolution. Compact path-to-offset indexes, identity dictionaries during each save's reference resolution, A/B diff output lists, and compressed-payload/dependency-closure/truncated-text metadata still scale with save size. Real-save profiling and memory acceptance remain outstanding.
+
+
+## Complete index sidecars
+
+Each save analysis writes a ZIP sidecar into the output `.opaque` directory. It contains JSONL entries for all indexed objects, LoadID definitions/references, dependency edges, structural containment, Def candidates, unresolved/duplicate IDs, opaque metadata, compressed payloads, dependency closures and text-truncation evidence. The main JSON/Markdown report keeps up to 500 sample records per large collection and records the full counts and archive name.
+
+In A/B mode, the full high-cardinality record spools are archived before target B is scanned; compact LoadID identity indexes remain until cross-save collision comparison finishes. This reduces duplicate record retention, but the remaining lookup maps and closure adjacency still prevent a bounded peak-memory claim.
+
+## Full serialized XML inventory (M1.5.1)
+
+`analyze-source` now also writes `A-full-xml.zip` in the report's .opaque directory. The independent command is:
+
+```
+CSM.SaveAnalyzer inventory-xml --source A.rws --out new-inventory.zip
+```
+
+The archive contains exact input bytes (`source.rws`), a streaming node/value event inventory (`xml-events.jsonl`), and a manifest with SHA-256, byte counts, event counts and node-type statistics. Node IDs and parent IDs preserve hierarchy and record order; large text is split into value chunks. No Class allowlist is required. The archive is reopened and its raw/event entries checked against their hashes and counts. Existing full-XML archives are not overwritten; choose a fresh output prefix. The raw input is private: keep the generated archive local; never publish it to the repository. Extra disk space and processing time are required.
+
+XML events reflect XML parser normalization, not lexical bytes; the raw input preserves lexical data. This does not resolve runtime types, DefDatabase, custom Scribe semantics, or information never serialized in the save. Real-save semantic acceptance remains pending.
+
+
+## Normalized object/field records (M1.5.2 schema v1)
+
+Every full XML inventory now includes `normalized-records.jsonl`. It is a streaming-friendly normalized representation with one `xml-node` record per XML parser node and one `xml-value` record per decoded value chunk. Records retain stable source node IDs, parent IDs, node kind, depth, qualified-name components, candidate unqualified `Class` attribute and raw values. The manifest authenticates the stream with SHA-256, byte length and record count. The record count must equal the event count; the verifier checks parent-before-child, explicit end-element-to-opening-node links and value-to-node provenance in the synthetic test suite. The normalized stream is first written to a temporary disk spool because ZIP archives cannot create a second entry while the first entry stream is still open; the spool is removed after being copied into the archive.
+
+This schema intentionally does not claim semantic field typing: a `Class` attribute is an unverified candidate, and all values remain raw character data. The schema and invariants are documented in [NORMALIZED-SAVE-DATA-MODEL.md](../docs/NORMALIZED-SAVE-DATA-MODEL.md). The next increment will add semantic field paths and efficient query indexes; versioned RimWorld runtime type metadata and Scribe/Def resolution remain separate milestones.
+
+
+### Structural object and field index
+
+Full XML inventory archives now include:
+- `normalized-records.jsonl`: complete node/value records with structural `fieldPath`, nearest `Class`-candidate owner ID and candidate class string.
+- `object-candidates.jsonl`: one compact record per XML element with a `Class` attribute, including its parent candidate object ID, field path and namespace URI.
+- Manifest hashes and record/byte counts for both streams.
+
+Repeated sibling elements can share a structural field path; source node IDs are the unique identity. Candidate class labels are not runtime type validation. See [NORMALIZED-SAVE-DATA-MODEL.md](../docs/NORMALIZED-SAVE-DATA-MODEL.md).
+
+
+## Query a full XML inventory
+
+The full XML inventory is queryable without extracting or loading the complete archive into memory:
+
+```
+CSM.SaveAnalyzer query-xml --inventory A-full-xml.zip --class Verse.Pawn --out pawn-query.jsonl
+CSM.SaveAnalyzer query-xml --inventory A-full-xml.zip --path /savegame/maps --out map-fields.jsonl
+```
+
+- `--class` is an exact, case-sensitive candidate `Class` filter. The selected object subtree includes nested candidate objects.
+- `--path` is a structural field-path prefix filter. A path-only query includes candidate object headers for candidate ancestors of the selected path and returns node/value records under that field path. Path boundaries are respected.
+- At least one of `--class` or `--path` is required.
+- Output is JSONL with query header, candidate-object records, matching normalized XML node/value records and a summary.
+- Before querying, the command verifies the raw source, XML event stream, normalized records and object-candidate index against the archive manifest SHA-256 hashes and counts.
+- Existing output files are never overwritten. The input save and inventory archive are read-only.
+- The query retains selected object node IDs in memory; very broad class filters can therefore use memory proportional to the number of selected candidate objects. It does not load the entire normalized record stream into memory.
+
+All class names and object ownership in this structural query remain unverified XML candidates, not runtime CLR type or Scribe validation.
+
+
+### Scalar lexical candidate index
+
+The full XML inventory also includes `scalar-candidates.jsonl`. It stores complete short Attribute/Text/CDATA values up to 256 characters, their field path and nearest candidate object, and a lexical type candidate (boolean, integer, decimal, floating-point, null-token, empty-string or string). These are not verified Scribe field types. Long values remain intact in `normalized-records.jsonl` but are excluded from this small-value helper index. The manifest authenticates both scalar and collection-shape indexes, and `query-xml` verifies them before returning results.
+
+
+### Collection-shape candidate index
+
+The archive includes `collection-candidates.jsonl`, which records repeated `li` containers, `li` entries with `key` and `value`, parallel `keys`/`values` containers, and `li` entries containing Class-typed child objects. These are unverified XML shape candidates, not assertions about runtime List/Dictionary/array types. Empty containers remain unclassified.
+
+
+### Field-path aggregate statistics (inventory format 1.5)
+
+Every new full XML inventory includes `field-path-statistics.jsonl`, authenticated by the manifest. It aggregates records by structural field path and nearest candidate object Class, with node-kind counts, value-chunk counts, lexical scalar candidate counts, and collection-shape candidate counts. It is an aggregate index: it does not claim that a path is a CLR field or that a candidate Class is runtime-verified.
+
+Export/filter the statistics with:
+
+```
+CSM.SaveAnalyzer field-stats-xml --inventory A-full-xml.zip --out all-field-stats.jsonl
+CSM.SaveAnalyzer field-stats-xml --inventory A-full-xml.zip --class Verse.Pawn --out pawn-field-stats.jsonl
+CSM.SaveAnalyzer field-stats-xml --inventory A-full-xml.zip --path /savegame/maps --out map-field-stats.jsonl
+CSM.SaveAnalyzer field-stats-xml --inventory A-full-xml.zip --class Verse.Pawn --path /savegame/maps --out pawn-map-field-stats.jsonl
+```
+
+The class filter is exact and case-sensitive; the path filter is a segment-aware prefix. The command verifies the field-path index hash, byte length and record count before exporting. It creates a new output file and never modifies the save or inventory.
+
+
+### Complete assembly type/field/property catalog
+
+Use `inspect-assembly --all-types` to export every managed type definition, base type, interfaces, nested types, fields and properties from the exact target-version assembly. In this mode, methods are omitted to keep the catalog focused and bounded:
+
+```
+CSM.SaveAnalyzer inspect-assembly --assembly "RimWorldWin64_Data/Managed/Assembly-CSharp.dll" --all-types --out RimWorld-1.7.4985-TypeCatalog
+```
+
+The output is PE metadata only: the assembly is not loaded or executed. It provides exact field/property names and declared signatures for later correlation with serialized XML field paths. It does not itself prove that a serialized XML element maps to a particular CLR member or that Scribe restores it with the declared type.
+
+
+### Correlate XML field names with CLR metadata candidates
+
+After generating an all-types catalog from the exact game build (and, separately, the relevant Mod assemblies), correlate serialized XML field names against declared CLR fields/properties:
+
+```
+CSM.SaveAnalyzer correlate-xml --inventory A-full-xml.zip --catalog RimWorld-TypeCatalog.json --out xml-clr-correlations.jsonl
+```
+
+The command verifies the normalized XML model hash/count, then compares each serialized Element/Attribute name with the owning candidate Class and catalog type/member names. It reports exact type-name matches, unique simple-name-only candidates, unresolved classes, field-name matches, property-name matches and unmatched names. It walks catalogued base types (up to 64 levels, with cycle protection) and records each matched member's declaring type and inheritance depth. The output retains source node IDs and paths.
+
+This is deliberately a metadata correlation layer. A name match does not prove that Scribe binds the XML node to that member, that the field is active in this save, or that runtime initialization succeeds. Unmatched names may be Scribe wrappers, collection entries, custom serializers, inherited members not represented in the catalog or Mod-specific serialization conventions.
+
+
+## Structured CLR type-shape candidates
+
+The `correlate-xml` JSONL output includes `declaredTypeShape` for each matched CLR field/property. The recursive shape preserves generic arguments, array rank, pointer/by-reference wrappers and generic parameter positions. Only explicitly recognized standard .NET sequence/dictionary types receive collection-shape candidate flags; unknown Mod collection classes remain unclassified. This is not proof of Scribe collection semantics or runtime behavior.
