@@ -440,11 +440,27 @@ internal static class FullXmlInventory
                 candidates[1].GetProperty("fieldPath").GetString() != "/savegame/unknown/nested")
                 throw new InvalidOperationException("Object candidate index hierarchy/identity failed.");
         }
+        var classQueryOutput = Path.Combine(directory, "full-xml-query-class.jsonl");
+        var classQuery = FullXmlQuery.Run(output, classQueryOutput, "Example.Mod", null);
+        if (classQuery.MatchedObjectCount != 1 || classQuery.IncludedObjectCount != 2 ||
+            classQuery.MatchedRecordCount == 0)
+            throw new InvalidOperationException("Class-filtered query did not include the nested object subtree.");
+        var pathQueryOutput = Path.Combine(directory, "full-xml-query-path.jsonl");
+        var pathQuery = FullXmlQuery.Run(output, pathQueryOutput, null, "/savegame/unknown/nested");
+        if (pathQuery.MatchedObjectCount != 1 || pathQuery.IncludedObjectCount != 1 ||
+            pathQuery.MatchedRecordCount == 0)
+            throw new InvalidOperationException("Structural path query did not isolate the nested object.");
+        var boundaryQueryOutput = Path.Combine(directory, "full-xml-query-boundary.jsonl");
+        var boundaryQuery = FullXmlQuery.Run(output, boundaryQueryOutput, null, "/savegame/unknownish");
+        if (boundaryQuery.IncludedObjectCount != 0 || boundaryQuery.MatchedRecordCount != 0)
+            throw new InvalidOperationException("Structural path prefix matching crossed an element boundary.");
+
         var originalOutputHash = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(output)));
         bool rejected = false;
         try { Create(source, output); } catch (IOException) { rejected = true; }
         if (!rejected || originalOutputHash != Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(output))))
             throw new InvalidOperationException("Existing inventory output was overwritten.");
         Console.WriteLine("- Full XML event coverage, long text, source bytes and output immutability: PASS");
+        Console.WriteLine("- Full XML class/path query, nested-object inclusion and path-boundary filtering: PASS");
     }
 }
