@@ -22,6 +22,7 @@ internal static class FullXmlInventory
         var sourceHash = Convert.ToHexString(SHA256.HashData(source));
         source.Position = 0;
         bool created = false;
+        string? normalizedTempPath = null;
         try
         {
             Manifest manifest;
@@ -38,8 +39,9 @@ internal static class FullXmlInventory
                 var parents = new Stack<long>();
                 using var eventHash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
                 using var modelHash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+                normalizedTempPath = outputPath + "." + Guid.NewGuid().ToString("N") + ".normalized.tmp";
                 using (var eventStream = zip.CreateEntry("xml-events.jsonl", CompressionLevel.Optimal).Open())
-                using (var modelStream = zip.CreateEntry("normalized-records.jsonl", CompressionLevel.Optimal).Open())
+                using (var modelTempStream = new FileStream(normalizedTempPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
                 using (var reader = XmlReader.Create(source, new XmlReaderSettings
                 {
                     DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null,
@@ -61,8 +63,8 @@ internal static class FullXmlInventory
                     void EmitModel(object record)
                     {
                         var bytes = JsonSerializer.SerializeToUtf8Bytes(record);
-                        modelStream.Write(bytes);
-                        modelStream.WriteByte(10);
+                        modelTempStream.Write(bytes);
+                        modelTempStream.WriteByte(10);
                         modelHash.AppendData(bytes);
                         modelHash.AppendData(new byte[] { 10 });
                         modelBytes += bytes.LongLength + 1;
@@ -135,6 +137,12 @@ internal static class FullXmlInventory
                     }
                     if (parents.Count != 0) throw new InvalidDataException("Unclosed XML elements.");
                 }
+                using (var normalizedEntry = zip.CreateEntry("normalized-records.jsonl", CompressionLevel.Optimal).Open())
+                using (var normalizedInput = File.OpenRead(normalizedTempPath))
+                    normalizedInput.CopyTo(normalizedEntry);
+                File.Delete(normalizedTempPath);
+                normalizedTempPath = null;
+
                 manifest = new Manifest("1.1", sourceHash, sourceBytes,
                     Convert.ToHexString(eventHash.GetHashAndReset()), eventBytes, sequence, elements,
                     attributes, chunks, types, Convert.ToHexString(modelHash.GetHashAndReset()),
@@ -189,6 +197,8 @@ internal static class FullXmlInventory
         }
         catch
         {
+            if (normalizedTempPath is not null && File.Exists(normalizedTempPath))
+                File.Delete(normalizedTempPath);
             if (created) File.Delete(outputPath);
             throw;
         }
