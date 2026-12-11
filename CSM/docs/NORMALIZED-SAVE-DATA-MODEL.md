@@ -69,3 +69,10 @@ Values are chunked to bound large text allocations. Consumers reconstruct a node
 ## Next schema work
 
 M1.5.3 adds structural field paths and nearest candidate-object ownership to normalized node/value records. The paths are structural hints, not unique keys where sibling names repeat. Next work will add typed collection/scalar interpretation and efficient field/object query indexes while retaining source-node provenance. Versioned RimWorld type metadata must still distinguish verified types from unresolved/custom types. Runtime validation remains a separate milestone.
+
+
+## Object candidate index (M1.5.3)
+
+The archive also contains `object-candidates.jsonl`, a compact streaming index of every XML element carrying a `Class` attribute. Each record includes the candidate object's source node ID, nearest enclosing candidate object's node ID, candidate class string, structural field path and namespace URI. The manifest stores the index SHA-256, byte count and record count, and archive verification checks all three.
+
+This is intentionally an index of XML class candidates, not a list of successfully instantiated RimWorld objects. Custom Mod classes, unknown classes and malformed class labels remain visible. Parent candidate links are structural containment evidence only; they do not prove that the parent owns the child in runtime semantics.
