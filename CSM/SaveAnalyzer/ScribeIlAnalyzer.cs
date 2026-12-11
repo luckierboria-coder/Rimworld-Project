@@ -174,7 +174,16 @@ internal static class ScribeIlAnalyzer
                                             argumentMappingStatus = callArgumentAnalyses.TryGetValue(item.Offset, out var argumentAnalysis)
                                                 ? argumentAnalysis.Status : "unavailable",
                                             argumentCandidates = callArgumentAnalyses.TryGetValue(item.Offset, out argumentAnalysis)
-                                                ? argumentAnalysis.Arguments : [],
+                                                ? argumentAnalysis.Arguments.Select(argument => new
+                                                {
+                                                    parameterIndex = argument.ParameterIndex,
+                                                    parameterName = argument.ParameterName,
+                                                    parameterType = argument.ParameterType,
+                                                    valueKind = argument.ValueKind,
+                                                    value = argument.Value,
+                                                    sourceInstructionOffset = argument.SourceInstructionOffset
+                                                }).ToList()
+                                                : [],
                                             family,
                                             nearbyStringLiteralCandidates = nearby,
                                             nearbyIntegerConstantCandidates = nearbyInts
