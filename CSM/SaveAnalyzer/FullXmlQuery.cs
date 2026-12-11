@@ -33,7 +33,7 @@ internal static class FullXmlQuery
             using var manifest = JsonDocument.Parse(manifestStream);
             var root = manifest.RootElement;
             var formatVersion = RequiredString(root, "FormatVersion");
-            if (formatVersion != "1.3")
+            if (formatVersion != "1.4")
                 throw new InvalidDataException($"Unsupported full XML inventory format: {formatVersion}.");
             var sourceHash = RequiredString(root, "SourceSha256");
             var eventCount = RequiredInt64(root, "Events");
@@ -49,6 +49,8 @@ internal static class FullXmlQuery
                 RequiredInt64(root, "ObjectIndexBytes"), RequiredInt64(root, "ObjectIndexRecords"));
             VerifyEntry(archive, "scalar-candidates.jsonl", RequiredString(root, "ScalarIndexSha256"),
                 RequiredInt64(root, "ScalarIndexBytes"), RequiredInt64(root, "ScalarIndexRecords"));
+            VerifyEntry(archive, "collection-candidates.jsonl", RequiredString(root, "CollectionIndexSha256"),
+                RequiredInt64(root, "CollectionIndexBytes"), RequiredInt64(root, "CollectionIndexRecords"));
 
             using var output = new FileStream(outputPath, FileMode.CreateNew, FileAccess.Write, FileShare.None);
             created = true;
