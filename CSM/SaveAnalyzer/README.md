@@ -242,3 +242,10 @@ By default the command inspects method bodies named `ExposeData`, `ResolveRefere
 It emits method-level JSONL records, a manifest with source assembly SHA-256/MVID and output integrity hashes, an issues JSONL for unreadable method bodies, and a Markdown summary. Candidate call sites include `Scribe_Values`, `Scribe_References`, `Scribe_Defs`, `Scribe_Deep`, `Scribe_Collections`, `DefDatabase` and lifecycle callbacks. It also retains relevant Scribe/LookMode/LoadSaveMode field accesses.
 
 Nearby `ldstr` values and integer constants are only candidate labels/enum arguments. They are not proven parameter bindings. The IL report is static evidence, not a runtime serialization trace; indirect calls, reflection, Harmony patches and custom load-time behavior still require additional analysis.
+
+
+### M1.6-B.2 — Call-target signatures and parameter names
+
+Scribe/DefDatabase call-site records now include the statically decoded target signature. When the call resolves to a MethodDefinition in the inspected assembly, the report also includes parameter names from its metadata. For MemberReference calls, parameter types/signature are available but parameter names are not present in the reference metadata and are left empty.
+
+This identifies the declared API shape (for example, a string label parameter or a LookMode parameter) but still does not prove which stack value was passed to which parameter. Exact argument mapping is a separate analysis step.
