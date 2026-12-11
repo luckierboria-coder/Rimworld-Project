@@ -216,3 +216,16 @@ Outputs:
 - `*.issues.jsonl`: DLL files that could not be inspected as managed assemblies.
 
 This is assembly-set inventory groundwork only. It does not prove Scribe binding, DefDatabase registration or runtime load success. The exact game build is determined from the supplied files; no RimWorld patch version is hard-coded.
+
+
+### Correlate serialized XML against the complete assembly set
+
+Pass the generated `*.types.jsonl` file to the existing correlation command:
+
+    dotnet run --project CSM/SaveAnalyzer/CSM.SaveAnalyzer.csproj -c Release -- correlate-xml --inventory "A-full-xml.zip" --catalog "CSM-Assembly-Set.types.jsonl" --out "field-correlations.jsonl"
+
+The command also continues to accept the original single-assembly `inspect-assembly --all-types` JSON catalog.
+
+For an assembly-set catalog, each candidate type/member match retains the source assembly path, identity/version, SHA-256 and MVID. Duplicate exact full type names are reported as ambiguous; unique simple-name candidates remain weaker candidates. Base-type traversal continues only when the base type has one unique definition in the supplied set. No arbitrary duplicate definition is selected.
+
+This remains XML-to-CLR metadata correlation, not proof of Scribe binding or runtime behavior.
