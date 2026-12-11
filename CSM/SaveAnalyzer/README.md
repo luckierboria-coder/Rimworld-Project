@@ -292,3 +292,7 @@ Then inspect a Mod assembly while supplying that catalog:
 The analyzer matches external MemberReference calls by declaring type, method name, generic arity, instance/static shape, return type and parameter signature. A unique catalog match supplies parameter names and source assembly SHA-256/MVID provenance. Multiple distinct definitions remain explicitly ambiguous; identical copies of the same assembly identity are deduplicated. The same catalog supplies external LookMode/LoadSaveMode enum values with provenance.
 
 The catalog must be generated from the same game/Mod build set being inspected. A catalog from a different RimWorld or Mod version is not valid semantic evidence. No build number is hard-coded.
+
+## Project direction
+
+Before changing CSM, read [`CSM/DEVELOPMENT-ROADMAP.md`](../DEVELOPMENT-ROADMAP.md). It is authoritative for the frozen objective, phase sequence, non-goals, validation requirements and Agent operating rules. Do not revive the unapproved M1.5.10 CLR-shape detour or infer a new direction from historical progress fragments.
