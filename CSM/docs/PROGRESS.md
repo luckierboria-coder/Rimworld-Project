@@ -496,3 +496,15 @@ feature/csm-m1-save-analyzer
 - Code commits: `17838bdfb664ae8cf1bc71e39150e7e7a69ee892`, `73f3748a4c60a560e6c6f64b9664200291f0b3f8`, `a68dc51a95e707e924276fb746391751abb0ce9a`, `7261bf6b4b9826b254176777b22c646971bebb0e`, `70079c5888d5f0267dd30f95457ec2bc9c855a7b`, `8d0381685e37181ca9b9791221010096178714a6`, `2e7d9095287353a85ef4cfc92e2ec3c779e1b6cf`, `05a5eb9ac20727b7fce87fe3e5cf276ba13db68b`.
 - CI run `48691345743` passed the scalar-index implementation on Linux and Windows. Collection-shape implementation is awaiting CI run `48692339772`.
 - The scalar type labels and collection patterns are only structural hints. No actual Scribe generic type, enum type, CLR field type or DefDatabase binding is established.
+
+
+## M1.5.6 — Field-path aggregate statistics index (implementation committed; CI pending)
+
+- Added manifest format 1.5 and `field-path-statistics.jsonl`, grouped by structural field path and nearest candidate object Class.
+- Each aggregate record tracks XML node-kind counts, normalized value-chunk counts, bounded lexical scalar candidate counts/types, and collection-shape candidate counts/types.
+- The index is authenticated by SHA-256, byte length and record count, and is verified after archive creation.
+- Added `field-stats-xml` CLI with exact candidate-Class and segment-aware structural path filters. It verifies the index before export and creates output exclusively.
+- Updated `query-xml` to accept inventory formats 1.4 and 1.5 and verify the new index for 1.5 archives.
+- Synthetic tests verify the field index manifest, a known list-container aggregate, candidate Class/path filtering and collection-shape counts.
+- This remains aggregate XML evidence. Candidate Class names are not CLR type verification, and field paths are not asserted to be actual C# field names or Scribe semantic paths.
+- Implementation commits: `f6525782eecd4ef99ebab95120e628ec8ef5dddf`, `847d43704bf1468286c6d5b542a4e22eb5fe19d1`, `804fc16ff476013ab39a6afb660b559fdcb22649`, `6fd3dc1fb661e23cef2e8f59a1cf5e01c2d985e7`, `a61d306e0f46607184bb7e9763a340358b3b1e0c`.
