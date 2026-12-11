@@ -945,24 +945,22 @@ internal static class Program
                         identityPaths[identity] = paths = [];
                     paths.Add(relative);
 
-                    JsonSerializer.Serialize(assemblies, new
+                    assemblies.WriteLine(JsonSerializer.Serialize(new
                     {
                         relativePath = relative, report.FileName, report.SizeBytes, report.Sha256,
                         report.AssemblyName, report.AssemblyVersion, report.Culture, report.ModuleVersionId,
                         report.AssemblyReferences, typeDefinitionCount = report.Types.Count
-                    });
-                    assemblies.WriteLine();
+                    }));
                     foreach (var reference in report.AssemblyReferences)
                         references.Add((report.AssemblyName, relative, reference));
                     foreach (var type in report.Types)
                     {
-                        JsonSerializer.Serialize(types, new
+                        types.WriteLine(JsonSerializer.Serialize(new
                         {
                             sourceAssembly = new { relativePath = relative, report.AssemblyName,
                                 report.AssemblyVersion, report.Sha256, report.ModuleVersionId },
                             type
-                        });
-                        types.WriteLine();
+                        }));
                         if (!typePaths.TryGetValue(type.FullName, out var locations))
                             typePaths[type.FullName] = locations = [];
                         locations.Add(relative);
@@ -973,12 +971,11 @@ internal static class Program
                 catch (Exception ex)
                 {
                     issueCount++;
-                    JsonSerializer.Serialize(issues, new
+                    issues.WriteLine(JsonSerializer.Serialize(new
                     {
                         relativePath = relative, status = "rejected-or-unreadable",
                         exceptionType = ex.GetType().FullName, message = ex.Message
-                    });
-                    issues.WriteLine();
+                    }));
                 }
             }
         }
@@ -989,8 +986,7 @@ internal static class Program
             foreach (var item in typePaths.Where(x => x.Value.Count > 1).OrderBy(x => x.Key, StringComparer.Ordinal))
             {
                 duplicateCount++;
-                JsonSerializer.Serialize(writer, new { fullName = item.Key, definitionCount = item.Value.Count, sourceAssemblies = item.Value });
-                writer.WriteLine();
+                writer.WriteLine(JsonSerializer.Serialize(new { fullName = item.Key, definitionCount = item.Value.Count, sourceAssemblies = item.Value }));
             }
         }
 
@@ -1002,13 +998,12 @@ internal static class Program
                          .ThenBy(x => x.Reference.Name, StringComparer.OrdinalIgnoreCase))
             {
                 unresolvedCount++;
-                JsonSerializer.Serialize(writer, new
+                writer.WriteLine(JsonSerializer.Serialize(new
                 {
                     sourceAssembly = item.Source, sourcePath = item.Path, reference = item.Reference,
                     status = "not-present-in-supplied-assembly-set",
                     note = "May be a framework or external runtime dependency; not proof of a missing game dependency."
-                });
-                writer.WriteLine();
+                }));
             }
         }
 
