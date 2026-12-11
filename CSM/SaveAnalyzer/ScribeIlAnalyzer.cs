@@ -340,10 +340,10 @@ internal static class ScribeIlAnalyzer
             defDatabaseCallCount,
             stateFieldAccessCount,
             enumConstantCount,
-            apiCatalog?.MethodCount ?? 0,
-            apiCatalog?.EnumConstantCount ?? 0,
+            apiCatalogMethodCount = apiCatalog?.MethodCount ?? 0,
+            apiCatalogEnumConstantCount = apiCatalog?.EnumConstantCount ?? 0,
             apiCatalogPath,
-            apiCatalog?.Sha256,
+            apiCatalogSha256 = apiCatalog?.Sha256,
             issueCount,
             records = new
             {
@@ -356,7 +356,7 @@ internal static class ScribeIlAnalyzer
                 "Call sites identify statically referenced methods; indirect calls, delegates, reflection and runtime patching may alter behavior.",
                 "Nearby string literals and integer constants are not proven argument bindings.",
                 "A Scribe API call does not alone prove the runtime object was successfully serialized or loaded.",
-                "Enum value names are resolved only when the enum definition is present in this inspected assembly; external enum references remain unresolved.",
+                "Enum value names can be resolved from this assembly or a supplied semantic assembly-set API catalog; unresolved and ambiguous external definitions remain explicit.",
                 "Use assemblies matching the current game and Mod build; no RimWorld patch version is hard-coded."
             }
         };
@@ -372,6 +372,9 @@ internal static class ScribeIlAnalyzer
             "- Scribe call-site candidates: " + scribeCallCount + "\n" +
             "- DefDatabase call-site candidates: " + defDatabaseCallCount + "\n" +
             "- Scribe/LookMode/LoadSaveMode field access candidates: " + stateFieldAccessCount + "\n" +
+            "- API catalog methods: " + (apiCatalog?.MethodCount ?? 0) + "\n" +
+            "- API catalog enum constants: " + (apiCatalog?.EnumConstantCount ?? 0) + "\n" +
+            "- API catalog SHA-256: " + (apiCatalog?.Sha256 ?? "not supplied") + "\n" +
             "- Unreadable methods: " + issueCount + "\n\n" +
             "This is static IL evidence only. It does not certify Scribe argument bindings or runtime behavior.\n",
             new UTF8Encoding(false));
