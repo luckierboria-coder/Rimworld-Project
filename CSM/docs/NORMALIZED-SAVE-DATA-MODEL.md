@@ -110,3 +110,16 @@ Current labels include:
 These labels describe lexical shape only. For example, the string `true` may be a string field rather than a boolean field, and `null` may be an ordinary string or a Scribe reference null token. Enum names and Def names remain strings. Values longer than 256 characters are omitted from this auxiliary scalar index but remain fully present in the normalized value stream.
 
 The manifest authenticates the scalar candidate index with SHA-256, byte length and record count. The query command verifies this entry before producing results.
+
+
+## Collection-shape candidate index (M1.5.5)
+
+The archive includes `collection-candidates.jsonl`, which records conservative XML shape patterns observed when a container element closes:
+
+- `repeated-li-container-candidate`: all direct child elements are `li` entries.
+- `key-value-entry-list-candidate`: one or more direct `li` entries contain both `key` and `value` child elements.
+- `parallel-key-value-container-candidate`: the container has both `keys` and `values` child elements.
+- `deep-object-list-candidate`: one or more `li` entries contain a child element with a candidate `Class` attribute.
+- `mixed-li-container-candidate`: direct `li` entries exist alongside other direct child elements and no stronger pattern above applies.
+
+Each record retains the container node ID, field path, child-name counts and the structural evidence flags. Empty containers without children are not classified. These are not claims about runtime generic types: a repeated `li` shape may represent a list, array or another custom serialization pattern. The manifest authenticates this candidate index.
