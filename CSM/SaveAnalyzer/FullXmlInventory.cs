@@ -584,6 +584,7 @@ internal static class FullXmlInventory
                         {
                             "Example.Mod" => "/savegame/unknown/@Class",
                             "Nested.Mod" => "/savegame/unknown/nested/@Class",
+                            "NestedItem.Mod" => "/savegame/unknown/deep/li/item/@Class",
                             _ => null
                         };
                         if (expectedPath is null || root.GetProperty("fieldPath").GetString() != expectedPath)
