@@ -194,6 +194,6 @@ After generating an all-types catalog from the exact game build (and, separately
 CSM.SaveAnalyzer correlate-xml --inventory A-full-xml.zip --catalog RimWorld-TypeCatalog.json --out xml-clr-correlations.jsonl
 ```
 
-The command verifies the normalized XML model hash/count, then compares each serialized Element/Attribute name with the owning candidate Class and catalog type/member names. It reports exact type-name matches, unique simple-name-only candidates, unresolved classes, field-name matches, property-name matches and unmatched names. The output retains source node IDs and paths.
+The command verifies the normalized XML model hash/count, then compares each serialized Element/Attribute name with the owning candidate Class and catalog type/member names. It reports exact type-name matches, unique simple-name-only candidates, unresolved classes, field-name matches, property-name matches and unmatched names. It walks catalogued base types (up to 64 levels, with cycle protection) and records each matched member's declaring type and inheritance depth. The output retains source node IDs and paths.
 
 This is deliberately a metadata correlation layer. A name match does not prove that Scribe binds the XML node to that member, that the field is active in this save, or that runtime initialization succeeds. Unmatched names may be Scribe wrappers, collection entries, custom serializers, inherited members not represented in the catalog or Mod-specific serialization conventions.
