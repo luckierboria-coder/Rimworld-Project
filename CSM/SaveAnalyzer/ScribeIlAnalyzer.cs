@@ -340,27 +340,33 @@ internal static class ScribeIlAnalyzer
 
         var lifecycle = Run(assemblyPath, outputPrefix + "-lifecycle", allMethods: false);
         var foundScribeCall = false;
+        var foundEnumValue = false;
         foreach (var line in File.ReadLines(lifecycle.MethodsPath))
         {
             using var document = JsonDocument.Parse(line);
             var root = document.RootElement;
-            if (root.TryGetProperty("methodName", out var name) && name.GetString() == "ExposeData" &&
-                root.GetProperty("scribeAndDefCallSites").EnumerateArray().Any(call =>
-                    call.GetProperty("family").GetString() == "Scribe_Values" &&
+            if (!root.TryGetProperty("methodName", out var name) || name.GetString() != "ExposeData")
+                continue;
+            foreach (var call in root.GetProperty("scribeAndDefCallSites").EnumerateArray())
+            {
+                if (call.GetProperty("family").GetString() == "Scribe_Values" &&
                     call.GetProperty("targetSignature").GetString()!.Contains("String", StringComparison.Ordinal) &&
-                    call.GetProperty("targetParameterNames").EnumerateArray().Any(parameter =>
-                        parameter.GetString() == "label") &&
+                    call.GetProperty("targetParameterNames").EnumerateArray().Any(parameter => parameter.GetString() == "label") &&
                     call.GetProperty("argumentCandidates").EnumerateArray().Any(argument =>
                         argument.GetProperty("parameterName").GetString() == "label" &&
                         argument.GetProperty("valueKind").GetString() == "string-literal" &&
-                        argument.GetProperty("value").GetString() == "synthetic-scribe-label")) )
-            {
-                foundScribeCall = true;
-                break;
+                        argument.GetProperty("value").GetString() == "synthetic-scribe-label"))
+                    foundScribeCall = true;
+
+                if (call.GetProperty("family").GetString() == "Scribe_Collections" &&
+                    call.GetProperty("argumentCandidates").EnumerateArray().Any(argument =>
+                        argument.GetProperty("parameterName").GetString() == "lookMode" &&
+                        argument.GetProperty("enumValueCandidates").EnumerateArray().Any(value => value.GetString() == "Deep")))
+                    foundEnumValue = true;
             }
         }
-        if (!foundScribeCall || lifecycle.ScribeCallCount == 0)
-            throw new InvalidOperationException("Scribe lifecycle/callsite/label-candidate IL self-test failed.");
+        if (!foundScribeCall || !foundEnumValue || lifecycle.ScribeCallCount < 2 || lifecycle.EnumConstantCount < 3)
+            throw new InvalidOperationException("Scribe callsite, argument mapping or enum-value IL self-test failed.");
     }
 
     private static class SyntheticScribe_Values
@@ -372,6 +378,23 @@ internal static class ScribeIlAnalyzer
         }
     }
 
+    private enum SyntheticLookMode
+    {
+        Value = 0,
+        Reference = 1,
+        Deep = 2
+    }
+
+    private static class SyntheticScribe_Collections
+    {
+        public static void Look(ref int value, string label, SyntheticLookMode lookMode)
+        {
+            _ = value;
+            _ = label;
+            _ = lookMode;
+        }
+    }
+
     private static class SyntheticScribeFixture
     {
         private static int value;
@@ -379,7 +402,51 @@ internal static class ScribeIlAnalyzer
         public static void ExposeData()
         {
             SyntheticScribe_Values.Look(ref value, "synthetic-scribe-label");
+            SyntheticScribe_Collections.Look(ref value, "synthetic-collection-label", SyntheticLookMode.Deep);
         }
+    }
+
+    private static Dictionary<string, List<string>> ReadEnumConstants(MetadataReader reader)
+    {
+        var result = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+        foreach (var typeHandle in reader.TypeDefinitions)
+        {
+            var type = reader.GetTypeDefinition(typeHandle);
+            if (FormatTypeHandle(reader, type.BaseType) != "System.Enum") continue;
+            var enumName = FormatTypeHandle(reader, typeHandle);
+            foreach (var fieldHandle in type.GetFields())
+            {
+                var field = reader.GetFieldDefinition(fieldHandle);
+                if (!field.Attributes.HasFlag(FieldAttributes.Literal)) continue;
+                var constantHandle = field.GetDefaultValue();
+                if (constantHandle.IsNil) continue;
+                var constant = reader.GetConstant(constantHandle);
+                var numericValue = ReadIntegralConstant(reader, constant);
+                if (numericValue is null) continue;
+                var key = enumName + "|" + numericValue.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                if (!result.TryGetValue(key, out var names))
+                    result.Add(key, names = []);
+                names.Add(reader.GetString(field.Name));
+            }
+        }
+        return result;
+    }
+
+    private static int? ReadIntegralConstant(MetadataReader reader, Constant constant)
+    {
+        var bytes = reader.GetBlobBytes(constant.Value);
+        return constant.TypeCode switch
+        {
+            ConstantTypeCode.SByte when bytes.Length >= 1 => unchecked((sbyte)bytes[0]),
+            ConstantTypeCode.Byte when bytes.Length >= 1 => bytes[0],
+            ConstantTypeCode.Int16 when bytes.Length >= 2 => BinaryPrimitives.ReadInt16LittleEndian(bytes),
+            ConstantTypeCode.UInt16 when bytes.Length >= 2 => BinaryPrimitives.ReadUInt16LittleEndian(bytes),
+            ConstantTypeCode.Int32 when bytes.Length >= 4 => BinaryPrimitives.ReadInt32LittleEndian(bytes),
+            ConstantTypeCode.UInt32 when bytes.Length >= 4 &&
+                BinaryPrimitives.ReadUInt32LittleEndian(bytes) <= int.MaxValue =>
+                    (int)BinaryPrimitives.ReadUInt32LittleEndian(bytes),
+            _ => null
+        };
     }
 
     private static Dictionary<int, CallArgumentAnalysis> AnalyzeCallArguments(
