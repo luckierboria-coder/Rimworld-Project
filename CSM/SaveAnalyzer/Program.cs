@@ -64,7 +64,7 @@ internal static class Program
 
     private static readonly string[] AssemblyAuditTypeTokens =
     [
-        "LoadedObjectDirectory", "CrossRefHandler", "Scribe", "DefDatabase", "ThingOwner",
+        "LoadedObjectDirectory", "CrossRefHandler", "Scribe", "DefDatabase", "LookMode", "LoadSaveMode", "ThingOwner",
         "UniqueIDsManager", "WorldPawns", "ResearchManager", "BillStack", "ZoneManager",
         "AreaManager", "StorageGroup", "FactionManager", "WorldObject", "MapComponent",
         "GameComponent", "Ideo", "Precept", "GameCondition", "Hediff", "Gene", "Ability",
