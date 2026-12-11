@@ -173,3 +173,14 @@ CSM.SaveAnalyzer field-stats-xml --inventory A-full-xml.zip --class Verse.Pawn -
 ```
 
 The class filter is exact and case-sensitive; the path filter is a segment-aware prefix. The command verifies the field-path index hash, byte length and record count before exporting. It creates a new output file and never modifies the save or inventory.
+
+
+### Complete assembly type/field/property catalog
+
+Use `inspect-assembly --all-types` to export every managed type definition, base type, interfaces, nested types, fields and properties from the exact target-version assembly. In this mode, methods are omitted to keep the catalog focused and bounded:
+
+```
+CSM.SaveAnalyzer inspect-assembly --assembly "RimWorldWin64_Data/Managed/Assembly-CSharp.dll" --all-types --out RimWorld-1.7.4985-TypeCatalog
+```
+
+The output is PE metadata only: the assembly is not loaded or executed. It provides exact field/property names and declared signatures for later correlation with serialized XML field paths. It does not itself prove that a serialized XML element maps to a particular CLR member or that Scribe restores it with the declared type.
