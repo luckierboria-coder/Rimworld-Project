@@ -357,6 +357,7 @@ internal static class ScribeIlAnalyzer
         var foundScribeCall = false;
         var foundEnumValue = false;
         var foundLoadSaveModeState = false;
+        var foundPostLoadEnumValue = false;
         foreach (var line in File.ReadLines(lifecycle.MethodsPath))
         {
             using var document = JsonDocument.Parse(line);
@@ -371,7 +372,7 @@ internal static class ScribeIlAnalyzer
                     item.GetProperty("candidates").EnumerateArray().Any(candidate =>
                         candidate.GetProperty("name").GetString() == "PostLoadInit" &&
                         candidate.GetProperty("enumType").GetString()!.Contains("SyntheticLoadSaveMode", StringComparison.Ordinal))))
-                foundLoadSaveModeState = foundLoadSaveModeState && true;
+                foundPostLoadEnumValue = true;
             foreach (var call in root.GetProperty("scribeAndDefCallSites").EnumerateArray())
             {
                 if (call.GetProperty("family").GetString() == "Scribe_Values" &&
@@ -390,7 +391,7 @@ internal static class ScribeIlAnalyzer
                     foundEnumValue = true;
             }
         }
-        if (!foundScribeCall || !foundEnumValue || !foundLoadSaveModeState ||
+        if (!foundScribeCall || !foundEnumValue || !foundLoadSaveModeState || !foundPostLoadEnumValue ||
             lifecycle.ScribeCallCount < 2 || lifecycle.EnumConstantCount < 6)
             throw new InvalidOperationException("Scribe callsite, argument mapping or enum-value IL self-test failed.");
     }
