@@ -515,5 +515,5 @@ feature/csm-m1-save-analyzer
 - Extended `inspect-assembly` with `--all-types`, which includes all managed type definitions instead of the default token-filtered audit.
 - Catalog mode exports base types, interfaces, nested types, field names/signatures and property names/types/accessors; method bodies and method lists are omitted to keep the catalog focused.
 - Uses PE metadata only. The inspected assembly is not loaded or executed.
-- Added synthetic self-test against the analyzer's own managed assembly to require type, field and property records and ensure methods are omitted in catalog mode.
+- Added synthetic self-test against the analyzer's own managed assembly to require type, field and property records and ensure methods are omitted in catalog mode. The sidecar test is skipped only in single-file bundles, where the managed assembly is embedded and has no standalone DLL path; the regular managed build executes the test.
 - The resulting catalog is intended to be generated from the exact target-version `Assembly-CSharp.dll` and relevant Mod assemblies. It is evidence for later XML-to-CLR correlation, not proof of Scribe semantics or runtime object validity.
