@@ -483,3 +483,16 @@ feature/csm-m1-save-analyzer
 - Keep all inferences explicitly unverified and retain the source node/path/object provenance.
 - Add fixtures for empty collections, repeated list items, dictionary key/value pairs, booleans, integer/float values, enums, empty strings and malformed data.
 - After this, integrate exact target-version RimWorld assembly metadata and a versioned type/field registry. DefDatabase and Scribe runtime validation remain separate.
+
+
+## M1.5.5 — Bounded lexical scalar and collection-shape candidates (implementation committed; CI pending)
+
+- Added `scalar-candidates.jsonl` for complete Attribute/Text/CDATA values up to 256 characters. It retains raw value, source node ID, field path, nearest candidate object and conservative lexical labels for empty string, null token, boolean, integer, decimal, floating-point and string.
+- Long scalar values are not duplicated into the auxiliary scalar index; their full content remains in the normalized record stream, split into bounded chunks.
+- Added `collection-candidates.jsonl` with structural candidates for repeated `li` containers, `li` key/value entries, parallel `keys`/`values` containers, deep object lists and mixed `li` containers.
+- Collection inference is based on direct XML child-name structure and is not a claim about runtime generic types. Empty containers remain unclassified.
+- Manifest format is now 1.4 and authenticates the scalar and collection indexes. The query command verifies both indexes before returning results.
+- Synthetic fixtures exercise boolean/integer lexical candidates, nested object ownership, oversized scalar exclusion from the auxiliary index, and representative list/dictionary-like XML shapes.
+- Code commits: `17838bdfb664ae8cf1bc71e39150e7e7a69ee892`, `73f3748a4c60a560e6c6f64b9664200291f0b3f8`, `a68dc51a95e707e924276fb746391751abb0ce9a`, `7261bf6b4b9826b254176777b22c646971bebb0e`, `70079c5888d5f0267dd30f95457ec2bc9c855a7b`, `8d0381685e37181ca9b9791221010096178714a6`, `2e7d9095287353a85ef4cfc92e2ec3c779e1b6cf`, `05a5eb9ac20727b7fce87fe3e5cf276ba13db68b`.
+- CI run `48691345743` passed the scalar-index implementation on Linux and Windows. Collection-shape implementation is awaiting CI run `48692339772`.
+- The scalar type labels and collection patterns are only structural hints. No actual Scribe generic type, enum type, CLR field type or DefDatabase binding is established.
