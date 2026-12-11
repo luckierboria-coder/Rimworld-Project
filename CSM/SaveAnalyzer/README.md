@@ -117,3 +117,13 @@ XML events reflect XML parser normalization, not lexical bytes; the raw input pr
 Every full XML inventory now includes `normalized-records.jsonl`. It is a streaming-friendly normalized representation with one `xml-node` record per XML parser node and one `xml-value` record per decoded value chunk. Records retain stable source node IDs, parent IDs, node kind, depth, qualified-name components, candidate unqualified `Class` attribute and raw values. The manifest authenticates the stream with SHA-256, byte length and record count. The record count must equal the event count; the verifier checks parent-before-child, explicit end-element-to-opening-node links and value-to-node provenance in the synthetic test suite. The normalized stream is first written to a temporary disk spool because ZIP archives cannot create a second entry while the first entry stream is still open; the spool is removed after being copied into the archive.
 
 This schema intentionally does not claim semantic field typing: a `Class` attribute is an unverified candidate, and all values remain raw character data. The schema and invariants are documented in [NORMALIZED-SAVE-DATA-MODEL.md](../docs/NORMALIZED-SAVE-DATA-MODEL.md). The next increment will add semantic field paths and efficient query indexes; versioned RimWorld runtime type metadata and Scribe/Def resolution remain separate milestones.
+
+
+### Structural object and field index
+
+Full XML inventory archives now include:
+- `normalized-records.jsonl`: complete node/value records with structural `fieldPath`, nearest `Class`-candidate owner ID and candidate class string.
+- `object-candidates.jsonl`: one compact record per XML element with a `Class` attribute, including its parent candidate object ID, field path and namespace URI.
+- Manifest hashes and record/byte counts for both streams.
+
+Repeated sibling elements can share a structural field path; source node IDs are the unique identity. Candidate class labels are not runtime type validation. See [NORMALIZED-SAVE-DATA-MODEL.md](../docs/NORMALIZED-SAVE-DATA-MODEL.md).
