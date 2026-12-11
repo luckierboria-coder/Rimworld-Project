@@ -203,7 +203,14 @@ internal static class FullXmlFieldCorrelation
                         catalogTypeName = type?.FullName,
                         classMatchStatus,
                         memberMatchStatus = memberStatus,
-                        memberCandidates = memberMatches,
+                        memberCandidates = memberMatches.Select(member => new
+                        {
+                            kind = member.Kind,
+                            declaredType = member.DeclaredType,
+                            attributes = member.Attributes,
+                            declaringType = member.DeclaringType,
+                            inheritanceDepth = member.InheritanceDepth
+                        }),
                         semanticStatus = "unverified-xml-to-clr-metadata-correlation"
                     }));
                 }
