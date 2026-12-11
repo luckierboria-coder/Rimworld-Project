@@ -197,8 +197,3 @@ CSM.SaveAnalyzer correlate-xml --inventory A-full-xml.zip --catalog RimWorld-Typ
 The command verifies the normalized XML model hash/count, then compares each serialized Element/Attribute name with the owning candidate Class and catalog type/member names. It reports exact type-name matches, unique simple-name-only candidates, unresolved classes, field-name matches, property-name matches and unmatched names. It walks catalogued base types (up to 64 levels, with cycle protection) and records each matched member's declaring type and inheritance depth. The output retains source node IDs and paths.
 
 This is deliberately a metadata correlation layer. A name match does not prove that Scribe binds the XML node to that member, that the field is active in this save, or that runtime initialization succeeds. Unmatched names may be Scribe wrappers, collection entries, custom serializers, inherited members not represented in the catalog or Mod-specific serialization conventions.
-
-
-## Structured CLR type-shape candidates
-
-The `correlate-xml` JSONL output includes `declaredTypeShape` for each matched CLR field/property. The recursive shape preserves generic arguments, array rank, pointer/by-reference wrappers and generic parameter positions. Only explicitly recognized standard .NET sequence/dictionary types receive collection-shape candidate flags; unknown Mod collection classes remain unclassified. This is not proof of Scribe collection semantics or runtime behavior.

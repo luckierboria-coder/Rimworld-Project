@@ -1576,30 +1576,6 @@ internal static class Program
         Directory.CreateDirectory(temp);
         try
         {
-            var listType = ClrTypeShape.Parse("System.Collections.Generic.List\u00601<Verse.Thing>");
-            if (listType.Kind != "generic-instance" || !listType.IsSequenceLikeCandidate ||
-                listType.GenericArguments.Count != 1 || listType.GenericArguments[0].Name != "Verse.Thing")
-                throw new InvalidOperationException("CLR generic sequence signature parsing test failed.");
-            var dictionaryType = ClrTypeShape.Parse("System.Collections.Generic.Dictionary\u00602<System.String, System.Collections.Generic.List\u00601<Verse.Thing>>");
-            if (dictionaryType.Kind != "generic-instance" || !dictionaryType.IsDictionaryLikeCandidate ||
-                dictionaryType.GenericArguments.Count != 2 || !dictionaryType.GenericArguments[1].IsSequenceLikeCandidate)
-                throw new InvalidOperationException("Nested CLR dictionary/generic signature parsing test failed.");
-            var arrayType = ClrTypeShape.Parse("Verse.Thing[,]");
-            if (arrayType.Kind != "array" || arrayType.ArrayRank != 2 ||
-                arrayType.ElementType?.Name != "Verse.Thing" || !arrayType.IsSequenceLikeCandidate)
-                throw new InvalidOperationException("CLR multidimensional array signature parsing test failed.");
-            var genericParameterType = ClrTypeShape.Parse("!!0");
-            if (genericParameterType.Kind != "generic-parameter" ||
-                genericParameterType.GenericParameterKind != "method" || genericParameterType.GenericParameterIndex != 0)
-                throw new InvalidOperationException("CLR method generic parameter signature parsing test failed.");
-            var unknownGenericType = ClrTypeShape.Parse("Example.Mod.CustomBag\u00601<System.String>");
-            if (unknownGenericType.Kind != "generic-instance" || unknownGenericType.IsSequenceLikeCandidate ||
-                unknownGenericType.IsDictionaryLikeCandidate)
-                throw new InvalidOperationException("Unknown CLR generic containers must remain unclassified.");
-            var malformedType = ClrTypeShape.Parse("System.Collections.Generic.List\u00601<System.String");
-            if (malformedType.Kind != "unparsed-signature")
-                throw new InvalidOperationException("Malformed CLR signatures must remain explicitly unparsed.");
-
             var a = Path.Combine(temp, "A.rws");
             var b = Path.Combine(temp, "B.rws");
             var ma = Path.Combine(temp, "A-ModsConfig.xml");

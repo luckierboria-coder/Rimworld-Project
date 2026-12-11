@@ -123,10 +123,3 @@ The archive includes `collection-candidates.jsonl`, which records conservative X
 - `mixed-li-container-candidate`: direct `li` entries exist alongside other direct child elements and no stronger pattern above applies.
 
 Each record retains the container node ID, field path, child-name counts and the structural evidence flags. Empty containers without children are not classified. These are not claims about runtime generic types: a repeated `li` shape may represent a list, array or another custom serialization pattern. The manifest authenticates this candidate index.
-
-
-## CLR member type-shape candidates (M1.5.10)
-
-The `correlate-xml` output now retains the original CLR field/property signature and adds a recursive `declaredTypeShape` candidate. It distinguishes named types, generic instances, arrays (including rank), by-reference types, pointers, generic parameters, function pointers and malformed/unparsed signatures.
-
-A limited allowlist identifies standard .NET sequence and dictionary types. Unknown generic Mod containers are deliberately left unclassified. This is metadata-shape analysis only: it does not prove that a field is serialized through Scribe_Collections, determine serialized key/value mapping, or establish runtime ownership. Retain the original signature and assembly SHA-256 as the evidence source.
