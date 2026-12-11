@@ -1976,8 +1976,6 @@ internal static class Program
             var ownAssemblyPath = Path.Combine(AppContext.BaseDirectory, "CSM.SaveAnalyzer.dll");
             if (!string.IsNullOrWhiteSpace(ownAssemblyPath) && File.Exists(ownAssemblyPath))
             {
-                ScribeIlAnalyzer.SelfTest(ownAssemblyPath, Path.Combine(temp, "scribe-il-self-test"), assemblySet.TypesPath);
-                Console.WriteLine("- Metadata-only IL body/opcode/ldstr decoding: PASS");
                 var ownAssemblyAudit = InspectAssembly(ownAssemblyPath);
                 if (ownAssemblyAudit.AssemblyName != "CSM.SaveAnalyzer" ||
                     !ownAssemblyAudit.Types.Any(x => x.FullName == "CSM.SaveAnalyzer.ScribeInventoryAnalyzer" &&
@@ -2024,6 +2022,8 @@ internal static class Program
                 if (!catalogHasEnumConstants || !catalogHasMethodParameters)
                     throw new InvalidOperationException("Assembly-set semantic member catalog did not retain enum constants and Scribe method parameter metadata.");
                 Console.WriteLine("- Multi-assembly catalog, nested scan, duplicate preservation and invalid DLL reporting: PASS");
+                ScribeIlAnalyzer.SelfTest(ownAssemblyPath, Path.Combine(temp, "scribe-il-self-test"), assemblySet.TypesPath);
+                Console.WriteLine("- Metadata-only IL decoding, Scribe argument mapping and external API catalog resolution: PASS");
             }
             else
             {
