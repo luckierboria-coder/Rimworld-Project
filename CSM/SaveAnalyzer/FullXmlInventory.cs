@@ -12,7 +12,8 @@ internal static class FullXmlInventory
 {
     internal sealed record Manifest(string FormatVersion, string SourceSha256, long SourceBytes,
         string EventsSha256, long EventsBytes, long Events, long Elements, long Attributes,
-        long ValueChunks, Dictionary<string, long> NodeTypes, bool RuntimeSemanticsVerified);
+        long ValueChunks, Dictionary<string, long> NodeTypes, string NormalizedModelSha256,
+        long NormalizedModelBytes, long NormalizedModelRecords, bool RuntimeSemanticsVerified);
 
     public static Manifest Create(string sourcePath, string outputPath)
     {
@@ -32,10 +33,13 @@ internal static class FullXmlInventory
                     source.CopyTo(raw);
                 source.Position = 0;
                 long sequence = 0, nodes = 0, elements = 0, attributes = 0, chunks = 0, eventBytes = 0;
+                long modelRecords = 0, modelBytes = 0;
                 var types = new Dictionary<string, long>(StringComparer.Ordinal);
                 var parents = new Stack<long>();
                 using var eventHash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+                using var modelHash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
                 using (var eventStream = zip.CreateEntry("xml-events.jsonl", CompressionLevel.Optimal).Open())
+                using (var modelStream = zip.CreateEntry("normalized-records.jsonl", CompressionLevel.Optimal).Open())
                 using (var reader = XmlReader.Create(source, new XmlReaderSettings
                 {
                     DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null,
@@ -54,14 +58,30 @@ internal static class FullXmlInventory
                         eventBytes += bytes.LongLength + 1;
                         sequence++;
                     }
+                    void EmitModel(object record)
+                    {
+                        var bytes = JsonSerializer.SerializeToUtf8Bytes(record);
+                        modelStream.Write(bytes);
+                        modelStream.WriteByte(10);
+                        modelHash.AppendData(bytes);
+                        modelHash.AppendData(new byte[] { 10 });
+                        modelBytes += bytes.LongLength + 1;
+                        modelRecords++;
+                    }
                     long Node(long? parent)
                     {
                         var id = ++nodes;
                         var type = reader.NodeType.ToString();
                         types[type] = types.GetValueOrDefault(type) + 1;
+                        var candidateClass = reader.NodeType == XmlNodeType.Element ? reader.GetAttribute("Class") : null;
                         Emit(new { kind = "node", id, parent, type, depth = reader.Depth,
                             name = reader.LocalName, prefix = reader.Prefix, ns = reader.NamespaceURI,
                             empty = reader.NodeType == XmlNodeType.Element && reader.IsEmptyElement });
+                        EmitModel(new { recordType = "xml-node", sourceNodeId = id, parentNodeId = parent,
+                            nodeType = type, depth = reader.Depth, name = reader.LocalName,
+                            prefix = reader.Prefix, namespaceUri = reader.NamespaceURI,
+                            isEmptyElement = reader.NodeType == XmlNodeType.Element && reader.IsEmptyElement,
+                            candidateObjectClass = candidateClass, semanticStatus = "unverified-xml-structure" });
                         if (reader.HasValue)
                         {
                             var part = 0;
@@ -71,13 +91,19 @@ internal static class FullXmlInventory
                                 int count;
                                 while ((count = reader.ReadValueChunk(buffer, 0, buffer.Length)) > 0)
                                 {
-                                    Emit(new { kind = "value", id, part = part++, value = new string(buffer, 0, count) });
+                                    var value = new string(buffer, 0, count);
+                                    Emit(new { kind = "value", id, part, value });
+                                    EmitModel(new { recordType = "xml-value", sourceNodeId = id,
+                                        chunkIndex = part, rawValue = value, semanticStatus = "unverified-xml-value" });
+                                    part++;
                                     chunks++;
                                 }
                             }
                             else
                             {
                                 Emit(new { kind = "value", id, part, value = reader.Value });
+                                EmitModel(new { recordType = "xml-value", sourceNodeId = id,
+                                    chunkIndex = part, rawValue = reader.Value, semanticStatus = "unverified-xml-value" });
                                 chunks++;
                             }
                         }
@@ -109,9 +135,10 @@ internal static class FullXmlInventory
                     }
                     if (parents.Count != 0) throw new InvalidDataException("Unclosed XML elements.");
                 }
-                manifest = new Manifest("1.0", sourceHash, sourceBytes,
+                manifest = new Manifest("1.1", sourceHash, sourceBytes,
                     Convert.ToHexString(eventHash.GetHashAndReset()), eventBytes, sequence, elements,
-                    attributes, chunks, types, false);
+                    attributes, chunks, types, Convert.ToHexString(modelHash.GetHashAndReset()),
+                    modelBytes, modelRecords, false);
                 using var manifestStream = zip.CreateEntry("manifest.json", CompressionLevel.Optimal).Open();
                 JsonSerializer.Serialize(manifestStream, manifest, new JsonSerializerOptions { WriteIndented = true });
             }
@@ -140,6 +167,23 @@ internal static class FullXmlInventory
                 if (length != manifest.EventsBytes || lines != manifest.Events ||
                     Convert.ToHexString(hash.GetHashAndReset()) != manifest.EventsSha256)
                     throw new InvalidDataException("XML event inventory integrity verification failed.");
+
+                var model = zip.GetEntry("normalized-records.jsonl") ??
+                    throw new InvalidDataException("Missing normalized XML model.");
+                using var modelStream = model.Open();
+                using var modelHash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+                long modelLength = 0, modelLines = 0;
+                while ((read = modelStream.Read(bytes, 0, bytes.Length)) > 0)
+                {
+                    modelHash.AppendData(bytes, 0, read);
+                    modelLength += read;
+                    for (var i = 0; i < read; i++) if (bytes[i] == 10) modelLines++;
+                }
+                if (modelLength != manifest.NormalizedModelBytes ||
+                    modelLines != manifest.NormalizedModelRecords ||
+                    Convert.ToHexString(modelHash.GetHashAndReset()) != manifest.NormalizedModelSha256 ||
+                    modelLines != manifest.Events)
+                    throw new InvalidDataException("Normalized XML model integrity/count verification failed.");
             }
             return manifest;
         }
@@ -160,6 +204,8 @@ internal static class FullXmlInventory
         var before = File.ReadAllBytes(source);
         var result = Create(source, output);
         if (result.Elements != 3 || result.Attributes != 3 || result.ValueChunks < 3 ||
+            result.NormalizedModelRecords != result.Events || result.NormalizedModelBytes <= 0 ||
+            result.NormalizedModelSha256.Length != 64 ||
             result.NodeTypes.GetValueOrDefault("Comment") != 1 ||
             result.NodeTypes.GetValueOrDefault("ProcessingInstruction") != 1 ||
             result.RuntimeSemanticsVerified || !before.SequenceEqual(File.ReadAllBytes(source)))
@@ -183,6 +229,32 @@ internal static class FullXmlInventory
                     text.Append(root.GetProperty("value").GetString());
             }
             if (text.ToString() != value) throw new InvalidOperationException("Full XML text chunk reconstruction failed.");
+        }
+        using (var zip = ZipFile.OpenRead(output))
+        using (var model = zip.GetEntry("normalized-records.jsonl")!.Open())
+        using (var reader = new StreamReader(model))
+        {
+            var foundUnknownClass = false;
+            long modelNodes = 0, modelValues = 0;
+            string? line;
+            while ((line = reader.ReadLine()) is not null)
+            {
+                using var doc = JsonDocument.Parse(line);
+                var root = doc.RootElement;
+                var type = root.GetProperty("recordType").GetString();
+                if (type == "xml-node")
+                {
+                    modelNodes++;
+                    if (root.TryGetProperty("candidateObjectClass", out var cls) &&
+                        cls.GetString() == "Example.Mod")
+                        foundUnknownClass = true;
+                }
+                else if (type == "xml-value") modelValues++;
+                else throw new InvalidOperationException("Unexpected normalized record type.");
+            }
+            if (!foundUnknownClass || modelNodes != result.NodeTypes.Values.Sum() ||
+                modelValues != result.ValueChunks || modelNodes + modelValues != result.NormalizedModelRecords)
+                throw new InvalidOperationException("Normalized model did not retain all source node/value records.");
         }
         var originalOutputHash = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(output)));
         bool rejected = false;
