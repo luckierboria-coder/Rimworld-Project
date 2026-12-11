@@ -16,7 +16,8 @@ internal static class FullXmlInventory
         long NormalizedModelBytes, long NormalizedModelRecords, string ObjectIndexSha256,
         long ObjectIndexBytes, long ObjectIndexRecords, string ScalarIndexSha256,
         long ScalarIndexBytes, long ScalarIndexRecords, string CollectionIndexSha256,
-        long CollectionIndexBytes, long CollectionIndexRecords, bool RuntimeSemanticsVerified);
+        long CollectionIndexBytes, long CollectionIndexRecords, string FieldPathIndexSha256,
+        long FieldPathIndexBytes, long FieldPathIndexRecords, bool RuntimeSemanticsVerified);
 
     public static Manifest Create(string sourcePath, string outputPath)
     {
@@ -29,6 +30,7 @@ internal static class FullXmlInventory
         string? objectIndexTempPath = null;
         string? scalarIndexTempPath = null;
         string? collectionIndexTempPath = null;
+        string? fieldPathIndexTempPath = null;
         try
         {
             Manifest manifest;
@@ -44,6 +46,8 @@ internal static class FullXmlInventory
                 long objectIndexRecords = 0, objectIndexBytes = 0;
                 long scalarIndexRecords = 0, scalarIndexBytes = 0;
                 long collectionIndexRecords = 0, collectionIndexBytes = 0;
+                long fieldPathIndexRecords = 0, fieldPathIndexBytes = 0;
+                var fieldPathStatistics = new Dictionary<(string Path, string? ClassName), FieldPathAccumulator>();
                 var types = new Dictionary<string, long>(StringComparer.Ordinal);
                 var elementFrames = new Stack<ElementFrame>();
                 using var eventHash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
@@ -51,10 +55,12 @@ internal static class FullXmlInventory
                 using var objectIndexHash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
                 using var scalarIndexHash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
                 using var collectionIndexHash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+                using var fieldPathIndexHash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
                 normalizedTempPath = outputPath + "." + Guid.NewGuid().ToString("N") + ".normalized.tmp";
                 objectIndexTempPath = outputPath + "." + Guid.NewGuid().ToString("N") + ".objects.tmp";
                 scalarIndexTempPath = outputPath + "." + Guid.NewGuid().ToString("N") + ".scalars.tmp";
                 collectionIndexTempPath = outputPath + "." + Guid.NewGuid().ToString("N") + ".collections.tmp";
+                fieldPathIndexTempPath = outputPath + "." + Guid.NewGuid().ToString("N") + ".fieldpaths.tmp";
                 using (var eventStream = zip.CreateEntry("xml-events.jsonl", CompressionLevel.Optimal).Open())
                 using (var modelTempStream = new FileStream(normalizedTempPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
                 using (var objectIndexTempStream = new FileStream(objectIndexTempPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
@@ -118,6 +124,17 @@ internal static class FullXmlInventory
                         collectionIndexBytes += bytes.LongLength + 1;
                         collectionIndexRecords++;
                     }
+                    FieldPathAccumulator? GetFieldPathAccumulator(string? fieldPath, string? className)
+                    {
+                        if (string.IsNullOrWhiteSpace(fieldPath)) return null;
+                        var key = (fieldPath, className);
+                        if (!fieldPathStatistics.TryGetValue(key, out var accumulator))
+                        {
+                            accumulator = new FieldPathAccumulator();
+                            fieldPathStatistics.Add(key, accumulator);
+                        }
+                        return accumulator;
+                    }
                     long Node(long? parent, string? fieldPath = null, long? nearestObjectNodeId = null,
                         string? nearestObjectClassCandidate = null, long? closesNodeId = null)
                     {
@@ -144,6 +161,9 @@ internal static class FullXmlInventory
                             empty = reader.NodeType == XmlNodeType.Element && reader.IsEmptyElement });
                         var owningObjectNodeId = candidateClass is not null ? id : nearestObjectNodeId;
                         var owningObjectClass = candidateClass ?? nearestObjectClassCandidate;
+                        var pathAccumulator = GetFieldPathAccumulator(fieldPath, owningObjectClass);
+                        if (pathAccumulator is not null)
+                            pathAccumulator.NodeTypeCounts[type] = pathAccumulator.NodeTypeCounts.GetValueOrDefault(type) + 1;
                         if (candidateClass is not null)
                             EmitObjectIndex(new { recordType = "object-candidate", objectNodeId = id,
                                 parentObjectNodeId = nearestObjectNodeId, classNameCandidate = candidateClass,
@@ -188,6 +208,7 @@ internal static class FullXmlInventory
                                         chunkIndex = part, fieldPath, nearestObjectNodeId = owningObjectNodeId,
                                         nearestObjectClassCandidate = owningObjectClass,
                                         rawValue = value, semanticStatus = "unverified-xml-value" });
+                                    if (pathAccumulator is not null) pathAccumulator.ValueChunks++;
                                     part++;
                                     chunks++;
                                 }
@@ -200,16 +221,24 @@ internal static class FullXmlInventory
                                     chunkIndex = part, fieldPath, nearestObjectNodeId = owningObjectNodeId,
                                     nearestObjectClassCandidate = owningObjectClass,
                                     rawValue = reader.Value, semanticStatus = "unverified-xml-value" });
+                                if (pathAccumulator is not null) pathAccumulator.ValueChunks++;
                                 chunks++;
                             }
                             if (scalarEligible && !scalarTooLong)
                             {
                                 var completeValue = scalarValue.ToString();
+                                var lexicalType = ClassifyLexicalValue(completeValue);
                                 EmitScalarIndex(new { recordType = "scalar-candidate", sourceNodeId = id,
                                     fieldPath, nearestObjectNodeId = owningObjectNodeId,
                                     nearestObjectClassCandidate = owningObjectClass,
-                                    rawValue = completeValue, lexicalTypeCandidate = ClassifyLexicalValue(completeValue),
+                                    rawValue = completeValue, lexicalTypeCandidate = lexicalType,
                                     semanticStatus = "unverified-lexical-candidate" });
+                                if (pathAccumulator is not null)
+                                {
+                                    pathAccumulator.ScalarCandidates++;
+                                    pathAccumulator.LexicalTypeCounts[lexicalType] =
+                                        pathAccumulator.LexicalTypeCounts.GetValueOrDefault(lexicalType) + 1;
+                                }
                             }
                         }
                         return id;
@@ -291,6 +320,15 @@ internal static class FullXmlInventory
                             else if (liCount > 0)
                                 collectionShape = "mixed-li-container-candidate";
                             if (collectionShape is not null)
+                            {
+                                var collectionAccumulator = GetFieldPathAccumulator(
+                                    closingFrame.FieldPath, closingFrame.NearestObjectClassCandidate);
+                                if (collectionAccumulator is not null)
+                                {
+                                    collectionAccumulator.CollectionCandidates++;
+                                    collectionAccumulator.CollectionShapeCounts[collectionShape] =
+                                        collectionAccumulator.CollectionShapeCounts.GetValueOrDefault(collectionShape) + 1;
+                                }
                                 EmitCollectionIndex(new { recordType = "collection-shape-candidate",
                                     containerNodeId = closingFrame.NodeId, fieldPath = closingFrame.FieldPath,
                                     elementName = closingFrame.Name, shapeCandidate = collectionShape,
@@ -301,6 +339,7 @@ internal static class FullXmlInventory
                                     hasKeyValueEntry = closingFrame.HasKeyValueLi,
                                     hasClassTypedListItem = closingFrame.HasClassTypedLi,
                                     semanticStatus = "unverified-xml-collection-shape" });
+                            }
                         }
                         else
                         {
@@ -344,14 +383,55 @@ internal static class FullXmlInventory
                     collectionIndexInput.CopyTo(collectionIndexEntry);
                 File.Delete(collectionIndexTempPath);
                 collectionIndexTempPath = null;
+                using (var fieldPathWriter = new StreamWriter(fieldPathIndexTempPath, false, new UTF8Encoding(false)))
+                {
+                    foreach (var item in fieldPathStatistics.OrderBy(x => x.Key.Path, StringComparer.Ordinal)
+                                 .ThenBy(x => x.Key.ClassName, StringComparer.Ordinal))
+                    {
+                        var record = new
+                        {
+                            recordType = "field-path-statistics",
+                            fieldPath = item.Key.Path,
+                            nearestObjectClassCandidate = item.Key.ClassName,
+                            nodeTypeCounts = item.Value.NodeTypeCounts,
+                            valueChunks = item.Value.ValueChunks,
+                            scalarCandidates = item.Value.ScalarCandidates,
+                            lexicalTypeCounts = item.Value.LexicalTypeCounts,
+                            collectionCandidates = item.Value.CollectionCandidates,
+                            collectionShapeCounts = item.Value.CollectionShapeCounts,
+                            semanticStatus = "unverified-aggregate-xml-evidence"
+                        };
+                        var bytes = JsonSerializer.SerializeToUtf8Bytes(record);
+                        fieldPathWriter.BaseStream.Write(bytes);
+                        fieldPathWriter.BaseStream.WriteByte(10);
+                    }
+                }
+                using (var fieldPathInput = File.OpenRead(fieldPathIndexTempPath))
+                {
+                    var buffer = new byte[81920];
+                    int read;
+                    while ((read = fieldPathInput.Read(buffer, 0, buffer.Length)) > 0)
+                    {
+                        fieldPathIndexHash.AppendData(buffer, 0, read);
+                        fieldPathIndexBytes += read;
+                        for (var i = 0; i < read; i++) if (buffer[i] == 10) fieldPathIndexRecords++;
+                    }
+                }
+                using (var fieldPathEntry = zip.CreateEntry("field-path-statistics.jsonl", CompressionLevel.Optimal).Open())
+                using (var fieldPathInput = File.OpenRead(fieldPathIndexTempPath))
+                    fieldPathInput.CopyTo(fieldPathEntry);
+                File.Delete(fieldPathIndexTempPath);
+                fieldPathIndexTempPath = null;
 
-                manifest = new Manifest("1.4", sourceHash, sourceBytes,
+                manifest = new Manifest("1.5", sourceHash, sourceBytes,
                     Convert.ToHexString(eventHash.GetHashAndReset()), eventBytes, sequence, elements,
                     attributes, chunks, types, Convert.ToHexString(modelHash.GetHashAndReset()),
                     modelBytes, modelRecords, Convert.ToHexString(objectIndexHash.GetHashAndReset()),
                     objectIndexBytes, objectIndexRecords, Convert.ToHexString(scalarIndexHash.GetHashAndReset()),
                     scalarIndexBytes, scalarIndexRecords, Convert.ToHexString(collectionIndexHash.GetHashAndReset()),
-                    collectionIndexBytes, collectionIndexRecords, false);
+                    collectionIndexBytes, collectionIndexRecords,
+                    Convert.ToHexString(fieldPathIndexHash.GetHashAndReset()), fieldPathIndexBytes,
+                    fieldPathIndexRecords, false);
                 using var manifestStream = zip.CreateEntry("manifest.json", CompressionLevel.Optimal).Open();
                 JsonSerializer.Serialize(manifestStream, manifest, new JsonSerializerOptions { WriteIndented = true });
             }
@@ -445,6 +525,22 @@ internal static class FullXmlInventory
                     collectionIndexLines != manifest.CollectionIndexRecords ||
                     Convert.ToHexString(collectionIndexHash.GetHashAndReset()) != manifest.CollectionIndexSha256)
                     throw new InvalidDataException("Collection shape candidate index integrity/count verification failed.");
+
+                var fieldPathIndex = zip.GetEntry("field-path-statistics.jsonl") ??
+                    throw new InvalidDataException("Missing field path statistics index.");
+                using var fieldPathIndexStream = fieldPathIndex.Open();
+                using var fieldPathIndexHash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+                long fieldPathIndexLength = 0, fieldPathIndexLines = 0;
+                while ((read = fieldPathIndexStream.Read(bytes, 0, bytes.Length)) > 0)
+                {
+                    fieldPathIndexHash.AppendData(bytes, 0, read);
+                    fieldPathIndexLength += read;
+                    for (var i = 0; i < read; i++) if (bytes[i] == 10) fieldPathIndexLines++;
+                }
+                if (fieldPathIndexLength != manifest.FieldPathIndexBytes ||
+                    fieldPathIndexLines != manifest.FieldPathIndexRecords ||
+                    Convert.ToHexString(fieldPathIndexHash.GetHashAndReset()) != manifest.FieldPathIndexSha256)
+                    throw new InvalidDataException("Field path statistics integrity/count verification failed.");
             }
             return manifest;
         }
@@ -458,9 +554,21 @@ internal static class FullXmlInventory
                 File.Delete(scalarIndexTempPath);
             if (collectionIndexTempPath is not null && File.Exists(collectionIndexTempPath))
                 File.Delete(collectionIndexTempPath);
+            if (fieldPathIndexTempPath is not null && File.Exists(fieldPathIndexTempPath))
+                File.Delete(fieldPathIndexTempPath);
             if (created) File.Delete(outputPath);
             throw;
         }
+    }
+
+    private sealed class FieldPathAccumulator
+    {
+        public Dictionary<string, long> NodeTypeCounts { get; } = new(StringComparer.Ordinal);
+        public long ValueChunks { get; set; }
+        public long ScalarCandidates { get; set; }
+        public Dictionary<string, long> LexicalTypeCounts { get; } = new(StringComparer.Ordinal);
+        public long CollectionCandidates { get; set; }
+        public Dictionary<string, long> CollectionShapeCounts { get; } = new(StringComparer.Ordinal);
     }
 
     private sealed class ElementFrame(long nodeId, string fieldPath, string name,
