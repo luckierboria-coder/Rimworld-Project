@@ -256,3 +256,10 @@ This identifies the declared API shape (for example, a string label parameter or
 For direct `call`, `callvirt` and `newobj` instructions, the IL report includes a basic-block-local evaluation-stack approximation. Where enough stack context is available, candidate values are associated with the target method's parameter index, type and metadata name, including the source IL instruction offset.
 
 The analysis retains string literals, integer constants, null and unknown values. It resets stack state at branch targets/control-flow transfers and reports insufficient context rather than guessing. This is not a complete CLR control-flow/data-flow analysis: exception handlers, branch merges, indirect calls, delegates, reflection, Harmony patches and unknown variable stack effects remain unresolved. Argument candidates are static evidence, not runtime proof.
+
+
+### M1.6-B.4 — Enum and Scribe-state candidates
+
+The IL report reads enum literal constants from the inspected assembly. Integer arguments are associated with enum member names only when the call parameter's exact enum type is defined in that same assembly; aliases are preserved. Integer constants elsewhere in lifecycle methods also receive candidate names for enum types containing `LookMode` or `LoadSaveMode`, which helps identify collection modes and load-state comparisons such as `PostLoadInit`.
+
+Same-assembly field tokens are resolved to their declaring type, allowing Scribe state fields to be identified. Enum references defined only in another assembly remain unresolved; inspect the defining game assembly or provide a matching multi-assembly metadata source before claiming a resolution.
