@@ -58,6 +58,8 @@ The last accepted M1.5 increment in the project record is **M1.5.9**. Do not tre
 This is the next direction. Build on the existing `inspect-assembly` and `correlate-xml` foundations; do not restart the analyzer or replace its architecture.
 
 #### M1.6-A: Exact assembly evidence and catalog mapping
+
+The multi-assembly catalog now has an optional semantic metadata mode that retains enum literal values, lifecycle method signatures/parameter names, and Scribe/DefDatabase API method metadata across the supplied assembly set. This is intended to feed later cross-assembly call/enum resolution; it is not itself runtime semantic proof.
 - Inspect the exact `Assembly-CSharp.dll` for the game build currently supplied by the user, plus relevant original and Mod assemblies. The currently known baseline is 1.7.4985, but future game updates must be supported without source-code version hard-coding.
 - Preserve each assembly's file name, SHA-256, assembly identity/version, module MVID, assembly references, and the catalog provenance.
 - Map serialized Class candidates to actual types across the supplied assembly set; represent exact, ambiguous, unresolved and external-reference cases explicitly.
