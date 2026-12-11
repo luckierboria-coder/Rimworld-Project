@@ -127,3 +127,24 @@ Full XML inventory archives now include:
 - Manifest hashes and record/byte counts for both streams.
 
 Repeated sibling elements can share a structural field path; source node IDs are the unique identity. Candidate class labels are not runtime type validation. See [NORMALIZED-SAVE-DATA-MODEL.md](../docs/NORMALIZED-SAVE-DATA-MODEL.md).
+
+
+## Query a full XML inventory
+
+The full XML inventory is queryable without extracting or loading the complete archive into memory:
+
+```
+CSM.SaveAnalyzer query-xml --inventory A-full-xml.zip --class Verse.Pawn --out pawn-query.jsonl
+CSM.SaveAnalyzer query-xml --inventory A-full-xml.zip --path /savegame/maps --out map-fields.jsonl
+CSM.SaveAnalyzer query-xml --inventory A-full-xml.zip --path /savegame/maps/things/li/thingIDNumber --out thing-id-field.jsonl
+```
+
+- `--class` is an exact, case-sensitive candidate `Class` filter. The selected object subtree includes nested candidate objects.
+- `--path` is a structural field-path prefix filter. A path-only query includes candidate object headers for the nearest candidate ancestors and returns node/value records under that field path. Path boundaries are respected.
+- At least one of `--class` or `--path` is required.
+- Output is JSONL with query header, candidate-object records, matching normalized XML node/value records and a summary.
+- Before querying, the command verifies the raw source, XML event stream, normalized records and object-candidate index against the archive manifest SHA-256 hashes and counts.
+- Existing output files are never overwritten. The input save and inventory archive are read-only.
+- The query retains selected object node IDs in memory; very broad class filters can therefore use memory proportional to the number of selected candidate objects. It does not load the entire normalized record stream into memory.
+
+All class names and object ownership in this structural query remain unverified XML candidates, not runtime CLR type or Scribe validation.
