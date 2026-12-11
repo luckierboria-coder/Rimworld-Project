@@ -706,8 +706,14 @@ internal static class FullXmlInventory
         var fieldQueryOutput = Path.Combine(directory, "full-xml-query-field.jsonl");
         var fieldQuery = FullXmlQuery.Run(output, fieldQueryOutput, null, "/savegame/unknown/nested/#text");
         if (fieldQuery.MatchedObjectCount != 2 || fieldQuery.IncludedObjectCount != 2 ||
-            fieldQuery.MatchedRecordCount != 2)
+            fieldQuery.MatchedRecordCount != 3 || fieldQuery.MatchedNormalizedRecordCount != 2 ||
+            fieldQuery.MatchedScalarCandidateCount != 1 || fieldQuery.MatchedCollectionCandidateCount != 0)
             throw new InvalidOperationException("Exact scalar field-path query did not isolate the field value and its node.");
+        var collectionQueryOutput = Path.Combine(directory, "full-xml-query-collection.jsonl");
+        var collectionQuery = FullXmlQuery.Run(output, collectionQueryOutput, "Example.Mod", "/savegame/unknown/list");
+        if (collectionQuery.MatchedCollectionCandidateCount != 1 ||
+            collectionQuery.MatchedNormalizedRecordCount == 0)
+            throw new InvalidOperationException("Query did not return collection shape candidate evidence.");
         var boundaryQueryOutput = Path.Combine(directory, "full-xml-query-boundary.jsonl");
         var boundaryQuery = FullXmlQuery.Run(output, boundaryQueryOutput, null, "/savegame/unknownish");
         if (boundaryQuery.IncludedObjectCount != 0 || boundaryQuery.MatchedRecordCount != 0)
@@ -719,6 +725,6 @@ internal static class FullXmlInventory
         if (!rejected || originalOutputHash != Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(output))))
             throw new InvalidOperationException("Existing inventory output was overwritten.");
         Console.WriteLine("- Full XML event coverage, long text, source bytes and output immutability: PASS");
-        Console.WriteLine("- Full XML class/path query, nested-object inclusion and path-boundary filtering: PASS");
+        Console.WriteLine("- Full XML class/path query, scalar and collection evidence, nested-object inclusion and path-boundary filtering: PASS");
     }
 }
