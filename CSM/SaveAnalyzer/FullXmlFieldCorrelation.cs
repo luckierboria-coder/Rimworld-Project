@@ -17,18 +17,28 @@ internal sealed record FullXmlFieldCorrelationResult(
     long UnresolvedClassCandidates,
     long MatchedFieldNames,
     long MatchedPropertyNames,
-    long UnmatchedMemberNames);
+    long UnmatchedMemberNames,
+    string CatalogSourceKind,
+    int CatalogAssemblyCount,
+    int CatalogTypeDefinitionCount);
 
 internal static class FullXmlFieldCorrelation
 {
+    private sealed record CatalogProvenance(string AssemblyName, string AssemblyVersion,
+        string AssemblySha256, string ModuleVersionId, string RelativePath);
     private sealed record MemberCandidate(string Kind, string DeclaredType, string Attributes,
-        string DeclaringType, int InheritanceDepth);
-    private sealed class TypeCandidate(string fullName, string baseType)
+        string DeclaringType, int InheritanceDepth, CatalogProvenance Provenance);
+    private sealed class TypeCandidate(string fullName, string baseType, CatalogProvenance provenance)
     {
         public string FullName { get; } = fullName;
         public string BaseType { get; } = baseType;
+        public CatalogProvenance Provenance { get; } = provenance;
         public Dictionary<string, List<MemberCandidate>> Members { get; } = new(StringComparer.Ordinal);
     }
+    private sealed record CatalogLoadResult(string SourceKind, string AssemblyName, string AssemblyVersion,
+        string Sha256, int AssemblyCount, int TypeCount,
+        Dictionary<string, List<TypeCandidate>> ExactTypes,
+        Dictionary<string, List<TypeCandidate>> SimpleTypes);
 
     public static FullXmlFieldCorrelationResult Run(string inventoryPath, string catalogPath, string outputPath)
     {
@@ -48,42 +58,12 @@ internal static class FullXmlFieldCorrelation
                 RequiredInt64(manifestRoot, "NormalizedModelBytes"),
                 RequiredInt64(manifestRoot, "NormalizedModelRecords"));
 
-            using var catalogStream = File.OpenRead(catalogPath);
-            using var catalogDocument = JsonDocument.Parse(catalogStream);
-            var catalogRoot = catalogDocument.RootElement;
-            var assemblyName = RequiredString(catalogRoot, "AssemblyName");
-            var assemblyVersion = RequiredString(catalogRoot, "AssemblyVersion");
-            var assemblyHash = RequiredString(catalogRoot, "Sha256");
-            var exactTypes = new Dictionary<string, TypeCandidate>(StringComparer.Ordinal);
-            var simpleTypes = new Dictionary<string, List<TypeCandidate>>(StringComparer.Ordinal);
-            if (!catalogRoot.TryGetProperty("Types", out var typesElement) || typesElement.ValueKind != JsonValueKind.Array)
-                throw new InvalidDataException("Assembly catalog has no Types array.");
-
-            foreach (var typeElement in typesElement.EnumerateArray())
-            {
-                var fullName = RequiredString(typeElement, "FullName");
-                var type = new TypeCandidate(fullName, OptionalString(typeElement, "BaseType"));
-                if (typeElement.TryGetProperty("Fields", out var fields) && fields.ValueKind == JsonValueKind.Array)
-                {
-                    foreach (var field in fields.EnumerateArray())
-                        AddMember(type, RequiredString(field, "Name"),
-                            new MemberCandidate("field", RequiredString(field, "FieldType"),
-                                OptionalString(field, "Attributes"), fullName, 0));
-                }
-                if (typeElement.TryGetProperty("Properties", out var properties) && properties.ValueKind == JsonValueKind.Array)
-                {
-                    foreach (var property in properties.EnumerateArray())
-                        AddMember(type, RequiredString(property, "Name"),
-                            new MemberCandidate("property", RequiredString(property, "PropertyType"),
-                                OptionalString(property, "Attributes"), fullName, 0));
-                }
-                if (!exactTypes.TryAdd(fullName, type))
-                    throw new InvalidDataException($"Duplicate type in assembly catalog: {fullName}.");
-                var simpleName = fullName[(fullName.LastIndexOf('.') + 1)..];
-                if (!simpleTypes.TryGetValue(simpleName, out var simpleList))
-                    simpleTypes.Add(simpleName, simpleList = []);
-                simpleList.Add(type);
-            }
+            var catalog = LoadCatalog(catalogPath);
+            var assemblyName = catalog.AssemblyName;
+            var assemblyVersion = catalog.AssemblyVersion;
+            var assemblyHash = catalog.Sha256;
+            var exactTypes = catalog.ExactTypes;
+            var simpleTypes = catalog.SimpleTypes;
 
             using var output = new FileStream(outputPath, FileMode.CreateNew, FileAccess.Write, FileShare.None);
             created = true;
@@ -96,7 +76,10 @@ internal static class FullXmlFieldCorrelation
                 catalogAssemblyName = assemblyName,
                 catalogAssemblyVersion = assemblyVersion,
                 catalogAssemblySha256 = assemblyHash,
-                matchingRule = "Exact CLR type name and exact field/property name first; unique simple type-name matches are explicitly weaker candidates. This is metadata correlation only, not proof of Scribe binding."
+                catalogSourceKind = catalog.SourceKind,
+                catalogAssemblyCount = catalog.AssemblyCount,
+                catalogTypeDefinitionCount = catalog.TypeCount,
+                matchingRule = "Unique exact CLR type names and exact field/property names are preferred. Duplicate exact definitions and non-unique simple names remain ambiguous; no arbitrary assembly/type winner is selected. This is metadata correlation only, not proof of Scribe binding."
             }));
 
             long scanned = 0, correlated = 0, exactClass = 0, simpleClass = 0, unresolvedClass = 0;
@@ -134,10 +117,19 @@ internal static class FullXmlFieldCorrelation
                         classMatchStatus = "no-owner-class-candidate";
                         unresolvedClass++;
                     }
-                    else if (exactTypes.TryGetValue(className, out type))
+                    else if (exactTypes.TryGetValue(className, out var exactMatches))
                     {
-                        classMatchStatus = "exact-type-name";
-                        exactClass++;
+                        if (exactMatches.Count == 1)
+                        {
+                            type = exactMatches[0];
+                            classMatchStatus = "exact-type-name";
+                            exactClass++;
+                        }
+                        else
+                        {
+                            classMatchStatus = "ambiguous-exact-type-name";
+                            unresolvedClass++;
+                        }
                     }
                     else
                     {
@@ -167,18 +159,42 @@ internal static class FullXmlFieldCorrelation
                     var inheritanceDepth = 0;
                     var visitedBaseTypes = new HashSet<string>(StringComparer.Ordinal);
                     var currentType = type;
-                    while (currentType is not null && inheritanceDepth < 64 &&
-                        visitedBaseTypes.Add(currentType.FullName))
+                    var baseTypeResolutionStatus = type is null ? "not-applicable" : "root-no-base-type";
+                    while (currentType is not null)
                     {
+                        if (!visitedBaseTypes.Add(currentType.FullName))
+                        {
+                            baseTypeResolutionStatus = "base-type-cycle";
+                            break;
+                        }
                         if (currentType.Members.TryGetValue(fieldName, out var found))
                             memberMatches.AddRange(found.Select(member => member with
                             {
                                 InheritanceDepth = inheritanceDepth
                             }));
-                        if (string.IsNullOrWhiteSpace(currentType.BaseType) ||
-                            !exactTypes.TryGetValue(currentType.BaseType, out currentType))
+                        if (string.IsNullOrWhiteSpace(currentType.BaseType))
+                        {
+                            baseTypeResolutionStatus = "root-no-base-type";
                             break;
+                        }
+                        if (inheritanceDepth >= 64)
+                        {
+                            baseTypeResolutionStatus = "base-type-depth-limit";
+                            break;
+                        }
+                        if (!exactTypes.TryGetValue(currentType.BaseType, out var baseMatches))
+                        {
+                            baseTypeResolutionStatus = "base-type-not-in-catalog";
+                            break;
+                        }
+                        if (baseMatches.Count != 1)
+                        {
+                            baseTypeResolutionStatus = "ambiguous-base-type";
+                            break;
+                        }
+                        currentType = baseMatches[0];
                         inheritanceDepth++;
+                        baseTypeResolutionStatus = "resolved";
                     }
                     var memberStatus = memberMatches.Count switch
                     {
@@ -202,6 +218,15 @@ internal static class FullXmlFieldCorrelation
                         classNameCandidate = className,
                         catalogTypeName = type?.FullName,
                         classMatchStatus,
+                        baseTypeResolutionStatus,
+                        typeSourceAssembly = type is null ? null : new
+                        {
+                            type.Provenance.AssemblyName,
+                            type.Provenance.AssemblyVersion,
+                            type.Provenance.AssemblySha256,
+                            type.Provenance.ModuleVersionId,
+                            type.Provenance.RelativePath
+                        },
                         memberMatchStatus = memberStatus,
                         memberCandidates = memberMatches.Select(member => new
                         {
@@ -209,7 +234,15 @@ internal static class FullXmlFieldCorrelation
                             declaredType = member.DeclaredType,
                             attributes = member.Attributes,
                             declaringType = member.DeclaringType,
-                            inheritanceDepth = member.InheritanceDepth
+                            inheritanceDepth = member.InheritanceDepth,
+                            declaringAssembly = new
+                            {
+                                member.Provenance.AssemblyName,
+                                member.Provenance.AssemblyVersion,
+                                member.Provenance.AssemblySha256,
+                                member.Provenance.ModuleVersionId,
+                                member.Provenance.RelativePath
+                            }
                         }),
                         semanticStatus = "unverified-xml-to-clr-metadata-correlation"
                     }));
@@ -217,7 +250,8 @@ internal static class FullXmlFieldCorrelation
             }
             var result = new FullXmlFieldCorrelationResult(sourceHash, assemblyName, assemblyVersion,
                 assemblyHash, scanned, correlated, exactClass, simpleClass, unresolvedClass,
-                matchedFields, matchedProperties, unmatchedMembers);
+                matchedFields, matchedProperties, unmatchedMembers, catalog.SourceKind,
+                catalog.AssemblyCount, catalog.TypeCount);
             writer.WriteLine(JsonSerializer.Serialize(new
             {
                 recordType = "field-correlation-summary",
@@ -225,6 +259,9 @@ internal static class FullXmlFieldCorrelation
                 result.CatalogAssemblyName,
                 result.CatalogAssemblyVersion,
                 result.CatalogAssemblySha256,
+                result.CatalogSourceKind,
+                result.CatalogAssemblyCount,
+                result.CatalogTypeDefinitionCount,
                 result.ScannedNormalizedRecords,
                 result.CorrelatedXmlFieldNodes,
                 result.ExactClassMatches,
@@ -241,6 +278,95 @@ internal static class FullXmlFieldCorrelation
         {
             if (created && File.Exists(outputPath)) File.Delete(outputPath);
             throw;
+        }
+    }
+
+    private static CatalogLoadResult LoadCatalog(string catalogPath)
+    {
+        var exactTypes = new Dictionary<string, List<TypeCandidate>>(StringComparer.Ordinal);
+        var simpleTypes = new Dictionary<string, List<TypeCandidate>>(StringComparer.Ordinal);
+        var assemblies = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var typeCount = 0;
+
+        void AddType(JsonElement typeElement, CatalogProvenance provenance)
+        {
+            var fullName = RequiredString(typeElement, "FullName");
+            var type = new TypeCandidate(fullName, OptionalString(typeElement, "BaseType"), provenance);
+            if (typeElement.TryGetProperty("Fields", out var fields) && fields.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var field in fields.EnumerateArray())
+                    AddMember(type, RequiredString(field, "Name"),
+                        new MemberCandidate("field", RequiredString(field, "FieldType"),
+                            OptionalString(field, "Attributes"), fullName, 0, provenance));
+            }
+            if (typeElement.TryGetProperty("Properties", out var properties) && properties.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var property in properties.EnumerateArray())
+                    AddMember(type, RequiredString(property, "Name"),
+                        new MemberCandidate("property", RequiredString(property, "PropertyType"),
+                            OptionalString(property, "Attributes"), fullName, 0, provenance));
+            }
+            if (!exactTypes.TryGetValue(fullName, out var exact))
+                exactTypes.Add(fullName, exact = []);
+            exact.Add(type);
+            var simpleName = fullName[(fullName.LastIndexOf('.') + 1)..];
+            if (!simpleTypes.TryGetValue(simpleName, out var simple))
+                simpleTypes.Add(simpleName, simple = []);
+            simple.Add(type);
+            assemblies.Add(provenance.AssemblyName + "|" + provenance.AssemblyVersion + "|" +
+                provenance.AssemblySha256 + "|" + provenance.ModuleVersionId);
+            typeCount++;
+        }
+
+        if (Path.GetExtension(catalogPath).Equals(".jsonl", StringComparison.OrdinalIgnoreCase))
+        {
+            using (var stream = File.OpenRead(catalogPath))
+            using (var reader = new StreamReader(stream, Encoding.UTF8, true))
+            {
+                string? line;
+                while ((line = reader.ReadLine()) is not null)
+                {
+                    if (string.IsNullOrWhiteSpace(line)) continue;
+                    using var document = JsonDocument.Parse(line);
+                    var root = document.RootElement;
+                    if (!root.TryGetProperty("sourceAssembly", out var source) ||
+                        !root.TryGetProperty("type", out var typeElement))
+                        throw new InvalidDataException("Assembly-set JSONL record must contain sourceAssembly and type.");
+                    var provenance = new CatalogProvenance(
+                        RequiredString(source, "AssemblyName"),
+                        RequiredString(source, "AssemblyVersion"),
+                        RequiredString(source, "Sha256"),
+                        RequiredString(source, "ModuleVersionId"),
+                        RequiredString(source, "relativePath"));
+                    AddType(typeElement, provenance);
+                }
+            }
+            if (typeCount == 0)
+                throw new InvalidDataException("Assembly-set JSONL catalog contains no type definitions.");
+            using var hashStream = File.OpenRead(catalogPath);
+            var hash = Convert.ToHexString(SHA256.HashData(hashStream));
+            return new CatalogLoadResult("assembly-set-jsonl", "<assembly-set>", "<multiple>",
+                hash, assemblies.Count, typeCount, exactTypes, simpleTypes);
+        }
+
+        using (var stream = File.OpenRead(catalogPath))
+        using (var document = JsonDocument.Parse(stream))
+        {
+            var root = document.RootElement;
+            var assemblyName = RequiredString(root, "AssemblyName");
+            var assemblyVersion = RequiredString(root, "AssemblyVersion");
+            var assemblyHash = RequiredString(root, "Sha256");
+            var moduleVersionId = OptionalString(root, "ModuleVersionId");
+            if (!root.TryGetProperty("Types", out var types) || types.ValueKind != JsonValueKind.Array)
+                throw new InvalidDataException("Assembly catalog has no Types array.");
+            var provenance = new CatalogProvenance(assemblyName, assemblyVersion, assemblyHash,
+                moduleVersionId, Path.GetFileName(catalogPath));
+            foreach (var type in types.EnumerateArray())
+                AddType(type, provenance);
+            if (typeCount == 0)
+                throw new InvalidDataException("Assembly catalog contains no type definitions.");
+            return new CatalogLoadResult("single-assembly-json", assemblyName, assemblyVersion,
+                assemblyHash, 1, typeCount, exactTypes, simpleTypes);
         }
     }
 
