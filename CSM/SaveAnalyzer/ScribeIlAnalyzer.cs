@@ -31,7 +31,8 @@ internal sealed record ScribeIlInspectionResult(
 /// </summary>
 internal static class ScribeIlAnalyzer
 {
-    private sealed record MethodTarget(string DeclaringType, string Name, string Signature, List<string> ParameterNames)
+    private sealed record MethodTarget(string DeclaringType, string Name, string Signature,
+        List<string> ParameterTypes, List<string> ParameterNames, bool HasThis, bool ReturnsValue)
     {
         public string Display => DeclaringType + "::" + Name;
     }
@@ -49,7 +50,14 @@ internal static class ScribeIlAnalyzer
         string? TokenKind,
         string? TokenTarget,
         string? TokenSignature,
-        List<string>? TokenParameterNames);
+        List<string>? TokenParameterNames,
+        MethodTarget? ResolvedMethod,
+        OpCode OpCodeInfo,
+        List<int> BranchTargets);
+    private sealed record StackValue(string Kind, string? Value, int SourceOffset);
+    private sealed record CallArgumentCandidate(int ParameterIndex, string ParameterName,
+        string ParameterType, string ValueKind, string? Value, int SourceInstructionOffset);
+    private sealed record CallArgumentAnalysis(string Status, List<CallArgumentCandidate> Arguments);
 
     private static readonly HashSet<string> LifecycleMethodNames = new(StringComparer.Ordinal)
     {
@@ -127,6 +135,7 @@ internal static class ScribeIlAnalyzer
                         var body = peReader.GetMethodBody(method.RelativeVirtualAddress);
                         var il = body.GetILBytes() ?? Array.Empty<byte>();
                         var instructions = DecodeInstructions(reader, il, methodOwners);
+                        var callArgumentAnalyses = AnalyzeCallArguments(instructions);
                         var methodStringLiteralCount = instructions.Count(item => item.StringLiteral is not null);
                         var stringLiterals = instructions
                             .Where(item => item.StringLiteral is not null)
@@ -162,6 +171,10 @@ internal static class ScribeIlAnalyzer
                                             target = item.TokenTarget,
                                             targetSignature = item.TokenSignature,
                                             targetParameterNames = item.TokenParameterNames ?? [],
+                                            argumentMappingStatus = callArgumentAnalyses.TryGetValue(item.Offset, out var argumentAnalysis)
+                                                ? argumentAnalysis.Status : "unavailable",
+                                            argumentCandidates = callArgumentAnalyses.TryGetValue(item.Offset, out argumentAnalysis)
+                                                ? argumentAnalysis.Arguments : [],
                                             family,
                                             nearbyStringLiteralCandidates = nearby,
                                             nearbyIntegerConstantCandidates = nearbyInts
