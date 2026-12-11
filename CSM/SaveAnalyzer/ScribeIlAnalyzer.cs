@@ -125,6 +125,7 @@ internal static class ScribeIlAnalyzer
                         var body = peReader.GetMethodBody(method.RelativeVirtualAddress);
                         var il = body.GetILBytes() ?? Array.Empty<byte>();
                         var instructions = DecodeInstructions(reader, il, methodOwners);
+                        var methodStringLiteralCount = instructions.Count(item => item.StringLiteral is not null);
                         var stringLiterals = instructions
                             .Where(item => item.StringLiteral is not null)
                             .Select(item => new { offset = item.Offset, value = item.StringLiteral })
@@ -183,7 +184,7 @@ internal static class ScribeIlAnalyzer
                         }
 
                         instructionCount += instructions.Count;
-                        stringLiteralCount += stringLiterals.Count;
+                        stringLiteralCount += methodStringLiteralCount;
                         methodsWriter.WriteLine(JsonSerializer.Serialize(new
                         {
                             recordType = "il-method",
@@ -193,6 +194,7 @@ internal static class ScribeIlAnalyzer
                             relativeVirtualAddress = method.RelativeVirtualAddress,
                             bodySize = il.Length,
                             instructionCount = instructions.Count,
+                            stringLiteralCount = methodStringLiteralCount,
                             stringLiterals,
                             scribeAndDefCallSites = calls,
                             scribeStateFieldAccesses = fields,
@@ -282,18 +284,18 @@ internal static class ScribeIlAnalyzer
 
     public static void SelfTest(string assemblyPath, string outputPrefix)
     {
-        var result = Run(assemblyPath, outputPrefix, allMethods: true);
-        if (result.MethodRecordCount == 0 || result.InstructionCount == 0 || result.StringLiteralCount == 0)
+        var allMethods = Run(assemblyPath, outputPrefix + "-all", allMethods: true);
+        if (allMethods.MethodRecordCount == 0 || allMethods.InstructionCount == 0 || allMethods.StringLiteralCount == 0)
             throw new InvalidOperationException("PE IL body decoding self-test did not produce method/instruction/string-literal records.");
 
         var foundTargetMethod = false;
-        foreach (var line in File.ReadLines(result.MethodsPath))
+        foreach (var line in File.ReadLines(allMethods.MethodsPath))
         {
             using var document = JsonDocument.Parse(line);
             var root = document.RootElement;
             if (root.TryGetProperty("methodName", out var name) &&
                 name.GetString() == "RunAssemblySetInspection" &&
-                root.GetProperty("stringLiterals").GetArrayLength() > 0)
+                root.GetProperty("stringLiteralCount").GetInt32() > 0)
             {
                 foundTargetMethod = true;
                 break;
@@ -301,6 +303,44 @@ internal static class ScribeIlAnalyzer
         }
         if (!foundTargetMethod)
             throw new InvalidOperationException("PE IL token/ldstr decoding self-test did not find its synthetic target method.");
+
+        var lifecycle = Run(assemblyPath, outputPrefix + "-lifecycle", allMethods: false);
+        var foundScribeCall = false;
+        foreach (var line in File.ReadLines(lifecycle.MethodsPath))
+        {
+            using var document = JsonDocument.Parse(line);
+            var root = document.RootElement;
+            if (root.TryGetProperty("methodName", out var name) && name.GetString() == "ExposeData" &&
+                root.GetProperty("scribeAndDefCallSites").EnumerateArray().Any(call =>
+                    call.GetProperty("family").GetString() == "Scribe_Values" &&
+                    call.GetProperty("nearbyStringLiteralCandidates").EnumerateArray().Any(literal =>
+                        literal.GetProperty("value").GetString() == "synthetic-scribe-label")))
+            {
+                foundScribeCall = true;
+                break;
+            }
+        }
+        if (!foundScribeCall || lifecycle.ScribeCallCount == 0)
+            throw new InvalidOperationException("Scribe lifecycle/callsite/label-candidate IL self-test failed.");
+    }
+
+    private static class SyntheticScribe_Values
+    {
+        public static void Look(ref int value, string label)
+        {
+            _ = value;
+            _ = label;
+        }
+    }
+
+    private static class SyntheticScribeFixture
+    {
+        private static int value;
+
+        public static void ExposeData()
+        {
+            SyntheticScribe_Values.Look(ref value, "synthetic-scribe-label");
+        }
     }
 
     private static List<Instruction> DecodeInstructions(
