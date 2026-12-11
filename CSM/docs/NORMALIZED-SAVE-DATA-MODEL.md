@@ -22,11 +22,12 @@ The manifest's `NormalizedModelSha256`, `NormalizedModelBytes` and `NormalizedMo
 Fields:
 
 - `sourceNodeId`: monotonically increasing ID matching the source node ID in `xml-events.jsonl`.
-- `parentNodeId`: parent source node ID, or null for document-level nodes.
+- `parentNodeId`: parent source node ID, or null for document-level nodes. End-element records point to the enclosing parent and use `closesNodeId` to identify the matching start-element record.
 - `nodeType`: XmlReader node kind (Element, Attribute, Text, CDATA, Comment, EndElement, etc.).
 - `depth`: XML reader depth.
 - `name`, `prefix`, `namespaceUri`: XML qualified-name components.
 - `isEmptyElement`: empty-element marker.
+- `closesNodeId`: present on EndElement records; points to the corresponding opening element record.
 - `candidateObjectClass`: unqualified `Class` attribute on an element, when present. This is only a candidate class label, not proof that the game can instantiate the type.
 - `semanticStatus`: currently `unverified-xml-structure`.
 
