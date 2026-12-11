@@ -675,7 +675,7 @@ internal static class ScribeIlAnalyzer
     }
 
     private static Dictionary<int, CallArgumentAnalysis> AnalyzeCallArguments(
-        IReadOnlyList<Instruction> instructions, IReadOnlyDictionary<string, List<string>> enumConstants)
+        IReadOnlyList<Instruction> instructions, IReadOnlyDictionary<string, List<EnumValueCandidate>> enumConstants)
     {
         var branchTargets = instructions.SelectMany(item => item.BranchTargets).ToHashSet();
         var stack = new List<StackValue>();
@@ -704,7 +704,7 @@ internal static class ScribeIlAnalyzer
                             !string.IsNullOrWhiteSpace(target.ParameterNames[parameterIndex])
                             ? target.ParameterNames[parameterIndex] : "arg" + parameterIndex;
                         var parameterType = target.ParameterTypes[parameterIndex];
-                        var enumValueCandidates = new List<string>();
+                        var enumValueCandidates = new List<EnumValueCandidate>();
                         if (value.Kind == "integer-constant" &&
                             int.TryParse(value.Value, System.Globalization.NumberStyles.Integer,
                                 System.Globalization.CultureInfo.InvariantCulture, out var enumValue) &&
