@@ -836,7 +836,7 @@ internal static class FullXmlInventory
             AssemblyName = "SyntheticRimWorld",
             AssemblyVersion = "1.7.4985.0",
             Sha256 = new string('A', 64),
-            Types = new[]
+            Types = new object[]
             {
                 new
                 {
