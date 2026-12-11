@@ -386,7 +386,7 @@ internal static class ScribeIlAnalyzer
             apiCatalogPath, apiCatalog?.Sha256, issueCount, methodsPath, manifestPath);
     }
 
-    public static void SelfTest(string assemblyPath, string outputPrefix)
+    public static void SelfTest(string assemblyPath, string outputPrefix, string? apiCatalogPath = null)
     {
         var allMethods = Run(assemblyPath, outputPrefix + "-all", allMethods: true);
         if (allMethods.MethodRecordCount == 0 || allMethods.InstructionCount == 0 || allMethods.StringLiteralCount == 0)
@@ -408,7 +408,7 @@ internal static class ScribeIlAnalyzer
         if (!foundTargetMethod)
             throw new InvalidOperationException("PE IL token/ldstr decoding self-test did not find its synthetic target method.");
 
-        var lifecycle = Run(assemblyPath, outputPrefix + "-lifecycle", allMethods: false);
+        var lifecycle = Run(assemblyPath, outputPrefix + "-lifecycle", allMethods: false, apiCatalogPath: apiCatalogPath);
         var foundScribeCall = false;
         var foundEnumValue = false;
         var foundLoadSaveModeState = false;
@@ -449,6 +449,44 @@ internal static class ScribeIlAnalyzer
         if (!foundScribeCall || !foundEnumValue || !foundLoadSaveModeState || !foundPostLoadEnumValue ||
             lifecycle.ScribeCallCount < 2 || lifecycle.EnumConstantCount < 6)
             throw new InvalidOperationException("Scribe callsite, argument mapping or enum-value IL self-test failed.");
+
+        if (!string.IsNullOrWhiteSpace(apiCatalogPath))
+        {
+            var catalog = LoadApiCatalog(apiCatalogPath);
+            if (catalog.MethodCount == 0 || catalog.EnumConstantCount == 0)
+                throw new InvalidOperationException("External semantic API catalog did not load method/enum records.");
+
+            var externalReference = new MethodTarget(
+                "CSM.SaveAnalyzer.ScribeIlAnalyzer+SyntheticScribe_Values", "Look",
+                "Void Look(Int32&, String)", ["Int32&", "String"], [], "Void",
+                false, false, 0, "member-reference-signature-only",
+                null, null, null, null, null, []);
+            var resolved = ResolveExternalMethod(externalReference, catalog.Methods);
+            if (resolved.ResolutionStatus != "resolved-from-api-catalog" ||
+                !resolved.ParameterNames.Contains("label", StringComparer.Ordinal) ||
+                string.IsNullOrWhiteSpace(resolved.SourceAssemblySha256))
+                throw new InvalidOperationException("External API catalog method/parameter/provenance resolution test failed.");
+
+            var key = BuildMethodKey(externalReference.DeclaringType, externalReference.Name,
+                externalReference.ParameterTypes, externalReference.GenericParameterCount,
+                externalReference.HasThis, externalReference.ReturnType);
+            var ambiguousMethods = catalog.Methods.ToDictionary(item => item.Key, item => item.Value.ToList(), StringComparer.Ordinal);
+            var duplicateCandidate = resolved with
+            {
+                SourceAssemblySha256 = "SYNTHETIC-DIFFERENT-ASSEMBLY",
+                SourceAssemblyCandidates = ["synthetic-second-assembly"]
+            };
+            ambiguousMethods[key].Add(duplicateCandidate);
+            var ambiguous = ResolveExternalMethod(externalReference, ambiguousMethods);
+            if (ambiguous.ResolutionStatus != "ambiguous-api-catalog-definitions" ||
+                ambiguous.SourceAssemblyCandidates.Count < 2 || ambiguous.ParameterNames.Count != 0)
+                throw new InvalidOperationException("Ambiguous external method definitions were not preserved.");
+
+            var enumKey = "CSM.SaveAnalyzer.ScribeIlAnalyzer+SyntheticLookMode|2";
+            if (!catalog.EnumConstants.TryGetValue(enumKey, out var enumCandidates) ||
+                !enumCandidates.Any(candidate => candidate.Name == "Deep" && !string.IsNullOrWhiteSpace(candidate.AssemblySha256)))
+                throw new InvalidOperationException("External API catalog enum constant/provenance resolution test failed.");
+        }
     }
 
     private static class SyntheticScribe_Values
