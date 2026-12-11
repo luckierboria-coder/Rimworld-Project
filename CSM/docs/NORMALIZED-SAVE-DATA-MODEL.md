@@ -22,6 +22,9 @@ The manifest's `NormalizedModelSha256`, `NormalizedModelBytes` and `NormalizedMo
 Fields:
 
 - `sourceNodeId`: monotonically increasing ID matching the source node ID in `xml-events.jsonl`.
+- `fieldPath`: structural path from the XML document root, with attributes represented as `/@name` and non-element nodes represented by explicit markers such as `/#text`, `/#cdata` or `/#comment`. Repeated sibling names may share a path; use `sourceNodeId` for unique identity. Namespace URI remains a separate field and must be considered when comparing same-local-name fields across namespaces.
+- `nearestObjectNodeId`: nearest ancestor-or-self element carrying a candidate `Class` attribute, or null when no candidate object owns the node.
+- `nearestObjectClassCandidate`: the candidate class string associated with `nearestObjectNodeId`; it is not a verified runtime type.
 - `parentNodeId`: parent source node ID, or null for document-level nodes. End-element records point to the enclosing parent and use `closesNodeId` to identify the matching start-element record.
 - `nodeType`: XmlReader node kind (Element, Attribute, Text, CDATA, Comment, EndElement, etc.).
 - `xmlRole`: conservative XML-structural label (object-candidate, element, attribute, text, cdata, whitespace, significant-whitespace, end-element, comment, processing-instruction or other-xml-node). It is not a game semantic type.
@@ -39,6 +42,7 @@ Fields:
 
 - `sourceNodeId`: source node whose value this chunk belongs to.
 - `chunkIndex`: zero-based chunk index within the node.
+- `fieldPath`, `nearestObjectNodeId`, `nearestObjectClassCandidate`: copied from the owning XML node so scalar values can be queried by structural path and candidate object without reconstructing the XML tree.
 - `rawValue`: exact decoded character data returned by XmlReader for this chunk.
 - `semanticStatus`: currently `unverified-xml-value`.
 
@@ -64,4 +68,4 @@ Values are chunked to bound large text allocations. Consumers reconstruct a node
 
 ## Next schema work
 
-M1.5.2 follow-up work will add semantic field paths and query indexes while retaining source-node provenance. M1.5.3 will add versioned RimWorld type metadata and distinguish verified types from unresolved/custom types. Runtime validation remains a separate milestone.
+M1.5.3 adds structural field paths and nearest candidate-object ownership to normalized node/value records. The paths are structural hints, not unique keys where sibling names repeat. Next work will add typed collection/scalar interpretation and efficient field/object query indexes while retaining source-node provenance. Versioned RimWorld type metadata must still distinguish verified types from unresolved/custom types. Runtime validation remains a separate milestone.
