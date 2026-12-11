@@ -614,3 +614,13 @@ The existing bounded-memory limitation recorded in the current checkpoint remain
 - Added same-assembly field-owner resolution so Scribe state field references can be attributed to their declaring type rather than an unknown placeholder.
 - Synthetic fixture covers `LookMode.Deep`, `LoadSaveMode.PostLoadInit` and a Scribe-state field access. GitHub Actions run `48711097320` passed .NET build, synthetic self-tests, Linux portable publish/self-test, Windows portable publish/self-test and all three artifact uploads. Artifacts: `CSM-SaveAnalyzer-net10` (280,334 bytes), `CSM-SaveAnalyzer-linux-x64-portable` (33,081,661 bytes), `CSM-SaveAnalyzer-win-x64-portable` (33,125,988 bytes).
 - External enum references remain unresolved unless the enum-defining assembly is also inspected. This is static metadata/IL evidence, not runtime proof.
+
+## M1.6-A.3 — Semantic metadata in the multi-assembly catalog (implementation committed; CI pending)
+
+- Added optional `--include-semantic-members` to `inspect-assembly-set`.
+- The catalog can now retain lifecycle method definitions across types, plus methods declared by Scribe/DefDatabase/LookMode/LoadSaveMode types.
+- Method records include signature, return type, parameter types, parameter names, generic parameter count and instance/static calling shape.
+- Every type record now includes enum literal names, numeric values and constant types when the type is an enum.
+- Expanded default selected assembly audit tokens to include `LookMode` and `LoadSaveMode`.
+- Synthetic assembly-set test verifies that a nested enum's `Deep = 2` constant and a Scribe `Look` method's `label` parameter survive the JSONL catalog.
+- This catalog is groundwork for cross-assembly API/enum resolution; it does not establish runtime patch behavior or loaded DefDatabase state.
