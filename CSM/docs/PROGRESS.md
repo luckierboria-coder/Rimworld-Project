@@ -596,11 +596,21 @@ The existing bounded-memory limitation recorded in the current checkpoint remain
 - Historical context records an older `Managed.zip` for RimWorld 1.5.4063. That older assembly set must not be used as evidence for 1.7.4985 Scribe/DefDatabase semantics.
 
 
-## M1.6-B.3 — Conservative IL stack argument candidates (implementation committed; CI pending)
+## M1.6-B.3 — Conservative IL stack argument candidates (implemented; Linux and Windows CI passed)
 
 - Added a basic-block-local evaluation-stack approximation for direct `call`, `callvirt` and `newobj` instructions.
 - Uses decoded target parameter count, parameter types, in-assembly parameter names and opcode stack behavior to associate candidate stack values with call parameters.
 - Preserves string literals, integer constants and unknown stack values with their source IL offsets.
 - Resets stack state at branch targets and after control-flow transfers; marks insufficient context rather than inventing argument values.
-- Synthetic Scribe fixture asserts that `"synthetic-scribe-label"` is mapped to the `label` parameter candidate.
+- Synthetic Scribe fixture asserts that `"synthetic-scribe-label"` is mapped to the `label` parameter candidate. GitHub Actions run `48710344379` passed .NET build, synthetic self-tests, Linux portable publish/self-test, Windows portable publish/self-test and all three artifact uploads.
 - This is not full CLR data-flow analysis: branch merges, exception paths, indirect calls, reflection, and unknown variable stack effects can make mappings unavailable. Do not treat candidates as runtime proof.
+
+
+## M1.6-B.4 — LookMode/LoadSaveMode enum and Scribe state evidence (implementation committed; CI pending)
+
+- Added metadata extraction of enum literal constants from the inspected assembly.
+- Maps integer stack candidates to enum member names only when the parameter's exact enum type is defined in the inspected assembly; preserves aliases rather than choosing one.
+- Adds per-method integer-constant enum candidates for types whose names identify `LookMode` or `LoadSaveMode`, including load-state comparisons outside direct Scribe calls.
+- Added same-assembly field-owner resolution so Scribe state field references can be attributed to their declaring type rather than an unknown placeholder.
+- Synthetic fixture covers `LookMode.Deep`, `LoadSaveMode.PostLoadInit` and a Scribe-state field access.
+- External enum references remain unresolved unless the enum-defining assembly is also inspected. This is static metadata/IL evidence, not runtime proof.
