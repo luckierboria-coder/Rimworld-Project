@@ -624,3 +624,14 @@ The existing bounded-memory limitation recorded in the current checkpoint remain
 - Expanded default selected assembly audit tokens to include `LookMode` and `LoadSaveMode`.
 - Synthetic assembly-set test verifies that a nested enum's `Deep = 2` constant and a Scribe `Look` method's `label` parameter survive the JSONL catalog. GitHub Actions run `48712042136` passed .NET build, synthetic self-tests, Linux portable publish/self-test, Windows portable publish/self-test and all three artifact uploads. Artifacts: `CSM-SaveAnalyzer-net10` (283,083 bytes), `CSM-SaveAnalyzer-linux-x64-portable` (33,083,444 bytes), `CSM-SaveAnalyzer-win-x64-portable` (33,127,272 bytes).
 - This catalog is groundwork for cross-assembly API/enum resolution; it does not establish runtime patch behavior or loaded DefDatabase state.
+
+## M1.6-B.5 — Cross-assembly Scribe/DefDatabase API catalog resolution (implementation committed; CI pending)
+
+- Added optional `--api-catalog assembly-set.types.jsonl` to `inspect-scribe`.
+- Loads semantic method metadata and enum constants from the multi-assembly catalog, retaining source assembly name/version, SHA-256, MVID and relative path.
+- Resolves external MemberReference calls by declaring type, method name, generic arity, instance/static shape, return type and parameter signature.
+- Unique method matches enrich call-site records with external parameter names and source provenance.
+- Multiple distinct assembly definitions remain ambiguous; identical copies of the same assembly identity are deduplicated rather than creating false ambiguity.
+- External LookMode/LoadSaveMode enum candidates are merged with local definitions, retaining source provenance.
+- Synthetic self-test now feeds the assembly-set catalog back into Scribe inspection and verifies unique method resolution, parameter names, enum constants, provenance and deliberate ambiguity.
+- The catalog must match the exact game/Mod build set. Historical assemblies from other RimWorld versions must not be substituted.
