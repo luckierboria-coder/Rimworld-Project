@@ -429,3 +429,13 @@ feature/csm-m1-save-analyzer
 - Synthetic tests exercise unknown namespaced classes, attributes, long Unicode text, CDATA, comments, processing instructions, source immutability and existing-output preservation.
 - Implementation commits `64156b34a5bd9682e6a61b5bef4ed0597892917d` and `38a0b31b84911bb923ac61cde43b5f3ada6a34b1`.
 - This is structural coverage, not runtime semantic coverage. Next: canonical typed object/field mapping, unknown-field evidence, runtime type/Def registry and Scribe validation, then real-save acceptance. Runtime-only state not serialized in the input cannot be recovered from XML alone. No migration writer is authorized in this milestone.
+
+## M1.5.2 — Normalized XML object/field record layer (schema v1 implemented; CI pending)
+
+- Added `normalized-records.jsonl` to every full XML inventory archive. It emits one normalized `xml-node` record for each parser node and one `xml-value` record for each value chunk.
+- Node records carry source node ID, parent ID, XML node type/depth, qualified-name components, empty-element marker and an unverified candidate `Class` attribute. Value records carry source node ID, chunk index and raw decoded character data.
+- The manifest now includes normalized-model SHA-256, byte length and record count. Archive verification checks the normalized stream hash/count and requires its record count to equal the XML event count.
+- Synthetic tests verify unknown Mod Class retention, exact node/value coverage, parent-before-child provenance, value-to-node provenance, long Unicode chunks, source immutability and archive non-overwrite.
+- Markdown reports now expose normalized model counts and hash. Schema contract documented in `CSM/docs/NORMALIZED-SAVE-DATA-MODEL.md`.
+- Code commits: `3aa5b93f82f8755e2ce9e5c0f1f7b978657dad8f`, `dd4286d9bcba3adf517ccdaaacb89866f94d06a1`, `a7e474c71593244640ca87fe7573cdc8860d59c5`. Schema doc commit: `fd89a432d1fac23d43de9d2d511b1533980ed2be`.
+- This is a lossless structural record layer, not yet a semantic Pawn/Thing/Map field model. XML class labels remain candidates; Scribe and runtime type/Def validation are not performed. No migration writing is included.
