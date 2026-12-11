@@ -1,0 +1,540 @@
+using System.Buffers.Binary;
+using System.Reflection;
+using System.Reflection.Emit;
+using System.Reflection.Metadata;
+using System.Reflection.Metadata.Ecma335;
+using System.Reflection.PortableExecutable;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+
+namespace CSM.SaveAnalyzer;
+
+internal sealed record ScribeIlInspectionResult(
+    string AssemblyName,
+    string AssemblyVersion,
+    string AssemblySha256,
+    string ModuleVersionId,
+    int MethodRecordCount,
+    long InstructionCount,
+    long StringLiteralCount,
+    long ScribeCallCount,
+    long DefDatabaseCallCount,
+    long StateFieldAccessCount,
+    int IssueCount,
+    string MethodsPath,
+    string ManifestPath);
+
+/// <summary>
+/// Reads IL and metadata from a managed PE without loading or executing the inspected assembly.
+/// Nearby literals/constants are evidence candidates only; they are not proven Scribe argument bindings.
+/// </summary>
+internal static class ScribeIlAnalyzer
+{
+    private sealed record MethodTarget(string DeclaringType, string Name)
+    {
+        public string Display => DeclaringType + "::" + Name;
+    }
+
+    private sealed record FieldTarget(string DeclaringType, string Name)
+    {
+        public string Display => DeclaringType + "::" + Name;
+    }
+
+    private sealed record Instruction(
+        int Offset,
+        string OpCode,
+        string? StringLiteral,
+        int? IntegerConstant,
+        string? TokenKind,
+        string? TokenTarget);
+
+    private static readonly HashSet<string> LifecycleMethodNames = new(StringComparer.Ordinal)
+    {
+        "ExposeData", "ResolveReferences", "PostLoadInit", "PostLoad", "PostExposeData", "FinalizeInit"
+    };
+
+    private static readonly IReadOnlyDictionary<ushort, OpCode> OpCodeMap =
+        typeof(OpCodes).GetFields(BindingFlags.Public | BindingFlags.Static)
+            .Where(field => field.FieldType == typeof(OpCode))
+            .Select(field => (OpCode)field.GetValue(null)!)
+            .ToDictionary(opcode => unchecked((ushort)opcode.Value));
+
+    public static ScribeIlInspectionResult Run(string assemblyPath, string outputPrefix, bool allMethods)
+    {
+        var fullPath = Path.GetFullPath(assemblyPath);
+        var info = new FileInfo(fullPath);
+        if (!info.Exists) throw new FileNotFoundException("Assembly file not found.", fullPath);
+
+        string assemblyHash;
+        using (var hashStream = new FileStream(fullPath, FileMode.Open, FileAccess.Read, FileShare.Read))
+            assemblyHash = Convert.ToHexString(SHA256.HashData(hashStream));
+
+        var prefix = Path.GetFullPath(outputPrefix);
+        var outputDirectory = Path.GetDirectoryName(prefix);
+        if (!string.IsNullOrWhiteSpace(outputDirectory)) Directory.CreateDirectory(outputDirectory);
+        var methodsPath = prefix + ".methods.jsonl";
+        var issuesPath = prefix + ".issues.jsonl";
+        var manifestPath = prefix + ".manifest.json";
+
+        using var peStream = new FileStream(fullPath, FileMode.Open, FileAccess.Read, FileShare.Read);
+        using var peReader = new PEReader(peStream);
+        if (!peReader.HasMetadata) throw new BadImageFormatException("The PE file has no managed metadata.", fullPath);
+        var reader = peReader.GetMetadataReader();
+        if (!reader.IsAssembly) throw new BadImageFormatException("The PE metadata is not an assembly.", fullPath);
+
+        var assembly = reader.GetAssemblyDefinition();
+        var module = reader.GetModuleDefinition();
+        var assemblyName = reader.GetString(assembly.Name);
+        var assemblyVersion = assembly.Version.ToString();
+        var mvid = module.Mvid.IsNil ? string.Empty : reader.GetGuid(module.Mvid).ToString("D");
+
+        var methodOwners = new Dictionary<MethodDefinitionHandle, string>();
+        foreach (var typeHandle in reader.TypeDefinitions)
+        {
+            var type = reader.GetTypeDefinition(typeHandle);
+            var typeName = FormatTypeHandle(reader, typeHandle);
+            foreach (var methodHandle in type.GetMethods())
+                methodOwners[methodHandle] = typeName;
+        }
+
+        long instructionCount = 0;
+        long stringLiteralCount = 0;
+        long scribeCallCount = 0;
+        long defDatabaseCallCount = 0;
+        long stateFieldAccessCount = 0;
+        var methodRecordCount = 0;
+        var issueCount = 0;
+
+        using (var methodsWriter = new StreamWriter(methodsPath, false, new UTF8Encoding(false)))
+        using (var issuesWriter = new StreamWriter(issuesPath, false, new UTF8Encoding(false)))
+        {
+            foreach (var typeHandle in reader.TypeDefinitions)
+            {
+                var type = reader.GetTypeDefinition(typeHandle);
+                var typeName = FormatTypeHandle(reader, typeHandle);
+                foreach (var methodHandle in type.GetMethods())
+                {
+                    var method = reader.GetMethodDefinition(methodHandle);
+                    var methodName = reader.GetString(method.Name);
+                    if (!allMethods && !LifecycleMethodNames.Contains(methodName)) continue;
+                    if (method.RelativeVirtualAddress == 0) continue;
+
+                    try
+                    {
+                        var body = peReader.GetMethodBody(method.RelativeVirtualAddress);
+                        var il = body.GetILBytes().ToArray();
+                        var instructions = DecodeInstructions(reader, il, methodOwners);
+                        var stringLiterals = instructions
+                            .Where(item => item.StringLiteral is not null)
+                            .Select(item => new { offset = item.Offset, value = item.StringLiteral })
+                            .Take(256).ToList();
+
+                        var calls = new List<object>();
+                        var fields = new List<object>();
+                        for (var i = 0; i < instructions.Count; i++)
+                        {
+                            var item = instructions[i];
+                            if (item.TokenKind == "method" && item.TokenTarget is not null &&
+                                item.OpCode is "call" or "callvirt" or "newobj" or "ldftn" or "ldvirtftn")
+                            {
+                                var target = item.TokenTarget;
+                                if (TrySplitTarget(target, out var owner, out var name))
+                                {
+                                    var family = ClassifyMethod(owner, name);
+                                    if (family is not null)
+                                    {
+                                        var nearby = instructions.Skip(Math.Max(0, i - 8)).Take(i - Math.Max(0, i - 8))
+                                            .Where(previous => previous.StringLiteral is not null)
+                                            .Select(previous => new { offset = previous.Offset, value = previous.StringLiteral })
+                                            .ToList();
+                                        var nearbyInts = instructions.Skip(Math.Max(0, i - 8)).Take(i - Math.Max(0, i - 8))
+                                            .Where(previous => previous.IntegerConstant is not null)
+                                            .Select(previous => new { offset = previous.Offset, value = previous.IntegerConstant })
+                                            .ToList();
+                                        calls.Add(new
+                                        {
+                                            offset = item.Offset,
+                                            opcode = item.OpCode,
+                                            target = item.TokenTarget,
+                                            family,
+                                            nearbyStringLiteralCandidates = nearby,
+                                            nearbyIntegerConstantCandidates = nearbyInts
+                                        });
+                                        if (family.StartsWith("Scribe_", StringComparison.Ordinal)) scribeCallCount++;
+                                        if (family == "DefDatabase") defDatabaseCallCount++;
+                                    }
+                                }
+                            }
+
+                            if (item.TokenKind == "field" && item.TokenTarget is not null &&
+                                item.OpCode is "ldfld" or "ldflda" or "stfld" or "ldsfld" or "ldsflda" or "stsfld")
+                            {
+                                if (TrySplitTarget(item.TokenTarget, out var owner, out var name) &&
+                                    (owner.Contains("Scribe", StringComparison.Ordinal) ||
+                                     owner.Contains("LookMode", StringComparison.Ordinal) ||
+                                     owner.Contains("LoadSaveMode", StringComparison.Ordinal) ||
+                                     owner.Contains("DefDatabase", StringComparison.Ordinal)))
+                                {
+                                    fields.Add(new { offset = item.Offset, opcode = item.OpCode, target = item.TokenTarget });
+                                    stateFieldAccessCount++;
+                                }
+                            }
+                        }
+
+                        instructionCount += instructions.Count;
+                        stringLiteralCount += stringLiterals.Count;
+                        JsonSerializer.Serialize(methodsWriter, new
+                        {
+                            recordType = "il-method",
+                            declaringType = typeName,
+                            methodName,
+                            methodToken = MetadataTokens.GetToken(methodHandle),
+                            relativeVirtualAddress = method.RelativeVirtualAddress,
+                            bodySize = il.Length,
+                            instructionCount = instructions.Count,
+                            stringLiterals,
+                            scribeAndDefCallSites = calls,
+                            scribeStateFieldAccesses = fields,
+                            evidenceStatus = "static-il-callsite-candidate-not-runtime-verified",
+                            labelMappingWarning = "Nearby string literals and integer constants are candidates only; argument-to-parameter mapping is not proven by proximity."
+                        });
+                        methodsWriter.WriteLine();
+                        methodRecordCount++;
+                    }
+                    catch (Exception ex)
+                    {
+                        issueCount++;
+                        JsonSerializer.Serialize(issuesWriter, new
+                        {
+                            declaringType = typeName,
+                            methodName,
+                            methodToken = MetadataTokens.GetToken(methodHandle),
+                            status = "method-body-unreadable",
+                            exceptionType = ex.GetType().FullName,
+                            message = ex.Message
+                        });
+                        issuesWriter.WriteLine();
+                    }
+                }
+            }
+        }
+
+        static (long Bytes, string Sha256) FileEvidence(string path)
+        {
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+            return (stream.Length, Convert.ToHexString(SHA256.HashData(stream)));
+        }
+
+        var methodsEvidence = FileEvidence(methodsPath);
+        var issuesEvidence = FileEvidence(issuesPath);
+        var manifest = new
+        {
+            schemaVersion = 1,
+            generatedUtc = DateTimeOffset.UtcNow,
+            analyzerVersion = "0.4.0-alpha",
+            fileName = info.Name,
+            fileSizeBytes = info.Length,
+            assemblyName,
+            assemblyVersion,
+            assemblySha256 = assemblyHash,
+            moduleVersionId = mvid,
+            selectedMethodMode = allMethods ? "all-method-bodies" : "lifecycle-methods",
+            methodRecordCount,
+            instructionCount,
+            stringLiteralCount,
+            scribeCallCount,
+            defDatabaseCallCount,
+            stateFieldAccessCount,
+            issueCount,
+            records = new
+            {
+                methods = new { fileName = Path.GetFileName(methodsPath), bytes = methodsEvidence.Bytes, sha256 = methodsEvidence.Sha256, recordCount = methodRecordCount },
+                issues = new { fileName = Path.GetFileName(issuesPath), bytes = issuesEvidence.Bytes, sha256 = issuesEvidence.Sha256, recordCount = issueCount }
+            },
+            evidenceLimitations = new[]
+            {
+                "PE metadata and IL bytes were inspected without loading or executing the assembly.",
+                "Call sites identify statically referenced methods; indirect calls, delegates, reflection and runtime patching may alter behavior.",
+                "Nearby string literals and integer constants are not proven argument bindings.",
+                "A Scribe API call does not alone prove the runtime object was successfully serialized or loaded.",
+                "Use assemblies matching the current game and Mod build; no RimWorld patch version is hard-coded."
+            }
+        };
+        File.WriteAllText(manifestPath, JsonSerializer.Serialize(manifest, new JsonSerializerOptions { WriteIndented = true }), new UTF8Encoding(false));
+        File.WriteAllText(prefix + ".md",
+            "# CSM Scribe / DefDatabase IL Inspection\n\n" +
+            "- Assembly: " + assemblyName + " " + assemblyVersion + "\n" +
+            "- SHA-256: " + assemblyHash + "\n" +
+            "- MVID: " + mvid + "\n" +
+            "- Method bodies: " + methodRecordCount + "\n" +
+            "- IL instructions: " + instructionCount + "\n" +
+            "- String literals: " + stringLiteralCount + "\n" +
+            "- Scribe call-site candidates: " + scribeCallCount + "\n" +
+            "- DefDatabase call-site candidates: " + defDatabaseCallCount + "\n" +
+            "- Scribe/LookMode/LoadSaveMode field access candidates: " + stateFieldAccessCount + "\n" +
+            "- Unreadable methods: " + issueCount + "\n\n" +
+            "This is static IL evidence only. It does not certify Scribe argument bindings or runtime behavior.\n",
+            new UTF8Encoding(false));
+
+        return new ScribeIlInspectionResult(assemblyName, assemblyVersion, assemblyHash, mvid,
+            methodRecordCount, instructionCount, stringLiteralCount, scribeCallCount,
+            defDatabaseCallCount, stateFieldAccessCount, issueCount, methodsPath, manifestPath);
+    }
+
+    public static void SelfTest(string assemblyPath, string outputPrefix)
+    {
+        var result = Run(assemblyPath, outputPrefix, allMethods: true);
+        if (result.MethodRecordCount == 0 || result.InstructionCount == 0 || result.StringLiteralCount == 0)
+            throw new InvalidOperationException("PE IL body decoding self-test did not produce method/instruction/string-literal records.");
+
+        var foundTargetMethod = false;
+        foreach (var line in File.ReadLines(result.MethodsPath))
+        {
+            using var document = JsonDocument.Parse(line);
+            var root = document.RootElement;
+            if (root.TryGetProperty("methodName", out var name) &&
+                name.GetString() == "RunAssemblySetInspection" &&
+                root.GetProperty("stringLiterals").GetArrayLength() > 0)
+            {
+                foundTargetMethod = true;
+                break;
+            }
+        }
+        if (!foundTargetMethod)
+            throw new InvalidOperationException("PE IL token/ldstr decoding self-test did not find its synthetic target method.");
+    }
+
+    private static List<Instruction> DecodeInstructions(
+        MetadataReader reader, byte[] il, IReadOnlyDictionary<MethodDefinitionHandle, string> methodOwners)
+    {
+        var instructions = new List<Instruction>();
+        var position = 0;
+        while (position < il.Length)
+        {
+            var offset = position;
+            ushort value = il[position++];
+            if (value == 0xFE)
+            {
+                if (position >= il.Length) throw new InvalidDataException("Truncated two-byte IL opcode.");
+                value = (ushort)(0xFE00 | il[position++]);
+            }
+            if (!OpCodeMap.TryGetValue(value, out var opcode))
+                throw new InvalidDataException("Unknown IL opcode 0x" + value.ToString("X4") + " at offset " + offset + ".");
+
+            string? literal = null;
+            int? integer = null;
+            string? tokenKind = null;
+            string? tokenTarget = null;
+            var operandStart = position;
+            var operandLength = GetOperandLength(opcode, il, position);
+            if (position + operandLength > il.Length)
+                throw new InvalidDataException("Truncated IL operand at offset " + offset + ".");
+            var operand = il.AsSpan(position, operandLength);
+
+            if (opcode.OperandType == OperandType.InlineString)
+            {
+                var token = BinaryPrimitives.ReadInt32LittleEndian(operand);
+                var handle = MetadataTokens.UserStringHandle(token & 0x00FFFFFF);
+                literal = reader.GetString(handle);
+            }
+            else if (opcode.OperandType == OperandType.InlineMethod)
+            {
+                var handle = MetadataTokens.EntityHandle(BinaryPrimitives.ReadInt32LittleEndian(operand));
+                tokenKind = "method";
+                tokenTarget = ResolveMethod(reader, handle, methodOwners);
+            }
+            else if (opcode.OperandType == OperandType.InlineField)
+            {
+                var handle = MetadataTokens.EntityHandle(BinaryPrimitives.ReadInt32LittleEndian(operand));
+                tokenKind = "field";
+                tokenTarget = ResolveField(reader, handle, methodOwners);
+            }
+            else if (opcode.OperandType == OperandType.InlineTok)
+            {
+                var handle = MetadataTokens.EntityHandle(BinaryPrimitives.ReadInt32LittleEndian(operand));
+                if (handle.Kind is HandleKind.MethodDefinition or HandleKind.MemberReference or HandleKind.MethodSpecification)
+                {
+                    tokenKind = "method";
+                    tokenTarget = ResolveMethod(reader, handle, methodOwners);
+                }
+                else if (handle.Kind is HandleKind.FieldDefinition)
+                {
+                    tokenKind = "field";
+                    tokenTarget = ResolveField(reader, handle, methodOwners);
+                }
+                else
+                {
+                    tokenKind = "type";
+                    tokenTarget = FormatTypeHandle(reader, handle);
+                }
+            }
+            else if (opcode.OperandType == OperandType.InlineType)
+            {
+                var handle = MetadataTokens.EntityHandle(BinaryPrimitives.ReadInt32LittleEndian(operand));
+                tokenKind = "type";
+                tokenTarget = FormatTypeHandle(reader, handle);
+            }
+            else if (opcode.Name is "ldc.i4" or "ldc.i4.s")
+            {
+                integer = opcode.Name == "ldc.i4"
+                    ? BinaryPrimitives.ReadInt32LittleEndian(operand)
+                    : unchecked((sbyte)operand[0]);
+            }
+            else
+            {
+                integer = opcode.Name switch
+                {
+                    "ldc.i4.m1" => -1,
+                    "ldc.i4.0" => 0,
+                    "ldc.i4.1" => 1,
+                    "ldc.i4.2" => 2,
+                    "ldc.i4.3" => 3,
+                    "ldc.i4.4" => 4,
+                    "ldc.i4.5" => 5,
+                    "ldc.i4.6" => 6,
+                    "ldc.i4.7" => 7,
+                    "ldc.i4.8" => 8,
+                    _ => null
+                };
+            }
+
+            instructions.Add(new Instruction(offset, opcode.Name ?? value.ToString("X4"),
+                literal, integer, tokenKind, tokenTarget));
+            position = operandStart + operandLength;
+        }
+        return instructions;
+    }
+
+    private static int GetOperandLength(OpCode opcode, byte[] il, int position) =>
+        opcode.OperandType switch
+        {
+            OperandType.InlineNone => 0,
+            OperandType.ShortInlineBrTarget or OperandType.ShortInlineI or OperandType.ShortInlineVar => 1,
+            OperandType.InlineVar => 2,
+            OperandType.InlineBrTarget or OperandType.InlineField or OperandType.InlineI or
+                OperandType.InlineMethod or OperandType.InlineSig or OperandType.InlineString or
+                OperandType.InlineTok or OperandType.InlineType or OperandType.ShortInlineR => 4,
+            OperandType.InlineI8 or OperandType.InlineR => 8,
+            OperandType.InlineSwitch => GetSwitchOperandLength(il, position),
+            _ => throw new InvalidDataException("Unsupported IL operand type: " + opcode.OperandType)
+        };
+
+    private static int GetSwitchOperandLength(byte[] il, int position)
+    {
+        if (position + 4 > il.Length) throw new InvalidDataException("Truncated IL switch operand.");
+        var count = BinaryPrimitives.ReadInt32LittleEndian(il.AsSpan(position, 4));
+        if (count < 0 || count > (il.Length - position - 4) / 4)
+            throw new InvalidDataException("Invalid IL switch target count.");
+        return checked(4 + count * 4);
+    }
+
+    private static string? ResolveMethod(
+        MetadataReader reader, EntityHandle handle,
+        IReadOnlyDictionary<MethodDefinitionHandle, string> methodOwners)
+    {
+        if (handle.Kind == HandleKind.MethodSpecification)
+            return ResolveMethod(reader, reader.GetMethodSpecification((MethodSpecificationHandle)handle).Method, methodOwners);
+        if (handle.Kind == HandleKind.MethodDefinition)
+        {
+            var methodHandle = (MethodDefinitionHandle)handle;
+            var method = reader.GetMethodDefinition(methodHandle);
+            var owner = methodOwners.TryGetValue(methodHandle, out var typeName) ? typeName : "<unknown-type>";
+            return owner + "::" + reader.GetString(method.Name);
+        }
+        if (handle.Kind == HandleKind.MemberReference)
+        {
+            var member = reader.GetMemberReference((MemberReferenceHandle)handle);
+            return FormatTypeHandle(reader, member.Parent) + "::" + reader.GetString(member.Name);
+        }
+        return null;
+    }
+
+    private static string? ResolveField(
+        MetadataReader reader, EntityHandle handle,
+        IReadOnlyDictionary<MethodDefinitionHandle, string> methodOwners)
+    {
+        if (handle.Kind == HandleKind.MemberReference)
+        {
+            var member = reader.GetMemberReference((MemberReferenceHandle)handle);
+            return FormatTypeHandle(reader, member.Parent) + "::" + reader.GetString(member.Name);
+        }
+        if (handle.Kind == HandleKind.FieldDefinition)
+            return "<same-assembly-field>::" + reader.GetString(reader.GetFieldDefinition((FieldDefinitionHandle)handle).Name);
+        return null;
+    }
+
+    private static string? ClassifyMethod(string declaringType, string methodName)
+    {
+        if (declaringType.Contains("Scribe_Values", StringComparison.Ordinal)) return "Scribe_Values";
+        if (declaringType.Contains("Scribe_References", StringComparison.Ordinal)) return "Scribe_References";
+        if (declaringType.Contains("Scribe_Defs", StringComparison.Ordinal)) return "Scribe_Defs";
+        if (declaringType.Contains("Scribe_Deep", StringComparison.Ordinal)) return "Scribe_Deep";
+        if (declaringType.Contains("Scribe_Collections", StringComparison.Ordinal)) return "Scribe_Collections";
+        if (declaringType.Contains("Scribe", StringComparison.Ordinal)) return "Scribe";
+        if (declaringType.Contains("DefDatabase", StringComparison.Ordinal)) return "DefDatabase";
+        if (methodName is "ExposeData" or "ResolveReferences" or "PostLoadInit") return "LifecycleCallback";
+        return null;
+    }
+
+    private static bool TrySplitTarget(string target, out string declaringType, out string name)
+    {
+        var separator = target.LastIndexOf("::", StringComparison.Ordinal);
+        if (separator <= 0 || separator + 2 >= target.Length)
+        {
+            declaringType = string.Empty;
+            name = string.Empty;
+            return false;
+        }
+        declaringType = target[..separator];
+        name = target[(separator + 2)..];
+        return true;
+    }
+
+    private static string FormatTypeHandle(MetadataReader reader, EntityHandle handle)
+    {
+        if (handle.IsNil) return string.Empty;
+        if (handle.Kind == HandleKind.TypeDefinition)
+        {
+            var type = reader.GetTypeDefinition((TypeDefinitionHandle)handle);
+            var name = reader.GetString(type.Name);
+            var declaring = type.GetDeclaringType();
+            if (!declaring.IsNil) return FormatTypeHandle(reader, declaring) + "+" + name;
+            var ns = type.Namespace.IsNil ? string.Empty : reader.GetString(type.Namespace);
+            return string.IsNullOrEmpty(ns) ? name : ns + "." + name;
+        }
+        if (handle.Kind == HandleKind.TypeReference)
+        {
+            var type = reader.GetTypeReference((TypeReferenceHandle)handle);
+            var name = reader.GetString(type.Name);
+            if (type.ResolutionScope.Kind == HandleKind.TypeReference)
+                return FormatTypeHandle(reader, type.ResolutionScope) + "+" + name;
+            var ns = type.Namespace.IsNil ? string.Empty : reader.GetString(type.Namespace);
+            return string.IsNullOrEmpty(ns) ? name : ns + "." + name;
+        }
+        if (handle.Kind == HandleKind.TypeSpecification)
+            return reader.GetTypeSpecification((TypeSpecificationHandle)handle)
+                .DecodeSignature(new SignatureNameProvider(), genericContext: null);
+        return handle.Kind.ToString();
+    }
+
+    private sealed class SignatureNameProvider : ISignatureTypeProvider<string, object?>
+    {
+        public string GetArrayType(string elementType, ArrayShape shape) => elementType + "[" + new string(',', Math.Max(0, shape.Rank - 1)) + "]";
+        public string GetByReferenceType(string elementType) => elementType + "&";
+        public string GetFunctionPointerType(MethodSignature<string> signature) => "methodptr " + signature.ReturnType;
+        public string GetGenericInstantiation(string genericType, System.Collections.Immutable.ImmutableArray<string> typeArguments) =>
+            genericType + "<" + string.Join(", ", typeArguments) + ">";
+        public string GetGenericMethodParameter(object? genericContext, int index) => "!!" + index;
+        public string GetGenericTypeParameter(object? genericContext, int index) => "!" + index;
+        public string GetModifiedType(string modifier, string unmodifiedType, bool isRequired) => unmodifiedType;
+        public string GetPinnedType(string elementType) => elementType + " pinned";
+        public string GetPointerType(string elementType) => elementType + "*";
+        public string GetPrimitiveType(PrimitiveTypeCode typeCode) => typeCode.ToString();
+        public string GetSZArrayType(string elementType) => elementType + "[]";
+        public string GetTypeFromDefinition(MetadataReader reader, TypeDefinitionHandle handle, byte rawTypeKind) => FormatTypeHandle(reader, handle);
+        public string GetTypeFromReference(MetadataReader reader, TypeReferenceHandle handle, byte rawTypeKind) => FormatTypeHandle(reader, handle);
+        public string GetTypeFromSpecification(MetadataReader reader, object? genericContext, TypeSpecificationHandle handle, byte rawTypeKind) =>
+            reader.GetTypeSpecification(handle).DecodeSignature(this, genericContext);
+    }
+}
