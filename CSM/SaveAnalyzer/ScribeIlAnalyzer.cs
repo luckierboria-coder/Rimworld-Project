@@ -104,12 +104,15 @@ internal static class ScribeIlAnalyzer
         var enumConstants = ReadEnumConstants(reader);
         var enumConstantCount = enumConstants.Values.Sum(names => names.Count);
         var methodOwners = new Dictionary<MethodDefinitionHandle, string>();
+        var fieldOwners = new Dictionary<FieldDefinitionHandle, string>();
         foreach (var typeHandle in reader.TypeDefinitions)
         {
             var type = reader.GetTypeDefinition(typeHandle);
             var typeName = FormatTypeHandle(reader, typeHandle);
             foreach (var methodHandle in type.GetMethods())
                 methodOwners[methodHandle] = typeName;
+            foreach (var fieldHandle in type.GetFields())
+                fieldOwners[fieldHandle] = typeName;
         }
 
         long instructionCount = 0;
@@ -138,7 +141,7 @@ internal static class ScribeIlAnalyzer
                     {
                         var body = peReader.GetMethodBody(method.RelativeVirtualAddress);
                         var il = body.GetILBytes() ?? Array.Empty<byte>();
-                        var instructions = DecodeInstructions(reader, il, methodOwners);
+                        var instructions = DecodeInstructions(reader, il, methodOwners, fieldOwners);
                         var callArgumentAnalyses = AnalyzeCallArguments(instructions, enumConstants);
                         var methodStringLiteralCount = instructions.Count(item => item.StringLiteral is not null);
                         var stringLiterals = instructions
@@ -588,7 +591,9 @@ internal static class ScribeIlAnalyzer
     }
 
     private static List<Instruction> DecodeInstructions(
-        MetadataReader reader, byte[] il, IReadOnlyDictionary<MethodDefinitionHandle, string> methodOwners)
+        MetadataReader reader, byte[] il,
+        IReadOnlyDictionary<MethodDefinitionHandle, string> methodOwners,
+        IReadOnlyDictionary<FieldDefinitionHandle, string> fieldOwners)
     {
         var instructions = new List<Instruction>();
         var position = 0;
@@ -637,7 +642,7 @@ internal static class ScribeIlAnalyzer
             {
                 var handle = MetadataTokens.EntityHandle(BinaryPrimitives.ReadInt32LittleEndian(operand));
                 tokenKind = "field";
-                tokenTarget = ResolveField(reader, handle, methodOwners);
+                tokenTarget = ResolveField(reader, handle, fieldOwners);
             }
             else if (opcode.OperandType == OperandType.InlineTok)
             {
@@ -768,7 +773,7 @@ internal static class ScribeIlAnalyzer
 
     private static string? ResolveField(
         MetadataReader reader, EntityHandle handle,
-        IReadOnlyDictionary<MethodDefinitionHandle, string> methodOwners)
+        IReadOnlyDictionary<FieldDefinitionHandle, string> fieldOwners)
     {
         if (handle.Kind == HandleKind.MemberReference)
         {
@@ -776,7 +781,11 @@ internal static class ScribeIlAnalyzer
             return FormatTypeHandle(reader, member.Parent) + "::" + reader.GetString(member.Name);
         }
         if (handle.Kind == HandleKind.FieldDefinition)
-            return "<same-assembly-field>::" + reader.GetString(reader.GetFieldDefinition((FieldDefinitionHandle)handle).Name);
+        {
+            var fieldHandle = (FieldDefinitionHandle)handle;
+            var owner = fieldOwners.TryGetValue(fieldHandle, out var typeName) ? typeName : "<unknown-type>";
+            return owner + "::" + reader.GetString(reader.GetFieldDefinition(fieldHandle).Name);
+        }
         return null;
     }
 
