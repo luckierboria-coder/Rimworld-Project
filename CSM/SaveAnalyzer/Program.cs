@@ -1106,6 +1106,11 @@ internal static class Program
             b.AppendLine("- Fields:");
             foreach (var field in type.Fields)
                 b.AppendLine("  - `" + field.FieldType + " " + field.Name + "` [" + field.Attributes + "]");
+            b.AppendLine("- Properties:");
+            foreach (var property in type.Properties)
+                b.AppendLine("  - `" + property.PropertyType + " " + property.Name + "` [" +
+                    property.Attributes + "; get: " + (property.Getter.Length == 0 ? "—" : property.Getter) +
+                    "; set: " + (property.Setter.Length == 0 ? "—" : property.Setter) + "]");
             b.AppendLine();
         }
         b.AppendLine("## Limitations");
