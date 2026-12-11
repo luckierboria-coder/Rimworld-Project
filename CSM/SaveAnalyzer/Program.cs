@@ -822,7 +822,8 @@ internal static class Program
             var directory = Path.GetDirectoryName(fullPrefix);
             if (!string.IsNullOrWhiteSpace(directory)) Directory.CreateDirectory(directory);
 
-            var report = InspectAssembly(assemblyPath);
+            var includeAllTypes = args.Contains("--all-types", StringComparer.OrdinalIgnoreCase);
+            var report = InspectAssembly(assemblyPath, includeAllTypes);
             File.WriteAllText(fullPrefix + ".json",
                 JsonSerializer.Serialize(report, new JsonSerializerOptions { WriteIndented = true }), new UTF8Encoding(false));
             File.WriteAllText(fullPrefix + ".md", ToAssemblyMarkdown(report), new UTF8Encoding(false));
@@ -838,7 +839,7 @@ internal static class Program
         }
     }
 
-    private static AssemblyAuditReport InspectAssembly(string path)
+    private static AssemblyAuditReport InspectAssembly(string path, bool includeAllTypes = false)
     {
         var fullPath = Path.GetFullPath(path);
         var info = new FileInfo(fullPath);
@@ -877,11 +878,12 @@ internal static class Program
         {
             var type = reader.GetTypeDefinition(handle);
             var fullName = FormatTypeHandle(reader, handle);
-            if (!AssemblyAuditTypeTokens.Any(token => fullName.Contains(token, StringComparison.OrdinalIgnoreCase)))
+            if (!includeAllTypes &&
+                !AssemblyAuditTypeTokens.Any(token => fullName.Contains(token, StringComparison.OrdinalIgnoreCase)))
                 continue;
 
             var signatureProvider = new MetadataSignatureProvider();
-            var methods = type.GetMethods()
+            var methods = includeAllTypes ? new List<AssemblyMethodAudit>() : type.GetMethods()
                 .Select(methodHandle =>
                 {
                     var method = reader.GetMethodDefinition(methodHandle);
@@ -918,6 +920,21 @@ internal static class Program
                 .OrderBy(x => x.Name, StringComparer.Ordinal)
                 .ToList();
 
+            var properties = type.GetProperties()
+                .Select(propertyHandle =>
+                {
+                    var property = reader.GetPropertyDefinition(propertyHandle);
+                    var signature = property.DecodeSignature(signatureProvider, genericContext: null);
+                    var accessors = property.GetAccessors();
+                    string AccessorName(MethodDefinitionHandle methodHandle) =>
+                        methodHandle.IsNil ? string.Empty : reader.GetString(reader.GetMethodDefinition(methodHandle).Name);
+                    return new AssemblyPropertyAudit(
+                        reader.GetString(property.Name), signature.ReturnType, property.Attributes.ToString(),
+                        AccessorName(accessors.Getter), AccessorName(accessors.Setter));
+                })
+                .OrderBy(x => x.Name, StringComparer.Ordinal)
+                .ToList();
+
             var interfaces = type.GetInterfaceImplementations()
                 .Select(interfaceHandle => FormatTypeHandle(reader, reader.GetInterfaceImplementation(interfaceHandle).Interface))
                 .OrderBy(x => x, StringComparer.Ordinal)
@@ -935,7 +952,8 @@ internal static class Program
                 interfaces,
                 nestedTypes,
                 methods,
-                fields));
+                fields,
+                properties));
         }
 
         types.Sort((a, b) => StringComparer.Ordinal.Compare(a.FullName, b.FullName));
@@ -953,6 +971,9 @@ internal static class Program
             types,
             [
                 "PE metadata inspection only: the assembly was not loaded or executed.",
+                includeAllTypes
+                    ? "All type definitions and their fields/properties are included; methods are omitted in all-types catalog mode."
+                    : "The default audit includes only selected type-name matches; use --all-types for a complete field/property catalog.",
                 "Type/member names are exact metadata evidence; this report does not prove runtime behavior or Mod compatibility.",
                 "Use an Assembly-CSharp.dll matching the exact RimWorld build before treating signatures as authoritative."
             ]);
@@ -1672,7 +1693,7 @@ internal static class Program
     {
         Console.WriteLine("CSM Save Analyzer (read-only)");
         Console.WriteLine("  analyze-source --source A.rws [--source-mods-config A.xml] [--out report-prefix]");
-        Console.WriteLine("  inspect-assembly --assembly Assembly-CSharp.dll [--out report-prefix]");
+        Console.WriteLine("  inspect-assembly --assembly Assembly-CSharp.dll [--all-types] [--out report-prefix]");
         Console.WriteLine("  analyze --source A.rws --target B.rws [--source-mods-config A.xml] [--target-mods-config B.xml] [--out report-prefix]");
         Console.WriteLine("  inventory-xml --source A.rws --out new-inventory.zip");
         Console.WriteLine("  query-xml --inventory A-full-xml.zip (--class Verse.Pawn | --path /savegame/maps) --out query.jsonl");
@@ -1687,9 +1708,12 @@ internal static class Program
     private sealed record AssemblyMethodAudit(string Name, string Signature, string Attributes,
         string ImplementationAttributes, int GenericParameterCount);
     private sealed record AssemblyFieldAudit(string Name, string FieldType, string Attributes);
+    private sealed record AssemblyPropertyAudit(string Name, string PropertyType, string Attributes,
+        string Getter, string Setter);
     private sealed record AssemblyTypeAudit(string FullName, string BaseType, string Attributes,
         int GenericParameterCount, List<string> Interfaces, List<string> NestedTypes,
-        List<AssemblyMethodAudit> Methods, List<AssemblyFieldAudit> Fields);
+        List<AssemblyMethodAudit> Methods, List<AssemblyFieldAudit> Fields,
+        List<AssemblyPropertyAudit> Properties);
     private sealed record AssemblyAuditReport(DateTimeOffset GeneratedUtc, string AnalyzerVersion, string FileName,
         long SizeBytes, string Sha256, string AssemblyName, string AssemblyVersion, string Culture, string ModuleVersionId,
         List<AssemblyReferenceAudit> AssemblyReferences, List<AssemblyTypeAudit> Types, List<string> Warnings);
