@@ -522,7 +522,7 @@ feature/csm-m1-save-analyzer
 - An earlier single-file publish attempt caught an IL3000 analyzer warning from `Assembly.Location` in the self-test. The test now resolves the sidecar DLL via `AppContext.BaseDirectory` and skips only when running from a single-file bundle without a sidecar; normal managed and Windows/Linux builds validate the catalog test.
 
 
-## M1.5.8 — XML field to CLR metadata correlation candidates (implementation committed; CI pending)
+## M1.5.8 — XML field to CLR metadata correlation candidates (implemented; Linux and Windows CI passed)
 
 - Added `correlate-xml`, joining normalized XML Element/Attribute records to the nearest candidate object Class and a supplied `inspect-assembly --all-types` JSON catalog.
 - Uses exact full type-name matching first; a unique simple type-name match is emitted as a weaker candidate, and ambiguous/unresolved classes are kept explicit.
@@ -530,3 +530,5 @@ feature/csm-m1-save-analyzer
 - Verifies normalized-model SHA-256, byte length and record count before correlation. Output is JSONL and is created exclusively.
 - Synthetic fixture tests verify two field matches, one property match, exact class resolution and unmatched structural wrapper names.
 - This is not Scribe binding proof. It cannot yet resolve inheritance, custom Scribe callbacks, generic collection types, DefDatabase bindings or runtime object initialization.
+
+- M1.5.8 validation: GitHub Actions run `48697266439` passed .NET build, synthetic self-tests including exact field/property correlation, Linux self-contained executable tests, Windows self-contained build and Windows executable tests. Artifacts uploaded: `CSM-SaveAnalyzer-net10`, `CSM-SaveAnalyzer-linux-x64-portable`, `CSM-SaveAnalyzer-win-x64-portable`.
