@@ -382,9 +382,18 @@ internal static class FullXmlInventory
                             throw new InvalidOperationException("Object root path/ownership indexing failed.");
                     }
                     if (root.GetProperty("nodeType").GetString() == "Attribute" &&
-                        root.GetProperty("name").GetString() == "Class" &&
-                        root.GetProperty("fieldPath").GetString() != "/savegame/unknown/@Class")
-                        throw new InvalidOperationException("Class attribute field path indexing failed.");
+                        root.GetProperty("name").GetString() == "Class")
+                    {
+                        var ownerClass = root.GetProperty("nearestObjectClassCandidate").GetString();
+                        var expectedPath = ownerClass switch
+                        {
+                            "Example.Mod" => "/savegame/unknown/@Class",
+                            "Nested.Mod" => "/savegame/unknown/nested/@Class",
+                            _ => null
+                        };
+                        if (expectedPath is null || root.GetProperty("fieldPath").GetString() != expectedPath)
+                            throw new InvalidOperationException("Class attribute field path indexing failed.");
+                    }
                     if (root.GetProperty("nodeType").GetString() == "EndElement" &&
                         root.GetProperty("name").GetString() == "unknown" &&
                         root.GetProperty("fieldPath").GetString() != "/savegame/unknown")
