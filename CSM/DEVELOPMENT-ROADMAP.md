@@ -1,0 +1,127 @@
+# CSM Development Roadmap and Agent Instructions
+
+**Status:** Authoritative project direction  
+**Project:** Colony Save Migration (CSM) for RimWorld  
+**Current known game-build baseline:** RimWorld 1.7.4985 (the user's build can change; the analyzer must not hard-code this version)  
+**Current development branch:** `feature/csm-m1-save-analyzer`  
+**Analyzer:** Read-only, patch-version-independent structural analyzer; exact game/Mod metadata evidence must be version-pinned.
+
+> All agents and contributors must read this file before changing CSM code or documentation. This document defines the project goal, phase order, frozen decisions, and evidence rules. Do not create a competing roadmap or silently change milestone scope.
+
+## 1. Project objective
+
+CSM is first a **complete RimWorld save parser and semantic analyzer**. Its purpose is to understand and preserve serialized save data deeply enough to support a later high-fidelity colony migration tool.
+
+The current project is **not** the migration-writing Mod. Do not implement save mutation, transplant execution, or migration output until the parser/analyzer has reached the agreed completion and has passed acceptance against the user's real saves.
+
+The immediate engineering objective is not to accumulate XML statistics. CSM must progressively explain what serialized nodes represent in RimWorld: their actual CLR types, Scribe serialization behavior, Def references, object identity, ownership, and dependency semantics. Keep observed serialized facts separate from metadata-derived candidates and runtime-confirmed behavior.
+
+## 2. Authoritative phase plan
+
+### M1.1 — XML/Scribe structural inventory
+**Status: implemented.**
+
+XML/Scribe structural parsing, save inventory, map payload handling and the foundational serialized-object inventory are implemented. See `CSM/docs/M1.1-SCRIBE-AND-MAP-PAYLOADS.md`.
+
+### M1.2 — Static identity, reference and dependency analysis
+**Status: implemented through M1.2.6.**
+
+Includes LoadID candidates and namespaces, reference/dependency candidates, object relationships/subsystems, Def-name inventory, ModsConfig/save metadata comparisons, dependency closure and PE metadata audit foundations. These remain static candidates unless explicitly verified against runtime semantics. See `CSM/docs/M1.2-DEPENDENCY-GRAPH.md`.
+
+### M1.3 — A/B migration-risk preflight
+**Status: initial read-only preflight implemented; deliberately fails closed.**
+
+It must not certify migration or emit migration output. Exact Mode B conflict classification still requires runtime-level natural-versus-player-created object evidence and explicit semantic adapters. Do not mistake a preflight report for migration approval.
+
+### M1.4 — Large-save memory, complete indexes and JSONL persistence
+**Status: substantial implementation exists; acceptance remains OPEN.**
+
+Already implemented: temporary JSONL spooling for high-cardinality records, complete index ZIP archives, external sorting for LoadID definition streams, A/B identity-index release before collision merge, on-demand reads for selected graph queries, bounded report samples, archive/hash/count verification, and resource telemetry.
+
+Still open: the analyzer is **not yet proven bounded-memory**. Per-save unique/duplicate LoadID dictionaries, object-path-to-definition-offset maps, compact path indexes, A/B collision/source-only/target-only lists and other metadata still scale with save size. Complete real-save memory profiling and acceptance are outstanding. Never claim M1.4 fully complete or bounded-memory without measured evidence on representative large saves. Never silently truncate complete indexes; bounded report samples must remain clearly distinguished from complete archived records.
+
+### M1.5 — Deep object recognition and field/assembly correlation
+**Status: M1.5.9 implemented; prior Linux and Windows CI validation recorded.**
+
+Implemented increments include:
+- Pawn, Thing, Map, World and other serialized-object candidate recognition and subsystem/relationship candidates.
+- Full XML normalized model, object/field-path queries, scalar and collection-shape structural candidates, field-path statistics.
+- PE metadata inspection and all-type field/property catalogs.
+- XML Class/field/property correlation to supplied assembly catalogs.
+- Inherited field/property correlation through catalogued base types, with cycle protection and declaring-type/inheritance-depth evidence.
+
+The last accepted M1.5 increment in the project record is **M1.5.9**. Do not treat the unapproved M1.5.10 display-signature experiment as an accepted milestone; its code and documentation additions were reverted.
+
+### M1.6 — Real assembly mapping, Scribe semantics and DefDatabase correlation
+**Status: NEXT ACTIVE DEVELOPMENT PHASE.**
+
+This is the next direction. Build on the existing `inspect-assembly` and `correlate-xml` foundations; do not restart the analyzer or replace its architecture.
+
+#### M1.6-A: Exact assembly evidence and catalog mapping
+- Inspect the exact `Assembly-CSharp.dll` for the game build currently supplied by the user, plus relevant original and Mod assemblies. The currently known baseline is 1.7.4985, but future game updates must be supported without source-code version hard-coding.
+- Preserve each assembly's file name, SHA-256, assembly identity/version, module MVID, assembly references, and the catalog provenance.
+- Map serialized Class candidates to actual types across the supplied assembly set; represent exact, ambiguous, unresolved and external-reference cases explicitly.
+- Resolve base types and member declarations only when the required assembly evidence is present.
+- Do not load or execute inspected assemblies merely to inspect metadata. The existing PE metadata-only safety model remains in force.
+
+#### M1.6-B: Scribe serialization semantics
+- Trace actual RimWorld Scribe APIs and call patterns: `Scribe_Values`, `Scribe_References`, `Scribe_Defs`, `Scribe_Deep`, `Scribe_Collections`, `Look`, `LookMode`, and custom `ExposeData`/loading callbacks.
+- Determine how fields and properties are actually serialized, including labels, value kinds, deep/reference semantics, collection modes, dictionary key/value behavior and custom load-time reconstruction.
+- Use metadata/IL or source evidence matching the currently analyzed game build where available; do not hard-code a single RimWorld patch version. Distinguish exact target-build evidence, public decompiled reference evidence, static inference and pending runtime verification.
+- Do not infer Scribe semantics from a field name, CLR type name, XML shape or a generic collection signature alone.
+
+#### M1.6-C: DefDatabase and Def resolution
+- Correlate serialized DefName candidates with Def definitions from the exact active game and Mod data set.
+- Report resolved, missing, duplicate/ambiguous and unresolved Defs; retain package/source provenance and relevant Def type information.
+- Compare save-embedded Mod metadata with the supplied `ModsConfig.xml`, including package identity and load order, before claiming a Def lookup is complete.
+- Do not treat a string that resembles a DefName as a verified Def reference without supporting field/Scribe/type evidence.
+
+M1.6 outputs must preserve evidence provenance and confidence. A static match is not proof of runtime instantiation, successful cross-reference resolution, or save validity.
+
+### M2 — Mod configuration and definition-set audit
+Complete the systematic `ModsConfig.xml` versus save-embedded Mod metadata comparison and connect it to assembly/Def coverage. Identify missing assemblies, missing Def sources, duplicate PackageIds and incomplete load-order evidence.
+
+### M3–M5 — Reports, stability, scale and acceptance
+Complete integrated reports, error/unknown-data handling, regression fixtures, malformed-input handling, large-save resource profiling, complete-index verification, Linux/Windows builds and executable self-tests. Then run the CSM parser against the user's private real source and target saves and matching `ModsConfig.xml` files for **parser acceptance only**. Do not publish private saves, hashes, colony identifiers or private Mod lists to a public repository.
+
+### M6 — CSM analyzer delivery
+Deliver the accepted read-only parser/analyzer, documented evidence limits, reproducible build artifacts and acceptance report. The separate migration-writing Mod remains a later, separately authorized project.
+
+## 3. Frozen migration design decisions
+
+These are design constraints for the later migration system, **not permission to implement migration writes during M1.x**:
+
+1. **A provides the colony; B provides the world.**
+2. Original/source save A is read-only and must never be modified.
+3. Mode B conflict policy: when an eligible conflict is positively identified, A's source data overrides the corresponding conflicting content in destination world B. Do not apply this blindly to world-authority objects, destination Map containers, shared/global dependencies, ideology, world pawns, research or unknown Mod state; these require explicit classification/adapters and safety gates.
+4. Preserve unknown Mod XML payloads as completely as possible. Unknown does not mean safe to discard.
+5. Complete indexes must not be silently truncated. Any bounded samples in human-readable reports must point to complete, integrity-verified archives.
+6. The save's embedded Mod metadata must be compared with the corresponding `ModsConfig.xml`; do not claim complete compatibility analysis when that evidence is missing.
+7. Fail closed whenever identity, ownership, Scribe semantics, Def resolution or migration-domain classification is ambiguous.
+
+## 4. Evidence and implementation rules for all agents
+
+- Read this roadmap and `CSM/docs/PROGRESS.md` before work. Also inspect the relevant phase specification and current code.
+- The roadmap is authoritative for **direction**; `PROGRESS.md` is the implementation ledger; phase-specific specs define detailed behavior. If they conflict, stop and reconcile the documents before coding.
+- Do not invent milestones, renumber phases, promote experiments to accepted milestones, or change the project's goal without the user's explicit approval.
+- Do not add parallel/competing process documents. Update this roadmap only when the user changes the plan; update the progress ledger after each verified implementation increment.
+- Preserve the existing .NET 10 analyzer architecture, read-only input behavior, JSONL/index archive design and PE metadata-only inspection model unless a demonstrated defect requires a narrowly scoped change.
+- Keep all source-save inputs read-only. Write reports/artifacts only to explicit output paths.
+- Keep complete records separate from bounded samples. No silent truncation or unreported loss.
+- Preserve unknown Mod XML data and record why any data cannot be parsed or classified.
+- Label evidence as one of: observed save/XML fact; exact target-build metadata/IL; public reference-source evidence; static candidate/inference; runtime-verified fact; pending verification.
+- Never describe a Class/field-name match, LoadID-shaped token, DefName-like string, collection-shaped XML node or CLR signature as runtime truth without the required Scribe/runtime evidence.
+- Never claim CI passed unless the exact commit's current GitHub Actions run is complete and successful on all required jobs. Historical CI records are not current CI evidence.
+- Never put the user's private save, private ModsConfig, private identifiers or derived private lists into a public commit.
+- Before reverting or deleting files, inspect their contents and history. Revert only the identified unapproved experiment; do not erase valid source history or unrelated work.
+- Every implementation change must include appropriate synthetic tests, documentation updates and a verified build/test result. If the environment cannot run a test, state that explicitly.
+
+## 5. Immediate next actions
+
+1. Audit the current M1.5.9 code and the exact target-build assembly inputs available to the user.
+2. Define the M1.6-A assembly-set catalog and cross-assembly type-resolution behavior against the existing PE metadata schema.
+3. Implement M1.6-A incrementally with synthetic multi-assembly fixtures, ambiguity/unresolved cases and SHA-256/MVID provenance.
+4. Then proceed to M1.6-B Scribe semantic tracing, followed by M1.6-C DefDatabase resolution.
+5. Keep M1.4 bounded-memory profiling and real-save acceptance visible as outstanding completion gates; do not silently mark them complete.
+
+**Do not begin migration-writing Mod development during these phases.**
