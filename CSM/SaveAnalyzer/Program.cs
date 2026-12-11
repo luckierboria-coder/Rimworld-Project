@@ -922,7 +922,8 @@ internal static class Program
             var prefix = GetNamedArgument(args, "--out") ?? Path.Combine(Environment.CurrentDirectory,
                 "CSM-Assembly-Set-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss"));
             var result = InspectAssemblySet(directory, prefix,
-                recursive: !args.Contains("--top-level-only", StringComparer.OrdinalIgnoreCase));
+                recursive: !args.Contains("--top-level-only", StringComparer.OrdinalIgnoreCase),
+                includeSemanticMembers: args.Contains("--include-semantic-members", StringComparer.OrdinalIgnoreCase));
             Console.WriteLine("Assembly-set metadata catalog complete (NO CODE EXECUTED).");
             Console.WriteLine("Assemblies inspected: " + result.InspectedAssemblyCount);
             Console.WriteLine("Type definitions: " + result.TypeDefinitionCount);
@@ -938,7 +939,7 @@ internal static class Program
         }
     }
 
-    private static AssemblySetInspectionResult InspectAssemblySet(string directory, string outputPrefix, bool recursive)
+    private static AssemblySetInspectionResult InspectAssemblySet(string directory, string outputPrefix, bool recursive, bool includeSemanticMembers = false)
     {
         var root = Path.GetFullPath(directory);
         if (!Directory.Exists(root)) throw new DirectoryNotFoundException("Assembly directory not found: " + root);
@@ -973,7 +974,7 @@ internal static class Program
                 var relative = Path.GetRelativePath(root, file).Replace('\\', '/');
                 try
                 {
-                    var report = InspectAssembly(file, includeAllTypes: true);
+                    var report = InspectAssembly(file, includeAllTypes: true, includeSemanticMembers: includeSemanticMembers);
                     var identity = report.AssemblyName + "|" + report.AssemblyVersion + "|" + report.Culture;
                     identities.Add(identity);
                     if (!identityPaths.TryGetValue(identity, out var paths))
@@ -1066,7 +1067,7 @@ internal static class Program
         {
             schemaVersion = 1, generatedUtc = DateTimeOffset.UtcNow, analyzerVersion = "0.4.0-alpha",
             inputDirectoryName = Path.GetFileName(root.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)),
-            recursive, candidateDllFileCount = files.Count, inspectedAssemblyCount = inspected,
+            recursive, includeSemanticMembers, candidateDllFileCount = files.Count, inspectedAssemblyCount = inspected,
             rejectedOrUnreadableFileCount = issueCount, typeDefinitionCount = typeCount,
             duplicateFullTypeNameCount = duplicateCount, duplicateNameVersionCultureTupleCount = duplicateIdentities.Count,
             unresolvedReferenceCount = unresolvedCount, duplicateNameVersionCultureTuples = duplicateIdentities,
@@ -1075,6 +1076,8 @@ internal static class Program
             {
                 "PE metadata only: assemblies were not loaded or executed.",
                 "Every type record retains source file SHA-256 and module MVID provenance.",
+                "When semantic members are requested, lifecycle methods and methods declared by Scribe/DefDatabase/LookMode/LoadSaveMode types are included with parameter metadata.",
+                "Enum literal constants are metadata candidates only and are not proof of runtime registration.",
                 "Duplicate full type names are retained; no arbitrary winner is selected.",
                 "References absent from this supplied set may be framework or external dependencies.",
                 "This catalog does not establish Scribe semantics, DefDatabase registration or runtime load success."
@@ -1088,6 +1091,7 @@ internal static class Program
             "- Rejected/unreadable files: " + issueCount + "\n" +
             "- Type definitions: " + typeCount + "\n" +
             "- Duplicate full type names: " + duplicateCount + "\n" +
+            "- Semantic method metadata included: " + includeSemanticMembers + "\n" +
             "- Duplicate name/version/culture tuples: " + duplicateIdentities.Count + "\n" +
             "- References not found in supplied set: " + unresolvedCount + "\n\n" +
             "Complete JSONL records are authenticated by the manifest byte counts and SHA-256 values. " +
@@ -1098,7 +1102,7 @@ internal static class Program
             manifestPath, assembliesPath, typesPath);
     }
 
-    private static AssemblyAuditReport InspectAssembly(string path, bool includeAllTypes = false)
+    private static AssemblyAuditReport InspectAssembly(string path, bool includeAllTypes = false, bool includeSemanticMembers = false)
     {
         var fullPath = Path.GetFullPath(path);
         var info = new FileInfo(fullPath);
@@ -1142,7 +1146,21 @@ internal static class Program
                 continue;
 
             var signatureProvider = new MetadataSignatureProvider();
-            var methods = includeAllTypes ? new List<AssemblyMethodAudit>() : type.GetMethods()
+            var methodHandles = type.GetMethods();
+            var selectedMethodHandles = !includeAllTypes
+                ? methodHandles
+                : includeSemanticMembers
+                    ? methodHandles.Where(methodHandle =>
+                    {
+                        var name = reader.GetString(reader.GetMethodDefinition(methodHandle).Name);
+                        return fullName.Contains("Scribe", StringComparison.Ordinal) ||
+                               fullName.Contains("DefDatabase", StringComparison.Ordinal) ||
+                               fullName.Contains("LookMode", StringComparison.Ordinal) ||
+                               fullName.Contains("LoadSaveMode", StringComparison.Ordinal) ||
+                               name is "ExposeData" or "ResolveReferences" or "PostLoadInit" or "PostLoad" or "PostExposeData" or "FinalizeInit";
+                    })
+                    : Enumerable.Empty<MethodDefinitionHandle>();
+            var methods = selectedMethodHandles
                 .Select(methodHandle =>
                 {
                     var method = reader.GetMethodDefinition(methodHandle);
@@ -1155,6 +1173,9 @@ internal static class Program
                         .Where(parameter => parameter.SequenceNumber > 0 && !parameter.Name.IsNil)
                         .ToDictionary(parameter => (int)parameter.SequenceNumber,
                             parameter => reader.GetString(parameter.Name));
+                    var orderedParameterNames = signature.ParameterTypes
+                        .Select((_, index) => parameterNames.TryGetValue(index + 1, out var parameterName)
+                            ? parameterName : string.Empty).ToList();
                     var formattedParameters = signature.ParameterTypes
                         .Select((parameterType, index) => parameterNames.TryGetValue(index + 1, out var parameterName)
                             ? parameterType + " " + parameterName
@@ -1162,7 +1183,9 @@ internal static class Program
                     var formatted = signature.ReturnType + " " + name + genericSuffix + "(" +
                         string.Join(", ", formattedParameters) + ")";
                     return new AssemblyMethodAudit(name, formatted, method.Attributes.ToString(),
-                        method.ImplAttributes.ToString(), genericParameterCount);
+                        method.ImplAttributes.ToString(), genericParameterCount,
+                        signature.ParameterTypes.ToList(), orderedParameterNames,
+                        signature.ReturnType, signature.Header.IsInstance);
                 })
                 .OrderBy(x => x.Name, StringComparer.Ordinal)
                 .ThenBy(x => x.Signature, StringComparer.Ordinal)
@@ -1203,6 +1226,7 @@ internal static class Program
                 .OrderBy(x => x, StringComparer.Ordinal)
                 .ToList();
 
+            var enumConstants = ReadAssemblyEnumConstants(reader, type, signatureProvider);
             types.Add(new AssemblyTypeAudit(
                 fullName,
                 FormatTypeHandle(reader, type.BaseType),
@@ -1212,7 +1236,8 @@ internal static class Program
                 nestedTypes,
                 methods,
                 fields,
-                properties));
+                properties,
+                enumConstants));
         }
 
         types.Sort((a, b) => StringComparer.Ordinal.Compare(a.FullName, b.FullName));
@@ -1231,8 +1256,10 @@ internal static class Program
             [
                 "PE metadata inspection only: the assembly was not loaded or executed.",
                 includeAllTypes
-                    ? "All type definitions and their fields/properties are included; methods are omitted in all-types catalog mode."
-                    : "The default audit includes only selected type-name matches; use --all-types for a complete field/property catalog.",
+                    ? includeSemanticMembers
+                        ? "All type definitions, fields/properties, enum constants and selected lifecycle/Scribe/DefDatabase methods are included."
+                        : "All type definitions and fields/properties are included; semantic method metadata is omitted unless --include-semantic-methods is used."
+                    : "The default audit includes selected type-name matches and their methods; use --all-types for a complete field/property catalog.",
                 "Type/member names are exact metadata evidence; this report does not prove runtime behavior or Mod compatibility.",
                 "Use an Assembly-CSharp.dll matching the exact RimWorld build before treating signatures as authoritative."
             ]);
@@ -2063,7 +2090,7 @@ internal static class Program
         Console.WriteLine("CSM Save Analyzer (read-only)");
         Console.WriteLine("  analyze-source --source A.rws [--source-mods-config A.xml] [--out report-prefix]");
         Console.WriteLine("  inspect-assembly --assembly Assembly-CSharp.dll [--all-types] [--out report-prefix]");
-        Console.WriteLine("  inspect-assembly-set --directory Managed-or-Mod-Assemblies [--top-level-only] [--out report-prefix]");
+        Console.WriteLine("  inspect-assembly-set --directory Managed-or-Mod-Assemblies [--top-level-only] [--include-semantic-members] [--out report-prefix]");
         Console.WriteLine("  inspect-scribe --assembly Assembly-CSharp.dll [--all-methods] [--out report-prefix]");
         Console.WriteLine("  analyze --source A.rws --target B.rws [--source-mods-config A.xml] [--target-mods-config B.xml] [--out report-prefix]");
         Console.WriteLine("  inventory-xml --source A.rws --out new-inventory.zip");
