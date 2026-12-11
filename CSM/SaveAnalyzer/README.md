@@ -197,3 +197,22 @@ CSM.SaveAnalyzer correlate-xml --inventory A-full-xml.zip --catalog RimWorld-Typ
 The command verifies the normalized XML model hash/count, then compares each serialized Element/Attribute name with the owning candidate Class and catalog type/member names. It reports exact type-name matches, unique simple-name-only candidates, unresolved classes, field-name matches, property-name matches and unmatched names. It walks catalogued base types (up to 64 levels, with cycle protection) and records each matched member's declaring type and inheritance depth. The output retains source node IDs and paths.
 
 This is deliberately a metadata correlation layer. A name match does not prove that Scribe binds the XML node to that member, that the field is active in this save, or that runtime initialization succeeds. Unmatched names may be Scribe wrappers, collection entries, custom serializers, inherited members not represented in the catalog or Mod-specific serialization conventions.
+
+
+## M1.6-A.1 — Inspect a supplied assembly set
+
+The multi-assembly catalog scans a supplied directory of game/Mod managed DLLs without loading or executing them:
+
+    dotnet run --project CSM/SaveAnalyzer/CSM.SaveAnalyzer.csproj -c Release -- inspect-assembly-set --directory "RimWorldWin64_Data/Managed" --out "CSM-Assembly-Set"
+
+Subdirectories are scanned recursively by default. Add `--top-level-only` to limit the scan to the selected directory.
+
+Outputs:
+- `*.manifest.json`: record counts and SHA-256/byte-length integrity metadata for each JSONL output.
+- `*.assemblies.jsonl`: assembly identity, file hash, MVID and referenced assemblies.
+- `*.types.jsonl`: all type definitions with source assembly provenance, fields and properties.
+- `*.duplicate-types.jsonl`: duplicate full type names and every source path; no arbitrary winner is selected.
+- `*.unresolved-references.jsonl`: exact name/version/culture references absent from the supplied set. Framework/external references may be expected.
+- `*.issues.jsonl`: DLL files that could not be inspected as managed assemblies.
+
+This is assembly-set inventory groundwork only. It does not prove Scribe binding, DefDatabase registration or runtime load success. The exact game build is determined from the supplied files; no RimWorld patch version is hard-coded.
