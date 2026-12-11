@@ -316,12 +316,13 @@ internal static class FullXmlInventory
         var output = Path.Combine(directory, "full-xml-test.zip");
         var value = new string('x', 20000) + "汉字😀";
         File.WriteAllText(source, "<?xml version='1.0'?><savegame xmlns:m='urn:mod' flag='x'><m:unknown Class='Example.Mod'>" +
-            value + "<![CDATA[<data>]]><!--comment--><?test data?><empty/></m:unknown></savegame>", new UTF8Encoding(false));
+            value + "<nested Class='Nested.Mod'>child</nested><![CDATA[<data>]]><!--comment--><?test data?><empty/></m:unknown></savegame>", new UTF8Encoding(false));
         var before = File.ReadAllBytes(source);
         var result = Create(source, output);
-        if (result.Elements != 3 || result.Attributes != 3 || result.ValueChunks < 3 ||
+        if (result.Elements != 4 || result.Attributes != 4 || result.ValueChunks < 4 ||
             result.NormalizedModelRecords != result.Events || result.NormalizedModelBytes <= 0 ||
-            result.NormalizedModelSha256.Length != 64 ||
+            result.NormalizedModelSha256.Length != 64 || result.ObjectIndexRecords != 2 ||
+            result.ObjectIndexBytes <= 0 || result.ObjectIndexSha256.Length != 64 ||
             result.NodeTypes.GetValueOrDefault("Comment") != 1 ||
             result.NodeTypes.GetValueOrDefault("ProcessingInstruction") != 1 ||
             result.RuntimeSemanticsVerified || !before.SequenceEqual(File.ReadAllBytes(source)))
@@ -338,7 +339,7 @@ internal static class FullXmlInventory
                 using var doc = JsonDocument.Parse(line);
                 var root = doc.RootElement;
                 if (root.GetProperty("kind").GetString() == "node" &&
-                    root.GetProperty("type").GetString() == "Text")
+                    root.GetProperty("type").GetString() == "Text" && textId is null)
                     textId = root.GetProperty("id").GetInt64();
                 if (root.GetProperty("kind").GetString() == "value" &&
                     root.GetProperty("id").GetInt64() == textId)
@@ -409,6 +410,25 @@ internal static class FullXmlInventory
             if (!foundUnknownClass || modelNodes != result.NodeTypes.Values.Sum() ||
                 modelValues != result.ValueChunks || modelNodes + modelValues != result.NormalizedModelRecords)
                 throw new InvalidOperationException("Normalized model did not retain all source node/value records.");
+        }
+        using (var zip = ZipFile.OpenRead(output))
+        using (var objectIndex = zip.GetEntry("object-candidates.jsonl")!.Open())
+        using (var reader = new StreamReader(objectIndex))
+        {
+            var candidates = new List<JsonElement>();
+            string? line;
+            while ((line = reader.ReadLine()) is not null)
+            {
+                using var doc = JsonDocument.Parse(line);
+                candidates.Add(doc.RootElement.Clone());
+            }
+            if (candidates.Count != 2 ||
+                candidates[0].GetProperty("classNameCandidate").GetString() != "Example.Mod" ||
+                candidates[0].GetProperty("parentObjectNodeId").ValueKind != JsonValueKind.Null ||
+                candidates[1].GetProperty("classNameCandidate").GetString() != "Nested.Mod" ||
+                candidates[1].GetProperty("parentObjectNodeId").GetInt64() != candidates[0].GetProperty("objectNodeId").GetInt64() ||
+                candidates[1].GetProperty("fieldPath").GetString() != "/savegame/unknown/nested")
+                throw new InvalidOperationException("Object candidate index hierarchy/identity failed.");
         }
         var originalOutputHash = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(output)));
         bool rejected = false;
