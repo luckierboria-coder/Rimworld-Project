@@ -549,3 +549,13 @@ feature/csm-m1-save-analyzer
 The unapproved M1.5.10 CLR display-signature experiment was reverted. It is not an accepted milestone and must not be used to redirect the project. Continue from the M1.5.9 baseline into the M1.6 work defined in `CSM/DEVELOPMENT-ROADMAP.md`.
 
 The existing bounded-memory limitation recorded in the current checkpoint remains open. Do not describe M1.4 as fully accepted until representative large-save profiling and real-save acceptance are complete.
+
+## M1.6-A.1 — Multi-assembly metadata catalog (implementation committed; CI pending)
+
+- Added `inspect-assembly-set`, scanning a supplied directory of managed DLLs recursively by default; `--top-level-only` limits scanning.
+- Reuses the existing PEReader metadata-only inspection path; no assembly is loaded or executed.
+- Emits per-assembly and per-type JSONL records, retaining file SHA-256, MVID, assembly identity/version and relative source path for provenance.
+- Reports duplicate full type names without choosing a winner, duplicate name/version/culture tuples, exact references absent from the supplied set, and rejected/unreadable DLL files.
+- The manifest records JSONL byte lengths, record counts and SHA-256 values. Synthetic self-test copies the analyzer assembly into two nested paths and includes a deliberately invalid DLL.
+- This is M1.6-A.1 inventory groundwork; it does not yet correlate XML Class candidates across the assembly set, prove Scribe semantics or resolve DefDatabase entries.
+- No game/Mod assembly DLL is present in the currently accessible project files; validation against the user's current RimWorld build and relevant Mod assemblies remains pending those inputs.
