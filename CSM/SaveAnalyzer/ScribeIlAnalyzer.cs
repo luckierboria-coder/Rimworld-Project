@@ -60,6 +60,7 @@ internal static class ScribeIlAnalyzer
         string ParameterType, string ValueKind, string? Value, int SourceInstructionOffset,
         List<string> EnumValueCandidates);
     private sealed record CallArgumentAnalysis(string Status, List<CallArgumentCandidate> Arguments);
+    private sealed record EnumValueCandidate(string EnumType, string Name);
 
     private static readonly HashSet<string> LifecycleMethodNames = new(StringComparer.Ordinal)
     {
@@ -102,6 +103,7 @@ internal static class ScribeIlAnalyzer
         var mvid = module.Mvid.IsNil ? string.Empty : reader.GetGuid(module.Mvid).ToString("D");
 
         var enumConstants = ReadEnumConstants(reader);
+        var enumValuesByInteger = BuildRelevantEnumValueCandidates(enumConstants);
         var enumConstantCount = enumConstants.Values.Sum(names => names.Count);
         var methodOwners = new Dictionary<MethodDefinitionHandle, string>();
         var fieldOwners = new Dictionary<FieldDefinitionHandle, string>();
@@ -230,6 +232,16 @@ internal static class ScribeIlAnalyzer
                             instructionCount = instructions.Count,
                             stringLiteralCount = methodStringLiteralCount,
                             stringLiterals,
+                            enumValueConstantCandidates = instructions
+                                .Where(item => item.IntegerConstant is not null)
+                                .Select(item => new
+                                {
+                                    offset = item.Offset,
+                                    value = item.IntegerConstant,
+                                    candidates = enumValuesByInteger.TryGetValue(item.IntegerConstant!.Value, out var enumCandidates)
+                                        ? enumCandidates.Select(candidate => new { enumType = candidate.EnumType, name = candidate.Name }).ToList()
+                                        : []
+                                }).ToList(),
                             scribeAndDefCallSites = calls,
                             scribeStateFieldAccesses = fields,
                             evidenceStatus = "static-il-callsite-candidate-not-runtime-verified",
@@ -344,12 +356,22 @@ internal static class ScribeIlAnalyzer
         var lifecycle = Run(assemblyPath, outputPrefix + "-lifecycle", allMethods: false);
         var foundScribeCall = false;
         var foundEnumValue = false;
+        var foundLoadSaveModeState = false;
         foreach (var line in File.ReadLines(lifecycle.MethodsPath))
         {
             using var document = JsonDocument.Parse(line);
             var root = document.RootElement;
             if (!root.TryGetProperty("methodName", out var name) || name.GetString() != "ExposeData")
                 continue;
+            if (root.GetProperty("scribeStateFieldAccesses").EnumerateArray().Any(field =>
+                    field.GetProperty("target").GetString()!.Contains("SyntheticScribeState::mode", StringComparison.Ordinal)))
+                foundLoadSaveModeState = true;
+            if (root.GetProperty("enumValueConstantCandidates").EnumerateArray().Any(item =>
+                    item.GetProperty("value").GetInt32() == 4 &&
+                    item.GetProperty("candidates").EnumerateArray().Any(candidate =>
+                        candidate.GetProperty("name").GetString() == "PostLoadInit" &&
+                        candidate.GetProperty("enumType").GetString()!.Contains("SyntheticLoadSaveMode", StringComparison.Ordinal))))
+                foundLoadSaveModeState = foundLoadSaveModeState && true;
             foreach (var call in root.GetProperty("scribeAndDefCallSites").EnumerateArray())
             {
                 if (call.GetProperty("family").GetString() == "Scribe_Values" &&
@@ -368,7 +390,8 @@ internal static class ScribeIlAnalyzer
                     foundEnumValue = true;
             }
         }
-        if (!foundScribeCall || !foundEnumValue || lifecycle.ScribeCallCount < 2 || lifecycle.EnumConstantCount < 3)
+        if (!foundScribeCall || !foundEnumValue || !foundLoadSaveModeState ||
+            lifecycle.ScribeCallCount < 2 || lifecycle.EnumConstantCount < 6)
             throw new InvalidOperationException("Scribe callsite, argument mapping or enum-value IL self-test failed.");
     }
 
@@ -386,6 +409,20 @@ internal static class ScribeIlAnalyzer
         Value = 0,
         Reference = 1,
         Deep = 2
+    }
+
+    private enum SyntheticLoadSaveMode
+    {
+        Inactive = 0,
+        Saving = 1,
+        LoadingVars = 2,
+        ResolvingCrossRefs = 3,
+        PostLoadInit = 4
+    }
+
+    private static class SyntheticScribeState
+    {
+        public static SyntheticLoadSaveMode mode;
     }
 
     private static class SyntheticScribe_Collections
@@ -406,6 +443,8 @@ internal static class ScribeIlAnalyzer
         {
             SyntheticScribe_Values.Look(ref value, "synthetic-scribe-label");
             SyntheticScribe_Collections.Look(ref value, "synthetic-collection-label", SyntheticLookMode.Deep);
+            if (SyntheticScribeState.mode == SyntheticLoadSaveMode.PostLoadInit)
+                _ = value;
         }
     }
 
@@ -431,6 +470,28 @@ internal static class ScribeIlAnalyzer
                     result.Add(key, names = []);
                 names.Add(reader.GetString(field.Name));
             }
+        }
+        return result;
+    }
+
+    private static Dictionary<int, List<EnumValueCandidate>> BuildRelevantEnumValueCandidates(
+        IReadOnlyDictionary<string, List<string>> enumConstants)
+    {
+        var result = new Dictionary<int, List<EnumValueCandidate>>();
+        foreach (var item in enumConstants)
+        {
+            var separator = item.Key.LastIndexOf('|');
+            if (separator <= 0 ||
+                (!item.Key.Contains("LookMode", StringComparison.Ordinal) &&
+                 !item.Key.Contains("LoadSaveMode", StringComparison.Ordinal)) ||
+                !int.TryParse(item.Key[(separator + 1)..], System.Globalization.NumberStyles.Integer,
+                    System.Globalization.CultureInfo.InvariantCulture, out var numericValue))
+                continue;
+
+            if (!result.TryGetValue(numericValue, out var candidates))
+                result.Add(numericValue, candidates = []);
+            foreach (var name in item.Value)
+                candidates.Add(new EnumValueCandidate(item.Key[..separator], name));
         }
         return result;
     }
