@@ -235,6 +235,7 @@ internal static class FullXmlInventory
         using (var reader = new StreamReader(model))
         {
             var foundUnknownClass = false;
+            var seenNodeIds = new HashSet<long>();
             long modelNodes = 0, modelValues = 0;
             string? line;
             while ((line = reader.ReadLine()) is not null)
@@ -245,11 +246,22 @@ internal static class FullXmlInventory
                 if (type == "xml-node")
                 {
                     modelNodes++;
+                    var nodeId = root.GetProperty("sourceNodeId").GetInt64();
+                    if (!seenNodeIds.Add(nodeId))
+                        throw new InvalidOperationException("Duplicate source node ID in normalized model.");
+                    if (root.TryGetProperty("parentNodeId", out var parent) &&
+                        parent.ValueKind != JsonValueKind.Null && !seenNodeIds.Contains(parent.GetInt64()))
+                        throw new InvalidOperationException("Normalized model parent does not precede its child.");
                     if (root.TryGetProperty("candidateObjectClass", out var cls) &&
                         cls.GetString() == "Example.Mod")
                         foundUnknownClass = true;
                 }
-                else if (type == "xml-value") modelValues++;
+                else if (type == "xml-value")
+                {
+                    modelValues++;
+                    if (!seenNodeIds.Contains(root.GetProperty("sourceNodeId").GetInt64()))
+                        throw new InvalidOperationException("Normalized value has no preceding source node.");
+                }
                 else throw new InvalidOperationException("Unexpected normalized record type.");
             }
             if (!foundUnknownClass || modelNodes != result.NodeTypes.Values.Sum() ||
