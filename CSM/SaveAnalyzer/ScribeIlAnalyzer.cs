@@ -37,8 +37,8 @@ internal sealed record ScribeIlInspectionResult(
 internal static class ScribeIlAnalyzer
 {
     private sealed record MethodTarget(string DeclaringType, string Name, string Signature,
-        List<string> ParameterTypes, List<string> ParameterNames, bool HasThis, bool ReturnsValue,
-        int GenericParameterCount, string ResolutionStatus, string? SourceAssemblyName,
+        List<string> ParameterTypes, List<string> ParameterNames, string ReturnType,
+        bool HasThis, bool ReturnsValue, int GenericParameterCount, string ResolutionStatus, string? SourceAssemblyName,
         string? SourceAssemblyVersion, string? SourceAssemblySha256, string? SourceModuleVersionId,
         string? SourceRelativePath, List<string> SourceAssemblyCandidates)
     {
@@ -593,7 +593,7 @@ internal static class ScribeIlAnalyzer
                         var hasThis = method.GetProperty("HasThis").GetBoolean();
                         var genericCount = method.GetProperty("GenericParameterCount").GetInt32();
                         var target = new MethodTarget(typeName, name, signature, parameterTypes,
-                            parameterNames, hasThis, returnType != "Void", genericCount,
+                            parameterNames, returnType, hasThis, returnType != "Void", genericCount,
                             "api-catalog-definition", sourceName, sourceVersion, sourceSha,
                             sourceMvid, sourcePath, [sourceName + "|" + sourceVersion + "|" + sourceSha + "|" + sourceMvid + "|" + sourcePath]);
                         var key = BuildMethodKey(typeName, name, parameterTypes, genericCount, hasThis, returnType);
@@ -1014,7 +1014,7 @@ internal static class ScribeIlAnalyzer
             var formatted = signature.ReturnType + " " + name + "(" +
                 string.Join(", ", signature.ParameterTypes) + ")";
             return new MethodTarget(owner, name, formatted, signature.ParameterTypes.ToList(), parameterNames,
-                signature.Header.IsInstance, signature.ReturnType != "Void", method.GetGenericParameters().Count,
+                signature.ReturnType, signature.Header.IsInstance, signature.ReturnType != "Void", method.GetGenericParameters().Count,
                 "same-assembly-method-definition", null, null, null, null, null, []);
         }
         if (handle.Kind == HandleKind.MemberReference)
@@ -1027,7 +1027,7 @@ internal static class ScribeIlAnalyzer
             var declaringType = FormatTypeHandle(reader, member.Parent);
             var parameterTypes = signature.ParameterTypes.ToList();
             var referenceTarget = new MethodTarget(declaringType, name, formatted, parameterTypes, [],
-                signature.Header.IsInstance, signature.ReturnType != "Void", signature.GenericParameterCount,
+                signature.ReturnType, signature.Header.IsInstance, signature.ReturnType != "Void", signature.GenericParameterCount,
                 "member-reference-signature-only", null, null, null, null, null, []);
             return ResolveExternalMethod(referenceTarget, externalMethods);
         }
