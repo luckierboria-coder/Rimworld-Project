@@ -1178,7 +1178,10 @@ internal static class Program
             b.AppendLine("- Normalized object/field records: " + full.NormalizedModelRecords);
             b.AppendLine("- Normalized model SHA-256: " + full.NormalizedModelSha256);
             b.AppendLine("- Normalized model bytes: " + full.NormalizedModelBytes);
-            b.AppendLine("- Normalized records retain source node IDs, parent IDs, XML names/namespaces, candidate Class attributes and raw value chunks.");
+            b.AppendLine("- Class object candidates: " + full.ObjectIndexRecords);
+            b.AppendLine("- Object candidate index SHA-256: " + full.ObjectIndexSha256);
+            b.AppendLine("- Object candidate index bytes: " + full.ObjectIndexBytes);
+            b.AppendLine("- Normalized records retain source node IDs, parent IDs, structural field paths, nearest candidate object ownership, XML names/namespaces and raw value chunks.");
             b.AppendLine("- Runtime semantic verification: " + full.RuntimeSemanticsVerified);
             b.AppendLine("- Archive contains the complete private input save; keep it local.");
         }
