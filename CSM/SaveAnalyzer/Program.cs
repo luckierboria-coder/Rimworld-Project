@@ -1175,6 +1175,10 @@ internal static class Program
             b.AppendLine("- Source SHA-256: " + full.SourceSha256);
             b.AppendLine("- Verified XML events: " + full.Events);
             b.AppendLine("- Elements: " + full.Elements + "; attributes: " + full.Attributes + "; value chunks: " + full.ValueChunks);
+            b.AppendLine("- Normalized object/field records: " + full.NormalizedModelRecords);
+            b.AppendLine("- Normalized model SHA-256: " + full.NormalizedModelSha256);
+            b.AppendLine("- Normalized model bytes: " + full.NormalizedModelBytes);
+            b.AppendLine("- Normalized records retain source node IDs, parent IDs, XML names/namespaces, candidate Class attributes and raw value chunks.");
             b.AppendLine("- Runtime semantic verification: " + full.RuntimeSemanticsVerified);
             b.AppendLine("- Archive contains the complete private input save; keep it local.");
         }
