@@ -123,7 +123,7 @@ internal static class ScribeIlAnalyzer
                     try
                     {
                         var body = peReader.GetMethodBody(method.RelativeVirtualAddress);
-                        var il = body.GetILBytes().ToArray();
+                        var il = body.GetILBytes() ?? Array.Empty<byte>();
                         var instructions = DecodeInstructions(reader, il, methodOwners);
                         var stringLiterals = instructions
                             .Where(item => item.StringLiteral is not null)
@@ -184,7 +184,7 @@ internal static class ScribeIlAnalyzer
 
                         instructionCount += instructions.Count;
                         stringLiteralCount += stringLiterals.Count;
-                        JsonSerializer.Serialize(methodsWriter, new
+                        methodsWriter.WriteLine(JsonSerializer.Serialize(new
                         {
                             recordType = "il-method",
                             declaringType = typeName,
@@ -198,14 +198,13 @@ internal static class ScribeIlAnalyzer
                             scribeStateFieldAccesses = fields,
                             evidenceStatus = "static-il-callsite-candidate-not-runtime-verified",
                             labelMappingWarning = "Nearby string literals and integer constants are candidates only; argument-to-parameter mapping is not proven by proximity."
-                        });
-                        methodsWriter.WriteLine();
+                        }));
                         methodRecordCount++;
                     }
                     catch (Exception ex)
                     {
                         issueCount++;
-                        JsonSerializer.Serialize(issuesWriter, new
+                        issuesWriter.WriteLine(JsonSerializer.Serialize(new
                         {
                             declaringType = typeName,
                             methodName,
@@ -213,8 +212,7 @@ internal static class ScribeIlAnalyzer
                             status = "method-body-unreadable",
                             exceptionType = ex.GetType().FullName,
                             message = ex.Message
-                        });
-                        issuesWriter.WriteLine();
+                        }));
                     }
                 }
             }
@@ -336,7 +334,7 @@ internal static class ScribeIlAnalyzer
             {
                 var token = BinaryPrimitives.ReadInt32LittleEndian(operand);
                 var handle = MetadataTokens.UserStringHandle(token & 0x00FFFFFF);
-                literal = reader.GetString(handle);
+                literal = reader.GetUserString(handle);
             }
             else if (opcode.OperandType == OperandType.InlineMethod)
             {
