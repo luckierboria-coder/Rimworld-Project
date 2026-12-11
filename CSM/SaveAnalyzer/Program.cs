@@ -1976,7 +1976,7 @@ internal static class Program
             var ownAssemblyPath = Path.Combine(AppContext.BaseDirectory, "CSM.SaveAnalyzer.dll");
             if (!string.IsNullOrWhiteSpace(ownAssemblyPath) && File.Exists(ownAssemblyPath))
             {
-                ScribeIlAnalyzer.SelfTest(ownAssemblyPath, Path.Combine(temp, "scribe-il-self-test"));
+                ScribeIlAnalyzer.SelfTest(ownAssemblyPath, Path.Combine(temp, "scribe-il-self-test"), assemblySet.TypesPath);
                 Console.WriteLine("- Metadata-only IL body/opcode/ldstr decoding: PASS");
                 var ownAssemblyAudit = InspectAssembly(ownAssemblyPath);
                 if (ownAssemblyAudit.AssemblyName != "CSM.SaveAnalyzer" ||
