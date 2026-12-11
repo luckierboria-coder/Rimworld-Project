@@ -58,7 +58,7 @@ internal static class FullXmlQuery
                 sourceSha256 = sourceHash,
                 classFilter,
                 pathFilter,
-                matchingRule = "Exact class match and/or structural path prefix; descendants of matching objects are included."
+                matchingRule = "Exact candidate class filter; structural field-path prefix filter; candidate object ancestors are included in path-only queries and descendants are included for class-filtered object queries."
             }));
 
             var selectedObjectIds = new HashSet<long>();
@@ -84,9 +84,11 @@ internal static class FullXmlQuery
                     var fieldPath = RequiredString(item, "fieldPath");
                     var classMatches = classFilter is null ||
                         string.Equals(className, classFilter, StringComparison.Ordinal);
-                    var pathMatches = pathFilter is null || IsPathWithin(fieldPath, pathFilter);
-                    var isMatch = classMatches && pathMatches;
-                    var isDescendant = parentObjectId is not null && selectedObjectIds.Contains(parentObjectId.Value);
+                    var pathIntersects = pathFilter is null ||
+                        IsPathWithin(fieldPath, pathFilter) || IsPathWithin(pathFilter, fieldPath);
+                    var isMatch = classMatches && pathIntersects;
+                    var isDescendant = classFilter is not null && parentObjectId is not null &&
+                        selectedObjectIds.Contains(parentObjectId.Value) && pathIntersects;
                     if (!isMatch && !isDescendant) continue;
 
                     selectedObjectIds.Add(objectId);
@@ -115,9 +117,15 @@ internal static class FullXmlQuery
                     scannedRecords++;
                     using var document = JsonDocument.Parse(line);
                     var item = document.RootElement;
-                    if (!item.TryGetProperty("nearestObjectNodeId", out var owner) ||
-                        owner.ValueKind == JsonValueKind.Null ||
-                        !selectedObjectIds.Contains(owner.GetInt64()))
+                    if (classFilter is not null &&
+                        (!item.TryGetProperty("nearestObjectNodeId", out var owner) ||
+                         owner.ValueKind == JsonValueKind.Null ||
+                         !selectedObjectIds.Contains(owner.GetInt64())))
+                        continue;
+                    if (pathFilter is not null &&
+                        (!item.TryGetProperty("fieldPath", out var recordPath) ||
+                         recordPath.ValueKind != JsonValueKind.String ||
+                         !IsPathWithin(recordPath.GetString()!, pathFilter)))
                         continue;
                     writer.WriteLine(line);
                     matchedRecords++;
