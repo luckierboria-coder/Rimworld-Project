@@ -174,7 +174,7 @@ internal static class FullXmlFieldCorrelation
                             }));
                         if (string.IsNullOrWhiteSpace(currentType.BaseType))
                         {
-                            baseTypeResolutionStatus = "root-no-base-type";
+                            baseTypeResolutionStatus = inheritanceDepth > 0 ? "resolved-to-root" : "root-no-base-type";
                             break;
                         }
                         if (inheritanceDepth >= 64)
@@ -336,7 +336,7 @@ internal static class FullXmlFieldCorrelation
                         RequiredString(source, "AssemblyName"),
                         RequiredString(source, "AssemblyVersion"),
                         RequiredString(source, "Sha256"),
-                        RequiredString(source, "ModuleVersionId"),
+                        OptionalString(source, "ModuleVersionId"),
                         RequiredString(source, "relativePath"));
                     AddType(typeElement, provenance);
                 }
