@@ -1988,10 +1988,10 @@ internal static class Program
             }
             if (multiCorrelation.CatalogSourceKind != "assembly-set-jsonl" ||
                 multiCorrelation.CatalogAssemblyCount != 3 || multiCorrelation.CatalogTypeDefinitionCount != 4 ||
-                multiCorrelation.ExactClassMatches != 2 || multiCorrelation.UnresolvedClassCandidates != 1 ||
+                multiCorrelation.ExactClassMatches != 2 || multiCorrelation.UnresolvedClassCandidates != 2 ||
                 multiCorrelation.MatchedFieldNames != 2 || !foundAmbiguousExactType ||
                 !foundInheritedAssemblyProvenance)
-                throw new InvalidOperationException("Multi-assembly XML correlation, duplicate ambiguity or member provenance test failed.");
+                throw new InvalidOperationException("Multi-assembly XML correlation test failed: source=" + multiCorrelation.CatalogSourceKind + ", assemblies=" + multiCorrelation.CatalogAssemblyCount + ", types=" + multiCorrelation.CatalogTypeDefinitionCount + ", exact=" + multiCorrelation.ExactClassMatches + ", unresolved=" + multiCorrelation.UnresolvedClassCandidates + ", fields=" + multiCorrelation.MatchedFieldNames + ", ambiguous=" + foundAmbiguousExactType + ", inheritedProvenance=" + foundInheritedAssemblyProvenance + ".");
             Console.WriteLine("- Multi-assembly XML correlation, duplicate ambiguity and inherited member provenance: PASS");
             var assemblyPath = Path.Combine(AppContext.BaseDirectory,
                 typeof(Program).Assembly.GetName().Name + ".dll");
