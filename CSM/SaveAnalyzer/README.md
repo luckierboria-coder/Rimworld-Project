@@ -229,3 +229,16 @@ The command also continues to accept the original single-assembly `inspect-assem
 For an assembly-set catalog, each candidate type/member match retains the source assembly path, identity/version, SHA-256 and MVID. Duplicate exact full type names are reported as ambiguous; unique simple-name candidates remain weaker candidates. Base-type traversal continues only when the base type has one unique definition in the supplied set. No arbitrary duplicate definition is selected.
 
 This remains XML-to-CLR metadata correlation, not proof of Scribe binding or runtime behavior.
+
+
+## M1.6-B.1 — Static IL inspection of serialization/lifecycle methods
+
+Inspect a supplied managed assembly without loading or executing it:
+
+    dotnet run --project CSM/SaveAnalyzer/CSM.SaveAnalyzer.csproj -c Release -- inspect-scribe --assembly "Assembly-CSharp.dll" --out "CSM-Scribe-IL"
+
+By default the command inspects method bodies named `ExposeData`, `ResolveReferences`, `PostLoadInit`, `PostLoad`, `PostExposeData` and `FinalizeInit`. Add `--all-methods` to inspect every method body in the assembly.
+
+It emits method-level JSONL records, a manifest with source assembly SHA-256/MVID and output integrity hashes, an issues JSONL for unreadable method bodies, and a Markdown summary. Candidate call sites include `Scribe_Values`, `Scribe_References`, `Scribe_Defs`, `Scribe_Deep`, `Scribe_Collections`, `DefDatabase` and lifecycle callbacks. It also retains relevant Scribe/LookMode/LoadSaveMode field accesses.
+
+Nearby `ldstr` values and integer constants are only candidate labels/enum arguments. They are not proven parameter bindings. The IL report is static evidence, not a runtime serialization trace; indirect calls, reflection, Harmony patches and custom load-time behavior still require additional analysis.
