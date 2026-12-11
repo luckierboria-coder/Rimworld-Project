@@ -76,12 +76,27 @@ internal static class FullXmlInventory
                         var type = reader.NodeType.ToString();
                         types[type] = types.GetValueOrDefault(type) + 1;
                         var candidateClass = reader.NodeType == XmlNodeType.Element ? reader.GetAttribute("Class") : null;
+                        var xmlRole = type switch
+                        {
+                            "Element" when candidateClass is not null => "object-candidate",
+                            "Element" => "element",
+                            "Attribute" => "attribute",
+                            "Text" => "text",
+                            "CDATA" => "cdata",
+                            "Whitespace" => "whitespace",
+                            "SignificantWhitespace" => "significant-whitespace",
+                            "EndElement" => "end-element",
+                            "Comment" => "comment",
+                            "ProcessingInstruction" => "processing-instruction",
+                            _ => "other-xml-node"
+                        };
                         Emit(new { kind = "node", id, parent, type, depth = reader.Depth,
                             name = reader.LocalName, prefix = reader.Prefix, ns = reader.NamespaceURI,
                             empty = reader.NodeType == XmlNodeType.Element && reader.IsEmptyElement });
                         EmitModel(new { recordType = "xml-node", sourceNodeId = id,
                             parentNodeId = modelParentIsExplicit ? modelParent : parent, closesNodeId,
-                            nodeType = type, depth = reader.Depth, name = reader.LocalName,
+                            nodeType = type, xmlRole, depth = reader.Depth, name = reader.LocalName,
+                            fieldName = reader.NodeType is XmlNodeType.Element or XmlNodeType.Attribute ? reader.LocalName : null,
                             prefix = reader.Prefix, namespaceUri = reader.NamespaceURI,
                             isEmptyElement = reader.NodeType == XmlNodeType.Element && reader.IsEmptyElement,
                             candidateObjectClass = candidateClass, semanticStatus = "unverified-xml-structure" });
@@ -268,8 +283,12 @@ internal static class FullXmlInventory
                         closes.ValueKind != JsonValueKind.Null && !seenNodeIds.Contains(closes.GetInt64()))
                         throw new InvalidOperationException("Normalized end-element record has no matching open element.");
                     if (root.TryGetProperty("candidateObjectClass", out var cls) &&
-                        cls.GetString() == "Example.Mod")
+                        cls.GetString() == "Example.Mod" &&
+                        root.GetProperty("xmlRole").GetString() == "object-candidate")
                         foundUnknownClass = true;
+                    if (root.GetProperty("nodeType").GetString() == "Attribute" &&
+                        root.GetProperty("xmlRole").GetString() != "attribute")
+                        throw new InvalidOperationException("Attribute role classification failed.");
                 }
                 else if (type == "xml-value")
                 {
