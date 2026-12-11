@@ -102,6 +102,9 @@ internal static class Program
         if (args[0].Equals("inspect-assembly-set", StringComparison.OrdinalIgnoreCase))
             return RunAssemblySetInspection(args.Skip(1).ToArray());
 
+        if (args[0].Equals("inspect-scribe", StringComparison.OrdinalIgnoreCase))
+            return RunScribeInspection(args.Skip(1).ToArray());
+
         if (!args[0].Equals("analyze", StringComparison.OrdinalIgnoreCase))
         {
             Console.Error.WriteLine("Unknown command: " + args[0]);
@@ -873,6 +876,38 @@ internal static class Program
         catch (Exception ex)
         {
             Console.Error.WriteLine("Assembly inspection failed: " + ex.Message);
+            return 2;
+        }
+    }
+
+    private static int RunScribeInspection(string[] args)
+    {
+        try
+        {
+            var assemblyPath = GetNamedArgument(args, "--assembly");
+            if (string.IsNullOrWhiteSpace(assemblyPath))
+                throw new ArgumentException("--assembly is required for inspect-scribe.");
+            var prefix = GetNamedArgument(args, "--out") ?? Path.Combine(Environment.CurrentDirectory,
+                "CSM-Scribe-IL-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss"));
+            var allowed = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "--assembly", "--out", "--all-methods" };
+            for (var i = 0; i < args.Length; i++)
+                if (args[i].StartsWith("--", StringComparison.Ordinal) && !allowed.Contains(args[i]))
+                    throw new ArgumentException("Unknown inspect-scribe option: " + args[i]);
+            var result = ScribeIlAnalyzer.Run(assemblyPath, prefix,
+                allMethods: args.Contains("--all-methods", StringComparer.OrdinalIgnoreCase));
+            Console.WriteLine("Static IL inspection complete (NO CODE EXECUTED).");
+            Console.WriteLine("Assembly: " + result.AssemblyName + " " + result.AssemblyVersion);
+            Console.WriteLine("Method bodies: " + result.MethodRecordCount);
+            Console.WriteLine("Scribe call-site candidates: " + result.ScribeCallCount);
+            Console.WriteLine("DefDatabase call-site candidates: " + result.DefDatabaseCallCount);
+            Console.WriteLine("Methods JSONL: " + result.MethodsPath);
+            Console.WriteLine("Manifest: " + result.ManifestPath);
+            Console.WriteLine("Nearby literals/constants are evidence candidates, not proven argument bindings.");
+            return 0;
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine("Scribe IL inspection failed: " + ex.Message);
             return 2;
         }
     }
@@ -1867,6 +1902,8 @@ internal static class Program
             var ownAssemblyPath = Path.Combine(AppContext.BaseDirectory, "CSM.SaveAnalyzer.dll");
             if (!string.IsNullOrWhiteSpace(ownAssemblyPath) && File.Exists(ownAssemblyPath))
             {
+                ScribeIlAnalyzer.SelfTest(ownAssemblyPath, Path.Combine(temp, "scribe-il-self-test"));
+                Console.WriteLine("- Metadata-only IL body/opcode/ldstr decoding: PASS");
                 var ownAssemblyAudit = InspectAssembly(ownAssemblyPath);
                 if (ownAssemblyAudit.AssemblyName != "CSM.SaveAnalyzer" ||
                     !ownAssemblyAudit.Types.Any(x => x.FullName == "CSM.SaveAnalyzer.ScribeInventoryAnalyzer" &&
@@ -2027,6 +2064,7 @@ internal static class Program
         Console.WriteLine("  analyze-source --source A.rws [--source-mods-config A.xml] [--out report-prefix]");
         Console.WriteLine("  inspect-assembly --assembly Assembly-CSharp.dll [--all-types] [--out report-prefix]");
         Console.WriteLine("  inspect-assembly-set --directory Managed-or-Mod-Assemblies [--top-level-only] [--out report-prefix]");
+        Console.WriteLine("  inspect-scribe --assembly Assembly-CSharp.dll [--all-methods] [--out report-prefix]");
         Console.WriteLine("  analyze --source A.rws --target B.rws [--source-mods-config A.xml] [--target-mods-config B.xml] [--out report-prefix]");
         Console.WriteLine("  inventory-xml --source A.rws --out new-inventory.zip");
         Console.WriteLine("  query-xml --inventory A-full-xml.zip (--class Verse.Pawn | --path /savegame/maps) --out query.jsonl");
