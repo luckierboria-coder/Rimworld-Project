@@ -147,3 +147,8 @@ CSM.SaveAnalyzer query-xml --inventory A-full-xml.zip --path /savegame/maps --ou
 - The query retains selected object node IDs in memory; very broad class filters can therefore use memory proportional to the number of selected candidate objects. It does not load the entire normalized record stream into memory.
 
 All class names and object ownership in this structural query remain unverified XML candidates, not runtime CLR type or Scribe validation.
+
+
+### Scalar lexical candidate index
+
+The full XML inventory also includes `scalar-candidates.jsonl`. It stores complete short Attribute/Text/CDATA values up to 256 characters, their field path and nearest candidate object, and a lexical type candidate (boolean, integer, decimal, floating-point, null-token, empty-string or string). These are not verified Scribe field types. Long values remain intact in `normalized-records.jsonl` but are excluded from this small-value helper index. The manifest authenticates the scalar index, and `query-xml` verifies it before returning results.
