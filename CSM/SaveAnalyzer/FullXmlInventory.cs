@@ -513,7 +513,7 @@ internal static class FullXmlInventory
         var result = Create(source, output);
         if (result.Elements != 19 || result.Attributes != 7 || result.ValueChunks < 12 ||
             result.NormalizedModelRecords != result.Events || result.NormalizedModelBytes <= 0 ||
-            result.NormalizedModelSha256.Length != 64 || result.ObjectIndexRecords != 2 ||
+            result.NormalizedModelSha256.Length != 64 || result.ObjectIndexRecords != 3 ||
             result.ObjectIndexBytes <= 0 || result.ObjectIndexSha256.Length != 64 ||
             result.ScalarIndexRecords < 7 || result.ScalarIndexBytes <= 0 ||
             result.ScalarIndexSha256.Length != 64 || result.CollectionIndexRecords < 6 ||
