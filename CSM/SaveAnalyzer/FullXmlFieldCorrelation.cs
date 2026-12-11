@@ -21,10 +21,12 @@ internal sealed record FullXmlFieldCorrelationResult(
 
 internal static class FullXmlFieldCorrelation
 {
-    private sealed record MemberCandidate(string Kind, string DeclaredType, string Attributes);
-    private sealed class TypeCandidate(string fullName)
+    private sealed record MemberCandidate(string Kind, string DeclaredType, string Attributes,
+        string DeclaringType, int InheritanceDepth);
+    private sealed class TypeCandidate(string fullName, string baseType)
     {
         public string FullName { get; } = fullName;
+        public string BaseType { get; } = baseType;
         public Dictionary<string, List<MemberCandidate>> Members { get; } = new(StringComparer.Ordinal);
     }
 
@@ -60,18 +62,20 @@ internal static class FullXmlFieldCorrelation
             foreach (var typeElement in typesElement.EnumerateArray())
             {
                 var fullName = RequiredString(typeElement, "FullName");
-                var type = new TypeCandidate(fullName);
+                var type = new TypeCandidate(fullName, OptionalString(typeElement, "BaseType"));
                 if (typeElement.TryGetProperty("Fields", out var fields) && fields.ValueKind == JsonValueKind.Array)
                 {
                     foreach (var field in fields.EnumerateArray())
                         AddMember(type, RequiredString(field, "Name"),
-                            new MemberCandidate("field", RequiredString(field, "FieldType"), OptionalString(field, "Attributes")));
+                            new MemberCandidate("field", RequiredString(field, "FieldType"),
+                                OptionalString(field, "Attributes"), fullName, 0));
                 }
                 if (typeElement.TryGetProperty("Properties", out var properties) && properties.ValueKind == JsonValueKind.Array)
                 {
                     foreach (var property in properties.EnumerateArray())
                         AddMember(type, RequiredString(property, "Name"),
-                            new MemberCandidate("property", RequiredString(property, "PropertyType"), OptionalString(property, "Attributes")));
+                            new MemberCandidate("property", RequiredString(property, "PropertyType"),
+                                OptionalString(property, "Attributes"), fullName, 0));
                 }
                 if (!exactTypes.TryAdd(fullName, type))
                     throw new InvalidDataException($"Duplicate type in assembly catalog: {fullName}.");
@@ -159,8 +163,23 @@ internal static class FullXmlFieldCorrelation
                         }
                     }
 
-                    var memberMatches = type is not null && type.Members.TryGetValue(fieldName, out var found)
-                        ? found : new List<MemberCandidate>();
+                    var memberMatches = new List<MemberCandidate>();
+                    var inheritanceDepth = 0;
+                    var visitedBaseTypes = new HashSet<string>(StringComparer.Ordinal);
+                    var currentType = type;
+                    while (currentType is not null && inheritanceDepth < 64 &&
+                        visitedBaseTypes.Add(currentType.FullName))
+                    {
+                        if (currentType.Members.TryGetValue(fieldName, out var found))
+                            memberMatches.AddRange(found.Select(member => member with
+                            {
+                                InheritanceDepth = inheritanceDepth
+                            }));
+                        if (string.IsNullOrWhiteSpace(currentType.BaseType) ||
+                            !exactTypes.TryGetValue(currentType.BaseType, out currentType))
+                            break;
+                        inheritanceDepth++;
+                    }
                     var memberStatus = memberMatches.Count switch
                     {
                         0 => "member-name-not-found",
