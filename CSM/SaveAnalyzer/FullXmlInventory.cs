@@ -447,9 +447,14 @@ internal static class FullXmlInventory
             throw new InvalidOperationException("Class-filtered query did not include the nested object subtree.");
         var pathQueryOutput = Path.Combine(directory, "full-xml-query-path.jsonl");
         var pathQuery = FullXmlQuery.Run(output, pathQueryOutput, null, "/savegame/unknown/nested");
-        if (pathQuery.MatchedObjectCount != 1 || pathQuery.IncludedObjectCount != 1 ||
+        if (pathQuery.MatchedObjectCount != 2 || pathQuery.IncludedObjectCount != 2 ||
             pathQuery.MatchedRecordCount == 0)
             throw new InvalidOperationException("Structural path query did not isolate the nested object.");
+        var fieldQueryOutput = Path.Combine(directory, "full-xml-query-field.jsonl");
+        var fieldQuery = FullXmlQuery.Run(output, fieldQueryOutput, null, "/savegame/unknown/nested/#text");
+        if (fieldQuery.MatchedObjectCount != 2 || fieldQuery.IncludedObjectCount != 2 ||
+            fieldQuery.MatchedRecordCount != 2)
+            throw new InvalidOperationException("Exact scalar field-path query did not isolate the field value and its node.");
         var boundaryQueryOutput = Path.Combine(directory, "full-xml-query-boundary.jsonl");
         var boundaryQuery = FullXmlQuery.Run(output, boundaryQueryOutput, null, "/savegame/unknownish");
         if (boundaryQuery.IncludedObjectCount != 0 || boundaryQuery.MatchedRecordCount != 0)
