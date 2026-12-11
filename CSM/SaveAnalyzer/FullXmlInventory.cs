@@ -70,7 +70,7 @@ internal static class FullXmlInventory
                         modelBytes += bytes.LongLength + 1;
                         modelRecords++;
                     }
-                    long Node(long? parent, long? modelParent = null, long? closesNodeId = null)
+                    long Node(long? parent, long? modelParent = null, long? closesNodeId = null, bool modelParentIsExplicit = false)
                     {
                         var id = ++nodes;
                         var type = reader.NodeType.ToString();
@@ -80,7 +80,7 @@ internal static class FullXmlInventory
                             name = reader.LocalName, prefix = reader.Prefix, ns = reader.NamespaceURI,
                             empty = reader.NodeType == XmlNodeType.Element && reader.IsEmptyElement });
                         EmitModel(new { recordType = "xml-node", sourceNodeId = id,
-                            parentNodeId = modelParent ?? parent, closesNodeId,
+                            parentNodeId = modelParentIsExplicit ? modelParent : parent, closesNodeId,
                             nodeType = type, depth = reader.Depth, name = reader.LocalName,
                             prefix = reader.Prefix, namespaceUri = reader.NamespaceURI,
                             isEmptyElement = reader.NodeType == XmlNodeType.Element && reader.IsEmptyElement,
@@ -130,7 +130,7 @@ internal static class FullXmlInventory
                         else if (reader.NodeType == XmlNodeType.EndElement)
                         {
                             var closingNodeId = parents.Pop();
-                            Node(closingNodeId, parents.Count == 0 ? null : parents.Peek(), closingNodeId);
+                            Node(closingNodeId, parents.Count == 0 ? null : parents.Peek(), closingNodeId, modelParentIsExplicit: true);
                         }
                         else
                         {
