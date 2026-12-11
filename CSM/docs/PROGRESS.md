@@ -543,3 +543,15 @@ feature/csm-m1-save-analyzer
 
 - M1.5.9 validation: GitHub Actions run `48698064420` passed .NET build, full synthetic tests (including inherited member declaring type/depth), Linux self-contained executable tests, Windows self-contained build and Windows executable tests. Artifacts uploaded: `CSM-SaveAnalyzer-net10`, `CSM-SaveAnalyzer-linux-x64-portable`, `CSM-SaveAnalyzer-win-x64-portable`.
 - The first M1.5.9 test run found a JSON casing mismatch in the synthetic assertion (nested record properties serialized in PascalCase). The correlation output was normalized to explicit camelCase member objects; the rerun passed on Linux and Windows.
+
+
+## M1.5.10 — Structured CLR member type-shape candidates (implementation committed; CI pending)
+
+- Added a conservative parser for the display signatures emitted by the PE metadata catalog.
+- Field/property correlation output now includes recursive `declaredTypeShape` alongside the original signature. It distinguishes named types, generic instances, arrays, by-reference types, pointers, generic parameters, function pointers and unparsed signatures.
+- Recognizes only an explicit set of standard .NET sequence and dictionary interfaces/types as collection-shape candidates. Unknown Mod containers remain unclassified.
+- Nested generic arguments and multidimensional array rank are retained recursively.
+- Synthetic assertions cover List<T>, nested Dictionary<TKey,List<T>>, multidimensional arrays, method generic parameters, unknown generic containers and malformed signatures.
+- These records are CLR metadata-shape evidence only. They do not establish Scribe_Collections usage, serialized key/value semantics, actual collection contents, or runtime field values.
+- Code commits: `968923277168e4469d67e54319a85354e5665858`, `995ccecbdee437dc38efdb156441e1158519a61d`, `7fd2c145fd021e334449c8fa64843f94734d2b88`.
+- Next: verify against exact target-build Assembly-CSharp and selected Mod catalogs; then correlate XML collection-shape candidates to declared CLR member types without promoting static evidence to runtime facts. Real-save C# acceptance and bounded-memory profiling remain outstanding.
