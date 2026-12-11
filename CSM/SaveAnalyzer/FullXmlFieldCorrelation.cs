@@ -46,7 +46,8 @@ internal static class FullXmlFieldCorrelation
                 RequiredInt64(manifestRoot, "NormalizedModelBytes"),
                 RequiredInt64(manifestRoot, "NormalizedModelRecords"));
 
-            using var catalogDocument = JsonDocument.Parse(File.OpenRead(catalogPath));
+            using var catalogStream = File.OpenRead(catalogPath);
+            using var catalogDocument = JsonDocument.Parse(catalogStream);
             var catalogRoot = catalogDocument.RootElement;
             var assemblyName = RequiredString(catalogRoot, "AssemblyName");
             var assemblyVersion = RequiredString(catalogRoot, "AssemblyVersion");
@@ -137,22 +138,29 @@ internal static class FullXmlFieldCorrelation
                     else
                     {
                         var simpleName = className[(className.LastIndexOf('.') + 1)..];
-                        if (simpleTypes.TryGetValue(simpleName, out var matches) && matches.Count == 1)
+                        if (simpleTypes.TryGetValue(simpleName, out var matches))
                         {
-                            type = matches[0];
-                            classMatchStatus = "unique-simple-name-candidate";
-                            simpleClass++;
+                            if (matches.Count == 1)
+                            {
+                                type = matches[0];
+                                classMatchStatus = "unique-simple-name-candidate";
+                                simpleClass++;
+                            }
+                            else
+                            {
+                                classMatchStatus = "ambiguous-simple-name-candidate";
+                                unresolvedClass++;
+                            }
                         }
                         else
                         {
-                            classMatchStatus = matches is { Count: > 1 }
-                                ? "ambiguous-simple-name-candidate" : "type-not-found-in-catalog";
+                            classMatchStatus = "type-not-found-in-catalog";
                             unresolvedClass++;
                         }
                     }
 
                     var memberMatches = type is not null && type.Members.TryGetValue(fieldName, out var found)
-                        ? found : [];
+                        ? found : new List<MemberCandidate>();
                     var memberStatus = memberMatches.Count switch
                     {
                         0 => "member-name-not-found",
