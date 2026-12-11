@@ -606,11 +606,11 @@ The existing bounded-memory limitation recorded in the current checkpoint remain
 - This is not full CLR data-flow analysis: branch merges, exception paths, indirect calls, reflection, and unknown variable stack effects can make mappings unavailable. Do not treat candidates as runtime proof.
 
 
-## M1.6-B.4 — LookMode/LoadSaveMode enum and Scribe state evidence (implementation committed; CI pending)
+## M1.6-B.4 — LookMode/LoadSaveMode enum and Scribe state evidence (implemented; Linux and Windows CI passed)
 
 - Added metadata extraction of enum literal constants from the inspected assembly.
 - Maps integer stack candidates to enum member names only when the parameter's exact enum type is defined in the inspected assembly; preserves aliases rather than choosing one.
 - Adds per-method integer-constant enum candidates for types whose names identify `LookMode` or `LoadSaveMode`, including load-state comparisons outside direct Scribe calls.
 - Added same-assembly field-owner resolution so Scribe state field references can be attributed to their declaring type rather than an unknown placeholder.
-- Synthetic fixture covers `LookMode.Deep`, `LoadSaveMode.PostLoadInit` and a Scribe-state field access.
+- Synthetic fixture covers `LookMode.Deep`, `LoadSaveMode.PostLoadInit` and a Scribe-state field access. GitHub Actions run `48711097320` passed .NET build, synthetic self-tests, Linux portable publish/self-test, Windows portable publish/self-test and all three artifact uploads. Artifacts: `CSM-SaveAnalyzer-net10` (280,334 bytes), `CSM-SaveAnalyzer-linux-x64-portable` (33,081,661 bytes), `CSM-SaveAnalyzer-win-x64-portable` (33,125,988 bytes).
 - External enum references remain unresolved unless the enum-defining assembly is also inspected. This is static metadata/IL evidence, not runtime proof.
