@@ -336,8 +336,9 @@ internal static class FullXmlInventory
                             throw new InvalidOperationException("Object root path/ownership indexing failed.");
                     }
                     if (root.GetProperty("nodeType").GetString() == "Attribute" &&
+                        root.GetProperty("name").GetString() == "Class" &&
                         root.GetProperty("fieldPath").GetString() != "/savegame/unknown/@Class")
-                        throw new InvalidOperationException("Attribute field path indexing failed.");
+                        throw new InvalidOperationException("Class attribute field path indexing failed.");
                     if (root.GetProperty("nodeType").GetString() == "EndElement" &&
                         root.GetProperty("fieldPath").GetString() != "/savegame/unknown")
                         throw new InvalidOperationException("End-element field path indexing failed.");
