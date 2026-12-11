@@ -534,9 +534,12 @@ feature/csm-m1-save-analyzer
 - M1.5.8 validation: GitHub Actions run `48697266439` passed .NET build, synthetic self-tests including exact field/property correlation, Linux self-contained executable tests, Windows self-contained build and Windows executable tests. Artifacts uploaded: `CSM-SaveAnalyzer-net10`, `CSM-SaveAnalyzer-linux-x64-portable`, `CSM-SaveAnalyzer-win-x64-portable`.
 
 
-## M1.5.9 — Inherited CLR member correlation (implementation committed; CI pending)
+## M1.5.9 — Inherited CLR member correlation (implemented; Linux and Windows CI passed)
 
 - XML-to-CLR correlation now walks the supplied catalog's base-type chain up to 64 levels, with cycle protection.
 - Field/property matches retain the declaring type and inheritance depth, rather than incorrectly treating inherited members as members declared on the candidate class.
 - Synthetic fixture verifies an XML field on `Example.Mod` correlates to `Base.Mod.inheritedField` at inheritance depth 1.
 - Inheritance resolution only follows base types present in the supplied catalog. External base assemblies must also be catalogued; generic/base-type signature normalization is not yet complete.
+
+- M1.5.9 validation: GitHub Actions run `48698064420` passed .NET build, full synthetic tests (including inherited member declaring type/depth), Linux self-contained executable tests, Windows self-contained build and Windows executable tests. Artifacts uploaded: `CSM-SaveAnalyzer-net10`, `CSM-SaveAnalyzer-linux-x64-portable`, `CSM-SaveAnalyzer-win-x64-portable`.
+- The first M1.5.9 test run found a JSON casing mismatch in the synthetic assertion (nested record properties serialized in PascalCase). The correlation output was normalized to explicit camelCase member objects; the rerun passed on Linux and Windows.
