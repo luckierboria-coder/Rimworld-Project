@@ -386,6 +386,7 @@ internal static class ScribeIlAnalyzer
             string? tokenTarget = null;
             string? tokenSignature = null;
             List<string>? tokenParameterNames = null;
+            MethodTarget? resolvedMethod = null;
             var operandStart = position;
             var operandLength = GetOperandLength(opcode, il, position);
             if (position + operandLength > il.Length)
@@ -403,6 +404,7 @@ internal static class ScribeIlAnalyzer
                 var handle = MetadataTokens.EntityHandle(BinaryPrimitives.ReadInt32LittleEndian(operand));
                 tokenKind = "method";
                 var target = ResolveMethod(reader, handle, methodOwners);
+                resolvedMethod = target;
                 tokenTarget = target?.Display;
                 tokenSignature = target?.Signature;
                 tokenParameterNames = target?.ParameterNames;
@@ -420,6 +422,7 @@ internal static class ScribeIlAnalyzer
                 {
                     tokenKind = "method";
                     var target = ResolveMethod(reader, handle, methodOwners);
+                    resolvedMethod = target;
                     tokenTarget = target?.Display;
                     tokenSignature = target?.Signature;
                     tokenParameterNames = target?.ParameterNames;
@@ -471,8 +474,10 @@ internal static class ScribeIlAnalyzer
                 };
             }
 
+            var branchTargets = GetBranchTargets(opcode, operand, operandStart, operandLength);
             instructions.Add(new Instruction(offset, opcode.Name ?? value.ToString("X4"),
-                literal, integer, tokenKind, tokenTarget, tokenSignature, tokenParameterNames));
+                literal, integer, tokenKind, tokenTarget, tokenSignature, tokenParameterNames,
+                resolvedMethod, opcode, branchTargets));
             position = operandStart + operandLength;
         }
         return instructions;
@@ -523,7 +528,7 @@ internal static class ScribeIlAnalyzer
                 .ToList();
             var formatted = signature.ReturnType + " " + name + "(" +
                 string.Join(", ", signature.ParameterTypes) + ")";
-            return new MethodTarget(owner, name, formatted, parameterNames);
+            return new MethodTarget(owner, name, formatted, signature.ParameterTypes.ToList(), parameterNames, signature.Header.IsInstance, signature.ReturnType != "Void");
         }
         if (handle.Kind == HandleKind.MemberReference)
         {
@@ -532,7 +537,7 @@ internal static class ScribeIlAnalyzer
             var signature = member.DecodeMethodSignature(provider, genericContext: null);
             var formatted = signature.ReturnType + " " + name + "(" +
                 string.Join(", ", signature.ParameterTypes) + ")";
-            return new MethodTarget(FormatTypeHandle(reader, member.Parent), name, formatted, []);
+            return new MethodTarget(FormatTypeHandle(reader, member.Parent), name, formatted, signature.ParameterTypes.ToList(), [], signature.Header.IsInstance, signature.ReturnType != "Void");
         }
         return null;
     }
