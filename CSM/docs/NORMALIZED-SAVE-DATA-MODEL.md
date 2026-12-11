@@ -76,3 +76,20 @@ M1.5.3 adds structural field paths and nearest candidate-object ownership to nor
 The archive also contains `object-candidates.jsonl`, a compact streaming index of every XML element carrying a `Class` attribute. Each record includes the candidate object's source node ID, nearest enclosing candidate object's node ID, candidate class string, structural field path and namespace URI. The manifest stores the index SHA-256, byte count and record count, and archive verification checks all three.
 
 This is intentionally an index of XML class candidates, not a list of successfully instantiated RimWorld objects. Custom Mod classes, unknown classes and malformed class labels remain visible. Parent candidate links are structural containment evidence only; they do not prove that the parent owns the child in runtime semantics.
+
+
+## Querying the archive
+
+Use the read-only `query-xml` command to inspect the full inventory without extracting it:
+
+```
+CSM.SaveAnalyzer query-xml --inventory A-full-xml.zip --class Verse.Pawn --out pawn-query.jsonl
+CSM.SaveAnalyzer query-xml --inventory A-full-xml.zip --path /savegame/maps --out map-fields.jsonl
+CSM.SaveAnalyzer query-xml --inventory A-full-xml.zip --path /savegame/maps/thing/#text --out one-field.jsonl
+```
+
+The class filter is exact and case-sensitive. Matching candidate objects include nested candidate objects. The path filter applies to normalized node/value field paths and respects path-segment boundaries. Path-only queries include candidate object headers for candidate ancestors of the selected field path. When both filters are supplied, both conditions constrain the selected object subtree and field records.
+
+The query verifies source bytes, XML events, normalized records and object-candidate index against the manifest before returning results. It writes JSONL records (query header, candidate object headers, matching XML node/value records and summary) and never modifies the input archive or save. Existing output files are not overwritten.
+
+The query keeps selected candidate object IDs in memory when an exact class filter is used. It streams the normalized record entry and does not materialize the complete save or record stream in memory.
