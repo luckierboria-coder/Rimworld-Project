@@ -2,7 +2,7 @@
 
 **Status:** Authoritative project direction  
 **Project:** Colony Save Migration (CSM) for RimWorld  
-**Target game build for exact metadata/runtime verification:** RimWorld 1.7.4985  
+**Current known game-build baseline:** RimWorld 1.7.4985 (the user's build can change; the analyzer must not hard-code this version)  
 **Current development branch:** `feature/csm-m1-save-analyzer`  
 **Analyzer:** Read-only, patch-version-independent structural analyzer; exact game/Mod metadata evidence must be version-pinned.
 
@@ -58,7 +58,7 @@ The last accepted M1.5 increment in the project record is **M1.5.9**. Do not tre
 This is the next direction. Build on the existing `inspect-assembly` and `correlate-xml` foundations; do not restart the analyzer or replace its architecture.
 
 #### M1.6-A: Exact assembly evidence and catalog mapping
-- Inspect the exact target-build RimWorld 1.7.4985 `Assembly-CSharp.dll` supplied by the user, plus relevant original and Mod assemblies.
+- Inspect the exact `Assembly-CSharp.dll` for the game build currently supplied by the user, plus relevant original and Mod assemblies. The currently known baseline is 1.7.4985, but future game updates must be supported without source-code version hard-coding.
 - Preserve each assembly's file name, SHA-256, assembly identity/version, module MVID, assembly references, and the catalog provenance.
 - Map serialized Class candidates to actual types across the supplied assembly set; represent exact, ambiguous, unresolved and external-reference cases explicitly.
 - Resolve base types and member declarations only when the required assembly evidence is present.
@@ -67,7 +67,7 @@ This is the next direction. Build on the existing `inspect-assembly` and `correl
 #### M1.6-B: Scribe serialization semantics
 - Trace actual RimWorld Scribe APIs and call patterns: `Scribe_Values`, `Scribe_References`, `Scribe_Defs`, `Scribe_Deep`, `Scribe_Collections`, `Look`, `LookMode`, and custom `ExposeData`/loading callbacks.
 - Determine how fields and properties are actually serialized, including labels, value kinds, deep/reference semantics, collection modes, dictionary key/value behavior and custom load-time reconstruction.
-- Use exact target-build metadata/IL or source evidence where available. Distinguish exact target-build evidence, public decompiled reference evidence, static inference and pending runtime verification.
+- Use metadata/IL or source evidence matching the currently analyzed game build where available; do not hard-code a single RimWorld patch version. Distinguish exact target-build evidence, public decompiled reference evidence, static inference and pending runtime verification.
 - Do not infer Scribe semantics from a field name, CLR type name, XML shape or a generic collection signature alone.
 
 #### M1.6-C: DefDatabase and Def resolution
