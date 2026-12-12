@@ -2,6 +2,40 @@ using System.Collections.Generic;
 
 namespace MedievalStealth
 {
+    internal enum MSFPatrolLoopMode : byte
+    {
+        Loop,
+        PingPong
+    }
+
+    // Pure route traversal shared by the game adapter and deterministic tests.
+    internal static class PatrolRouteTraversalPolicy
+    {
+        internal static bool TryNextIndex(int count, int currentIndex, int currentDirection,
+            MSFPatrolLoopMode mode, out int nextIndex, out int nextDirection)
+        {
+            nextIndex = -1;
+            nextDirection = currentDirection < 0 ? -1 : 1;
+            if (count < 2 || currentIndex < 0 || currentIndex >= count) return false;
+            if (mode == MSFPatrolLoopMode.Loop)
+            {
+                nextDirection = 1;
+                nextIndex = (currentIndex + 1) % count;
+                return true;
+            }
+
+            int candidate = currentIndex + nextDirection;
+            if (candidate < 0 || candidate >= count)
+            {
+                nextDirection = -nextDirection;
+                candidate = currentIndex + nextDirection;
+            }
+            if (candidate < 0 || candidate >= count) return false;
+            nextIndex = candidate;
+            return true;
+        }
+    }
+
     // Pure selection policy shared by the game adapter and deterministic tests.
     // Route priority is independent of RimWorld Work tab priority.
     internal readonly struct PatrolRouteSelectionCandidate
