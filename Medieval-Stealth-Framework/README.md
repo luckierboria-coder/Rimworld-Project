@@ -21,7 +21,7 @@ M1/M2 foundation and experimental game integration, not a playable release. The 
 - New M2 preview: FogChunkQueue and MSFTacticalFogRenderer implement 16-cell chunks, dirty-cell coalescing, bounded per-frame color refresh, camera culling, cached Unity meshes and disposal on map removal/disable. The overlay uses MatBases.FogOfWar and leaves the original FogGrid unchanged. Off by default until runtime rendering is verified. English/Chinese preview toggle and explored-area opacity slider added.
 - The preview is a visual overlay ONLY. It does not hide Pawn rendering/labels, live changes to buildings, selection, overlays or messages. Initial/changing chunks may lag, and material/depth/render ordering, pause/map switch and lifecycle need in-game tests. Not a complete fog-of-war mode.
 - Latest standalone tests 48922570589 and game build 48922574774 were requested. See root roadmap for results.
-- Next: bound local detection invalidation/latency and implement faction contact aggregation, object presentation and input filtering without blocking owned work. Then safe candidate-level targeting and player/NPC sneak behavior. No installable package yet.
+- Current experimental work includes candidate-level automatic target filtering and manual ITargetingSource/drafted attack-menu filtering. Both are opt-in and not game-verified. Next: complete remaining object-presentation/input channels and player/NPC sneak behavior. No installable package yet.
 
 ## Build
 
@@ -45,7 +45,7 @@ PawnPresentationPolicy gates spawned hostile Pawns by the live-validated player 
 
 Patch_PawnPresentation adds optional post-native-cull model/shadow suppression, GUI overlay, label, silhouette and SelectInternal gates. The map component reconciles existing selections and clears presentation state on removal. Model culling uses the ComputeCulledThings API shape documented by the reviewed Total Fog upstream snapshot (not a verified match to the user's installed executable). No worker-thread read of the perception registry is intended. A missing optional hook may leave a presentation channel visible.
 
-The bilingual ExperimentalPawnConcealment switch defaults off and requires ExperimentalFogOverlay. This is a partial preview, not a complete information boundary: hover lists, mouse targeting menus, alerts/letters, effects, corpses/flyers, live static geometry, mod-specific renderers, bootstrap and frame-cache delays remain to be audited. No gameplay AI changes or new save types in this step. Build evidence and limitations are tracked in the root roadmap. Do not publish a playable release before in-game verification.
+The bilingual ExperimentalPawnConcealment switch defaults off and requires ExperimentalFogOverlay. This is a partial preview, not a complete information boundary: hover lists, non-attack mouse targeting, alerts/letters, effects, corpses/flyers, live static geometry, mod-specific renderers, bootstrap and frame-cache delays remain to be audited. A separate opt-in ExperimentalCombatTargeting path now filters automatic candidates, drafted right-click attack menus and active ITargetingSource targeters, but needs in-game verification. No gameplay AI changes or new save types in this step. Build evidence and limitations are tracked in the root roadmap. Do not publish a playable release before in-game verification.
 
 ## Corrected user-approved mechanism decisions (2026-12-12)
 
@@ -96,3 +96,6 @@ The approved Surveillance Shift-inspired architecture is now implemented as a pu
 - Structural route edits preserve the Pawn's current node by coordinate identity; if that node is removed, the cursor is anchored before the next surviving node in Loop/PingPong order. Load-time invalid-node cleanup remaps valid cursors and safely resets corrupt/duplicate-node routes.
 - Tests: run 48938746629 passed, including route selection, Loop/PingPong, unreachable-node skipping, legacy-marker absence, Def wiring, XML parsing, bilingual keys, assignment persistence structure and editor source integrity. Latest full build run 48938806989 completed successfully for drafted patrol, route split/preview, priority-tier short-circuit and disable-switch lifecycle.
 - No in-game verification or installable package yet. The exact user's RimWorld 1.7.9790 + Medieval Overhaul environment still needs Def loading, Work tab, pathing, drafted control, save/load, overlay and performance testing.
+
+
+- Experimental combat targeting is opt-in and defaults off. It composes a faction-contact predicate with vanilla `AttackTargetFinder.BestAttackTarget` before target scoring, and separately filters undetected hostile Pawns from the vanilla drafted right-click attack menu and active `ITargetingSource` targeters. Other manual targeting and third-party target paths remain outside verified coverage.

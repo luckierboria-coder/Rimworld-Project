@@ -11,7 +11,8 @@ namespace MedievalStealth.Patches
     /// Filters hidden Pawn candidates before vanilla target scoring/selection.
     /// This composes with the original validator rather than clearing the
     /// already-selected winner, so visible alternatives remain eligible.
-    /// Manual attack orders and other target-finding APIs are not covered here.
+    /// Direct ITargetingSource targeters and drafted right-click attack menus have a separate opt-in filter;
+    /// other manual targeting orders and third-party target-finding APIs remain outside this hook.
     /// </summary>
     [HarmonyPatch]
     internal static class Patch_AttackTargetFinder_BestAttackTarget
