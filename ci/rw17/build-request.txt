@@ -1,3 +1,3 @@
-# MFSF Work patrol compile fixes.
+# MFSF Work patrol DefOf and JobDriver fixes.
 Medieval-Stealth-Framework/Source/MedievalStealth.csproj
-# build-request-revision: 5dc8eebd69d762c07413f41e25b4ac0f602120e6
+# build-request-revision: a0713e785aa8a0fcba2d6957b9fd594c30607c96
