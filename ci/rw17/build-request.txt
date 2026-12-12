@@ -1,3 +1,3 @@
-# MFSF candidate-level AI, drafted right-click and direct vanilla Verb targeting concealment.
+# MFSF direct Verb targeter concealment with cached private-field access and candidate-level AI filtering.
 Medieval-Stealth-Framework/Source/MedievalStealth.csproj
-# build-request-revision: b4656f7e223493a0e2c58e5590c9ba696edbe6c2
+# build-request-revision: 31dce79f5a44a3d90a04320dd004781f6ebf3677
