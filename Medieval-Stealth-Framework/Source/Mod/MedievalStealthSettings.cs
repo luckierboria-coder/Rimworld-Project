@@ -19,6 +19,7 @@ namespace MedievalStealth
         public int UpdateIntervalTicks = 30;
         public int KnowledgeMemoryTicks = 180;
         // Experimental map adapter budgets; final defaults require profiling.
+        public bool PreserveVanillaExploration = true;
         public int OpacityInitCellsPerTick = 1024;
         public int OpacityChangesPerTick = 32;
         public int OpacityAuditCellsPerTick = 8;
@@ -43,6 +44,7 @@ namespace MedievalStealth
             Scribe_Values.Look(ref CoverWeight, "coverWeight", 0.75f);
             Scribe_Values.Look(ref UpdateIntervalTicks, "updateIntervalTicks", 30);
             Scribe_Values.Look(ref KnowledgeMemoryTicks, "knowledgeMemoryTicks", 180);
+            Scribe_Values.Look(ref PreserveVanillaExploration, "preserveVanillaExploration", true);
             Scribe_Values.Look(ref OpacityInitCellsPerTick, "opacityInitCellsPerTick", 1024);
             Scribe_Values.Look(ref OpacityChangesPerTick, "opacityChangesPerTick", 32);
             Scribe_Values.Look(ref OpacityAuditCellsPerTick, "opacityAuditCellsPerTick", 8);
