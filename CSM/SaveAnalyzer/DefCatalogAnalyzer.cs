@@ -577,6 +577,11 @@ internal static partial class DefCatalogAnalyzer
             <Operation Class="PatchOperationFindMod"><mods><li>CSM Def Fixture</li></mods><match Class="PatchOperationAdd"><xpath>Defs/ThingDef[defName='Thing_Alpha']/statBases</xpath><value><FindModActive>true</FindModActive></value></match></Operation>
             <Operation Class="PatchOperationFindMod"><mods><li>Inactive CSM Fixture</li></mods><match Class="PatchOperationAdd"><xpath>Defs/ThingDef[defName='Thing_Alpha']/statBases</xpath><value><FindModInactiveMatch>true</FindModInactiveMatch></value></match><nomatch Class="PatchOperationAdd"><xpath>Defs/ThingDef[defName='Thing_Alpha']/statBases</xpath><value><FindModInactiveNoMatch>true</FindModInactiveNoMatch></value></nomatch></Operation>
             <Operation Class="PatchOperationTest"><xpath>Defs/ThingDef[defName='Thing_Alpha']</xpath></Operation>
+            <Operation Class="PatchOperationSequence"><operations>
+            <li Class="PatchOperationAdd"><xpath>Defs/ThingDef[defName='Thing_Alpha']/statBases</xpath><value><SequenceBeforeFailure>true</SequenceBeforeFailure></value></li>
+            <li Class="PatchOperationTest"><xpath>Defs/ThingDef[defName='Thing_NotPresent']</xpath></li>
+            <li Class="PatchOperationAdd"><xpath>Defs/ThingDef[defName='Thing_Alpha']/statBases</xpath><value><SequenceAfterFailure>true</SequenceAfterFailure></value></li>
+            </operations></Operation>
             <Operation Class="PatchOperationFindMod"><mods><li>Biotech</li></mods><match Class="PatchOperationAdd"><xpath>Defs/ThingDef[defName='Thing_Alpha']/statBases</xpath><value><DlcShouldRemainUnresolved>true</DlcShouldRemainUnresolved></value></match></Operation>
             <Operation Class="PatchOperationAdd"><xpath>Defs/ThingDef[defName='Thing_Alpha']/statBases</xpath><value><AfterUnknownPatch>true</AfterUnknownPatch></value></Operation>
             </Patch>
@@ -644,10 +649,10 @@ internal static partial class DefCatalogAnalyzer
         }
         if (!result.SourceCatalogComplete || !result.SaveLoadOrderMatchesConfig ||
             result.DefDefinitionCount != 4 || result.DuplicateDefNameGroupCount != 1 ||
-            result.MatchedActivePackageRootCount != 2 || result.PatchOperationCount != 23 ||
+            result.MatchedActivePackageRootCount != 2 || result.PatchOperationCount != 27 ||
             !foundFindModDisplayName || result.PatchEffectsApplied ||
             !result.PatchEffectsSimulated || result.PatchSimulationComplete ||
-            result.AppliedPatchOperationCount != 12 || result.FailedPatchOperationCount != 0 ||
+            result.AppliedPatchOperationCount != 12 || result.FailedPatchOperationCount != 1 ||
             result.UnsupportedPatchOperationCount != 1 || result.SkippedPatchOperationCount != 1 ||
             result.EffectiveDefDefinitionCount != 4 || result.EffectiveUniqueDefNameCount != 3 ||
             result.EffectiveDuplicateDefNameGroupCount != 1 ||
@@ -681,6 +686,16 @@ internal static partial class DefCatalogAnalyzer
         foreach (var document in effectDocuments)
             document.Dispose();
 
+        var hasPartialSequenceIssue = File.ReadLines(result.IssuesPath).Any(line =>
+        {
+            using var document = JsonDocument.Parse(line);
+            return document.RootElement.GetProperty("status").GetString() ==
+                "patch-operation-failed-after-partial-effects";
+        });
+
+        if (!hasPartialSequenceIssue)
+            throw new InvalidOperationException("A sequence that failed after a known child mutation was incorrectly classified as a no-op.");
+
         if (!effectiveXml.Contains("<MarketValue>12</MarketValue>", StringComparison.Ordinal) ||
             !effectiveXml.Contains("<label>patched</label>", StringComparison.Ordinal) ||
             !effectiveXml.Contains("<description>inserted</description>", StringComparison.Ordinal) ||
@@ -691,14 +706,17 @@ internal static partial class DefCatalogAnalyzer
             !effectiveXml.Contains("<ConditionalNoMatch>true</ConditionalNoMatch>", StringComparison.Ordinal) ||
             !effectiveXml.Contains("<FindModActive>true</FindModActive>", StringComparison.Ordinal) ||
             !effectiveXml.Contains("<FindModInactiveNoMatch>true</FindModInactiveNoMatch>", StringComparison.Ordinal) ||
+            !effectiveXml.Contains("<SequenceBeforeFailure>true</SequenceBeforeFailure>", StringComparison.Ordinal) ||
+            effectiveXml.Contains("<SequenceAfterFailure>", StringComparison.Ordinal) ||
             effectiveXml.Contains("<FindModInactiveMatch>", StringComparison.Ordinal) ||
             effectiveXml.Contains("<DlcShouldRemainUnresolved>", StringComparison.Ordinal) ||
             effectiveXml.Contains("<AfterUnknownPatch>", StringComparison.Ordinal) ||
             effectiveXml.Contains("<obsolete>", StringComparison.Ordinal) ||
-            effectStatuses.Count != 14 ||
+            effectStatuses.Count != 15 ||
             effectStatuses.Count(status => status == "applied-static-simulation") != 10 ||
             effectStatuses.Count(status => status == "applied-static-simulation-noop") != 1 ||
             effectStatuses.Count(status => status == "applied-static-test-passed") != 1 ||
+            effectStatuses.Count(status => status == "failed-sequence-after-partial-effects") != 1 ||
             effectStatuses.Count(status => status == "unsupported-findmod-unresolved-display-name") != 1 ||
             effectStatuses.Count(status => status == "skipped-after-unsupported-or-unreadable-patch-effect") != 1 ||
             !sequenceHasThreeChildEffects)
