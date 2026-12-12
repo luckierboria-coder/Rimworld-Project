@@ -82,11 +82,9 @@ namespace MedievalStealth
             var assignment = AssignmentFor(pawn, true);
             if (assignment.routeIds.Contains(routeId)) return false;
             assignment.routeIds.Add(routeId);
-            if (assignment.activeRouteId < 0)
-            {
-                assignment.activeRouteId = routeId;
-                ResetCursor(assignment);
-            }
+            // Do not preselect the first assigned route. Until a Pawn has
+            // actually entered a route, equal-priority choices use nearest
+            // reachable-node distance as the initial selection rule.
             NotifyPawn(pawn);
             return true;
         }
@@ -399,6 +397,8 @@ namespace MedievalStealth
                 return true;
             }
             assignment.pendingNodeIndex = -1;
+            if (assignment.draftedMode)
+                assignment.draftedMode = false;
             return false;
         }
 
