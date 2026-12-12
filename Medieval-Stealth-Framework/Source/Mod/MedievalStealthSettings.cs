@@ -40,6 +40,8 @@ namespace MedievalStealth
         public bool FogScopeOtherSettlements = true;
         public bool FogScopeQuestOrEncounter = true;
         public bool FogScopeOtherMaps = true;
+        public bool ShareVisionWithAllies = true;
+        public int FactionSharingRefreshTicks = 60;
         public int KnownFogAlpha = 150;
         public int FogDirtyCellsPerFrame = 2048;
         public int FogChunksPerFrame = 4;
@@ -80,6 +82,8 @@ namespace MedievalStealth
             Scribe_Values.Look(ref FogScopeOtherSettlements, "fogScopeOtherSettlements", true);
             Scribe_Values.Look(ref FogScopeQuestOrEncounter, "fogScopeQuestOrEncounter", true);
             Scribe_Values.Look(ref FogScopeOtherMaps, "fogScopeOtherMaps", true);
+            Scribe_Values.Look(ref ShareVisionWithAllies, "shareVisionWithAllies", true);
+            Scribe_Values.Look(ref FactionSharingRefreshTicks, "factionSharingRefreshTicks", 60);
             Scribe_Values.Look(ref KnownFogAlpha, "knownFogAlpha", 150);
             Scribe_Values.Look(ref FogDirtyCellsPerFrame, "fogDirtyCellsPerFrame", 2048);
             Scribe_Values.Look(ref FogChunksPerFrame, "fogChunksPerFrame", 4);
