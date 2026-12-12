@@ -553,6 +553,34 @@ internal static class DefCatalogAnalyzer
             statuses.GetValueOrDefault("Thing_1_7") != "unique-name-match-type-unverified" ||
             statuses.GetValueOrDefault("Thing_1_6") != "not-found-in-prepatch-def-catalog")
             throw new InvalidOperationException("Synthetic Def source catalog, duplicate detection, patch inventory or save-candidate correlation test failed.");
+
+        var wrongVersionResult = Run(
+            HashFile(savePath),
+            "SYNTHETIC-MODSCONFIG-SHA256",
+            ["example.csm.def-fixture", "example.csm.versioned-fixture"],
+            ["example.csm.def-fixture", "example.csm.versioned-fixture"],
+            [root, versionedRoot],
+            gameVersion: "1.8.0",
+            inventory.IndexArchivePath,
+            inventory.IndexArchiveSha256,
+            inventory.IndexArchiveVerified,
+            inventory.DefReferenceCandidateCount,
+            Path.Combine(tempDirectory, "def-catalog-output", "wrong-version"));
+        var wrongVersionStatus = File.ReadLines(wrongVersionResult.ResolutionsPath)
+            .Select(line => JsonDocument.Parse(line))
+            .Select(document =>
+            {
+                using (document)
+                {
+                    var item = document.RootElement;
+                    return (Name: item.GetProperty("defName").GetString(),
+                        Status: item.GetProperty("resolutionStatus").GetString());
+                }
+            })
+            .FirstOrDefault(item => item.Name == "Thing_1_7").Status;
+        if (wrongVersionResult.SourceCatalogComplete ||
+            wrongVersionStatus != "not-found-in-incomplete-prepatch-def-catalog")
+            throw new InvalidOperationException("A missing loadFolders version group was guessed instead of failing the source-catalog completeness gate.");
     }
 
     private static List<ModRoot> DiscoverModRoots(
