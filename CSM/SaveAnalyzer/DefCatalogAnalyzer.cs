@@ -554,11 +554,18 @@ internal static partial class DefCatalogAnalyzer
         File.WriteAllText(Path.Combine(root, "About", "About.xml"),
             "<ModMetaData><name>CSM Def Fixture</name><packageId>example.csm.def-fixture</packageId></ModMetaData>");
         File.WriteAllText(Path.Combine(root, "Defs", "ThingDefs.xml"),
-            "<Defs><ThingDef><defName>Thing_Alpha</defName></ThingDef><ThingDef><defName>Thing_Duplicate</defName></ThingDef></Defs>");
+            "<Defs><ThingDef><defName>Thing_Alpha</defName><label>original</label><obsolete>remove</obsolete><statBases /></ThingDef><ThingDef><defName>Thing_Duplicate</defName></ThingDef></Defs>");
         File.WriteAllText(Path.Combine(root, "Defs", "Duplicate.xml"),
             "<Defs><ThingDef><defName>Thing_Duplicate</defName></ThingDef></Defs>");
         File.WriteAllText(Path.Combine(root, "Patches", "Patch.xml"),
-            "<Patch><Operation Class=\"PatchOperationAdd\"><xpath>Defs/ThingDef[defName='Thing_Alpha']</xpath><value><label>patched</label></value></Operation><Operation Class=\"PatchOperationFindMod\"><mods><li>CSM Def Fixture</li></mods><match Class=\"PatchOperationTest\"><xpath>Defs/ThingDef[defName='Thing_Alpha']</xpath></match></Operation></Patch>");
+            "<Patch>" +
+            "<Operation Class=\"PatchOperationAdd\"><xpath>Defs/ThingDef[defName='Thing_Alpha']/statBases</xpath><value><MarketValue>12</MarketValue></value></Operation>" +
+            "<Operation Class=\"PatchOperationReplace\"><xpath>Defs/ThingDef[defName='Thing_Alpha']/label</xpath><value><label>patched</label></value></Operation>" +
+            "<Operation Class=\"PatchOperationRemove\"><xpath>Defs/ThingDef[defName='Thing_Alpha']/obsolete</xpath></Operation>" +
+            "<Operation Class=\"PatchOperationAttributeSet\"><xpath>Defs/ThingDef[defName='Thing_Alpha']</xpath><attribute>ParentName</attribute><value>CSMBase</value></Operation>" +
+            "<Operation Class=\"PatchOperationInsert\"><xpath>Defs/ThingDef[defName='Thing_Alpha']/label</xpath><order>Append</order><value><description>inserted</description></value></Operation>" +
+            "<Operation Class=\"PatchOperationFindMod\"><mods><li>CSM Def Fixture</li></mods><match Class=\"PatchOperationTest\"><xpath>Defs/ThingDef[defName='Thing_Alpha']</xpath></match></Operation>" +
+            "</Patch>");
 
         Directory.CreateDirectory(Path.Combine(versionedRoot, "About"));
         Directory.CreateDirectory(Path.Combine(versionedRoot, "Common"));
@@ -626,6 +633,24 @@ internal static partial class DefCatalogAnalyzer
             statuses.GetValueOrDefault("Thing_1_7") != "unique-name-match-type-unverified" ||
             statuses.GetValueOrDefault("Thing_1_6") != "not-found-in-prepatch-def-catalog")
             throw new InvalidOperationException("Synthetic Def source catalog, duplicate detection, patch inventory or save-candidate correlation test failed.");
+
+        var effectiveXml = File.ReadAllText(result.EffectiveDefinitionsXmlPath);
+        var effectStatuses = File.ReadLines(result.PatchEffectsPath)
+            .Select(line => JsonDocument.Parse(line))
+            .Select(document =>
+            {
+                using (document)
+                    return document.RootElement.GetProperty("status").GetString();
+            })
+            .ToList();
+        if (!effectiveXml.Contains("<MarketValue>12</MarketValue>", StringComparison.Ordinal) ||
+            !effectiveXml.Contains("<label>patched</label>", StringComparison.Ordinal) ||
+            !effectiveXml.Contains("<description>inserted</description>", StringComparison.Ordinal) ||
+            !effectiveXml.Contains("ParentName=\\"CSMBase\\"", StringComparison.Ordinal) ||
+            effectiveXml.Contains("<obsolete>", StringComparison.Ordinal) ||
+            effectStatuses.Count != 6 || effectStatuses.Count(status => status == "applied-static-simulation") != 5 ||
+            effectStatuses.Count(status => status == "unsupported-patch-operation") != 1)
+            throw new InvalidOperationException("Synthetic PatchOperation Add/Replace/Remove/Insert/AttributeSet effects or unsupported FindMod fail-closed behavior test failed.");
 
         var wrongVersionResult = Run(
             HashFile(savePath),
