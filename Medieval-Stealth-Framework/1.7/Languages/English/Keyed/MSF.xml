@@ -3,6 +3,12 @@
   <MSF_ModName>Medieval Stealth Framework</MSF_ModName>
   <MSF_Settings_Enabled>Enable stealth system</MSF_Settings_Enabled>
   <MSF_Settings_EnabledDesc>Enable or disable the stealth perception system.</MSF_Settings_EnabledDesc>
+  <MSF_Settings_ShowDetectionMeters>Show detection meters</MSF_Settings_ShowDetectionMeters>
+  <MSF_Settings_ShowDetectionMetersDesc>Display awareness and detection progress over observers. Fogged Pawns remain hidden.</MSF_Settings_ShowDetectionMetersDesc>
+  <MSF_State_Unaware>Unaware</MSF_State_Unaware>
+  <MSF_State_Suspicious>Suspicious</MSF_State_Suspicious>
+  <MSF_State_Searching>Searching</MSF_State_Searching>
+  <MSF_State_Alert>Alert</MSF_State_Alert>
   <MSF_Settings_SneakSpeed>Sneak movement speed: {0}%</MSF_Settings_SneakSpeed>
   <MSF_Settings_ViewRange>Base view range: {0} cells</MSF_Settings_ViewRange>
   <MSF_Gizmo_Sneak>Sneak</MSF_Gizmo_Sneak>
