@@ -8,7 +8,7 @@ namespace MedievalStealth
     {
         public static ThingDef MFSF_PatrolMarker;
         public static JobDef MFSF_Patrol;
-        public static WorkTypeDef MFSF_Patrol;
+        public static WorkTypeDef MFSF_PatrolWorkType;
 
         static MSFDefOf()
         {
