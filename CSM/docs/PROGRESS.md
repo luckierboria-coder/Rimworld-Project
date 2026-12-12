@@ -659,9 +659,9 @@ The existing bounded-memory limitation recorded in the current checkpoint remain
 - Maps activeMods entries in exact load order to unique `packageId` values in each `About/About.xml`; missing and ambiguous package roots fail the source-catalog completeness gate.
 - Selects version-specific content through the matching `vMajor.Minor` group in `loadFolders.xml`; it requires an explicit game version and does not guess when the group is absent.
 - Inventories direct XML Def declarations with Def type, DefName, package order, source file SHA-256, load-folder, abstract and ParentName metadata.
-- Inventories PatchOperation type/XPath/condition candidates with source provenance, explicitly marked `catalogued-not-applied`.
+- Inventories PatchOperation type/XPath/condition candidates with source provenance, explicitly marked `catalogued-not-applied`. Retains both About display name and packageId; PatchOperationFindMod `<mods>` values are recorded as display-name conditions, not package IDs.
 - Reads the complete `def-reference-candidates.jsonl` stream from the verified Scribe index ZIP, not the bounded 500-record report sample, and correlates every candidate with the pre-patch Def catalog.
 - Compares save-embedded meta/modIds against the supplied ModsConfig load order; reports missing/extra/duplicate PackageIds.
 - Emits definitions, patch-operation, Def-reference correlation and issue JSONL files plus a SHA-256/count manifest and Markdown summary.
 - No PatchOperations are applied in C.1. A unique DefName match remains a candidate; runtime Scribe, BackCompatibility and DefDatabase behavior are not executed.
-- Synthetic fixture covers unique candidate, duplicate DefName ambiguity, missing DefName, package/load-order mapping and patch-operation inventory; GitHub Actions validation is pending.
+- Synthetic fixture covers unique candidate, duplicate DefName ambiguity, missing DefName, package/load-order mapping, v1.7 vs v1.6 loadFolders selection, fail-closed missing version group, and PatchOperationFindMod display-name inventory; GitHub Actions cross-platform validation is pending.
