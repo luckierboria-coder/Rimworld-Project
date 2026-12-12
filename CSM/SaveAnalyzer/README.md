@@ -326,9 +326,11 @@ If a Mod has `loadFolders.xml`, `--game-version` is required. The analyzer selec
 
 Outputs:
 - `.defs.jsonl` — direct XML Def declarations, Def type, DefName, package order, source file SHA-256, load folder, abstract/ParentName metadata.
-- `.patches.jsonl` — PatchOperation type, XPath/condition candidates, source provenance and explicit `catalogued-not-applied` status.
+- `.patches.jsonl` — PatchOperation type, XPath/condition candidates, source packageId and About display name, source provenance and explicit `catalogued-not-applied` status.
 - `.def-references.jsonl` — the complete Def-reference candidate stream from the verified Scribe index archive, correlated with pre-patch Def declarations.
 - `.issues.jsonl`, `.manifest.json` and `.md` — package-root/load-folder/XML issues, input fingerprints, record hashes/counts and completeness flags.
 - `.inventory/SAVE-index.zip` — the complete verified Scribe index archive used as the candidate source.
 
 A unique name match is not a verified DefDatabase lookup. The save values are still scalar/field-name candidates; the analyzer does not execute Scribe, apply PatchOperations, run BackCompatibility or validate runtime DefDatabase registration. Patch effects are deliberately left unknown until M1.6-C.2.
+
+For `PatchOperationFindMod`, the `<mods>` values are Mod display names rather than PackageIds. C.1 therefore records both the `packageId` and the About `<name>`, and stores FindMod conditions as `ConditionModNames`; it does not mislabel them as PackageIds or apply the condition. DLC expansion labels and custom patch classes remain for C.2/C.3 review. The operation semantics reference used for the next increment is the [RimWorld 1.7 XML patching guide](https://github.com/Kon-on/rimworld-modding-skill/blob/master/references/04-xml-patching.md), tested by that guide against 1.7.4981; exact 1.7.4985 assemblies are still required for final target-build verification.
