@@ -57,3 +57,15 @@ Current implementation increment:
 - Configurable close-range force-confirm path uses the same current sight mask and observer visual capacity. It does not bypass wall occlusion.
 - Standalone policy tests passed in run 48927594698. A public RimRef compile first found missing `RimWorld.Planet` namespace for `Settlement`; that fix was applied and the next build was requested. See section 17 in the roadmap for the final result.
 - No game-in-session test yet. Actual map category classification, ally relation transitions, all-Pawn workload and UI concealment still require verification against the user's exact RimWorld 1.7 + MO environment.
+
+## Latest implementation increment (2026-12-12)
+
+The latest authoritative decisions are in root `开发路径.md` section 16; the corrected exploration choice is A (real-time static terrain), not a building-history snapshot.
+
+- Fog scope now has five independent map-category toggles, defaulting on.
+- All non-player Pawns, including allied, neutral and factionless wildlife, enter the same local candidate index and discovery process; own-faction Pawns remain visible. No second whole-map scan is introduced.
+- Confirmed contacts are shared within the faction and with currently allied factions. Neutral factions do not share. Ally relation lists are cached and refresh on a configurable interval.
+- A valid, unobstructed visual contact inside the configurable close radius can be force-confirmed immediately.
+- Initial Work-based patrol scaffold: a custom Patrol work type, wood waypoint marker, one-next-waypoint WorkGiver, interruptible visit/dwell job, and map-saved per-Pawn waypoint cursor. Work is primary; drafted patrol is not implemented yet. Waypoint ordering currently follows marker ThingID creation order.
+- Standalone policy/contact tests passed (runs 48927594698 and 48927780666). Map scope/all-Pawn/ally/close-detection public RimRef build passed (run 48928004572).
+- Patrol scaffold build request is run 48928973405; verify final status before claiming compilation. Def XML loading, marker graphic, Work tab behavior, job interruption, save/load, and actual RimWorld 1.7 + MO gameplay remain unverified. No installable release is available.
