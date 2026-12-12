@@ -565,7 +565,7 @@ internal static partial class DefCatalogAnalyzer
                     prePatchMatchCount = preMatches.Count,
                     postPatchResolutionStatus,
                     postPatchMatchCount = postMatches.Count,
-                    postPatchTypeHintMatchCount,
+                    postPatchTypeHintMatchCount = postTypeHintMatchCount,
                     postPatchMatches = postMatches.Select(definition => new
                     {
                         definition.DefName,
