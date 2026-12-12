@@ -46,12 +46,24 @@ namespace MedievalStealth
         {
             if (bits.Length != ExplorationByteCount)
                 throw new ArgumentException("Exploration snapshot size mismatch.", nameof(bits));
-            for (int i = 0; i < explored.Length; i++)
-            {
-                if (explored[i] || (bits[i >> 3] & (1 << (i & 7))) == 0) continue;
-                explored[i] = true;
-                MarkDirty(i);
-            }
+            ImportExplorationRange(bits, 0, CellCount);
+        }
+
+        internal void ImportExplorationRange(ReadOnlySpan<byte> bits, int start, int count)
+        {
+            if (bits.Length != ExplorationByteCount || start < 0 || count < 0 ||
+                start > CellCount || count > CellCount - start)
+                throw new ArgumentException("Invalid exploration snapshot or range.");
+            for (int i = start, end = start + count; i < end; i++)
+                if ((bits[i >> 3] & (1 << (i & 7))) != 0)
+                    MarkExplored(i);
+        }
+
+        internal void MarkExplored(int cell)
+        {
+            if (explored[cell]) return;
+            explored[cell] = true;
+            MarkDirty(cell);
         }
 
         // Input must be sorted and unique. Copy to avoid caller mutation.
