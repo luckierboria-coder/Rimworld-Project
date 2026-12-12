@@ -95,6 +95,7 @@ namespace MedievalStealth
         private void UpdateObserver(MSFObserverData data, int now, float dtSeconds, int interval)
         {
             Pawn observer = data.Observer;
+            MSFPerception.UpdateFacing(data, dtSeconds, now);
             data.ProcessedTargets.Clear();
 
             int radius = Mathf.CeilToInt(MSFPerception.ViewRange(observer, MedievalStealthMod.Config));
@@ -144,7 +145,7 @@ namespace MedievalStealth
         {
             int id = target.thingIDNumber;
             float current = data.MeterFor(target);
-            float rate = MSFPerception.DetectionRate(observer, target, map, MedievalStealthMod.Config);
+            float rate = MSFPerception.DetectionRate(observer, target, map, MedievalStealthMod.Config, data.Facing);
 
             if (rate > 0f)
             {
