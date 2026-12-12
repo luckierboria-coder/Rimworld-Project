@@ -10,9 +10,7 @@ namespace MedievalStealth
     public sealed class WorkGiver_Patrol : WorkGiver_Scanner
     {
         public override ThingRequest PotentialWorkThingRequest =>
-            MSFDefOf.MFSF_PatrolMarker == null
-                ? ThingRequest.ForGroup(ThingRequestGroup.Nothing)
-                : ThingRequest.ForDef(MSFDefOf.MFSF_PatrolMarker);
+            ThingRequest.ForDef(MSFDefOf.MFSF_PatrolMarker);
 
         public override IEnumerable<Thing> PotentialWorkThingsGlobal(Pawn pawn)
         {
