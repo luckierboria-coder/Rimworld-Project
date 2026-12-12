@@ -1,3 +1,3 @@
-# MFSF coordinate patrol routes, editor, cached overlays, Work NonScanJob and drafted ordered-job mode.
+# MFSF drafted patrol mode and Work-to-drafted job transition lifecycle validation.
 Medieval-Stealth-Framework/Source/MedievalStealth.csproj
-# build-request-revision: 6cdfdad8ddae9ec6a58e4c98079474ef16fb3a7b
+# build-request-revision: 879eb43af8a4bb364f0591454064fd9143bfc753
