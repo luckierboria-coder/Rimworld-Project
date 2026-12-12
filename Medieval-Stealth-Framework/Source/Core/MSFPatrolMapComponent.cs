@@ -125,6 +125,43 @@ namespace MedievalStealth
             return AssignmentFor(pawn, false)?.routeIds;
         }
 
+        internal MSFPatrolRoute SplitRouteAt(int routeId, int splitAfterIndex)
+        {
+            var source = GetRoute(routeId);
+            if (source == null || splitAfterIndex < 1 ||
+                splitAfterIndex > source.NodeCount - 3) return null;
+
+            var created = CreateRoute(source.Label + " B");
+            created.priority = source.priority;
+            created.loopMode = source.loopMode;
+            created.colorIndex = (source.colorIndex + 1) % 8;
+            created.defaultDwellTicks = source.defaultDwellTicks;
+
+            for (int i = splitAfterIndex + 1; i < source.NodeCount; i++)
+            {
+                created.AddNode(source.nodes[i]);
+                created.SetNodeDwellTicks(created.NodeCount - 1,
+                    source.NodeDwellOverrideAt(i));
+            }
+            for (int i = source.NodeCount - 1; i > splitAfterIndex; i--)
+                source.RemoveNodeAt(i);
+
+            RouteEdited(routeId);
+            return created;
+        }
+
+        internal void DrawPreviewLine(int routeId, IntVec3 cursorCell)
+        {
+            var route = GetRoute(routeId);
+            if (route == null || route.NodeCount == 0 || !cursorCell.InBounds(map)) return;
+            IntVec3 last = route.nodes[route.NodeCount - 1];
+            if (!last.InBounds(map)) return;
+            GenDraw.DrawLineBetween(
+                last.ToVector3ShiftedWithAltitude(AltitudeLayer.MetaOverlays),
+                cursorCell.ToVector3ShiftedWithAltitude(AltitudeLayer.MetaOverlays),
+                RouteLineMaterial(route), 0.14f);
+        }
+
         internal bool AddNode(int routeId, IntVec3 cell)
         {
             var route = GetRoute(routeId);
