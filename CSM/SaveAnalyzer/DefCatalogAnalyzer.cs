@@ -266,7 +266,7 @@ internal static partial class DefCatalogAnalyzer
             }
         }
 
-        var patchSimulation = SimulatePatchOperations(activeContentFolders, prefix);
+        var patchSimulation = SimulatePatchOperations(activeContentFolders, discoveredRoots, prefix);
         issues.AddRange(patchSimulation.Issues);
 
         var duplicateDefNameGroupCount = definitionsByName.Values.Count(items => items.Count > 1);
