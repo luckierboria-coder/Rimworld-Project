@@ -30,4 +30,8 @@
   <MFSF_ForceCloseDetection>近距离强制发现</MFSF_ForceCloseDetection>
   <MFSF_ForceCloseDetectionDesc>观察者具备视觉能力且近距离视线有效时，立即确认目标。</MFSF_ForceCloseDetectionDesc>
   <MFSF_CloseSightRadius>近距离强制发现半径：{0} 格</MFSF_CloseSightRadius>
+  <MFSF_WorkPatrol>巡逻</MFSF_WorkPatrol>
+  <MFSF_WorkPatrolEnabled>启用工作型巡逻</MFSF_WorkPatrolEnabled>
+  <MFSF_WorkPatrolEnabledDesc>分配巡逻工作类型的殖民者会依次访问已放置的巡逻点；更高优先级工作可以中断巡逻。</MFSF_WorkPatrolEnabledDesc>
+  <MFSF_PatrolDwellTicks>巡逻点停留时间：{0} tick</MFSF_PatrolDwellTicks>
 </LanguageData>
