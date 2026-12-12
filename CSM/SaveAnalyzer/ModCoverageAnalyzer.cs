@@ -7,6 +7,7 @@ internal static partial class DefCatalogAnalyzer
 {
     private sealed record ModAssemblyCatalogEntry(
         string RelativePath,
+        string? PackageId,
         string AssemblyName,
         string AssemblyVersion,
         string Sha256,
@@ -21,6 +22,8 @@ internal static partial class DefCatalogAnalyzer
         int ActiveAssemblyDllFileCount,
         int AssemblyCatalogMatchedDllCount,
         int AssemblyCatalogUnmatchedDllCount,
+        int AssemblyCatalogExpectedAssemblyCount,
+        int AssemblyCatalogExpectedAssembliesMissingFromRootCount,
         int AssemblyCatalogCount,
         bool AssemblyCatalogComplete,
         List<string> AssemblyCatalogSha256,
@@ -83,6 +86,7 @@ internal static partial class DefCatalogAnalyzer
                     var assemblyName = ReadOptionalString(row, "AssemblyName");
                     var assemblyVersion = ReadOptionalString(row, "AssemblyVersion");
                     var relativePath = ReadOptionalString(row, "relativePath");
+                    var packageId = ReadOptionalString(row, "PackageId");
                     var mvid = ReadOptionalString(row, "ModuleVersionId");
                     if (string.IsNullOrWhiteSpace(sha256) || sha256.Length != 64 ||
                         string.IsNullOrWhiteSpace(assemblyName) ||
@@ -92,7 +96,7 @@ internal static partial class DefCatalogAnalyzer
 
                     if (!catalogHashes.TryGetValue(sha256, out var entries))
                         catalogHashes.Add(sha256, entries = []);
-                    entries.Add(new ModAssemblyCatalogEntry(relativePath, assemblyName, assemblyVersion,
+                    entries.Add(new ModAssemblyCatalogEntry(relativePath, packageId, assemblyName, assemblyVersion,
                         sha256, mvid ?? string.Empty));
                     rowsRead++;
                 }
@@ -135,6 +139,8 @@ internal static partial class DefCatalogAnalyzer
         var activeAssemblyDllFileCount = 0;
         var assemblyCatalogMatchedDllCount = 0;
         var assemblyCatalogUnmatchedDllCount = 0;
+        var assemblyCatalogExpectedAssemblyCount = 0;
+        var assemblyCatalogExpectedAssembliesMissingFromRootCount = 0;
         var outputPath = outputPrefix + ".mod-coverage.jsonl";
 
         using (var writer = new StreamWriter(outputPath, false, new UTF8Encoding(false)))
@@ -153,6 +159,8 @@ internal static partial class DefCatalogAnalyzer
                 var packageAssemblyFiles = 0;
                 var packageAssemblyMatched = 0;
                 var packageAssemblyUnmatched = 0;
+                var packageExpectedAssemblyCount = 0;
+                var packageExpectedAssembliesMissing = 0;
 
                 foreach (var root in rootCandidates)
                 {
@@ -185,6 +193,7 @@ internal static partial class DefCatalogAnalyzer
                         .OrderBy(path => path, StringComparer.OrdinalIgnoreCase)
                         .ToList();
                     var assemblyFileRows = new List<object>();
+                    var localAssemblyHashes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                     var matched = 0;
                     var unmatched = 0;
                     foreach (var assemblyFile in assemblyFiles)
@@ -192,6 +201,7 @@ internal static partial class DefCatalogAnalyzer
                         try
                         {
                             var sha256 = HashFile(assemblyFile);
+                            localAssemblyHashes.Add(sha256);
                             List<ModAssemblyCatalogEntry> catalogMatches;
                             if (catalogHashes.TryGetValue(sha256, out var entries))
                                 catalogMatches = entries;
@@ -233,15 +243,29 @@ internal static partial class DefCatalogAnalyzer
                         }
                     }
 
+                    var expectedCatalogAssemblies = catalogHashes.Values
+                        .SelectMany(entries => entries)
+                        .Where(entry => entry.PackageId is not null &&
+                            entry.PackageId.Equals(root.PackageId, StringComparison.OrdinalIgnoreCase))
+                        .GroupBy(entry => entry.Sha256, StringComparer.OrdinalIgnoreCase)
+                        .Select(group => group.First())
+                        .ToList();
+                    var expectedMissing = expectedCatalogAssemblies.Count(entry =>
+                        !localAssemblyHashes.Contains(entry.Sha256));
+                    packageExpectedAssemblyCount += expectedCatalogAssemblies.Count;
+                    packageExpectedAssembliesMissing += assemblyCatalogComplete ? expectedMissing : 0;
+
                     var assemblyCoverageStatus = assemblyCatalogPaths.Count == 0
                         ? "assembly-catalog-not-supplied"
                         : !assemblyCatalogComplete
                             ? "assembly-catalog-incomplete"
-                            : assemblyFiles.Count == 0
-                                ? "no-assembly-files-observed"
-                                : unmatched > 0
-                                    ? "assembly-files-not-matched-to-supplied-catalog"
-                                    : "all-assembly-files-matched-to-supplied-catalog";
+                            : expectedMissing > 0
+                                ? "catalog-expected-assemblies-not-present-in-root"
+                                : assemblyFiles.Count == 0
+                                    ? "no-assembly-files-observed"
+                                    : unmatched > 0
+                                        ? "assembly-files-not-matched-to-supplied-catalog"
+                                        : "all-assembly-files-matched-to-supplied-catalog";
                     var defSourceStatus = !isActive
                         ? "inactive-root-def-sources-not-load-order-selected"
                         : defFiles.Count == 0 ? "no-def-source-files-observed" : "def-source-files-present";
@@ -265,6 +289,8 @@ internal static partial class DefCatalogAnalyzer
                         assemblyDllFileCount = assemblyFiles.Count,
                         assemblyCatalogMatchedDllCount = matched,
                         assemblyCatalogUnmatchedDllCount = unmatched,
+                        assemblyCatalogExpectedAssemblyCount = expectedCatalogAssemblies.Count,
+                        assemblyCatalogExpectedAssembliesMissingFromRootCount = assemblyCatalogComplete ? expectedMissing : 0,
                         assemblyFiles = assemblyFileRows
                     });
                 }
@@ -274,6 +300,8 @@ internal static partial class DefCatalogAnalyzer
                     activeAssemblyDllFileCount += packageAssemblyFiles;
                     assemblyCatalogMatchedDllCount += packageAssemblyMatched;
                     assemblyCatalogUnmatchedDllCount += packageAssemblyUnmatched;
+                    assemblyCatalogExpectedAssemblyCount += packageExpectedAssemblyCount;
+                    assemblyCatalogExpectedAssembliesMissingFromRootCount += packageExpectedAssembliesMissing;
                     if (rootCandidates.Count == 1 && packageDefFiles == 0)
                         activePackagesWithoutDefSourcesCount++;
                 }
@@ -300,6 +328,8 @@ internal static partial class DefCatalogAnalyzer
                     assemblyDllFileCount = packageAssemblyFiles,
                     assemblyCatalogMatchedDllCount = packageAssemblyMatched,
                     assemblyCatalogUnmatchedDllCount = packageAssemblyUnmatched,
+                    assemblyCatalogExpectedAssemblyCount = packageExpectedAssemblyCount,
+                    assemblyCatalogExpectedAssembliesMissingFromRootCount = packageExpectedAssembliesMissing,
                     roots = rootRows
                 }));
             }
@@ -314,6 +344,8 @@ internal static partial class DefCatalogAnalyzer
             activeAssemblyDllFileCount,
             assemblyCatalogMatchedDllCount,
             assemblyCatalogUnmatchedDllCount,
+            assemblyCatalogExpectedAssemblyCount,
+            assemblyCatalogExpectedAssembliesMissingFromRootCount,
             assemblyCatalogPaths.Count,
             assemblyCatalogComplete,
             catalogHashesSeen,
