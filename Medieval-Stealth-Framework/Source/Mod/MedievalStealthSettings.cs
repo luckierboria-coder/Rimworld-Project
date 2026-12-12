@@ -26,6 +26,11 @@ namespace MedievalStealth
         public int OpacitySourceRefreshPerTick = 2;
         public int SightPawnChecksPerTick = 4;
         public int SightCleanupPerTick = 4;
+        public int ViewHalfAngle = 100;
+        public int CloseSightRadius = 2;
+        public int ContactMaxGapTicks = 180;
+        public int ContactCandidatesPerUpdate = 32;
+        public int MaxContactsPerObserver = 128;
 
         public override void ExposeData()
         {
@@ -51,6 +56,11 @@ namespace MedievalStealth
             Scribe_Values.Look(ref OpacitySourceRefreshPerTick, "opacitySourceRefreshPerTick", 2);
             Scribe_Values.Look(ref SightPawnChecksPerTick, "sightPawnChecksPerTick", 4);
             Scribe_Values.Look(ref SightCleanupPerTick, "sightCleanupPerTick", 4);
+            Scribe_Values.Look(ref ViewHalfAngle, "viewHalfAngle", 100);
+            Scribe_Values.Look(ref CloseSightRadius, "closeSightRadius", 2);
+            Scribe_Values.Look(ref ContactMaxGapTicks, "contactMaxGapTicks", 180);
+            Scribe_Values.Look(ref ContactCandidatesPerUpdate, "contactCandidatesPerUpdate", 32);
+            Scribe_Values.Look(ref MaxContactsPerObserver, "maxContactsPerObserver", 128);
         }
     }
 }
