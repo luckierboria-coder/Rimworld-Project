@@ -364,3 +364,23 @@ Post-patch records include the pre-patch status, post-patch match count and type
 A single effective match is not promoted to a unique result when the active source catalog or PatchOperation simulation is incomplete. Abstract Def declarations are excluded from candidate resolution, consistent with the direct source catalog. Inactive-source scanning is limited to the Mod roots supplied to `inspect-defs`; an absent match does not prove that an unsupplied Mod root lacks that Def. The output remains static evidence and does not verify runtime Scribe resolution, BackCompatibility, Harmony effects or final `DefDatabase` contents.
 
 The synthetic fixture covers a patch-modified unique candidate, duplicate active definitions, a missing candidate, an inactive-only candidate, a Def removed by patch, and incomplete post-patch catalog behavior when a DLC/Mod identity remains unresolved. GitHub Actions run `48941273524` passed Linux and Windows builds, synthetic tests and portable executable self-tests.
+
+### M2 — Per-package Mod, Def and assembly coverage
+
+Build assembly-set catalogs from the Mod root and the game's Managed/Core assembly directory. Each catalog is a matched pair of `*.assemblies.jsonl` and `*.manifest.json`:
+
+    dotnet run --project CSM/SaveAnalyzer/CSM.SaveAnalyzer.csproj -c Release -- inspect-assembly-set --directory "D:/RimWorld/Mods" --out "CSM-ModAssemblies"
+    dotnet run --project CSM/SaveAnalyzer/CSM.SaveAnalyzer.csproj -c Release -- inspect-assembly-set --directory "D:/RimWorld/RimWorldWin64_Data/Managed" --out "CSM-GameAssemblies"
+
+Then pass the catalog JSONL files to `inspect-defs`:
+
+    dotnet run --project CSM/SaveAnalyzer/CSM.SaveAnalyzer.csproj -c Release -- inspect-defs --save "Colony.rws" --mods-config "ModsConfig.xml" --mods-root "D:/RimWorld/Data/Core" --mods-root "D:/RimWorld/Mods" --game-version "1.7.4985" --assembly-catalog "CSM-ModAssemblies.assemblies.jsonl" --assembly-catalog "CSM-GameAssemblies.assemblies.jsonl" --out "CSM-Def-Audit"
+
+The additional `*.mod-coverage.jsonl` reports each package's save-embedded and ModsConfig order/presence, duplicate IDs, active/inactive/missing/ambiguous root status, selected Def/Patch source counts, and assembly DLL counts. DLLs are SHA-256 matched to the supplied assembly catalogs. The analyzer verifies each catalog's sibling manifest (byte count, SHA-256 and record count) before using it.
+
+Interpretation limits:
+- `assemblyCatalogComplete` means the supplied catalog files passed their manifest integrity checks; it does not prove that every installed Mod/Managed directory was supplied.
+- An unmatched DLL means that file was not found in the supplied catalogs. It does not prove the game requires it or that it is missing from the installation.
+- No observed `Assemblies` or `Defs` directory is reported as an absence of source files, not automatically as a broken Mod; many Mods are code-only or XML-only.
+- Duplicate PackageIds and missing/ambiguous active roots are reported explicitly. Save/config order is retained per package.
+- Assemblies are never loaded or executed. This is file/metadata coverage, not runtime load validation.
