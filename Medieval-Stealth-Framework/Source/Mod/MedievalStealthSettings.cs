@@ -34,6 +34,12 @@ namespace MedievalStealth
         // Experimental overlay; no object filtering or hidden-world snapshot yet.
         public bool ExperimentalFogOverlay = false;
         public bool ExperimentalPawnConcealment = false;
+        // Map-type scope: preserve current all-map behavior by default.
+        public bool FogScopePlayerHome = true;
+        public bool FogScopeHostileSettlements = true;
+        public bool FogScopeOtherSettlements = true;
+        public bool FogScopeQuestOrEncounter = true;
+        public bool FogScopeOtherMaps = true;
         public int KnownFogAlpha = 150;
         public int FogDirtyCellsPerFrame = 2048;
         public int FogChunksPerFrame = 4;
@@ -69,6 +75,11 @@ namespace MedievalStealth
             Scribe_Values.Look(ref MaxContactsPerObserver, "maxContactsPerObserver", 128);
             Scribe_Values.Look(ref ExperimentalFogOverlay, "experimentalFogOverlay", false);
             Scribe_Values.Look(ref ExperimentalPawnConcealment, "experimentalPawnConcealment", false);
+            Scribe_Values.Look(ref FogScopePlayerHome, "fogScopePlayerHome", true);
+            Scribe_Values.Look(ref FogScopeHostileSettlements, "fogScopeHostileSettlements", true);
+            Scribe_Values.Look(ref FogScopeOtherSettlements, "fogScopeOtherSettlements", true);
+            Scribe_Values.Look(ref FogScopeQuestOrEncounter, "fogScopeQuestOrEncounter", true);
+            Scribe_Values.Look(ref FogScopeOtherMaps, "fogScopeOtherMaps", true);
             Scribe_Values.Look(ref KnownFogAlpha, "knownFogAlpha", 150);
             Scribe_Values.Look(ref FogDirtyCellsPerFrame, "fogDirtyCellsPerFrame", 2048);
             Scribe_Values.Look(ref FogChunksPerFrame, "fogChunksPerFrame", 4);
