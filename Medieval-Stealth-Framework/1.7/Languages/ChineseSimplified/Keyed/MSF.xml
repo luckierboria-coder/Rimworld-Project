@@ -67,4 +67,5 @@
   <MFSF_PatrolNodeDwell>停留：{0}</MFSF_PatrolNodeDwell>
   <MFSF_PatrolInherit>继承</MFSF_PatrolInherit>
   <MFSF_PatrolRemoveNode>删除</MFSF_PatrolRemoveNode>
+  <MFSF_PatrolSplitAfter>在此处分割路线</MFSF_PatrolSplitAfter>
 </LanguageData>
