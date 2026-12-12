@@ -25,7 +25,8 @@ internal static class PatrolSourceIntegrityTests
     {
         string path = Path.Combine(root, relativePath.Replace('/', Path.DirectorySeparatorChar));
         Require(File.Exists(path), "Required patrol source file is missing: " + relativePath);
-        return File.ReadAllText(path);
+        // Source assertions use LF regardless of checkout platform.
+        return File.ReadAllText(path).Replace("\r\n", "\n").Replace("\r", "\n");
     }
 
     internal static void Run()
