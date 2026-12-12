@@ -39,4 +39,33 @@
   <MFSF_PatrolReport>Patrolling along the assigned route.</MFSF_PatrolReport>
   <MFSF_WorkPatrolDesc>Perform routine patrols between placed waypoints.</MFSF_WorkPatrolDesc>
   <MFSF_RouteDefaultName>Route {0}</MFSF_RouteDefaultName>
+  <MFSF_RouteDefaultName>Route {0}</MFSF_RouteDefaultName>
+  <MFSF_PatrolManage>Patrol routes</MFSF_PatrolManage>
+  <MFSF_PatrolManageDesc>Assign and edit coordinate patrol routes for this colonist.</MFSF_PatrolManageDesc>
+  <MFSF_PatrolRouteCreate>Create and assign a new route</MFSF_PatrolRouteCreate>
+  <MFSF_PatrolAssign>Assign this route to this Pawn</MFSF_PatrolAssign>
+  <MFSF_PatrolUnassign>Remove this Pawn from the route</MFSF_PatrolUnassign>
+  <MFSF_PatrolRouteEdit>Edit route and nodes</MFSF_PatrolRouteEdit>
+  <MFSF_PatrolRouteAddNode>Add route nodes</MFSF_PatrolRouteAddNode>
+  <MFSF_PatrolRouteAddNodeDesc>Click standable map cells in order. No map objects are created.</MFSF_PatrolRouteAddNodeDesc>
+  <MFSF_PatrolCellNotStandable>Choose a standable cell.</MFSF_PatrolCellNotStandable>
+  <MFSF_PatrolNodeDuplicate>This cell is already in the route.</MFSF_PatrolNodeDuplicate>
+  <MFSF_PatrolNodeAddFailed>The patrol node could not be added.</MFSF_PatrolNodeAddFailed>
+  <MFSF_PatrolEditorTitle>Patrol route: {0}</MFSF_PatrolEditorTitle>
+  <MFSF_PatrolRouteName>Route name</MFSF_PatrolRouteName>
+  <MFSF_PatrolSaveName>Save name</MFSF_PatrolSaveName>
+  <MFSF_PatrolUndoNode>Undo last node</MFSF_PatrolUndoNode>
+  <MFSF_PatrolRouteMode>Mode: {0}</MFSF_PatrolRouteMode>
+  <MFSF_PatrolModeLoop>Loop</MFSF_PatrolModeLoop>
+  <MFSF_PatrolModePingPong>Ping-pong</MFSF_PatrolModePingPong>
+  <MFSF_PatrolRoutePriority>Route priority: {0}</MFSF_PatrolRoutePriority>
+  <MFSF_PatrolRouteColor>Color: {0}</MFSF_PatrolRouteColor>
+  <MFSF_PatrolRouteDefaultDwell>Default dwell: {0} ticks</MFSF_PatrolRouteDefaultDwell>
+  <MFSF_PatrolInheritGlobal>Global default</MFSF_PatrolInheritGlobal>
+  <MFSF_PatrolDeleteRoute>Delete route</MFSF_PatrolDeleteRoute>
+  <MFSF_PatrolNodeRow>Node {0}: ({1}, {2})</MFSF_PatrolNodeRow>
+  <MFSF_PatrolInsertAfter>Insert after</MFSF_PatrolInsertAfter>
+  <MFSF_PatrolNodeDwell>Dwell: {0}</MFSF_PatrolNodeDwell>
+  <MFSF_PatrolInherit>Inherit</MFSF_PatrolInherit>
+  <MFSF_PatrolRemoveNode>Remove</MFSF_PatrolRemoveNode>
 </LanguageData>
