@@ -53,7 +53,7 @@ namespace MedievalStealth
             int now = Find.TickManager.TicksGame;
             int interval = Mathf.Clamp(MedievalStealthMod.Config.UpdateIntervalTicks, 5, 120);
             float dtSeconds = interval / 60f;
-            List<Pawn> pawns = map.mapPawns.AllPawnsSpawned;
+            IReadOnlyList<Pawn> pawns = map.mapPawns.AllPawnsSpawned;
 
             for (int i = 0; i < pawns.Count; i++)
             {
