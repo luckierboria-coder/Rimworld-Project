@@ -27,4 +27,7 @@
   <MFSF_ShareVisionWithAllies>与盟友共享视野</MFSF_ShareVisionWithAllies>
   <MFSF_ShareVisionWithAlliesDesc>盟友观察者共享当前已确认的目标；中立阵营不共享。</MFSF_ShareVisionWithAlliesDesc>
   <MFSF_FactionSharingRefresh>盟友关系刷新间隔：{0} tick</MFSF_FactionSharingRefresh>
+  <MFSF_ForceCloseDetection>近距离强制发现</MFSF_ForceCloseDetection>
+  <MFSF_ForceCloseDetectionDesc>观察者具备视觉能力且近距离视线有效时，立即确认目标。</MFSF_ForceCloseDetectionDesc>
+  <MFSF_CloseSightRadius>近距离强制发现半径：{0} 格</MFSF_CloseSightRadius>
 </LanguageData>
