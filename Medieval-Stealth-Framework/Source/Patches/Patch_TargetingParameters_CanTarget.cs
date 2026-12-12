@@ -18,16 +18,20 @@ namespace MedievalStealth.Patches
             if (!config.Enabled || !config.ExperimentalCombatTargeting ||
                 !IsHostileAttackQuery(__instance)) return true;
 
-            Pawn observer = FloatMenuMakerMap.makingFor;
-            Pawn target = targ.Thing as Pawn;
-            if (observer == null || target == null || !observer.Spawned ||
-                !target.Spawned || observer.Map == null || target.Map != observer.Map ||
-                observer.Faction == null || target.Faction == observer.Faction ||
-                !observer.HostileTo(target)) return true;
+            Thing observerThing = FloatMenuMakerMap.makingFor;
+            if (observerThing == null && Find.Targeter?.targetingVerb != null)
+                observerThing = Find.Targeter.targetingVerb.caster;
 
-            var component = MSFSightMapComponent.Get(observer.Map);
+            Pawn target = targ.Thing as Pawn;
+            if (observerThing == null || !observerThing.Spawned ||
+                target == null || !target.Spawned || observerThing.Map == null ||
+                target.Map != observerThing.Map || observerThing.Faction == null ||
+                target.Faction == observerThing.Faction || !observerThing.HostileTo(target))
+                return true;
+
+            var component = MSFSightMapComponent.Get(observerThing.Map);
             if (component == null || !component.Ready) return true;
-            if (component.IsFactionContactConfirmed(observer.Faction, target)) return true;
+            if (component.IsFactionContactConfirmed(observerThing.Faction, target)) return true;
 
             __result = false;
             return false;
