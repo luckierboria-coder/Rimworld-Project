@@ -78,6 +78,8 @@ First implementation increment: metadata-only IL inspection of lifecycle methods
 
 #### M1.6-C: DefDatabase and Def resolution
 
+C.1 is implemented. For C.2, use the RimWorld 1.7 XML patching reference as an implementation guide, not as exact-build proof: https://github.com/Kon-on/rimworld-modding-skill/blob/master/references/04-xml-patching.md (that guide reports testing against 1.7.4981; the target project baseline is 1.7.4985 and its exact assemblies have not yet been supplied). In particular, `PatchOperationFindMod` matches Mod display names, not PackageIds; DLC expansion labels require separate handling.
+
 Incremental implementation sequence:
 - **C.1 — Direct Def source catalog:** read active PackageIds in ModsConfig order; map them to unambiguous local Mod roots; select versioned content from `loadFolders.xml` using an explicit game version; inventory direct XML Def declarations with source hashes and package provenance; correlate the complete archived save Def-reference candidate stream. Inventory PatchOperation records but do not claim they have been applied.
 - **C.2 — PatchOperation semantics:** implement a documented safe subset of patch operations in package/load order, preserve unsupported operations as unresolved effects, and emit before/after evidence. Do not silently skip unsupported operations.
@@ -145,7 +147,7 @@ This snapshot prevents Agents from confusing the approved roadmap with experimen
 | M1.6-B.4 | LookMode/LoadSaveMode enum candidates and Scribe state field attribution implemented | Linux/Windows CI run `48711097320` passed |
 | M1.6-B.5 | Cross-assembly Scribe/DefDatabase method and enum resolution via semantic API catalog implemented | Linux/Windows CI run `48713953318` passed |
 | M1.6-B.6 | Lifecycle call-graph/custom callback tracing | Implemented; Linux and Windows CI run `48914629532` passed |
-| M1.6-C | DefDatabase/Def candidate resolution with ModsConfig and patch awareness | Not started |
+| M1.6-C.1 | Direct Def source catalog, package/load-folder mapping and full save-candidate correlation | Implemented; Linux/Windows CI run `48917435685` passed |\n| M1.6-C.2 | Safe PatchOperation simulation with explicit unsupported effects | Next |\n| M1.6-C.3 | Post-patch candidate resolution and acceptance | Not started |
 
 Current code is maintained on `feature/csm-m1-save-analyzer`. The default `main` branch contains this roadmap and the direction correction so that Agents opening the default branch see the same authority.
 
@@ -157,7 +159,7 @@ The current known RimWorld baseline is 1.7.4985, but the analyzer must remain pa
 
 1. M1.6-A.1–A.3 are implemented and passed Linux/Windows CI: complete assembly-set inventory, duplicate-safe XML-to-assembly correlation, and semantic method/enum metadata catalogs.
 2. M1.6-B.1–B.5 are implemented and passed Linux/Windows CI: metadata-only IL decoding, Scribe/DefDatabase callsite detection, parameter/stack argument candidates, LookMode/LoadSaveMode evidence, and cross-assembly API/enum resolution with ambiguity and provenance handling.
-3. M1.6-B.6 is implemented and passed Linux/Windows CI. Next implement M1.6-C.1: direct Def XML source catalog, active ModsConfig/package-root mapping, version-folder selection and full archived Def-reference candidate correlation. Keep PatchOperation effects explicitly un-applied until C.2.
+3. M1.6-B.6 and M1.6-C.1 are implemented and passed Linux/Windows CI. Next implement M1.6-C.2.1: apply a bounded safe subset of XML node/attribute PatchOperations in ModsConfig order and emit before/after provenance. Then add conditional/sequence/FindMod semantics, retaining custom/unsupported patch types as unresolved. Keep final DefDatabase/runtime validation separate.
 4. Proceed to M1.6-C DefDatabase/Def candidate resolution with ModsConfig load order, direct XML definitions, patch operations and unresolved/duplicate cases; do not claim final runtime DefDatabase state from XML candidates alone.
 5. Validate against the current supplied game/Mod assemblies. Do not use the historical RimWorld 1.5.4063 Managed.zip as evidence for the current known 1.7.4985 baseline; do not hard-code a patch version.
 6. Keep M1.4 bounded-memory profiling and real-save acceptance visible as outstanding completion gates; do not silently mark them complete.
