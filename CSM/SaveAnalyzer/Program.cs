@@ -962,7 +962,10 @@ internal static class Program
             Console.WriteLine("Def source catalog complete (READ ONLY; pre-patch candidates only).");
             Console.WriteLine("Save embedded Mod load order matches ModsConfig: " + result.SaveLoadOrderMatchesConfig);
             Console.WriteLine("Active package roots matched: " + result.MatchedActivePackageRootCount + " / " + result.ConfigActiveModCount);
+            Console.WriteLine("Missing active package roots: " + result.MissingActivePackageRootCount);
+            Console.WriteLine("Ambiguous active package roots: " + result.AmbiguousActivePackageRootCount);
             Console.WriteLine("Source catalog complete: " + result.SourceCatalogComplete);
+            Console.WriteLine("Patch inventory complete: " + result.PatchInventoryComplete);
             Console.WriteLine("Direct Def declarations: " + result.DefDefinitionCount);
             Console.WriteLine("Unique DefName keys: " + result.UniqueDefNameCount);
             Console.WriteLine("Duplicate DefName groups: " + result.DuplicateDefNameGroupCount);
