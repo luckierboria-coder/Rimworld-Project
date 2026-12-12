@@ -64,7 +64,7 @@ internal static class DefCatalogAnalyzer
     private sealed record PatchOperation(
         string OperationClass,
         string? XPath,
-        List<string> ConditionPackageIds,
+        List<string> ConditionModNames,
         bool HasValue,
         int NestedOperationCount,
         string PackageId,
