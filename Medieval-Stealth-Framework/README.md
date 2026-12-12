@@ -2,7 +2,7 @@
 
 The user-approved project baseline is the repository-root [开发路径.md](../开发路径.md), including its final approval and supplemental requirements. The existing directory, assembly name and branch remain unchanged for continuity.
 
-> **Patrol status (2026-12-12):** The existing source still contains the obsolete physical PatrolMarker implementation. The approved replacement is a pure `IntVec3` coordinate route system based on the architecture documented in root `开发路径.md` section 19. The replacement has not yet been implemented; do not treat the old marker scaffold as a current feature.
+
 
 Unified tactical fog, symmetric stealth and non-omniscient combat targeting; lightweight patrols, staffed wall-penetrating lookout and nutrition-powered wall-penetrating watchcrow tower with alarms. All gameplay parameters configurable, bilingual UI, existing-save addition/removal as a release gate. No complex infiltration, new skills or modern security systems. MO optional.
 
@@ -68,12 +68,17 @@ The latest authoritative decisions are in root `开发路径.md` section 16; the
 - All non-player Pawns, including allied, neutral and factionless wildlife, enter the same local candidate index and discovery process; own-faction Pawns remain visible. No second whole-map scan is introduced.
 - Confirmed contacts are shared within the faction and with currently allied factions. Neutral factions do not share. Ally relation lists are cached and refresh on a configurable interval.
 - A valid, unobstructed visual contact inside the configurable close radius can be force-confirmed immediately.
-- Historical/obsolete patrol scaffold: a custom Patrol work type, wood waypoint marker, one-next-waypoint WorkGiver and Thing-target visit/dwell job. **This marker-based implementation is explicitly superseded by roadmap section 19 and must be deleted/replaced; it is not the approved design.** Coordinate routes, route editing, multi-route assignments and drafted patrol are not implemented.
+- The obsolete physical PatrolMarker Def, ThingID ordering and Thing-target patrol job have been removed. Patrol route data is now stored as ordered `IntVec3` coordinates in `MSFPatrolRoute`, with per-Pawn multi-route assignments and a `NonScanJob` WorkGiver. The JobDriver uses vanilla cell pathing and repeats route traversal with Loop/PingPong modes. The route editing UI, route drawing, drafted patrol and in-game verification are not yet implemented.
 - Standalone policy/contact tests passed (runs 48927594698 and 48927780666). Map scope/all-Pawn/ally/close-detection public RimRef build passed (run 48928004572).
-- Patrol scaffold build request is run 48928973405; verify final status before claiming compilation. Def XML loading, marker graphic, Work tab behavior, job interruption, save/load, and actual RimWorld 1.7 + MO gameplay remain unverified. No installable release is available.
+- Coordinate patrol implementation is in progress. The current code has not yet been compiled after the marker-to-cell rewrite; route UI, Def XML loading, Work tab behavior, job interruption, save/load, and actual RimWorld 1.7 + MO gameplay remain unverified. No installable release is available.
 
 ### Work patrol compile result
 
 The C# patrol scaffold now compiles successfully against the public RimWorld 1.7.5028 reference (GitHub Actions run 48929612364, no compiler warnings/errors). Two earlier compile attempts exposed and fixed a duplicate DefOf field, the abstract JobDriver reservation method, and a missing Verse.AI import. The XML Defs have not yet been loaded by the actual game; the TorchLamp graphic is a temporary vanilla placeholder. Drafted patrol is not implemented. Do not treat this as a playable patrol release.
 
 Latest full public-reference build: run 48929927147 completed/success on the source snapshot containing the bilingual Patrol WorkType description and all patrol Defs. The log shows successful builds without C# warnings/errors. This still does not validate in-game Def loading or produce an installable package.
+
+
+## Coordinate patrol implementation (2026-12-12)
+
+The old physical marker ThingDef and marker ThingID traversal have been removed. The new route model stores ordered `IntVec3` nodes, per-node dwell overrides, route-level dwell, route color, internal priority and Loop/PingPong mode. A map component stores route definitions plus per-Pawn route membership, current route, last visited node and pending node state. Multiple routes may be assigned to one Pawn; multiple Pawns may share a route. Selection follows the approved order: higher route priority, keep the current route on equal priority, then nearest reachable node for initial entry; route ID is a deterministic final tie-breaker. WorkGiver uses `WorkGiver.NonScanJob` rather than `WorkGiver_Scanner`, and the JobDriver uses cell targets with vanilla path following. Standalone tests cover selection and route traversal policy. Route editor/designator, route overlay, assignment UI, drafted patrol and runtime validation are still pending. Read roadmap section 19 for the complete requirements.
