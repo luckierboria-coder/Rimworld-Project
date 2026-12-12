@@ -838,6 +838,9 @@ internal static partial class DefCatalogAnalyzer
         Directory.CreateDirectory(Path.Combine(root, "About"));
         Directory.CreateDirectory(Path.Combine(root, "Defs"));
         Directory.CreateDirectory(Path.Combine(root, "Patches"));
+        Directory.CreateDirectory(Path.Combine(root, "Assemblies"));
+        File.WriteAllText(Path.Combine(root, "Assemblies", "Fixture.dll"), "synthetic-assembly-catalog-match");
+        File.WriteAllText(Path.Combine(root, "Assemblies", "Uncatalogued.dll"), "synthetic-assembly-not-in-catalog");
         File.WriteAllText(Path.Combine(root, "About", "About.xml"),
             "<ModMetaData><name>CSM Def Fixture</name><packageId>example.csm.def-fixture</packageId></ModMetaData>");
         File.WriteAllText(Path.Combine(root, "Defs", "ThingDefs.xml"),
@@ -904,6 +907,35 @@ internal static partial class DefCatalogAnalyzer
             throw new InvalidOperationException("Synthetic Def catalog fixture did not produce a complete verified Def-reference index.");
 
         var outputPrefix = Path.Combine(tempDirectory, "def-catalog-output", "fixture");
+        var assemblyCatalogPath = Path.Combine(tempDirectory, "CSM-Synthetic-Assemblies.assemblies.jsonl");
+        var catalogFixturePath = Path.Combine(root, "Assemblies", "Fixture.dll");
+        File.WriteAllText(assemblyCatalogPath, JsonSerializer.Serialize(new
+        {
+            relativePath = "CSM Def Fixture/Assemblies/Fixture.dll",
+            FileName = "Fixture.dll",
+            SizeBytes = new FileInfo(catalogFixturePath).Length,
+            Sha256 = HashFile(catalogFixturePath),
+            AssemblyName = "CSM.Fixture",
+            AssemblyVersion = "1.0.0.0",
+            Culture = "neutral",
+            ModuleVersionId = "SYNTHETIC-MVID",
+            AssemblyReferences = Array.Empty<object>(),
+            typeDefinitionCount = 0
+        }) + Environment.NewLine);
+        var assemblyCatalogHash = HashFile(assemblyCatalogPath);
+        File.WriteAllText(Path.Combine(tempDirectory, "CSM-Synthetic-Assemblies.manifest.json"),
+            JsonSerializer.Serialize(new
+            {
+                records = new
+                {
+                    assemblies = new
+                    {
+                        bytes = new FileInfo(assemblyCatalogPath).Length,
+                        sha256 = assemblyCatalogHash,
+                        recordCount = 1
+                    }
+                }
+            }));
         var result = Run(
             HashFile(savePath),
             "SYNTHETIC-MODSCONFIG-SHA256",
@@ -915,7 +947,8 @@ internal static partial class DefCatalogAnalyzer
             inventory.IndexArchiveSha256,
             inventory.IndexArchiveVerified,
             inventory.DefReferenceCandidateCount,
-            outputPrefix);
+            outputPrefix,
+            [assemblyCatalogPath]);
 
         var foundFindModDisplayName = false;
         foreach (var line in File.ReadLines(result.PatchOperationsPath))
@@ -939,6 +972,10 @@ internal static partial class DefCatalogAnalyzer
         }
         if (!result.SourceCatalogComplete || !result.SaveLoadOrderMatchesConfig ||
             result.DefDefinitionCount != 5 || result.UniqueDefNameCount != 4 || result.DuplicateDefNameGroupCount != 1 ||
+            result.ModCoveragePackageRecordCount != 3 || result.DuplicateDiscoveredPackageIdCount != 0 ||
+            result.ActivePackagesWithoutDefSourcesCount != 0 || result.ActiveAssemblyDllFileCount != 2 ||
+            result.AssemblyCatalogMatchedDllCount != 1 || result.AssemblyCatalogUnmatchedDllCount != 1 ||
+            result.AssemblyCatalogCount != 1 || !result.AssemblyCatalogComplete ||
             result.MatchedActivePackageRootCount != 2 || result.PatchOperationCount != 28 ||
             !foundFindModDisplayName || result.PatchEffectsApplied ||
             !result.PatchEffectsSimulated || result.PatchSimulationComplete ||
@@ -963,6 +1000,26 @@ internal static partial class DefCatalogAnalyzer
                 $"Unsupported={result.UnsupportedPatchOperationCount}; Skipped={result.SkippedPatchOperationCount}; " +
                 $"EffectiveDefs={result.EffectiveDefDefinitionCount}; Unique={result.EffectiveUniqueDefNameCount}; " +
                 $"Duplicate={result.EffectiveDuplicateDefNameGroupCount}; CandidateStatuses={string.Join(",", statuses.Select(item => item.Key + "=" + item.Value))}.");
+
+        var coverageRows = File.ReadLines(result.ModCoveragePath)
+            .Select(line => JsonDocument.Parse(line))
+            .ToList();
+        var activeFixtureCoverage = coverageRows.Single(document =>
+            document.RootElement.GetProperty("packageId").GetString() == "example.csm.def-fixture");
+        var activeFixtureRoot = activeFixtureCoverage.RootElement.GetProperty("roots")[0];
+        var inactiveFixtureCoverage = coverageRows.Single(document =>
+            document.RootElement.GetProperty("packageId").GetString() == "example.csm.inactive-fixture");
+        var inactiveFixtureIsMarkedInactive = !inactiveFixtureCoverage.RootElement.GetProperty("active").GetBoolean();
+        var assemblyCoverageMatches = activeFixtureRoot.GetProperty("assemblyCoverageStatus").GetString() ==
+            "assembly-files-not-matched-to-supplied-catalog";
+        foreach (var document in coverageRows)
+            document.Dispose();
+        if (!inactiveFixtureIsMarkedInactive ||
+            activeFixtureRoot.GetProperty("assemblyDllFileCount").GetInt32() != 2 ||
+            activeFixtureRoot.GetProperty("assemblyCatalogMatchedDllCount").GetInt32() != 1 ||
+            activeFixtureRoot.GetProperty("assemblyCatalogUnmatchedDllCount").GetInt32() != 1 ||
+            !assemblyCoverageMatches)
+            throw new InvalidOperationException("Mod coverage did not distinguish active/inactive packages or hash-match DLLs to a verified assembly catalog.");
 
         var effectiveXml = File.ReadAllText(result.EffectiveDefinitionsXmlPath);
         var effectDocuments = File.ReadLines(result.PatchEffectsPath)
