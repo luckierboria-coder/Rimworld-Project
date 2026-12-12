@@ -24,10 +24,14 @@ namespace MedievalStealth
         public IntVec3 LastKnownPosition = IntVec3.Invalid;
         public float FocusMeter;
         public int AlertUntilTick = -1;
+        public float Facing;
+        public bool FacingInitialized;
+        public readonly float SweepPhase;
 
         public MSFObserverData(Pawn observer)
         {
             Observer = observer;
+            SweepPhase = (observer.thingIDNumber % 97) / 97f * 6.2831855f;
         }
 
         public float MeterFor(Pawn target)
