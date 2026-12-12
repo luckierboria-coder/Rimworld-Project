@@ -234,4 +234,8 @@
   <MFSF_RemovalIncomplete>清理未完成：{0} 个设施、{1} 个活动任务。暂勿移除 MFSF。请检查日志及阻塞项：\n{2}</MFSF_RemovalIncomplete>
   <MFSF_RemovalFailed>清理因错误中止。暂勿移除 Mod 或覆盖原存档。请检查日志，必要时重新加载备份。</MFSF_RemovalFailed>
   <MFSF_RemovalReady>清理复查未发现已知 MFSF 设施或任务，已恢复 {0} 条延迟通知。保持 MFSF 关闭，另存为新档，退出后移除 Mod。直接卸载与移除后读档仍需测试。</MFSF_RemovalReady>
+  <MFSF_ExistingAttackGuard>实验性 NPC 既有攻击失联限制</MFSF_ExistingAttackGuard>
+  <MFSF_ExistingAttackGuardDesc>需启用战斗目标过滤。人形 NPC 自主近战/远程攻击任务失去共享确认达到容忍时长，且不处于忙碌战斗姿态时结束任务。不打断玩家指令、不强制派发新任务。</MFSF_ExistingAttackGuardDesc>
+  <MFSF_ExistingAttackGrace>攻击失联容忍时长（tick）：{0}</MFSF_ExistingAttackGrace>
+  <MFSF_ExistingAttackCheck>攻击接触复查最短间隔（tick）：{0}</MFSF_ExistingAttackCheck>
 </LanguageData>

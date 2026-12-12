@@ -15,7 +15,7 @@ Use existing project adapters and public RimRef APIs; verify exact game hooks in
 | Hover readout / GUI target previews | Scoped GenUI ThingsUnderMouse / TargetsAt exact list or enumerable result adapters | Whether readout uses these methods in the actual game; direct cell listing remains unfiltered |
 | Combat target candidates | AttackTargetFinder validator | Actual vanilla and modded combat selection |
 | Manual attack | TargetingParameters filter | Attack, rescue, arrest, trade, nonattack abilities |
-| Existing chase / attack Job | Not yet guarded | Bounded validation without work/job churn |
+| Existing chase / attack Job | Optional sampled autonomous humanlike NPC AttackMelee / AttackStatic lease guard | Runtime job interruption, reacquisition, forced orders, drafted pursuit and other job types |
 | Motes, flecks, projectiles, floating damage text, sounds | Not covered | Distinguish visible evidence from hidden-Pawn identity; no simulation suppression |
 | Map alerts, letters, look targets, event popups | Identifiable raid letter and facility alerts only | Other native and third-party channels |
 | Static terrain, buildings, corpse/items | Live vanilla state; no historical snapshot | Frozen design does not promise hidden-world snapshots |

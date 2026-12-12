@@ -513,6 +513,7 @@ namespace MedievalStealth
                 registry.Upsert(id, pawn.Faction.loadID, p.x, p.z, radius, false, sector,
                     Mathf.Clamp(config.ViewHalfAngle, 0, 180), Mathf.Clamp(config.CloseSightRadius, 0, radius));
                 UpdateContacts(pawn, radius, sector, config);
+                CheckExistingAttack(pawn, config, Find.TickManager.TicksGame);
             }
 
             noise.Drain(pawnIndex, config, Find.TickManager.TicksGame);
@@ -689,6 +690,42 @@ namespace MedievalStealth
             internal int FactionId, NextCandidate, LastSample = -1;
             internal int MeleeAttackerId = -1, MeleeContactExpiry;
             internal readonly LostContactSearchMemory Search = new LostContactSearchMemory();
+            internal CombatContactLease AttackLease;
+        }
+
+        private void CheckExistingAttack(Pawn pawn, MedievalStealthSettings config, int now)
+        {
+            if (!config.ExperimentalCombatTargeting || !config.ExperimentalExistingAttackGuard) return;
+            if (!contactBooks.TryGetValue(pawn.thingIDNumber, out var state)) return;
+
+            Job job = pawn.CurJob;
+            // Narrow scope: autonomous humanlike NPC combat only. Do not
+            // terminate player orders, hunting, arrest, rescue, or mod jobs.
+            if (pawn.IsColonistPlayerControlled || pawn.Drafted || pawn.InMentalState ||
+                pawn.IsPrisoner || !pawn.RaceProps.Humanlike || job == null || job.playerForced ||
+                !CombatContactLease.IsAttackJob(job.def?.defName) ||
+                job.targetA.Thing is not Pawn target || !target.Spawned || target.Map != map ||
+                target.Dead || !pawn.HostileTo(target))
+            {
+                state.AttackLease?.Reset();
+                return;
+            }
+
+            state.AttackLease ??= new CombatContactLease();
+            var lease = state.AttackLease;
+            int targetId = target.thingIDNumber;
+            if (!lease.ShouldCheck(targetId, now)) return;
+            bool confirmed = IsFactionContactConfirmed(pawn.Faction, target);
+            bool busy = pawn.stances?.curStance is Stance_Busy;
+            if (!lease.Sample(targetId, now, confirmed, busy, config.ExistingAttackGraceTicks,
+                config.ExistingAttackCheckTicks)) return;
+
+            // No replacement attack or search job is forced. Native job
+            // selection resumes; the existing candidate filter prevents
+            // reacquiring hidden targets through its supported vanilla path.
+            // Keep the lease until a new target or non-attack job is observed.
+            if (pawn.CurJob == job)
+                pawn.jobs.EndCurrentJob(JobCondition.Incompletable);
         }
 
         private float DetectionRate(Pawn target, IntVec3 origin, MedievalStealthSettings config,

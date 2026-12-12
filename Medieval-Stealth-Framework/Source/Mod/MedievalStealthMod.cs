@@ -157,6 +157,10 @@ namespace MedievalStealth
             listing.CheckboxLabeled("MFSF_CombatTargeting".Translate(), ref Settings.ExperimentalCombatTargeting,
                 "MFSF_CombatTargetingDesc".Translate());
             Group(listing, "MFSF_GroupAI");
+            listing.CheckboxLabeled("MFSF_ExistingAttackGuard".Translate(), ref Settings.ExperimentalExistingAttackGuard,
+                "MFSF_ExistingAttackGuardDesc".Translate());
+            IntegerSlider(listing, "MFSF_ExistingAttackGrace", ref Settings.ExistingAttackGraceTicks, 0, 6000);
+            IntegerSlider(listing, "MFSF_ExistingAttackCheck", ref Settings.ExistingAttackCheckTicks, 1, 600);
             listing.CheckboxLabeled("MFSF_ExperimentalLostContactSearch".Translate(), ref Settings.ExperimentalLostContactSearch,
                 "MFSF_ExperimentalLostContactSearchDesc".Translate());
             IntegerSlider(listing, "MFSF_LostContactSearchTicks", ref Settings.LostContactSearchTicks, 1, 60000);

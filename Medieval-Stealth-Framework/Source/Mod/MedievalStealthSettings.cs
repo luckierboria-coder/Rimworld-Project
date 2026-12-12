@@ -48,6 +48,9 @@ namespace MedievalStealth
         public bool ExperimentalFogOverlay = false;
         public bool ExperimentalPawnConcealment = false;
         public bool ExperimentalCombatTargeting = false;
+        public bool ExperimentalExistingAttackGuard = false;
+        public int ExistingAttackGraceTicks = 60;
+        public int ExistingAttackCheckTicks = 30;
         public bool ExperimentalLostContactSearch = false;
         public bool ExperimentalDelayedRaidNotice = false;
         public bool ExperimentalLookout = false;
@@ -175,6 +178,9 @@ namespace MedievalStealth
             ExperimentalFogOverlay = defaults.ExperimentalFogOverlay;
             ExperimentalPawnConcealment = defaults.ExperimentalPawnConcealment;
             ExperimentalCombatTargeting = defaults.ExperimentalCombatTargeting;
+            ExperimentalExistingAttackGuard = defaults.ExperimentalExistingAttackGuard;
+            ExistingAttackGraceTicks = defaults.ExistingAttackGraceTicks;
+            ExistingAttackCheckTicks = defaults.ExistingAttackCheckTicks;
             ExperimentalLostContactSearch = defaults.ExperimentalLostContactSearch;
             ExperimentalDelayedRaidNotice = defaults.ExperimentalDelayedRaidNotice;
             ExperimentalLookout = defaults.ExperimentalLookout;
@@ -290,6 +296,8 @@ namespace MedievalStealth
             CloseSightRadius = System.Math.Clamp(CloseSightRadius, 0, 8);
             PatrolDwellTicks = System.Math.Clamp(PatrolDwellTicks, 0, 600);
             ContactMaxGapTicks = System.Math.Clamp(ContactMaxGapTicks, 1, 3600);
+            ExistingAttackGraceTicks = System.Math.Clamp(ExistingAttackGraceTicks, 0, 6000);
+            ExistingAttackCheckTicks = System.Math.Clamp(ExistingAttackCheckTicks, 1, 600);
             ContactCandidatesPerUpdate = System.Math.Clamp(ContactCandidatesPerUpdate, 1, 256);
             MaxContactsPerObserver = System.Math.Clamp(MaxContactsPerObserver, 1, 1024);
             LookoutRadius = System.Math.Clamp(LookoutRadius, 1, 128);
@@ -371,6 +379,8 @@ namespace MedievalStealth
             CloseSightRadius == other.CloseSightRadius &&
             ForceCloseDetection == other.ForceCloseDetection &&
             ContactMaxGapTicks == other.ContactMaxGapTicks &&
+            ExperimentalCombatTargeting == other.ExperimentalCombatTargeting &&
+            ExperimentalExistingAttackGuard == other.ExperimentalExistingAttackGuard &&
             ExperimentalLookout == other.ExperimentalLookout &&
             LookoutRadius == other.LookoutRadius &&
             LookoutEfficiency == other.LookoutEfficiency &&
@@ -437,6 +447,9 @@ namespace MedievalStealth
             Scribe_Values.Look(ref ExperimentalFogOverlay, "experimentalFogOverlay", false);
             Scribe_Values.Look(ref ExperimentalPawnConcealment, "experimentalPawnConcealment", false);
             Scribe_Values.Look(ref ExperimentalCombatTargeting, "experimentalCombatTargeting", false);
+            Scribe_Values.Look(ref ExperimentalExistingAttackGuard, "experimentalExistingAttackGuard", false);
+            Scribe_Values.Look(ref ExistingAttackGraceTicks, "existingAttackGraceTicks", 60);
+            Scribe_Values.Look(ref ExistingAttackCheckTicks, "existingAttackCheckTicks", 30);
             Scribe_Values.Look(ref ExperimentalLostContactSearch, "experimentalLostContactSearch", false);
             Scribe_Values.Look(ref ExperimentalDelayedRaidNotice, "experimentalDelayedRaidNotice", false);
             Scribe_Values.Look(ref ExperimentalLookout, "experimentalLookout", false);

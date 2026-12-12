@@ -234,4 +234,8 @@
   <MFSF_RemovalIncomplete>Cleanup incomplete: {0} facilities, {1} active jobs. Do not remove MFSF yet. Check the log and blockers:\n{2}</MFSF_RemovalIncomplete>
   <MFSF_RemovalFailed>Cleanup stopped with an error. Do not remove the mod or overwrite your original save. Check the log; reload the backup if needed.</MFSF_RemovalFailed>
   <MFSF_RemovalReady>Cleanup scan found no remaining known MFSF facilities or jobs. Restored {0} deferred notices. Keep MFSF disabled, save to a NEW slot, exit and remove the mod. Direct removal and post-removal loading still require testing.</MFSF_RemovalReady>
+  <MFSF_ExistingAttackGuard>Experimental existing NPC attack guard</MFSF_ExistingAttackGuard>
+  <MFSF_ExistingAttackGuardDesc>Requires combat target filtering. Ends autonomous humanlike NPC AttackMelee/AttackStatic jobs after shared contact is lost for a grace period, outside an active combat stance. Does not interrupt player orders or force a new job.</MFSF_ExistingAttackGuardDesc>
+  <MFSF_ExistingAttackGrace>Attack contact loss grace (ticks): {0}</MFSF_ExistingAttackGrace>
+  <MFSF_ExistingAttackCheck>Minimum attack contact recheck interval (ticks): {0}</MFSF_ExistingAttackCheck>
 </LanguageData>

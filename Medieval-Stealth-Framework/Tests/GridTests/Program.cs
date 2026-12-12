@@ -161,3 +161,5 @@ SettingsValueTests.Run();
 RemovalOwnershipTests.Run();
 
 PresentationBoundaryTests.Run();
+
+CombatContactLeaseTests.Run();
