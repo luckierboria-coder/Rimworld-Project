@@ -1387,6 +1387,50 @@ internal static partial class DefCatalogAnalyzer
                element.Name.LocalName.StartsWith("PatchOperation", StringComparison.OrdinalIgnoreCase);
     }
 
+    private static Dictionary<string, List<EffectiveDefCandidate>> ReadEffectiveDefinitionsByName(string path)
+    {
+        var result = new Dictionary<string, List<EffectiveDefCandidate>>(StringComparer.Ordinal);
+        using var reader = new StreamReader(path, Encoding.UTF8, true);
+        string? line;
+        while ((line = reader.ReadLine()) is not null)
+        {
+            if (string.IsNullOrWhiteSpace(line))
+                continue;
+            using var document = JsonDocument.Parse(line);
+            var root = document.RootElement;
+            var defName = ReadOptionalString(root, "defName");
+            if (string.IsNullOrWhiteSpace(defName))
+                continue;
+            var patchHistory = root.TryGetProperty("patchHistory", out var history) &&
+                history.ValueKind == JsonValueKind.Array
+                    ? history.EnumerateArray().Select(item => item.Clone()).ToList()
+                    : [];
+            var definition = new EffectiveDefCandidate(
+                defName,
+                ReadOptionalString(root, "definitionName"),
+                ReadOptionalString(root, "defType") ?? "Unknown",
+                ReadOptionalString(root, "packageId"),
+                ReadOptionalString(root, "modName"),
+                root.TryGetProperty("packageOrder", out var packageOrder) && packageOrder.ValueKind == JsonValueKind.Number
+                    ? packageOrder.GetInt32() : null,
+                ReadOptionalString(root, "sourceFile"),
+                ReadOptionalString(root, "sourceFileSha256"),
+                ReadOptionalString(root, "loadFolder"),
+                root.TryGetProperty("isAbstract", out var isAbstract) && isAbstract.ValueKind == JsonValueKind.True,
+                ReadOptionalString(root, "parentName"),
+                patchHistory,
+                ReadOptionalString(root, "effectiveXmlSha256") ?? string.Empty);
+            if (!result.TryGetValue(defName, out var matches))
+                result.Add(defName, matches = []);
+            matches.Add(definition);
+        }
+        return result;
+    }
+
+    private static string? ReadOptionalString(JsonElement element, string propertyName) =>
+        element.TryGetProperty(propertyName, out var value) && value.ValueKind == JsonValueKind.String
+            ? value.GetString() : null;
+
     private static string? ExtractDefTypeHint(string hint)
     {
         const string suffix = " (field-name hint)";
