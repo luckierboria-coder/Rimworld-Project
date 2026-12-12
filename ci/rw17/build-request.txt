@@ -1,2 +1,3 @@
-# Initial end-to-end agent build request; replace with target mod csproj.
-ci/rw17/SmokeTest/SmokeTest.csproj
+# MSF M0 compile request; update this comment to retrigger after source changes.
+Medieval-Stealth-Framework/Source/MedievalStealth.csproj
+# build-request-revision: af669ca0314f8c3572c09f511a97fac13a08b993
