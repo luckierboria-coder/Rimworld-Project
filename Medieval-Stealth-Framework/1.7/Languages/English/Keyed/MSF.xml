@@ -68,4 +68,7 @@
   <MFSF_PatrolInherit>Inherit</MFSF_PatrolInherit>
   <MFSF_PatrolRemoveNode>Remove</MFSF_PatrolRemoveNode>
   <MFSF_PatrolSplitAfter>Split after</MFSF_PatrolSplitAfter>
+  <MFSF_DraftedPatrol>Drafted patrol</MFSF_DraftedPatrol>
+  <MFSF_DraftedPatrolDesc>While drafted, follow assigned patrol routes as an explicit player-ordered job. Stop this command to return to normal drafted control.</MFSF_DraftedPatrolDesc>
+  <MFSF_DraftedPatrolStartFailed>The drafted patrol could not start. Check that at least one assigned route has two reachable nodes.</MFSF_DraftedPatrolStartFailed>
 </LanguageData>
