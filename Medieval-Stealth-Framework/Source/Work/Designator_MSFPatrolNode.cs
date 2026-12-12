@@ -36,9 +36,14 @@ namespace MedievalStealth
         {
             var component = MSFPatrolMapComponent.Get(Map);
             if (component == null) return;
-            bool added = insertIndex >= 0
-                ? component.InsertNode(RouteId, insertIndex++, cell)
-                : component.AddNode(RouteId, cell);
+            bool added;
+            if (insertIndex >= 0)
+            {
+                added = component.InsertNode(RouteId, insertIndex, cell);
+                if (added) insertIndex++;
+            }
+            else
+                added = component.AddNode(RouteId, cell);
             if (!added) Messages.Message("MFSF_PatrolNodeAddFailed".Translate(),
                 MessageTypeDefOf.RejectInput, false);
         }
@@ -48,7 +53,7 @@ namespace MedievalStealth
             GenUI.RenderMouseoverBracket();
             var component = MSFPatrolMapComponent.Get(Map);
             if (component != null)
-                component.DrawPreviewLine(RouteId, UI.MouseCell());
+                component.DrawPreviewLine(RouteId, UI.MouseCell(), insertIndex);
         }
 
         public override bool CanRemainSelected()
