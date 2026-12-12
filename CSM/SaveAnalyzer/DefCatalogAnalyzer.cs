@@ -754,6 +754,57 @@ internal static partial class DefCatalogAnalyzer
         if (wrongVersionResult.SourceCatalogComplete ||
             wrongVersionStatus != "not-found-in-incomplete-prepatch-def-catalog")
             throw new InvalidOperationException("A missing loadFolders version group was guessed instead of failing the source-catalog completeness gate.");
+
+        var brokenRoot = Path.Combine(tempDirectory, "def-catalog-broken-source-fixture");
+        Directory.CreateDirectory(Path.Combine(brokenRoot, "About"));
+        Directory.CreateDirectory(Path.Combine(brokenRoot, "Defs"));
+        Directory.CreateDirectory(Path.Combine(brokenRoot, "Patches"));
+        File.WriteAllText(Path.Combine(brokenRoot, "About", "About.xml"),
+            "<ModMetaData><name>Broken CSM Fixture</name><packageId>example.csm.broken-fixture</packageId></ModMetaData>");
+        File.WriteAllText(Path.Combine(brokenRoot, "Defs", "Broken.xml"),
+            "<Defs><ThingDef><defName>Broken_Def</defName>");
+        File.WriteAllText(Path.Combine(brokenRoot, "Patches", "Patch.xml"),
+            "<Patch><Operation Class=\"PatchOperationAdd\"><xpath>Defs/ThingDef[defName='Thing_Alpha']/statBases</xpath><value><BrokenPatchEffect>true</BrokenPatchEffect></value></Operation></Patch>");
+
+        var brokenSavePath = Path.Combine(tempDirectory, "def-catalog-broken-source-fixture.rws");
+        File.WriteAllText(brokenSavePath,
+            "<savegame><meta><modIds><li>example.csm.def-fixture</li><li>example.csm.versioned-fixture</li><li>example.csm.broken-fixture</li></modIds></meta></savegame>");
+        var brokenInventory = ScribeInventoryAnalyzer.Analyze(
+            brokenSavePath, "DEF-BROKEN-SOURCE-FIXTURE",
+            Path.Combine(tempDirectory, "def-catalog-broken-source-index"));
+        if (!brokenInventory.IndexArchiveVerified || brokenInventory.IndexArchivePath is null ||
+            brokenInventory.IndexArchiveSha256 is null)
+            throw new InvalidOperationException("Broken-source fixture did not produce a verified Scribe index archive.");
+
+        var brokenSourceResult = Run(
+            HashFile(brokenSavePath),
+            "SYNTHETIC-MODSCONFIG-SHA256",
+            ["example.csm.def-fixture", "example.csm.versioned-fixture", "example.csm.broken-fixture"],
+            ["example.csm.def-fixture", "example.csm.versioned-fixture", "example.csm.broken-fixture"],
+            [root, versionedRoot, inactiveRoot, brokenRoot],
+            gameVersion: "1.7.4985",
+            brokenInventory.IndexArchivePath,
+            brokenInventory.IndexArchiveSha256,
+            brokenInventory.IndexArchiveVerified,
+            brokenInventory.DefReferenceCandidateCount,
+            Path.Combine(tempDirectory, "def-catalog-output", "broken-source"));
+        var brokenPatchStatuses = File.ReadLines(brokenSourceResult.PatchEffectsPath)
+            .Select(line => JsonDocument.Parse(line))
+            .Select(document =>
+            {
+                using (document)
+                    return document.RootElement.GetProperty("status").GetString();
+            })
+            .ToList();
+        var brokenEffectiveXml = File.ReadAllText(brokenSourceResult.EffectiveDefinitionsXmlPath);
+        if (brokenSourceResult.SourceCatalogComplete || brokenSourceResult.PatchSimulationComplete ||
+            brokenSourceResult.PatchEffectsSimulated || brokenSourceResult.PatchEffectsApplied ||
+            brokenSourceResult.AppliedPatchOperationCount != 0 ||
+            brokenSourceResult.SkippedPatchOperationCount != brokenPatchStatuses.Count ||
+            brokenPatchStatuses.Count == 0 ||
+            brokenPatchStatuses.Any(status => status != "skipped-after-unsupported-or-unreadable-patch-effect") ||
+            brokenEffectiveXml.Contains("<BrokenPatchEffect>", StringComparison.Ordinal))
+            throw new InvalidOperationException("Patch simulation did not fail closed when an active Def source XML was unreadable.");
     }
 
     private static List<ModRoot> DiscoverModRoots(
