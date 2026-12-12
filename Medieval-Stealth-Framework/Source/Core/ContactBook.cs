@@ -1,0 +1,93 @@
+using System;
+using System.Collections.Generic;
+
+namespace MedievalStealth
+{
+    // One observer's sparse contact memory. Positions are immutable sampled
+    // cell indices, not references to targets. No game API or faction-wide leaks.
+    internal sealed class ContactBook
+    {
+        private readonly Dictionary<int, Contact> contacts = new Dictionary<int, Contact>();
+        private readonly List<int> expired = new List<int>();
+        internal int Count => contacts.Count;
+
+        internal void Sample(int targetId, int observerCell, int targetCell, int now,
+            float rate, float decayPerSecond, int maxGapTicks, int maxContacts)
+        {
+            if (!float.IsFinite(rate) || !float.IsFinite(decayPerSecond) ||
+                rate < 0 || decayPerSecond < 0 || maxGapTicks < 1 || maxContacts < 1)
+                throw new ArgumentOutOfRangeException();
+            if (!contacts.TryGetValue(targetId, out var c))
+            {
+                if (rate <= 0 || contacts.Count >= maxContacts) return;
+                c = new Contact { SampleTick = now };
+            }
+            long gap = (long)now - c.SampleTick;
+            if (gap < 0 || gap > maxGapTicks)
+            {
+                c.Progress = 0;
+                c.Positive = false;
+            }
+            else if (rate > 0 && c.Positive)
+                c.Progress = Math.Min(1f, c.Progress + rate * (gap / 60f));
+            else
+                c.Progress = Math.Max(0f, c.Progress - decayPerSecond * (gap / 60f));
+
+            // First positive sample after a gap is not proof that the target
+            // was exposed throughout that interval. Only subsequent samples accrue.
+            c.Positive = rate > 0;
+            c.ObserverCell = observerCell;
+            c.TargetCell = targetCell;
+            c.SampleTick = now;
+            if (c.Positive && c.Progress >= 1f)
+            {
+                c.HasHistory = true;
+                c.LastKnownCell = targetCell;
+                c.LastSeenTick = now;
+            }
+            contacts[targetId] = c;
+        }
+
+        internal bool IsConfirmed(int targetId, int observerCell, int targetCell, int now, int maxAge)
+        {
+            if (!contacts.TryGetValue(targetId, out var c) || !c.Positive || c.Progress < 1f ||
+                c.ObserverCell != observerCell || c.TargetCell != targetCell) return false;
+            long age = (long)now - c.SampleTick;
+            return age >= 0 && age <= maxAge;
+        }
+
+        internal bool TryLastKnown(int targetId, int now, int memoryTicks, out int cell)
+        {
+            cell = -1;
+            if (!contacts.TryGetValue(targetId, out var c) || !c.HasHistory) return false;
+            long age = (long)now - c.LastSeenTick;
+            if (age < 0 || age > memoryTicks) return false;
+            cell = c.LastKnownCell;
+            return true;
+        }
+
+        internal void Forget(int targetId) => contacts.Remove(targetId);
+
+        internal void Prune(int now, int memoryTicks, int sampleMaxAge)
+        {
+            expired.Clear();
+            foreach (var pair in contacts)
+            {
+                var c = pair.Value;
+                long sampleAge = (long)now - c.SampleTick;
+                long memoryAge = (long)now - c.LastSeenTick;
+                bool keepMemory = c.HasHistory && memoryAge >= 0 && memoryAge <= memoryTicks;
+                if (!keepMemory && (sampleAge < 0 || sampleAge > sampleMaxAge ||
+                    (!c.Positive && c.Progress <= 0))) expired.Add(pair.Key);
+            }
+            for (int i = 0; i < expired.Count; i++) contacts.Remove(expired[i]);
+        }
+
+        private struct Contact
+        {
+            internal float Progress;
+            internal bool Positive, HasHistory;
+            internal int ObserverCell, TargetCell, SampleTick, LastKnownCell, LastSeenTick;
+        }
+    }
+}
