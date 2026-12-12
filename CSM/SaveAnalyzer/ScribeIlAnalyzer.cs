@@ -322,6 +322,9 @@ internal static partial class ScribeIlAnalyzer
             }
         }
 
+        var callGraph = BuildLifecycleCallGraph(reader, peReader, methodOwners, fieldOwners,
+            apiCatalog?.Methods, assemblyName, assemblyVersion, assemblyHash, mvid, prefix);
+
         static (long Bytes, string Sha256) FileEvidence(string path)
         {
             using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
@@ -353,15 +356,26 @@ internal static partial class ScribeIlAnalyzer
             apiCatalogEnumConstantCount = apiCatalog?.EnumConstantCount ?? 0,
             apiCatalogPath,
             apiCatalogSha256 = apiCatalog?.Sha256,
+            callGraphRootCount = callGraph.RootCount,
+            callGraphNodeCount = callGraph.NodeCount,
+            callGraphEdgeCount = callGraph.EdgeCount,
+            callGraphIssueCount = callGraph.IssueCount,
+            callGraphTruncated = callGraph.Truncated,
+            callGraphTruncationReason = callGraph.TruncationReason,
             issueCount,
             records = new
             {
                 methods = new { fileName = Path.GetFileName(methodsPath), bytes = methodsEvidence.Bytes, sha256 = methodsEvidence.Sha256, recordCount = methodRecordCount },
-                issues = new { fileName = Path.GetFileName(issuesPath), bytes = issuesEvidence.Bytes, sha256 = issuesEvidence.Sha256, recordCount = issueCount }
+                issues = new { fileName = Path.GetFileName(issuesPath), bytes = issuesEvidence.Bytes, sha256 = issuesEvidence.Sha256, recordCount = issueCount },
+                callGraph = new { fileName = Path.GetFileName(callGraph.GraphPath), bytes = callGraph.GraphBytes, sha256 = callGraph.GraphSha256, recordCount = callGraph.NodeCount + callGraph.EdgeCount },
+                callGraphIssues = new { fileName = Path.GetFileName(callGraph.IssuesPath), bytes = callGraph.IssuesBytes, sha256 = callGraph.IssuesSha256, recordCount = callGraph.IssueCount }
             },
             evidenceLimitations = new[]
             {
                 "PE metadata and IL bytes were inspected without loading or executing the assembly.",
+                "The lifecycle call graph follows exact same-assembly direct-call targets and records delegate function pointers as callback candidates; it does not prove runtime invocation, reflection registration, Harmony patching or dynamic virtual dispatch.",
+                "External API catalog entries provide signatures and provenance only; external method bodies are not traversed by a single-assembly call graph.",
+                "Call-graph safety limits are reported explicitly in the manifest; a truncated graph is incomplete and must not be treated as a complete call graph.",
                 "Call sites identify statically referenced methods; indirect calls, delegates, reflection and runtime patching may alter behavior.",
                 "Nearby string literals and integer constants are not proven argument bindings.",
                 "A Scribe API call does not alone prove the runtime object was successfully serialized or loaded.",
@@ -384,7 +398,13 @@ internal static partial class ScribeIlAnalyzer
             "- API catalog methods: " + (apiCatalog?.MethodCount ?? 0) + "\n" +
             "- API catalog enum constants: " + (apiCatalog?.EnumConstantCount ?? 0) + "\n" +
             "- API catalog SHA-256: " + (apiCatalog?.Sha256 ?? "not supplied") + "\n" +
-            "- Unreadable methods: " + issueCount + "\n\n" +
+            "- Lifecycle roots: " + callGraph.RootCount + "\\n" +
+            "- Reachable call-graph methods: " + callGraph.NodeCount + "\\n" +
+            "- Call-graph edges: " + callGraph.EdgeCount + "\\n" +
+            "- Call-graph issues: " + callGraph.IssueCount + "\\n" +
+            "- Call graph truncated: " + callGraph.Truncated + (callGraph.TruncationReason is null ? string.Empty : " (" + callGraph.TruncationReason + ")") + "\\n" +
+            "- Call graph JSONL: " + Path.GetFileName(callGraph.GraphPath) + " (SHA-256 " + callGraph.GraphSha256 + ")\\n" +
+            "- Unreadable methods: " + issueCount + "\\n\\n" +
             "This is static IL evidence only. It does not certify Scribe argument bindings or runtime behavior.\n",
             new UTF8Encoding(false));
 
@@ -392,7 +412,10 @@ internal static partial class ScribeIlAnalyzer
             methodRecordCount, instructionCount, stringLiteralCount, scribeCallCount,
             defDatabaseCallCount, stateFieldAccessCount, enumConstantCount,
             apiCatalog?.MethodCount ?? 0, apiCatalog?.EnumConstantCount ?? 0,
-            apiCatalogPath, apiCatalog?.Sha256, issueCount, methodsPath, manifestPath);
+            apiCatalogPath, apiCatalog?.Sha256,
+            callGraph.RootCount, callGraph.NodeCount, callGraph.EdgeCount, callGraph.IssueCount,
+            callGraph.Truncated, callGraph.GraphPath, callGraph.IssuesPath, callGraph.GraphSha256,
+            issueCount, methodsPath, manifestPath);
     }
 
     public static void SelfTest(string assemblyPath, string outputPrefix, string? apiCatalogPath = null)
