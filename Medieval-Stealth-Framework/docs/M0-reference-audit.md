@@ -37,5 +37,5 @@ Total Fog 上游源码快照：pardeike/TotalFog commit c8bc5ec7f446ddb8efd86f03
 
 ## 4. M0 实验性源码与验收
 已存在 Source/Core/FactionVisibilityGrid.cs，阵营单网格、来源 ID -> 排序唯一格子列表、引用计数、探索标记、差分增删、FIFO 脏格预算。新增 Tests/GridTests/（纯 .NET 10，不依赖 Verse/Unity）、独立 .github/workflows/mfsf-grid-tests.yml。
-验证点：重叠贡献、来源移除、探索保留、无变化不刷新、非法 mask 不破坏状态、FIFO 预算、3000 次确定性随机差分测试。尚未获 CI 结果，不能宣称通过；网格仍未接入真实地图/存档/渲染。
+验证点：重叠贡献、来源移除、探索保留、无变化不刷新、非法 mask 不破坏状态、FIFO 预算、3000 次确定性随机差分测试。GitHub Actions run 48920081591（push 7b10fdbe49531b5293eb75ce65c6ef47e1442715）状态 completed / success；仅证明独立网格测试通过；网格仍未接入真实地图/存档/渲染。
 下一步：精确核验 1.7 API 与 Total Fog 版本、制定对称扫描/墙角规则、普通 Pawn 视野缓存失效事件、局部候选发现、设施静态圆形视野掩码与报警；后续测试实际 TPS/P99、既有档加入/卸载、MO 与正常工作。
