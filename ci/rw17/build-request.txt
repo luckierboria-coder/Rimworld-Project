@@ -1,3 +1,3 @@
-# MFSF drafted patrol mode and Work-to-drafted job transition lifecycle validation.
+# MFSF coordinate route insert preview and current full patrol source integrity validation.
 Medieval-Stealth-Framework/Source/MedievalStealth.csproj
-# build-request-revision: 879eb43af8a4bb364f0591454064fd9143bfc753
+# build-request-revision: 26f9106579f74e45776f28eb2a1bbd1c2fc98eb4
