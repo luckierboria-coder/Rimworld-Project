@@ -131,3 +131,5 @@ Console.WriteLine("MFSF fog chunk queue: edge bounds, FIFO, deduplication and vi
 FactionContactTests.Run();
 
 FogMapScopeTests.Run();
+
+FactionSharingPolicyTests.Run();
