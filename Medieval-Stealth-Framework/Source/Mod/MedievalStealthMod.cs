@@ -52,6 +52,8 @@ namespace MedievalStealth
                 "MFSF_FogPreviewDesc".Translate());
             listing.CheckboxLabeled("MFSF_PawnConcealment".Translate(), ref Settings.ExperimentalPawnConcealment,
                 "MFSF_PawnConcealmentDesc".Translate());
+            listing.CheckboxLabeled("MFSF_CombatTargeting".Translate(), ref Settings.ExperimentalCombatTargeting,
+                "MFSF_CombatTargetingDesc".Translate());
             listing.Label("MFSF_FogMapScope".Translate());
             listing.CheckboxLabeled("MFSF_FogScopeHome".Translate(), ref Settings.FogScopePlayerHome);
             listing.CheckboxLabeled("MFSF_FogScopeHostile".Translate(), ref Settings.FogScopeHostileSettlements);
