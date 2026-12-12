@@ -531,7 +531,7 @@ internal static class DefCatalogAnalyzer
                 rootElement.GetProperty("resolutionStatus").GetString()!;
         }
         if (!result.SourceCatalogComplete || !result.SaveLoadOrderMatchesConfig ||
-            result.DefinitionCount != 3 || result.DuplicateDefNameGroupCount != 1 ||
+            result.DefDefinitionCount != 3 || result.DuplicateDefNameGroupCount != 1 ||
             result.PatchOperationCount != 1 || result.PatchEffectsApplied ||
             statuses.GetValueOrDefault("Thing_Alpha") != "unique-name-match-type-unverified" ||
             statuses.GetValueOrDefault("Thing_Duplicate") != "ambiguous-multiple-prepatch-definitions" ||
