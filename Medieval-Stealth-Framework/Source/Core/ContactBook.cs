@@ -48,6 +48,26 @@ namespace MedievalStealth
             contacts[targetId] = c;
         }
 
+        internal bool ForceConfirm(int targetId, int observerCell, int targetCell, int now, int maxContacts)
+        {
+            if (maxContacts < 1) throw new ArgumentOutOfRangeException(nameof(maxContacts));
+            if (!contacts.TryGetValue(targetId, out var c))
+            {
+                if (contacts.Count >= maxContacts) return false;
+                c = new Contact();
+            }
+            c.Progress = 1f;
+            c.Positive = true;
+            c.HasHistory = true;
+            c.ObserverCell = observerCell;
+            c.TargetCell = targetCell;
+            c.SampleTick = now;
+            c.LastKnownCell = targetCell;
+            c.LastSeenTick = now;
+            contacts[targetId] = c;
+            return true;
+        }
+
         internal bool IsConfirmed(int targetId, int observerCell, int targetCell, int now, int maxAge)
         {
             if (!contacts.TryGetValue(targetId, out var c) || !c.Positive || c.Progress < 1f ||
