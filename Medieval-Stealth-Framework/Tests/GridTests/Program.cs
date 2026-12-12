@@ -129,3 +129,5 @@ Require(FogChunkQueue.Alpha(false, false, false, 150) == 255, "Unknown");
 Console.WriteLine("MFSF fog chunk queue: edge bounds, FIFO, deduplication and visibility states passed.");
 
 FactionContactTests.Run();
+
+FogMapScopeTests.Run();
