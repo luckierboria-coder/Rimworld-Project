@@ -1,0 +1,21 @@
+name: MFSF grid tests
+on:
+  push:
+    branches:
+      - feature/medieval-stealth-framework-1.7
+    paths:
+      - 'Medieval-Stealth-Framework/Source/Core/FactionVisibilityGrid.cs'
+      - 'Medieval-Stealth-Framework/Tests/GridTests/**'
+      - '.github/workflows/mfsf-grid-tests.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  grid-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet run --project Medieval-Stealth-Framework/Tests/GridTests/GridTests.csproj -c Release
