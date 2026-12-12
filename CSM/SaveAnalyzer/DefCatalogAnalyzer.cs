@@ -1061,6 +1061,26 @@ internal static partial class DefCatalogAnalyzer
             completePostPatchStatuses.GetValueOrDefault("Thing_ToRemove") != "removed-or-replaced-by-patch")
             throw new InvalidOperationException("Complete post-patch Def resolution, patch provenance or inactive-source classification test failed.");
 
+        var mayRequireDocument = new XDocument(new XElement("Defs",
+            new XElement("ThingDef", new XElement("defName", "MayRequire_Target"))));
+        var mayRequireOperation = XElement.Parse(
+            "<Operation Class=\"PatchOperationAdd\"><xpath>Defs/ThingDef</xpath><value><ThingDef MayRequire=\"example.dlc\"><defName>MayRequire_Added</defName></ThingDef></value></Operation>");
+        var mayRequireResult = ApplyPatchOperation(
+            mayRequireOperation,
+            "PatchOperationAdd",
+            mayRequireDocument,
+            new Dictionary<XElement, DefProvenance>(),
+            new PatchSource("example.csm.fixture", "CSM Def Fixture", 0,
+                "Patches/MayRequire.xml", "SYNTHETIC-SHA256", "."),
+            new PatchConditionContext(
+                new HashSet<string>(StringComparer.OrdinalIgnoreCase),
+                new HashSet<string>(StringComparer.OrdinalIgnoreCase)),
+            depth: 0);
+        if (mayRequireResult.Supported ||
+            mayRequireResult.Status != "unsupported-may-require-condition-not-applied" ||
+            mayRequireDocument.Root!.Elements().Count() != 1)
+            throw new InvalidOperationException("Nested MayRequire on a PatchOperation value node was not preserved as unresolved.");
+
         var wrongVersionResult = Run(
             HashFile(savePath),
             "SYNTHETIC-MODSCONFIG-SHA256",
