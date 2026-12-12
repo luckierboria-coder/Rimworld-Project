@@ -109,6 +109,12 @@ namespace MedievalStealth
 
         internal void ClearRuntime() => decisions.Clear();
 
+        internal void ClearForRemoval()
+        {
+            decisions.Clear();
+            groupChoices.Clear();
+        }
+
         internal void ExposeData()
         {
             Scribe_Collections.Look(ref groupChoices, "MFSF_npcSneakGroups_v1", LookMode.Value, LookMode.Value);

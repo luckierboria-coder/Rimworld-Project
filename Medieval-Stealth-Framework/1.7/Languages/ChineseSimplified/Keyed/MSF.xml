@@ -222,4 +222,16 @@
   <MFSF_FogChunkBudget>每帧迷雾区块数：{0}</MFSF_FogChunkBudget>
   <MFSF_FacilityChecks>设施检查数/tick：{0}</MFSF_FacilityChecks>
   <MFSF_FacilityCandidates>设施候选检查上限：{0}</MFSF_FacilityCandidates>
+  <MFSF_SafeRemoval>准备安全卸载</MFSF_SafeRemoval>
+  <MFSF_RemovalHint>请先备份存档。预检自有内容；清理成功后全局关闭 MFSF。另存为新存档并退出，再移除 Mod。</MFSF_RemovalHint>
+  <MFSF_RemovalConfirm>找到 {0} 个设施/蓝图/框架和 {1} 个正在执行的 MFSF 任务。继续？将全局关闭 MFSF、结束自有任务、清理巡逻与潜行数据、按原版规则拆除设施返还材料并恢复延迟袭击信件。乌鸦塔储存营养将丢失，不修改原存档文件。</MFSF_RemovalConfirm>
+  <MFSF_RemovalQueuedJob>清理前请取消 {0} 的排队 MFSF 指令。</MFSF_RemovalQueuedJob>
+  <MFSF_RemovalUnknownQueue>无法确认 {0} 的任务队列。</MFSF_RemovalUnknownQueue>
+  <MFSF_RemovalPackedFacility>清理前请展开或移除被持有的设施：{0}。</MFSF_RemovalPackedFacility>
+  <MFSF_RemovalBlocked>未开始清理。请先处理预检阻塞项：\n{0}</MFSF_RemovalBlocked>
+  <MFSF_RemovalScanFailed>预检失败，未开始清理。请检查日志。</MFSF_RemovalScanFailed>
+  <MFSF_RemovalRestoredRaid>卸载清理时恢复的一条延迟袭击警告。</MFSF_RemovalRestoredRaid>
+  <MFSF_RemovalIncomplete>清理未完成：{0} 个设施、{1} 个活动任务。暂勿移除 MFSF。请检查日志及阻塞项：\n{2}</MFSF_RemovalIncomplete>
+  <MFSF_RemovalFailed>清理因错误中止。暂勿移除 Mod 或覆盖原存档。请检查日志，必要时重新加载备份。</MFSF_RemovalFailed>
+  <MFSF_RemovalReady>清理复查未发现已知 MFSF 设施或任务，已恢复 {0} 条延迟通知。保持 MFSF 关闭，另存为新档，退出后移除 Mod。直接卸载与移除后读档仍需测试。</MFSF_RemovalReady>
 </LanguageData>

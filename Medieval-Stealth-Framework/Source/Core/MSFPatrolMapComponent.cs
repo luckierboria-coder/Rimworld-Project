@@ -739,6 +739,16 @@ namespace MedievalStealth
             return material;
         }
 
+        internal void ClearForRemoval()
+        {
+            routes.Clear();
+            assignments.Clear();
+            assignmentByPawn.Clear();
+            candidateScratch.Clear();
+            focusRouteIds.Clear();
+            nextRouteId = 1;
+        }
+
         public override void ExposeData()
         {
             base.ExposeData();

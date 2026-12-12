@@ -101,6 +101,24 @@ namespace MedievalStealth
             pending.RemoveAt(index);
         }
 
+        internal int FlushForRemoval()
+        {
+            int count = 0;
+            // Restore deferred warnings as native letters, no live targets.
+            while (pending.Count > 0)
+            {
+                var raid = pending[0];
+                string label = string.IsNullOrEmpty(raid.Label) ? "MFSF_RaidDiscoveredLabel".Translate().ToString() : raid.Label;
+                string text = string.IsNullOrEmpty(raid.Text) ? "MFSF_RemovalRestoredRaid".Translate().ToString() : raid.Text;
+                Find.LetterStack.ReceiveLetter(label, text, LetterDefOf.ThreatBig);
+                RemoveAt(0);
+                count++;
+            }
+            byPawn.Clear();
+            nextAllowed = cursor = 0;
+            return count;
+        }
+
         internal void ExposeData()
         {
             Scribe_Collections.Look(ref pending, "MFSF_pendingRaidNotices_v1", LookMode.Deep);

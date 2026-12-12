@@ -56,6 +56,8 @@ namespace MedievalStealth
             }
         }
 
+        internal void ClearForRemoval() => sneakingPawns.Clear();
+
         public override void ExposeData()
         {
             base.ExposeData();

@@ -63,6 +63,12 @@ namespace MedievalStealth
             }
             listing.Label("MFSF_SettingsRestartHint".Translate());
             Group(listing, "MFSF_GroupGeneral");
+            if (Current.ProgramState == ProgramState.Playing && Current.Game != null)
+            {
+                listing.Label("MFSF_RemovalHint".Translate());
+                if (listing.ButtonText("MFSF_SafeRemoval".Translate()))
+                    MSFSafeRemoval.Open();
+            }
 
             listing.CheckboxLabeled(
                 "MSF_Settings_Enabled".Translate(),

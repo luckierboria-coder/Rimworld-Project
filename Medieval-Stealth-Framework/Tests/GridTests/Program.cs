@@ -157,3 +157,5 @@ CrowNutritionTests.Run();
 FacilityAlarmTests.Run();
 
 SettingsValueTests.Run();
+
+RemovalOwnershipTests.Run();

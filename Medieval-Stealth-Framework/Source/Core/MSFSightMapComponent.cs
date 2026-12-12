@@ -991,6 +991,17 @@ namespace MedievalStealth
             if (index < cleanupCursor) cleanupCursor = index;
         }
 
+        internal int ClearForRemoval()
+        {
+            ResetTransient();
+            npcSneak.ClearForRemoval();
+            int restored = raidNotices.FlushForRemoval();
+            facilityAlarmGroups.Clear();
+            facilityAlarmNextAllowed = 0;
+            savedExploration = null;
+            return restored;
+        }
+
         private void ResetTransient()
         {
             CaptureExploration();
