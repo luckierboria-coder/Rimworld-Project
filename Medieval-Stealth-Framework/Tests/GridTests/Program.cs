@@ -135,3 +135,5 @@ FogMapScopeTests.Run();
 FactionSharingPolicyTests.Run();
 
 PatrolRouteSelectionTests.Run();
+
+PatrolSourceIntegrityTests.Run();
