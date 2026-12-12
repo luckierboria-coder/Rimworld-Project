@@ -1,3 +1,3 @@
-# MFSF map scope, all-Pawn detection, ally sharing and guaranteed close detection.
+# MFSF map scope, all-Pawn detection, ally sharing and close-range discovery.
 Medieval-Stealth-Framework/Source/MedievalStealth.csproj
-# build-request-revision: 0e9f3f4f59132056fefa0b932a55385559160ae6
+# build-request-revision: 90d5e39b9c5aac6cbbd31ea83c66d893cbb79388
