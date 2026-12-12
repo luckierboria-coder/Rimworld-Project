@@ -1,6 +1,7 @@
 using RimWorld;
 using UnityEngine;
 using Verse;
+using Verse.AI;
 
 namespace MedievalStealth
 {
@@ -21,7 +22,54 @@ namespace MedievalStealth
             return settings.ViewRange * Mathf.Clamp01(sight);
         }
 
-        public static float DetectionRate(Pawn observer, Pawn target, Map map, MedievalStealthSettings settings)
+        public static void UpdateFacing(MSFObserverData data, float dtSeconds, int now)
+        {
+            Pawn observer = data.Observer;
+            float desired = DesiredFacing(data, now);
+
+            if (!data.FacingInitialized)
+            {
+                data.Facing = desired;
+                data.FacingInitialized = true;
+                return;
+            }
+
+            data.Facing = Mathf.Repeat(
+                Mathf.MoveTowardsAngle(data.Facing, desired, 270f * dtSeconds),
+                360f);
+        }
+
+        private static float DesiredFacing(MSFObserverData data, int now)
+        {
+            Pawn observer = data.Observer;
+
+            if (observer.stances?.curStance is Stance_Busy busy && busy.focusTarg.IsValid)
+            {
+                IntVec3 focusCell = busy.focusTarg.Cell;
+                if (focusCell != observer.Position)
+                    return AngleTo(observer.Position, focusCell);
+            }
+
+            if (observer.pather != null && observer.pather.MovingNow)
+            {
+                IntVec3 nextCell = observer.pather.nextCell;
+                if (nextCell.IsValid && nextCell != observer.Position)
+                    return AngleTo(observer.Position, nextCell);
+            }
+
+            if (data.State != MSFAwarenessState.Unaware && data.LastKnownPosition.IsValid
+                && data.LastKnownPosition != observer.Position)
+            {
+                return AngleTo(observer.Position, data.LastKnownPosition);
+            }
+
+            float time = now / 60f;
+            return Mathf.Repeat(
+                observer.Rotation.AsAngle + Mathf.Sin(time * 0.9f + data.SweepPhase) * 40f,
+                360f);
+        }
+
+        public static float DetectionRate(Pawn observer, Pawn target, Map map, MedievalStealthSettings settings, float facing)
         {
             if (observer == null || target == null || map == null || !observer.Spawned || !target.Spawned)
                 return 0f;
@@ -38,7 +86,7 @@ namespace MedievalStealth
                 return 0f;
 
             float angle = AngleTo(observer.Position, target.Position);
-            float delta = Mathf.Abs(Mathf.DeltaAngle(observer.Rotation.AsAngle, angle));
+            float delta = Mathf.Abs(Mathf.DeltaAngle(facing, angle));
             float geometry;
 
             if (distance <= CloseRange)
