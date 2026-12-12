@@ -102,7 +102,7 @@ internal static class PatrolSourceIntegrityTests
         string chinese = Read(root, "Medieval-Stealth-Framework/1.7/Languages/ChineseSimplified/Keyed/MSF.xml");
         string[] requiredKeys = {
             "MFSF_RouteDefaultName", "MFSF_PatrolManage", "MFSF_PatrolRouteAddNode",
-            "MFSF_PatrolSplitAfter", "MFSF_DraftedPatrol"
+            "MFSF_PatrolSplitAfter", "MFSF_DraftedPatrol", "MFSF_PatrolRouteNeedTwoNodes"
         };
         foreach (string key in requiredKeys)
         {
