@@ -45,6 +45,73 @@ namespace MedievalStealth
             return false;
         }
 
+
+        public override void MapComponentOnGUI()
+        {
+            if (!IsActive || !MedievalStealthMod.Config.ShowDetectionMeters || Find.CurrentMap != map)
+                return;
+
+            foreach (KeyValuePair<int, MSFObserverData> pair in observers)
+            {
+                MSFObserverData data = pair.Value;
+                Pawn pawn = data.Observer;
+                if (pawn == null || !pawn.Spawned || pawn.Position.Fogged(map))
+                    continue;
+
+                if (data.FocusMeter <= 0.01f && data.State == MSFAwarenessState.Unaware)
+                    continue;
+
+                Vector2 pos = GenMapUI.LabelDrawPosFor(pawn, 0.75f);
+                Rect rect = new Rect(pos.x - 21f, pos.y - 3f, 42f, 6f);
+                Widgets.DrawBoxSolid(rect, new Color(0f, 0f, 0f, 0.65f));
+
+                Rect fill = rect.ContractedBy(1f);
+                fill.width *= Mathf.Clamp01(data.FocusMeter);
+                if (fill.width > 0f)
+                    Widgets.DrawBoxSolid(fill, ColorForState(data.State));
+
+                if (Find.Selector.IsSelected(pawn))
+                {
+                    GameFont oldFont = Text.Font;
+                    TextAnchor oldAnchor = Text.Anchor;
+                    Text.Font = GameFont.Tiny;
+                    Text.Anchor = TextAnchor.UpperCenter;
+                    string stateLabel = StateLabel(data.State).Translate().ToString();
+                    Widgets.Label(
+                        new Rect(pos.x - 75f, pos.y + 4f, 150f, 22f),
+                        stateLabel + " " + Mathf.RoundToInt(data.FocusMeter * 100f) + "%");
+                    Text.Anchor = oldAnchor;
+                    Text.Font = oldFont;
+                }
+            }
+        }
+
+        private static Color ColorForState(MSFAwarenessState state)
+        {
+            switch (state)
+            {
+                case MSFAwarenessState.Suspicious:
+                    return new Color(1f, 0.82f, 0.2f, 0.95f);
+                case MSFAwarenessState.Searching:
+                    return new Color(1f, 0.48f, 0.12f, 0.95f);
+                case MSFAwarenessState.Alert:
+                    return new Color(0.95f, 0.12f, 0.12f, 1f);
+                default:
+                    return new Color(0.85f, 0.85f, 0.85f, 0.9f);
+            }
+        }
+
+        private static string StateLabel(MSFAwarenessState state)
+        {
+            switch (state)
+            {
+                case MSFAwarenessState.Suspicious: return "MSF_State_Suspicious";
+                case MSFAwarenessState.Searching: return "MSF_State_Searching";
+                case MSFAwarenessState.Alert: return "MSF_State_Alert";
+                default: return "MSF_State_Unaware";
+            }
+        }
+
         public override void MapComponentTick()
         {
             if (!IsActive || Find.TickManager == null)
