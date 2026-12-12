@@ -120,7 +120,8 @@ namespace MedievalStealth
 
         internal bool StartDraftedPatrol(Pawn pawn)
         {
-            if (!ManageablePawn(pawn) || !pawn.Drafted || pawn.jobs == null) return false;
+            if (!MedievalStealthMod.Config.Enabled || !MedievalStealthMod.Config.WorkPatrolEnabled ||
+                !ManageablePawn(pawn) || !pawn.Drafted || pawn.jobs == null) return false;
             var assignment = AssignmentFor(pawn, false);
             if (assignment == null || assignment.routeIds.Count == 0) return false;
             if (assignment.draftedMode && pawn.CurJob != null &&
@@ -328,7 +329,8 @@ namespace MedievalStealth
         {
             routeId = -1;
             cell = IntVec3.Invalid;
-            if (!ManageablePawn(pawn)) return false;
+            if (!MedievalStealthMod.Config.Enabled || !MedievalStealthMod.Config.WorkPatrolEnabled ||
+                !ManageablePawn(pawn)) return false;
             var assignment = AssignmentFor(pawn, false);
             if (assignment == null || assignment.routeIds.Count == 0) return false;
             if (assignment.draftedMode && !pawn.Drafted)
@@ -383,7 +385,8 @@ namespace MedievalStealth
         {
             var assignment = AssignmentFor(pawn, false);
             var route = GetRoute(routeId);
-            if (assignment == null || assignment.activeRouteId != routeId ||
+            if (!MedievalStealthMod.Config.Enabled || !MedievalStealthMod.Config.WorkPatrolEnabled ||
+                assignment == null || assignment.activeRouteId != routeId ||
                 !assignment.routeIds.Contains(routeId) || route == null || route.NodeCount < 2)
                 return false;
             if (assignment.draftedMode && !pawn.Drafted)
@@ -592,7 +595,12 @@ namespace MedievalStealth
 
         public override void MapComponentUpdate()
         {
-            if (Find.CurrentMap != map || routes == null || routes.Count == 0) return;
+            if (!MedievalStealthMod.Config.Enabled || !MedievalStealthMod.Config.WorkPatrolEnabled ||
+                Find.CurrentMap != map || routes == null || routes.Count == 0)
+            {
+                focusRouteIds.Clear();
+                return;
+            }
             focusRouteIds.Clear();
 
             var designator = Find.DesignatorManager?.SelectedDesignator as Designator_MSFPatrolNode;
@@ -624,7 +632,8 @@ namespace MedievalStealth
         public override void MapComponentOnGUI()
         {
             base.MapComponentOnGUI();
-            if (Find.CurrentMap != map || Event.current == null ||
+            if (!MedievalStealthMod.Config.Enabled || !MedievalStealthMod.Config.WorkPatrolEnabled ||
+                Find.CurrentMap != map || Event.current == null ||
                 Event.current.type != EventType.Repaint || focusRouteIds.Count == 0)
                 return;
 
