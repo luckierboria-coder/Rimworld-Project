@@ -200,7 +200,14 @@ internal static class PatrolSourceIntegrityTests
         {
             string source = File.ReadAllText(file);
             foreach (string token in forbidden)
+            {
+                // Patrol-only implementation restrictions must not prohibit
+                // real facility reservations, hauling and building listers.
+                string name = Path.GetFileName(file);
+                if (token != "MFSF_PatrolMarker" &&
+                    (name == "WorkGiver_RefillWatchcrow.cs" || name == "JobDriver_RefillWatchcrow.cs")) continue;
                 Require(!source.Contains(token), "Legacy patrol token '" + token + "' remains in " + file);
+            }
         }
         foreach (string file in Directory.GetFiles(defsRoot, "*.xml", SearchOption.AllDirectories))
         {

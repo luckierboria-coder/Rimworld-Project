@@ -37,9 +37,9 @@ namespace MedievalStealth
             if (comp?.NeedsSupply != true) return false;
             // Vanilla lister + reachable search, no custom map-wide thing scan.
             food = GenClosest.ClosestThingReachable(pawn.Position, pawn.Map,
-                ThingRequest.ForGroup(ThingRequestGroup.FoodSourceNotPlant), PathEndMode.ClosestTouch,
+                ThingRequest.ForGroup(ThingRequestGroup.FoodSource), PathEndMode.ClosestTouch,
                 TraverseParms.For(pawn, Danger.Some), 9999f,
-                item => item.Spawned && !item.IsForbidden(pawn) && comp.Needed(item) > 0 &&
+                item => item.Spawned && !(item is Plant) && !item.IsForbidden(pawn) && comp.Needed(item) > 0 &&
                     pawn.CanReserve(item, 1, 1, null, forced));
             if (food == null) return false;
             amount = comp.Needed(food);
