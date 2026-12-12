@@ -3,7 +3,7 @@
   <JobDef>
     <defName>MFSF_Patrol</defName>
     <driverClass>MedievalStealth.JobDriver_Patrol</driverClass>
-    <reportString>Patrolling to TargetA.</reportString>
+    <reportString>MFSF_PatrolReport</reportString>
     <casualInterruptible>true</casualInterruptible>
   </JobDef>
 </Defs>
