@@ -1026,7 +1026,7 @@ internal static partial class DefCatalogAnalyzer
         var duplicateAboutPath = Path.Combine(duplicatePackageRoot, "About", "About.xml");
         File.WriteAllText(duplicateAboutPath,
             "<ModMetaData><name>Duplicate CSM Fixture</name><packageId>example.csm.def-fixture</packageId></ModMetaData>");
-        var duplicateCoveragePath = AnalyzeModCoverage(
+        var duplicateCoverageResult = AnalyzeModCoverage(
             [
                 new ModRoot("example.csm.def-fixture", "CSM Def Fixture", root,
                     HashFile(Path.Combine(root, "About", "About.xml"))),
@@ -1035,12 +1035,12 @@ internal static partial class DefCatalogAnalyzer
             ],
             ["example.csm.def-fixture", "example.csm.missing-fixture"],
             ["example.csm.def-fixture", "example.csm.missing-fixture"],
-            loadOrderMatchesConfig: true,
+            true,
             [],
             [],
             Path.Combine(tempDirectory, "def-catalog-output", "duplicate-package-coverage"),
             []);
-        var duplicateCoverageRows = File.ReadLines(duplicateCoveragePath)
+        var duplicateCoverageRows = File.ReadLines(duplicateCoverageResult.Path)
             .Select(line => JsonDocument.Parse(line))
             .ToList();
         var duplicatePackageRow = duplicateCoverageRows.Single(document =>
@@ -1053,7 +1053,10 @@ internal static partial class DefCatalogAnalyzer
             "active-root-missing";
         foreach (var document in duplicateCoverageRows)
             document.Dispose();
-        if (duplicateRootIsAmbiguous != true || !missingPackageIsReported)
+        if (duplicateCoverageResult.DuplicatePackageIdCount != 1 ||
+            duplicateCoverageResult.MissingActivePackageRootCount != 1 ||
+            duplicateCoverageResult.AmbiguousActivePackageRootCount != 1 ||
+            !duplicateRootIsAmbiguous || !missingPackageIsReported)
             throw new InvalidOperationException("M2 package coverage did not report duplicate PackageIds and missing active roots.");
 
         var effectiveXml = File.ReadAllText(result.EffectiveDefinitionsXmlPath);
