@@ -4,7 +4,7 @@
     <defName>MFSF_PatrolWorkType</defName>
     <label>MFSF_WorkPatrol</label>
     <gerundLabel>MFSF_WorkPatrolGerund</gerundLabel>
-    <description>Walk a configured patrol route between patrol waypoints.</description>
+    <description>MFSF_WorkPatrolDesc</description>
     <naturalPriority>0</naturalPriority>
     <relevantSkills>
       <li>Social</li>
