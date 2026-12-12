@@ -13,6 +13,7 @@ namespace MedievalStealth
         internal int direction = 1;
         internal int pendingNodeIndex = -1;
         internal int pendingDirection = 1;
+        internal bool draftedMode;
 
         public void ExposeData()
         {
@@ -23,6 +24,7 @@ namespace MedievalStealth
             Scribe_Values.Look(ref direction, "direction", 1);
             Scribe_Values.Look(ref pendingNodeIndex, "pendingNodeIndex", -1);
             Scribe_Values.Look(ref pendingDirection, "pendingDirection", 1);
+            Scribe_Values.Look(ref draftedMode, "draftedMode", false);
 
             if (Scribe.mode == LoadSaveMode.PostLoadInit)
             {
