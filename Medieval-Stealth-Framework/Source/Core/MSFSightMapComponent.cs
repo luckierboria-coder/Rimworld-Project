@@ -17,6 +17,13 @@ namespace MedievalStealth
     public sealed class MSFSightMapComponent : MapComponent
     {
         private MapSightRegistry registry;
+        private readonly PerformanceDiagnostics diagnostics = new PerformanceDiagnostics();
+
+        internal string PerformanceReport(int now) => "map=" + map.uniqueID + " size=" + map.Size.x + "x" + map.Size.z +
+            " sources=" + (registry?.SourceCount ?? 0) + " dirtyMasks=" + (registry?.PendingOpacityRefreshes ?? 0) +
+            " pendingCells=" + pendingCells.Count + " observers=" + contactBooks.Count + " facilities=" + facilities.Count + "\n" + diagnostics.Report(now);
+        internal void ResetPerformance(int now) => diagnostics.Reset(now);
+        internal void SetPerformanceEnabled(bool enabled, int now) => diagnostics.SetEnabled(enabled, now);
         private MSFTacticalFogRenderer fogRenderer;
         private LocalPawnIndex<Pawn> pawnIndex;
         private readonly List<Pawn> nearby = new List<Pawn>();
@@ -244,10 +251,12 @@ namespace MedievalStealth
 
         private void UpdateFacilities(MedievalStealthSettings config, int now)
         {
+            using var timing = diagnostics.Measure(PerfPhase.FacilityUpdate);
             int checks = Math.Min(facilityIds.Count, Mathf.Clamp(config.FacilityChecksPerTick, 1, 32));
             for (int i = 0; i < checks && facilityIds.Count > 0; i++)
             {
                 if (facilityCursor >= facilityIds.Count) facilityCursor = 0;
+                diagnostics.Add(PerfCounter.FacilityChecks);
                 int id = facilityIds[facilityCursor++];
                 var state = facilities[id];
                 if (!FacilityActive(state))
@@ -267,6 +276,8 @@ namespace MedievalStealth
                 pawnIndex.QueryBounded(origin.x, origin.z, state.Radius,
                     Mathf.Clamp(config.FacilityCandidatesPerCheck, 1, 1024), facilityNearby);
                 int pairBudget = Math.Min(facilityNearby.Count, Mathf.Clamp(config.ContactCandidatesPerUpdate, 1, 256));
+                diagnostics.Add(PerfCounter.FacilityCandidatesReturned, facilityNearby.Count);
+                diagnostics.Add(PerfCounter.FacilityPairsExamined, pairBudget);
                 for (int j = 0; j < pairBudget; j++)
                 {
                     if (state.NextCandidate >= facilityNearby.Count) state.NextCandidate = 0;
@@ -330,6 +341,8 @@ namespace MedievalStealth
 
         public override void MapComponentUpdate()
         {
+            diagnostics.SetEnabled(MedievalStealthMod.Config.PerformanceDiagnosticsEnabled, Find.TickManager.TicksGame);
+            using var timing = diagnostics.Measure(PerfPhase.MapFrame);
             PawnPresentationPolicy.ReconcileSelection(map);
             var config = MedievalStealthMod.Config;
             if (!Ready || !config.ExperimentalFogOverlay)
@@ -340,10 +353,11 @@ namespace MedievalStealth
             if (Find.CurrentMap != map || Faction.OfPlayer == null ||
                 !registry.TryGetGrid(Faction.OfPlayer.loadID, out var grid)) return;
             fogRenderer ??= new MSFTacticalFogRenderer(map);
-            fogRenderer.Update(grid, (byte)Mathf.Clamp(config.KnownFogAlpha, 0, 255),
-                Mathf.Clamp(config.FogDirtyCellsPerFrame, 1, 8192),
-                Mathf.Clamp(config.FogChunksPerFrame, 1, 32));
-            fogRenderer.Draw();
+            using (diagnostics.Measure(PerfPhase.FogUpdate))
+                fogRenderer.Update(grid, (byte)Mathf.Clamp(config.KnownFogAlpha, 0, 255),
+                    Mathf.Clamp(config.FogDirtyCellsPerFrame, 1, 8192),
+                    Mathf.Clamp(config.FogChunksPerFrame, 1, 32));
+            using (diagnostics.Measure(PerfPhase.FogDraw)) fogRenderer.Draw();
         }
 
         public override void MapRemoved()
@@ -433,6 +447,8 @@ namespace MedievalStealth
         public override void MapComponentTick()
         {
             var config = MedievalStealthMod.Config;
+            diagnostics.SetEnabled(config.PerformanceDiagnosticsEnabled, Find.TickManager.TicksGame);
+            using var totalTiming = diagnostics.Measure(PerfPhase.MapTick);
             if (appliedPerceptionRevision != MedievalStealthMod.PerceptionRevision)
             {
                 // Preserve explored cells, pending raid notices and alarm
@@ -451,30 +467,38 @@ namespace MedievalStealth
             }
             if (registry == null)
             {
-                InitializeSlice(Mathf.Clamp(config.OpacityInitCellsPerTick, 32, 4096));
+                using (diagnostics.Measure(PerfPhase.Initialization))
+                    InitializeSlice(Mathf.Clamp(config.OpacityInitCellsPerTick, 32, 4096));
                 if (registry == null) return;
             }
 
             if (!explorationReady)
             {
-                RestoreExplorationSlice(Mathf.Clamp(config.OpacityInitCellsPerTick, 32, 4096),
-                    config.PreserveVanillaExploration);
+                using (diagnostics.Measure(PerfPhase.Initialization))
+                    RestoreExplorationSlice(Mathf.Clamp(config.OpacityInitCellsPerTick, 32, 4096),
+                        config.PreserveVanillaExploration);
                 if (!explorationReady) return;
             }
 
             int opacityBudget = Mathf.Clamp(config.OpacityChangesPerTick, 1, 512);
-            DrainChangedCells(opacityBudget);
-            // Low-cost fallback for mods that change blockers without standard
-            // lifecycle hooks. A complete pass is deliberately spread across ticks.
-            AuditSlice(Mathf.Clamp(config.OpacityAuditCellsPerTick, 0, 256));
-            registry.RefreshDirty(Mathf.Clamp(config.OpacitySourceRefreshPerTick, 1, 32));
+            using (diagnostics.Measure(PerfPhase.OpacityDrainAudit))
+            {
+                DrainChangedCells(opacityBudget);
+                // Bounded fallback for missed third-party lifecycle hooks.
+                AuditSlice(Mathf.Clamp(config.OpacityAuditCellsPerTick, 0, 256));
+            }
+            using (diagnostics.Measure(PerfPhase.DirtyMaskRefresh))
+                diagnostics.Add(PerfCounter.DirtyMasksRefreshed,
+                    registry.RefreshDirty(Mathf.Clamp(config.OpacitySourceRefreshPerTick, 1, 32)));
 
             // Do not enumerate every Pawn on every tick. Bound examinations and
             // mask rebuilds. Existing saves bootstrap from the live map pawn list.
             var pawns = map.mapPawns.AllPawnsSpawned;
             int checks = Math.Min(pawns.Count, Mathf.Clamp(config.SightPawnChecksPerTick, 1, 64));
+            using (diagnostics.Measure(PerfPhase.PawnSampling))
             for (int i = 0; i < checks && pawns.Count > 0; i++)
             {
+                diagnostics.Add(PerfCounter.PawnChecks);
                 if (pawnCursor >= pawns.Count) pawnCursor = 0;
                 Pawn pawn = pawns[pawnCursor++];
                 if (!CanBeDetected(pawn))
@@ -516,12 +540,14 @@ namespace MedievalStealth
                 CheckExistingAttack(pawn, config, Find.TickManager.TicksGame);
             }
 
-            noise.Drain(pawnIndex, config, Find.TickManager.TicksGame);
+            using (diagnostics.Measure(PerfPhase.NoiseDrain))
+                noise.Drain(pawnIndex, config, Find.TickManager.TicksGame);
             UpdateFacilities(config, Find.TickManager.TicksGame);
 
             // A bounded reconciliation catches despawns and invalid references
             // even if a third-party lifecycle hook was missed.
             int cleanup = Math.Min(registered.Count, Mathf.Clamp(config.SightCleanupPerTick, 1, 64));
+            using (diagnostics.Measure(PerfPhase.Cleanup))
             for (int i = 0; i < cleanup && registered.Count > 0; i++)
             {
                 if (cleanupCursor >= registered.Count) cleanupCursor = 0;
@@ -576,7 +602,7 @@ namespace MedievalStealth
             }
             if (initCursor == initialOpacity.Length)
             {
-                registry = new MapSightRegistry(map.Size.x, map.Size.z, initialOpacity, initialHardOpacity);
+                registry = new MapSightRegistry(map.Size.x, map.Size.z, initialOpacity, initialHardOpacity) { Diagnostics = diagnostics };
                 pawnIndex = new LocalPawnIndex<Pawn>(map.Size.x, map.Size.z, 12);
                 initialOpacity = null;
                 initialHardOpacity = null;
@@ -715,6 +741,8 @@ namespace MedievalStealth
             var lease = state.AttackLease;
             int targetId = target.thingIDNumber;
             if (!lease.ShouldCheck(targetId, now)) return;
+            using var timing = diagnostics.Measure(PerfPhase.AttackContactCheck);
+            diagnostics.Add(PerfCounter.AttackChecks);
             bool confirmed = IsFactionContactConfirmed(pawn.Faction, target);
             bool busy = pawn.stances?.curStance is Stance_Busy;
             if (!lease.Sample(targetId, now, confirmed, busy, config.ExistingAttackGraceTicks,
@@ -725,7 +753,10 @@ namespace MedievalStealth
             // reacquiring hidden targets through its supported vanilla path.
             // Keep the lease until a new target or non-attack job is observed.
             if (pawn.CurJob == job)
+            {
                 pawn.jobs.EndCurrentJob(JobCondition.Incompletable);
+                diagnostics.Add(PerfCounter.AttackJobsEnded);
+            }
         }
 
         private float DetectionRate(Pawn target, IntVec3 origin, MedievalStealthSettings config,
@@ -759,6 +790,7 @@ namespace MedievalStealth
             }
             if (state.LastSample >= 0 && (long)now - state.LastSample < Mathf.Clamp(config.UpdateIntervalTicks, 1, 600))
                 return;
+            using var timing = diagnostics.Measure(PerfPhase.PawnContacts);
             state.LastSample = now;
             int memory = Mathf.Clamp(config.KnowledgeMemoryTicks, 0, 60000);
             int maxAge = Mathf.Clamp(config.ContactMaxGapTicks, 1, 3600);
@@ -767,6 +799,7 @@ namespace MedievalStealth
             var origin = observer.Position;
             int originIndex = Index(origin);
             pawnIndex.Query(origin.x, origin.z, radius, nearby);
+            diagnostics.Add(PerfCounter.PawnCandidatesReturned, nearby.Count);
             if (nearby.Count == 0)
             {
                 PublishContacts(id, faction, state, now, maxAge);
@@ -774,6 +807,7 @@ namespace MedievalStealth
             }
             bool watchNpcContact = npcSneak.WantsContact(observer, config);
             int pairBudget = Math.Min(nearby.Count, Mathf.Clamp(config.ContactCandidatesPerUpdate, 1, 256));
+            diagnostics.Add(PerfCounter.PawnPairsExamined, pairBudget);
             for (int i = 0; i < pairBudget; i++)
             {
                 if (state.NextCandidate >= nearby.Count) state.NextCandidate = 0;
@@ -971,6 +1005,7 @@ namespace MedievalStealth
             job.expiryInterval = Mathf.Clamp(config.LostContactSearchTicks, 1, 60000);
             job.checkOverrideOnExpire = true;
             job.locomotionUrgency = LocomotionUrgency.Walk;
+            diagnostics.Add(PerfCounter.SearchJobsCreated);
             return true;
         }
 

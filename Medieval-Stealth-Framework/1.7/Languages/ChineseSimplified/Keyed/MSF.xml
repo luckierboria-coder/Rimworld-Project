@@ -238,4 +238,8 @@
   <MFSF_ExistingAttackGuardDesc>需启用战斗目标过滤。人形 NPC 自主近战/远程攻击任务失去共享确认达到容忍时长，且不处于忙碌战斗姿态时结束任务。不打断玩家指令、不强制派发新任务。</MFSF_ExistingAttackGuardDesc>
   <MFSF_ExistingAttackGrace>攻击失联容忍时长（tick）：{0}</MFSF_ExistingAttackGrace>
   <MFSF_ExistingAttackCheck>攻击接触复查最短间隔（tick）：{0}</MFSF_ExistingAttackCheck>
+  <MFSF_PerfEnabled>启用性能诊断</MFSF_PerfEnabled>
+  <MFSF_PerfEnabledDesc>默认关闭。按地图采集 MFSF 阶段耗时与计数，不定时刷日志；启用时开始新采样。</MFSF_PerfEnabledDesc>
+  <MFSF_PerfReset>重置性能采样</MFSF_PerfReset>
+  <MFSF_PerfReport>将性能报告输出至游戏日志</MFSF_PerfReport>
 </LanguageData>

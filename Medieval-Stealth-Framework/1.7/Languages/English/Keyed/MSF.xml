@@ -238,4 +238,8 @@
   <MFSF_ExistingAttackGuardDesc>Requires combat target filtering. Ends autonomous humanlike NPC AttackMelee/AttackStatic jobs after shared contact is lost for a grace period, outside an active combat stance. Does not interrupt player orders or force a new job.</MFSF_ExistingAttackGuardDesc>
   <MFSF_ExistingAttackGrace>Attack contact loss grace (ticks): {0}</MFSF_ExistingAttackGrace>
   <MFSF_ExistingAttackCheck>Minimum attack contact recheck interval (ticks): {0}</MFSF_ExistingAttackCheck>
+  <MFSF_PerfEnabled>Enable performance capture</MFSF_PerfEnabled>
+  <MFSF_PerfEnabledDesc>Off by default. Captures elapsed MFSF phase times and counters per map; no periodic logs. Enabling starts a new capture.</MFSF_PerfEnabledDesc>
+  <MFSF_PerfReset>Reset performance capture</MFSF_PerfReset>
+  <MFSF_PerfReport>Write performance report to game log</MFSF_PerfReport>
 </LanguageData>

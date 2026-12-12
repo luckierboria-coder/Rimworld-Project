@@ -1,3 +1,3 @@
-# MFSF existing autonomous NPC attack contact lease guard.
+# MFSF bounded optional performance capture and A/B protocol.
 Medieval-Stealth-Framework/Source/MedievalStealth.csproj
-# build-request-revision: mfsf-existing-attack-20261212
+# build-request-revision: mfsf-performance-diagnostics-20261212

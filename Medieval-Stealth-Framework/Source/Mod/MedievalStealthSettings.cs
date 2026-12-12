@@ -129,6 +129,7 @@ namespace MedievalStealth
         public int LookoutMaterialCount = 45;
         public string WatchcrowMaterialDef = "WoodLog";
         public int WatchcrowMaterialCount = 75;
+        public bool PerformanceDiagnosticsEnabled = false;
         public int FacilityChecksPerTick = 2;
         public int FacilityCandidatesPerCheck = 256;
 
@@ -258,6 +259,7 @@ namespace MedievalStealth
             LookoutMaterialCount = defaults.LookoutMaterialCount;
             WatchcrowMaterialDef = defaults.WatchcrowMaterialDef;
             WatchcrowMaterialCount = defaults.WatchcrowMaterialCount;
+            PerformanceDiagnosticsEnabled = defaults.PerformanceDiagnosticsEnabled;
             FacilityChecksPerTick = defaults.FacilityChecksPerTick;
             FacilityCandidatesPerCheck = defaults.FacilityCandidatesPerCheck;
             Normalize();
@@ -527,6 +529,7 @@ namespace MedievalStealth
             Scribe_Values.Look(ref LookoutMaterialCount, "lookoutMaterialCount", 45);
             Scribe_Values.Look(ref WatchcrowMaterialDef, "watchcrowMaterialDef", "WoodLog");
             Scribe_Values.Look(ref WatchcrowMaterialCount, "watchcrowMaterialCount", 75);
+            Scribe_Values.Look(ref PerformanceDiagnosticsEnabled, "performanceDiagnosticsEnabled", false);
             Scribe_Values.Look(ref FacilityChecksPerTick, "facilityChecksPerTick", 2);
             Scribe_Values.Look(ref FacilityCandidatesPerCheck, "facilityCandidatesPerCheck", 256);
             if (Scribe.mode == LoadSaveMode.PostLoadInit) Normalize();

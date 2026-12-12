@@ -217,6 +217,14 @@ internal static class PatrolSourceIntegrityTests
             sightComponent.Contains("if (pawn.CurJob == job)") &&
             sightComponent.Contains("pawn.jobs.EndCurrentJob(JobCondition.Incompletable)"),
             "Existing attack checks must be opt-in, use the existing pawn budget and shared confirmation, and end only the same supported NPC job.");
+        string perf = Read(root, "Medieval-Stealth-Framework/Source/Core/PerformanceDiagnostics.cs");
+        Require(settings.Contains("PerformanceDiagnosticsEnabled = false") &&
+            perf.Contains("Enabled\n            ? new Scope(this, phase, Stopwatch.GetTimestamp()) : default") &&
+            perf.Contains("long[] bins") && sightRegistry.Contains("Diagnostics?.Measure(PerfPhase.MaskBuild)") &&
+            sightComponent.Contains("diagnostics.Measure(PerfPhase.MapTick)") &&
+            sightComponent.Contains("diagnostics.Add(PerfCounter.AttackJobsEnded)") &&
+            settingsUi.Contains("MFSF_PerfReport") && !perf.Contains("List<double>"),
+            "Performance capture must be optional, bounded, instrument actual rebuilds and report explicitly.");
         string movementPatch = Read(root, "Medieval-Stealth-Framework/Source/Patches/Patch_Pawn_TicksPerMove.cs");
         Require(movementPatch.Contains("typeof(bool)") && movementPatch.Contains("typeof(float)") &&
             movementPatch.Contains("SneakMovementPolicy.Apply") && !movementPatch.Contains("Prepare() => false"),
@@ -299,6 +307,7 @@ internal static class PatrolSourceIntegrityTests
         requiredKeys = requiredKeys.Concat(new[] { "MFSF_ResetDefaults", "MFSF_SettingsRestartHint", "MFSF_GroupGeneral", "MFSF_GroupStealth", "MFSF_GroupNoise", "MFSF_GroupPerception", "MFSF_GroupFog", "MFSF_GroupAI", "MFSF_GroupRaid", "MFSF_GroupLookout", "MFSF_GroupWatchcrow", "MFSF_GroupConstruction", "MFSF_GroupScope", "MFSF_GroupPatrol", "MFSF_GroupPerformance", "MFSF_BaseDetectionRate", "MFSF_DetectionDecay", "MFSF_ViewHalfAngle", "MFSF_UpdateInterval", "MFSF_KnowledgeMemory", "MFSF_ContactMaxGap", "MFSF_PreserveVanillaExploration", "MFSF_OverrideFacilityCosts", "MFSF_CostRestart", "MFSF_LookoutMaterial", "MFSF_LookoutMaterialCount", "MFSF_WatchcrowMaterial", "MFSF_WatchcrowMaterialCount", "MFSF_OpacityInitBudget", "MFSF_OpacityChangeBudget", "MFSF_OpacityAuditBudget", "MFSF_OpacityRefreshBudget", "MFSF_SightPawnBudget", "MFSF_SightCleanupBudget", "MFSF_ContactCandidates", "MFSF_MaxContacts", "MFSF_FogDirtyBudget", "MFSF_FogChunkBudget", "MFSF_FacilityChecks", "MFSF_FacilityCandidates" }).ToArray();
         requiredKeys = requiredKeys.Concat(new[] { "MFSF_SafeRemoval", "MFSF_RemovalHint", "MFSF_RemovalConfirm", "MFSF_RemovalQueuedJob", "MFSF_RemovalUnknownQueue", "MFSF_RemovalPackedFacility", "MFSF_RemovalBlocked", "MFSF_RemovalScanFailed", "MFSF_RemovalRestoredRaid", "MFSF_RemovalIncomplete", "MFSF_RemovalFailed", "MFSF_RemovalReady" }).ToArray();
         requiredKeys = requiredKeys.Concat(new[] { "MFSF_ExistingAttackGuard", "MFSF_ExistingAttackGuardDesc", "MFSF_ExistingAttackGrace", "MFSF_ExistingAttackCheck" }).ToArray();
+        requiredKeys = requiredKeys.Concat(new[] { "MFSF_PerfEnabled", "MFSF_PerfEnabledDesc", "MFSF_PerfReset", "MFSF_PerfReport" }).ToArray();
         foreach (string key in requiredKeys)
         {
             Require(english.Contains("<" + key + ">"), "Missing English localization: " + key);

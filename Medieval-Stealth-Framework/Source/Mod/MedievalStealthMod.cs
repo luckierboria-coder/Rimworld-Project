@@ -233,6 +233,26 @@ namespace MedievalStealth
             listing.Label("MFSF_PatrolDwellTicks".Translate(Settings.PatrolDwellTicks));
             Settings.PatrolDwellTicks = Mathf.RoundToInt(listing.Slider(Settings.PatrolDwellTicks, 0f, 600f));
             Group(listing, "MFSF_GroupPerformance");
+            bool previouslyEnabled = Settings.PerformanceDiagnosticsEnabled;
+            listing.CheckboxLabeled("MFSF_PerfEnabled".Translate(), ref Settings.PerformanceDiagnosticsEnabled,
+                "MFSF_PerfEnabledDesc".Translate());
+            if (Current.ProgramState == ProgramState.Playing && Current.Game != null)
+            {
+                int now = Find.TickManager.TicksGame;
+                if (previouslyEnabled != Settings.PerformanceDiagnosticsEnabled)
+                    foreach (Map map in Find.Maps)
+                        MSFSightMapComponent.Get(map)?.SetPerformanceEnabled(Settings.PerformanceDiagnosticsEnabled, now);
+                if (listing.ButtonText("MFSF_PerfReset".Translate()))
+                    foreach (Map map in Find.Maps)
+                        MSFSightMapComponent.Get(map)?.ResetPerformance(now);
+                if (listing.ButtonText("MFSF_PerfReport".Translate()))
+                {
+                    var report = new System.Text.StringBuilder("[MFSF] performance capture (per loaded map)\n");
+                    foreach (Map map in Find.Maps)
+                        report.AppendLine(MSFSightMapComponent.Get(map)?.PerformanceReport(now) ?? "No MFSF map component.");
+                    Log.Message(report.ToString());
+                }
+            }
             IntegerSlider(listing, "MFSF_KnownFogAlpha", ref Settings.KnownFogAlpha, 0, 255);
             IntegerSlider(listing, "MFSF_OpacityInitBudget", ref Settings.OpacityInitCellsPerTick, 32, 4096);
             IntegerSlider(listing, "MFSF_OpacityChangeBudget", ref Settings.OpacityChangesPerTick, 1, 512);

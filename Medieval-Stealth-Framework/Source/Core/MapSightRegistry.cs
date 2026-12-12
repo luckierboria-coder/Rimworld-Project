@@ -38,6 +38,7 @@ namespace MedievalStealth
         internal int PendingOpacityRefreshes => dirty.Count;
         // Instrumentation for deterministic tests/profiling, not a gameplay counter.
         internal long MaskBuildCount { get; private set; }
+        internal PerformanceDiagnostics Diagnostics { get; set; }
 
         internal FactionVisibilityGrid GridFor(int factionId)
         {
@@ -70,6 +71,8 @@ namespace MedievalStealth
                 old.Radius == radius && old.Penetrates == penetrateWalls && old.Facing == facingSector && old.HalfAngle == halfAngle && old.NearRadius == nearRadius && old.DirtyNode == null)
                 return;
 
+            using var timing = Diagnostics?.Measure(PerfPhase.MaskBuild) ?? default;
+            Diagnostics?.Add(PerfCounter.MaskBuilds);
             if (penetrateWalls && hardOpaque[z * width + x]) scratch.Clear();
             else scanner.Build(x, z, radius, penetrateWalls ? hardOpaque : opaque, false, scratch);
             // Hard cells themselves are excluded for elevated reconnaissance.

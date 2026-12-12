@@ -163,3 +163,5 @@ RemovalOwnershipTests.Run();
 PresentationBoundaryTests.Run();
 
 CombatContactLeaseTests.Run();
+
+PerformanceDiagnosticsTests.Run();
