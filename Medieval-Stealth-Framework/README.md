@@ -8,13 +8,16 @@ The old MSF prototype is NOT a tested MFSF release. Its historical public RimRef
 
 ## Current work
 
-M0 architecture / M1-M2 foundational implementation, not yet connected to RimWorld runtime. Reference archives were received and reviewed (see `docs/M0-reference-audit.md`).
+M1/M2 foundation and initial runtime adapter, not a playable release. See root roadmap and `docs/M0-reference-audit.md`.
 
-- `FactionVisibilityGrid.cs`: incremental per-faction coverage, exploration flags and FIFO dirty cells.
-- `SightMaskBuilder.cs`: independent integer-slope symmetric shadowcasting and clipped penetrating disk. No background threads or per-cell game LOS calls.
-- `MapSightRegistry.cs`: source lifecycle, per-faction coverage, unchanged-source no-op, local opacity invalidation and bounded FIFO refresh. Pure data, single main thread. Runtime event adapters and movement budgets are not implemented; ordinary sight geometry still needs directional filtering, actual 1.7 wall/door/roof semantics and target detection.
-- Standalone grid/sight-mask tests passed in run 48920549079; assembly build using public RimRef passed in run 48920586418. Latest registry tests and assembly build have been requested, results tracked in the root roadmap.
-- None of these results constitute an in-game benchmark or save compatibility test. No test installation package at this stage.
+- `FactionVisibilityGrid.cs`: incremental faction coverage, exploration flags, dirty-cell FIFO, compact exploration bitset and sliced restore.
+- `SightMaskBuilder.cs`: symmetric shadowcasting and penetrating disk, pure data.
+- `MapSightRegistry.cs`: cached source lifecycle, local opacity invalidation and bounded FIFO refresh.
+- `MSFSightMapComponent.cs`: reads live map building opacity in slices, tracks Pawn sources by a bounded round-robin budget, reconciles invalid sources, exposes read-only visibility and future facility registration. Stores only player exploration in a dimension-tagged primitive string; vanilla FogGrid is only read to seed existing exploration. Current visibility is rebuilt, not persisted. Runtime budget defaults are preliminary and serialized in settings; full UI is pending.
+- `Patch_SightLifecycle.cs`: optional cover registration/deregistration, door reachability and Pawn despawn event hooks. Bounded opacity polling and source reconciliation are fallbacks, not a guarantee of timely updates for unhooked mods.
+- Retired prototype detection loop, attack-target postfix, sneak gizmo and movement penalty disabled until the unified detection implementation is ready. No change to normal work or pathing.
+- Standalone scan/registry tests: runs 48920549079 and 48920758448 succeeded. Public RimRef game builds through the initial runtime adapter and retired-hook cleanup: runs 48920776462, 48921248414 and 48921351980 succeeded. Latest exploration persistence tests/build: 48921543516 / 48921547200; see root roadmap for final status.
+- Pending: actual game execution, exact target API/hook verification, directional geometry and local hostile candidate index, detection/intelligence, fog rendering, facilities, all settings UI, save addition/removal tests and performance profiling. No installable test package yet.
 
 ## Build
 
