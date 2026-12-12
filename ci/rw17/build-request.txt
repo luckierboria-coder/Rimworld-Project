@@ -1,3 +1,3 @@
-# MFSF map scope, unified detection, ally sharing, close detection and Work patrol scaffold.
+# MFSF Work patrol compile fixes.
 Medieval-Stealth-Framework/Source/MedievalStealth.csproj
-# build-request-revision: 4ce174557f52cf0b418bd384c5d3e2320c4969fc
+# build-request-revision: 5dc8eebd69d762c07413f41e25b4ac0f602120e6
