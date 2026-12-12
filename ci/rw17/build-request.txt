@@ -1,3 +1,3 @@
-# MFSF coordinate patrol route UI, overlay, save validation and JobDriver dwell lifecycle.
+# MFSF coordinate patrol editor split, insertion, node preview, overlays and work lifecycle.
 Medieval-Stealth-Framework/Source/MedievalStealth.csproj
-# build-request-revision: 49456913f607458b0472615282116a7257a7f619
+# build-request-revision: 0f141a5a6e12890c11607ce713bc220982dedeb7
