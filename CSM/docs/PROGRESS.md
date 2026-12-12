@@ -688,5 +688,7 @@ The existing bounded-memory limitation recorded in the current checkpoint remain
 - Records pre-patch status, post-patch match/type-hint counts, source provenance, patch history, inactive-source candidates, catalog-completeness flags and `patchAffected`.
 - Does not promote a single match to unique when the active source catalog or patch simulation is incomplete. Unknown patch effects remain unresolved.
 - Inactive-source scope is explicitly `supplied-mod-roots-only`; no match cannot prove absence from an unsupplied Mod root.
+
+- Extended the MayRequire safety guard to scan the entire nested PatchOperation subtree, including XML nodes inside `<value>`; a synthetic direct self-test verifies such a value is left unapplied and marked unsupported.
 - Manifest and Markdown summary now include post-patch output hash/count and candidate classifications. Console output lists the additional report path and counts.
 - Synthetic tests cover a patch-modified unique candidate, duplicate active Defs, missing Def, inactive-only Def, and incomplete post-patch catalog behavior. Cross-platform CI for this increment is pending.
