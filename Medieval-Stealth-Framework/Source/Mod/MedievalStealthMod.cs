@@ -10,6 +10,8 @@ namespace MedievalStealth
 
         public static MedievalStealthMod Instance { get; private set; }
         public MedievalStealthSettings Settings { get; }
+        private MedievalStealthSettings committedPerception;
+        internal static int PerceptionRevision { get; private set; }
 
         private static readonly MedievalStealthSettings FallbackConfig = new MedievalStealthSettings();
         public static MedievalStealthSettings Config =>
@@ -19,6 +21,9 @@ namespace MedievalStealth
         {
             Instance = this;
             Settings = GetSettings<MedievalStealthSettings>();
+            Settings.Normalize();
+            committedPerception = Settings.Snapshot();
+            LongEventHandler.ExecuteWhenFinished(() => FacilityConstructionSettings.ApplyAtStartup(Settings));
             new Harmony(HarmonyId).PatchAll();
         }
 
@@ -27,6 +32,23 @@ namespace MedievalStealth
         private Vector2 settingsScroll;
         private float settingsContentHeight = 1500f;
 
+        public override void WriteSettings()
+        {
+            Settings.Normalize();
+            if (!Settings.SamePerceptionAs(committedPerception))
+            {
+                committedPerception = Settings.Snapshot();
+                unchecked { PerceptionRevision++; }
+            }
+            base.WriteSettings();
+        }
+
+        private static void Group(Listing_Standard listing, string key)
+        {
+            listing.GapLine();
+            listing.Label(key.Translate());
+        }
+
         public override void DoSettingsWindowContents(Rect inRect)
         {
             var viewRect = new Rect(0f, 0f, Mathf.Max(1f, inRect.width - 20f),
@@ -34,6 +56,13 @@ namespace MedievalStealth
             Widgets.BeginScrollView(inRect, ref settingsScroll, viewRect);
             var listing = new Listing_Standard();
             listing.Begin(viewRect);
+            if (listing.ButtonText("MFSF_ResetDefaults".Translate()))
+            {
+                Settings.ResetDefaults();
+                WriteSettings();
+            }
+            listing.Label("MFSF_SettingsRestartHint".Translate());
+            Group(listing, "MFSF_GroupGeneral");
 
             listing.CheckboxLabeled(
                 "MSF_Settings_Enabled".Translate(),
@@ -46,6 +75,7 @@ namespace MedievalStealth
                 "MSF_Settings_ShowDetectionMetersDesc".Translate());
 
             listing.Gap();
+            Group(listing, "MFSF_GroupStealth");
             listing.CheckboxLabeled("MFSF_SneakEnabled".Translate(), ref Settings.ExperimentalSneak,
                 "MFSF_SneakEnabledDesc".Translate());
             listing.Label("MSF_Settings_SneakSpeed".Translate(Mathf.RoundToInt(Settings.SneakSpeedFactor * 100f)));
@@ -67,6 +97,7 @@ namespace MedievalStealth
             VisibilitySlider(listing, "MFSF_VisibilityBodyMax", ref Settings.BodySizeVisibilityMax, Settings.BodySizeVisibilityMin, 4f);
 
             listing.Gap();
+            Group(listing, "MFSF_GroupNoise");
             listing.CheckboxLabeled("MFSF_ExperimentalAttackExposure".Translate(), ref Settings.ExperimentalAttackExposure);
             listing.CheckboxLabeled("MFSF_ExperimentalMeleeContact".Translate(), ref Settings.ExperimentalMeleeContact,
                 "MFSF_ExperimentalMeleeContactDesc".Translate());
@@ -98,22 +129,35 @@ namespace MedievalStealth
             listing.Label("MFSF_NoiseFirearmOverrides".Translate());
             Settings.NoiseFirearmOverrides = listing.TextEntry(Settings.NoiseFirearmOverrides ?? "");
             listing.Gap();
-            listing.Label("MSF_Settings_ViewRange".Translate(Settings.ViewRange.ToString("0")));
-            Settings.ViewRange = listing.Slider(Settings.ViewRange, 8f, 40f);
+            Group(listing, "MFSF_GroupPerception");
+            VisibilitySlider(listing, "MSF_Settings_ViewRange", ref Settings.ViewRange, 1f, 128f);
+            VisibilitySlider(listing, "MFSF_BaseDetectionRate", ref Settings.BaseDetectionRate, 0f, 10f);
+            VisibilitySlider(listing, "MFSF_DetectionDecay", ref Settings.DetectionDecayPerSecond, 0f, 10f);
+            IntegerSlider(listing, "MFSF_ViewHalfAngle", ref Settings.ViewHalfAngle, 0, 180);
+            IntegerSlider(listing, "MFSF_UpdateInterval", ref Settings.UpdateIntervalTicks, 1, 600);
+            IntegerSlider(listing, "MFSF_KnowledgeMemory", ref Settings.KnowledgeMemoryTicks, 0, 60000);
+            IntegerSlider(listing, "MFSF_ContactMaxGap", ref Settings.ContactMaxGapTicks, 1, 3600);
+            listing.CheckboxLabeled("MFSF_ForceCloseDetection".Translate(), ref Settings.ForceCloseDetection,
+                "MFSF_ForceCloseDetectionDesc".Translate());
+            IntegerSlider(listing, "MFSF_CloseSightRadius", ref Settings.CloseSightRadius, 0, 8);
+            listing.CheckboxLabeled("MFSF_PreserveVanillaExploration".Translate(), ref Settings.PreserveVanillaExploration);
 
             listing.Gap();
+            Group(listing, "MFSF_GroupFog");
             listing.CheckboxLabeled("MFSF_FogPreview".Translate(), ref Settings.ExperimentalFogOverlay,
                 "MFSF_FogPreviewDesc".Translate());
             listing.CheckboxLabeled("MFSF_PawnConcealment".Translate(), ref Settings.ExperimentalPawnConcealment,
                 "MFSF_PawnConcealmentDesc".Translate());
             listing.CheckboxLabeled("MFSF_CombatTargeting".Translate(), ref Settings.ExperimentalCombatTargeting,
                 "MFSF_CombatTargetingDesc".Translate());
+            Group(listing, "MFSF_GroupAI");
             listing.CheckboxLabeled("MFSF_ExperimentalLostContactSearch".Translate(), ref Settings.ExperimentalLostContactSearch,
                 "MFSF_ExperimentalLostContactSearchDesc".Translate());
             IntegerSlider(listing, "MFSF_LostContactSearchTicks", ref Settings.LostContactSearchTicks, 1, 60000);
             IntegerSlider(listing, "MFSF_LostContactCooldownTicks", ref Settings.LostContactCooldownTicks, 1, 60000);
             IntegerSlider(listing, "MFSF_LostContactSearchRadius", ref Settings.LostContactSearchRadius, 1, 8);
             IntegerSlider(listing, "MFSF_LostContactDwellTicks", ref Settings.LostContactDwellTicks, 1, 600);
+            Group(listing, "MFSF_GroupRaid");
             listing.CheckboxLabeled("MFSF_ExperimentalDelayedRaidNotice".Translate(), ref Settings.ExperimentalDelayedRaidNotice,
                 "MFSF_ExperimentalDelayedRaidNoticeDesc".Translate());
             listing.CheckboxLabeled("MFSF_RaidNoticePause".Translate(), ref Settings.RaidNoticePause);
@@ -122,6 +166,7 @@ namespace MedievalStealth
                 "MFSF_RaidNoticeOriginalTextDesc".Translate());
             IntegerSlider(listing, "MFSF_RaidNoticeIntervalTicks", ref Settings.RaidNoticeIntervalTicks, 0, 60000);
             IntegerSlider(listing, "MFSF_RaidNoticeRetentionTicks", ref Settings.RaidNoticeRetentionTicks, 6000, 6000000);
+            Group(listing, "MFSF_GroupLookout");
             listing.CheckboxLabeled("MFSF_ExperimentalLookout".Translate(), ref Settings.ExperimentalLookout,
                 "MFSF_ExperimentalLookoutDesc".Translate());
             IntegerSlider(listing, "MFSF_LookoutRadius", ref Settings.LookoutRadius, 1, 128);
@@ -133,6 +178,7 @@ namespace MedievalStealth
             IntegerSlider(listing, "MFSF_LookoutRestTicks", ref Settings.LookoutRestTicks, 0, 60000);
             listing.CheckboxLabeled("MFSF_LookoutAlarmEnabled".Translate(), ref Settings.LookoutAlarmEnabled);
             IntegerSlider(listing, "MFSF_LookoutAlarmCooldownTicks", ref Settings.LookoutAlarmCooldownTicks, 1, 6000000);
+            Group(listing, "MFSF_GroupWatchcrow");
             listing.CheckboxLabeled("MFSF_ExperimentalWatchcrow".Translate(), ref Settings.ExperimentalWatchcrow,
                 "MFSF_ExperimentalWatchcrowDesc".Translate());
             IntegerSlider(listing, "MFSF_WatchcrowRadius", ref Settings.WatchcrowRadius, 1, 128);
@@ -148,6 +194,19 @@ namespace MedievalStealth
             listing.CheckboxLabeled("MFSF_WatchcrowAlarmEnabled".Translate(), ref Settings.WatchcrowAlarmEnabled);
             IntegerSlider(listing, "MFSF_WatchcrowAlarmCooldownTicks", ref Settings.WatchcrowAlarmCooldownTicks, 1, 6000000);
             IntegerSlider(listing, "MFSF_FacilityAlarmIntervalTicks", ref Settings.FacilityAlarmIntervalTicks, 0, 60000);
+            Group(listing, "MFSF_GroupConstruction");
+            listing.CheckboxLabeled("MFSF_OverrideFacilityCosts".Translate(), ref Settings.OverrideFacilityCosts);
+            listing.Label("MFSF_CostRestart".Translate());
+            if (Settings.OverrideFacilityCosts)
+            {
+                listing.Label("MFSF_LookoutMaterial".Translate());
+                Settings.LookoutMaterialDef = listing.TextEntry(Settings.LookoutMaterialDef ?? "");
+                IntegerSlider(listing, "MFSF_LookoutMaterialCount", ref Settings.LookoutMaterialCount, 1, 10000);
+                listing.Label("MFSF_WatchcrowMaterial".Translate());
+                Settings.WatchcrowMaterialDef = listing.TextEntry(Settings.WatchcrowMaterialDef ?? "");
+                IntegerSlider(listing, "MFSF_WatchcrowMaterialCount", ref Settings.WatchcrowMaterialCount, 1, 10000);
+            }
+            Group(listing, "MFSF_GroupScope");
             listing.Label("MFSF_FogMapScope".Translate());
             listing.CheckboxLabeled("MFSF_FogScopeHome".Translate(), ref Settings.FogScopePlayerHome);
             listing.CheckboxLabeled("MFSF_FogScopeHostile".Translate(), ref Settings.FogScopeHostileSettlements);
@@ -158,16 +217,25 @@ namespace MedievalStealth
                 "MFSF_ShareVisionWithAlliesDesc".Translate());
             listing.Label("MFSF_FactionSharingRefresh".Translate(Settings.FactionSharingRefreshTicks));
             Settings.FactionSharingRefreshTicks = Mathf.RoundToInt(listing.Slider(Settings.FactionSharingRefreshTicks, 1f, 600f));
+            Group(listing, "MFSF_GroupPatrol");
             listing.CheckboxLabeled("MFSF_WorkPatrolEnabled".Translate(), ref Settings.WorkPatrolEnabled,
                 "MFSF_WorkPatrolEnabledDesc".Translate());
             listing.Label("MFSF_PatrolDwellTicks".Translate(Settings.PatrolDwellTicks));
             Settings.PatrolDwellTicks = Mathf.RoundToInt(listing.Slider(Settings.PatrolDwellTicks, 0f, 600f));
-            listing.CheckboxLabeled("MFSF_ForceCloseDetection".Translate(), ref Settings.ForceCloseDetection,
-                "MFSF_ForceCloseDetectionDesc".Translate());
-            listing.Label("MFSF_CloseSightRadius".Translate(Settings.CloseSightRadius));
-            Settings.CloseSightRadius = Mathf.RoundToInt(listing.Slider(Settings.CloseSightRadius, 0f, 8f));
-            listing.Label("MFSF_KnownFogAlpha".Translate(Settings.KnownFogAlpha));
-            Settings.KnownFogAlpha = Mathf.RoundToInt(listing.Slider(Settings.KnownFogAlpha, 0f, 255f));
+            Group(listing, "MFSF_GroupPerformance");
+            IntegerSlider(listing, "MFSF_KnownFogAlpha", ref Settings.KnownFogAlpha, 0, 255);
+            IntegerSlider(listing, "MFSF_OpacityInitBudget", ref Settings.OpacityInitCellsPerTick, 32, 4096);
+            IntegerSlider(listing, "MFSF_OpacityChangeBudget", ref Settings.OpacityChangesPerTick, 1, 512);
+            IntegerSlider(listing, "MFSF_OpacityAuditBudget", ref Settings.OpacityAuditCellsPerTick, 0, 256);
+            IntegerSlider(listing, "MFSF_OpacityRefreshBudget", ref Settings.OpacitySourceRefreshPerTick, 1, 32);
+            IntegerSlider(listing, "MFSF_SightPawnBudget", ref Settings.SightPawnChecksPerTick, 1, 64);
+            IntegerSlider(listing, "MFSF_SightCleanupBudget", ref Settings.SightCleanupPerTick, 1, 64);
+            IntegerSlider(listing, "MFSF_ContactCandidates", ref Settings.ContactCandidatesPerUpdate, 1, 256);
+            IntegerSlider(listing, "MFSF_MaxContacts", ref Settings.MaxContactsPerObserver, 1, 1024);
+            IntegerSlider(listing, "MFSF_FogDirtyBudget", ref Settings.FogDirtyCellsPerFrame, 1, 8192);
+            IntegerSlider(listing, "MFSF_FogChunkBudget", ref Settings.FogChunksPerFrame, 1, 32);
+            IntegerSlider(listing, "MFSF_FacilityChecks", ref Settings.FacilityChecksPerTick, 1, 32);
+            IntegerSlider(listing, "MFSF_FacilityCandidates", ref Settings.FacilityCandidatesPerCheck, 1, 1024);
             settingsContentHeight = listing.CurHeight + 10f;
             listing.End();
             Widgets.EndScrollView();

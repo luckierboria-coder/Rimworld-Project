@@ -182,4 +182,44 @@
   <MFSF_LookoutAutoStaff>Automatic staffing</MFSF_LookoutAutoStaff>
   <MFSF_LookoutAutoStaffDesc>Allow normal Watch work to fill this post. Turning off releases only its automatic guard.</MFSF_LookoutAutoStaffDesc>
   <MFSF_LookoutAwaitingShift>Waiting for a guard from Watch work</MFSF_LookoutAwaitingShift>
+  <MFSF_ResetDefaults>Restore all defaults</MFSF_ResetDefaults>
+  <MFSF_SettingsRestartHint>Gameplay changes apply when settings are saved; construction cost changes require restarting the game. Experimental features remain opt-in.</MFSF_SettingsRestartHint>
+  <MFSF_GroupGeneral>General</MFSF_GroupGeneral>
+  <MFSF_GroupStealth>Stealth and concealment</MFSF_GroupStealth>
+  <MFSF_GroupNoise>Attack exposure and hearing</MFSF_GroupNoise>
+  <MFSF_GroupPerception>Perception and memory</MFSF_GroupPerception>
+  <MFSF_GroupFog>Fog and targeting</MFSF_GroupFog>
+  <MFSF_GroupAI>AI search</MFSF_GroupAI>
+  <MFSF_GroupRaid>Raid notifications</MFSF_GroupRaid>
+  <MFSF_GroupLookout>Lookout post</MFSF_GroupLookout>
+  <MFSF_GroupWatchcrow>Watchcrow tower</MFSF_GroupWatchcrow>
+  <MFSF_GroupConstruction>Construction costs (restart required)</MFSF_GroupConstruction>
+  <MFSF_GroupScope>Map scope and faction sharing</MFSF_GroupScope>
+  <MFSF_GroupPatrol>Patrol</MFSF_GroupPatrol>
+  <MFSF_GroupPerformance>Rendering and performance budgets</MFSF_GroupPerformance>
+  <MFSF_BaseDetectionRate>Base detection rate: {0}</MFSF_BaseDetectionRate>
+  <MFSF_DetectionDecay>Detection decay per second: {0}</MFSF_DetectionDecay>
+  <MFSF_ViewHalfAngle>View half-angle: {0}°</MFSF_ViewHalfAngle>
+  <MFSF_UpdateInterval>Contact sampling interval (ticks): {0}</MFSF_UpdateInterval>
+  <MFSF_KnowledgeMemory>Contact memory (ticks): {0}</MFSF_KnowledgeMemory>
+  <MFSF_ContactMaxGap>Confirmation sample lease (ticks): {0}</MFSF_ContactMaxGap>
+  <MFSF_PreserveVanillaExploration>Seed explored cells from vanilla exploration</MFSF_PreserveVanillaExploration>
+  <MFSF_OverrideFacilityCosts>Override facility material and count</MFSF_OverrideFacilityCosts>
+  <MFSF_CostRestart>Use an exact haulable item DefName. Overrides apply on next game restart; invalid names retain the loaded definition's costs. Existing blueprints are not edited live.</MFSF_CostRestart>
+  <MFSF_LookoutMaterial>Lookout material DefName</MFSF_LookoutMaterial>
+  <MFSF_LookoutMaterialCount>Lookout material count: {0}</MFSF_LookoutMaterialCount>
+  <MFSF_WatchcrowMaterial>Watchcrow material DefName</MFSF_WatchcrowMaterial>
+  <MFSF_WatchcrowMaterialCount>Watchcrow material count: {0}</MFSF_WatchcrowMaterialCount>
+  <MFSF_OpacityInitBudget>Initial opacity cells/tick: {0}</MFSF_OpacityInitBudget>
+  <MFSF_OpacityChangeBudget>Changed opacity cells/tick: {0}</MFSF_OpacityChangeBudget>
+  <MFSF_OpacityAuditBudget>Opacity audit cells/tick: {0}</MFSF_OpacityAuditBudget>
+  <MFSF_OpacityRefreshBudget>Dirty masks refreshed/tick: {0}</MFSF_OpacityRefreshBudget>
+  <MFSF_SightPawnBudget>Pawn sight checks/tick: {0}</MFSF_SightPawnBudget>
+  <MFSF_SightCleanupBudget>Pawn cleanup checks/tick: {0}</MFSF_SightCleanupBudget>
+  <MFSF_ContactCandidates>Contact candidates per sample: {0}</MFSF_ContactCandidates>
+  <MFSF_MaxContacts>Contacts per observer cap: {0}</MFSF_MaxContacts>
+  <MFSF_FogDirtyBudget>Dirty fog cells/frame: {0}</MFSF_FogDirtyBudget>
+  <MFSF_FogChunkBudget>Fog chunks/frame: {0}</MFSF_FogChunkBudget>
+  <MFSF_FacilityChecks>Facility checks/tick: {0}</MFSF_FacilityChecks>
+  <MFSF_FacilityCandidates>Facility candidate budget: {0}</MFSF_FacilityCandidates>
 </LanguageData>

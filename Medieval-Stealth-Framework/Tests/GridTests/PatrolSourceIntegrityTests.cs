@@ -148,7 +148,7 @@ internal static class PatrolSourceIntegrityTests
             sightComponent.Contains("isNaturalRock") && sightComponent.Contains("RegisterSensingFacility") &&
             sightComponent.Contains("DetectionRate(target, origin, config, now, geometry, state.Efficiency)") &&
             sightComponent.Contains("FacilitySees(facility, target)") &&
-            sightComponent.Contains("pawnIndex.QueryBounded(origin.x, origin.z, state.Radius, 256"),
+            sightComponent.Contains("Mathf.Clamp(config.FacilityCandidatesPerCheck, 1, 1024)"),
             "Facilities must use hard opacity, shared detection rates, bounded local candidates and live contact checks.");
         string lookout = Read(root, "Medieval-Stealth-Framework/Source/Facilities/CompLookout.cs");
         string lookoutJob = Read(root, "Medieval-Stealth-Framework/Source/Work/JobDriver_ManLookout.cs");
@@ -181,6 +181,16 @@ internal static class PatrolSourceIntegrityTests
             lookout.Contains("Scribe_Values.Look(ref restUntil") &&
             lookout.Contains("guard.CurJob.count == 1"),
             "Automatic watch must opt in, claim only in actual job after reservation, persist rest and preserve manual staffing.");
+        string settingsUi = Read(root, "Medieval-Stealth-Framework/Source/Mod/MedievalStealthMod.cs");
+        string facilityCosts = Read(root, "Medieval-Stealth-Framework/Source/Mod/FacilityConstructionSettings.cs");
+        Require(settings.Contains("public void ResetDefaults()") &&
+            settings.Contains("public void Normalize()") &&
+            settings.Contains("SamePerceptionAs") && settingsUi.Contains("Settings.ResetDefaults()") &&
+            settingsUi.Contains("override void WriteSettings()") &&
+            settingsUi.Contains("LongEventHandler.ExecuteWhenFinished(() => FacilityConstructionSettings.ApplyAtStartup(Settings))") &&
+            facilityCosts.Contains("GetNamedSilentFail") &&
+            sightComponent.Contains("appliedPerceptionRevision != MedievalStealthMod.PerceptionRevision"),
+            "Settings must reset and normalize, refresh perception only on commit and apply construction overrides at startup.");
         string movementPatch = Read(root, "Medieval-Stealth-Framework/Source/Patches/Patch_Pawn_TicksPerMove.cs");
         Require(movementPatch.Contains("typeof(bool)") && movementPatch.Contains("typeof(float)") &&
             movementPatch.Contains("SneakMovementPolicy.Apply") && !movementPatch.Contains("Prepare() => false"),
@@ -260,6 +270,7 @@ internal static class PatrolSourceIntegrityTests
         requiredKeys = requiredKeys.Concat(new[] { "MFSF_ExperimentalWatchcrow", "MFSF_ExperimentalWatchcrowDesc", "MFSF_WatchcrowRadius", "MFSF_WatchcrowEfficiency", "MFSF_WatchcrowPenetrateWalls", "MFSF_WatchcrowCapacity", "MFSF_WatchcrowDailyNutrition", "MFSF_WatchcrowRefillThreshold", "MFSF_WatchcrowAllowPlants", "MFSF_WatchcrowAllowMeat", "MFSF_WatchcrowAllowMeals", "MFSF_CrowDisabled", "MFSF_CrowActive", "MFSF_CrowEmpty", "MFSF_CrowNutritionStatus" }).ToArray();
         requiredKeys = requiredKeys.Concat(new[] { "MFSF_LookoutAlarmEnabled", "MFSF_LookoutAlarmCooldownTicks", "MFSF_WatchcrowAlarmEnabled", "MFSF_WatchcrowAlarmCooldownTicks", "MFSF_FacilityAlarmIntervalTicks", "MFSF_FacilityHostileAlarm" }).ToArray();
         requiredKeys = requiredKeys.Concat(new[] { "MFSF_LookoutAutoStaffing", "MFSF_LookoutAutoStaffingDesc", "MFSF_LookoutRestTicks", "MFSF_LookoutAutoStaff", "MFSF_LookoutAutoStaffDesc", "MFSF_LookoutAwaitingShift" }).ToArray();
+        requiredKeys = requiredKeys.Concat(new[] { "MFSF_ResetDefaults", "MFSF_SettingsRestartHint", "MFSF_GroupGeneral", "MFSF_GroupStealth", "MFSF_GroupNoise", "MFSF_GroupPerception", "MFSF_GroupFog", "MFSF_GroupAI", "MFSF_GroupRaid", "MFSF_GroupLookout", "MFSF_GroupWatchcrow", "MFSF_GroupConstruction", "MFSF_GroupScope", "MFSF_GroupPatrol", "MFSF_GroupPerformance", "MFSF_BaseDetectionRate", "MFSF_DetectionDecay", "MFSF_ViewHalfAngle", "MFSF_UpdateInterval", "MFSF_KnowledgeMemory", "MFSF_ContactMaxGap", "MFSF_PreserveVanillaExploration", "MFSF_OverrideFacilityCosts", "MFSF_CostRestart", "MFSF_LookoutMaterial", "MFSF_LookoutMaterialCount", "MFSF_WatchcrowMaterial", "MFSF_WatchcrowMaterialCount", "MFSF_OpacityInitBudget", "MFSF_OpacityChangeBudget", "MFSF_OpacityAuditBudget", "MFSF_OpacityRefreshBudget", "MFSF_SightPawnBudget", "MFSF_SightCleanupBudget", "MFSF_ContactCandidates", "MFSF_MaxContacts", "MFSF_FogDirtyBudget", "MFSF_FogChunkBudget", "MFSF_FacilityChecks", "MFSF_FacilityCandidates" }).ToArray();
         foreach (string key in requiredKeys)
         {
             Require(english.Contains("<" + key + ">"), "Missing English localization: " + key);

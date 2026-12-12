@@ -182,4 +182,44 @@
   <MFSF_LookoutAutoStaff>自动驻守</MFSF_LookoutAutoStaff>
   <MFSF_LookoutAutoStaffDesc>允许原版工作调度为本哨位安排驻守。关闭时只解除自动驻守。</MFSF_LookoutAutoStaffDesc>
   <MFSF_LookoutAwaitingShift>等待驻守工作安排守卫</MFSF_LookoutAwaitingShift>
+  <MFSF_ResetDefaults>恢复全部默认设置</MFSF_ResetDefaults>
+  <MFSF_SettingsRestartHint>玩法设置保存后生效；建筑造价需重启游戏。实验功能仍需手动启用。</MFSF_SettingsRestartHint>
+  <MFSF_GroupGeneral>常规</MFSF_GroupGeneral>
+  <MFSF_GroupStealth>潜行与隐蔽</MFSF_GroupStealth>
+  <MFSF_GroupNoise>攻击暴露与听觉</MFSF_GroupNoise>
+  <MFSF_GroupPerception>感知与记忆</MFSF_GroupPerception>
+  <MFSF_GroupFog>迷雾与目标选择</MFSF_GroupFog>
+  <MFSF_GroupAI>AI 搜索</MFSF_GroupAI>
+  <MFSF_GroupRaid>袭击通知</MFSF_GroupRaid>
+  <MFSF_GroupLookout>瞭望哨</MFSF_GroupLookout>
+  <MFSF_GroupWatchcrow>监视乌鸦塔</MFSF_GroupWatchcrow>
+  <MFSF_GroupConstruction>建造成本（需重启）</MFSF_GroupConstruction>
+  <MFSF_GroupScope>地图范围与阵营共享</MFSF_GroupScope>
+  <MFSF_GroupPatrol>巡逻</MFSF_GroupPatrol>
+  <MFSF_GroupPerformance>渲染及性能预算</MFSF_GroupPerformance>
+  <MFSF_BaseDetectionRate>基础发现速率：{0}</MFSF_BaseDetectionRate>
+  <MFSF_DetectionDecay>每秒发现进度衰减：{0}</MFSF_DetectionDecay>
+  <MFSF_ViewHalfAngle>视野半角：{0}°</MFSF_ViewHalfAngle>
+  <MFSF_UpdateInterval>接触采样间隔（tick）：{0}</MFSF_UpdateInterval>
+  <MFSF_KnowledgeMemory>历史情报保留（tick）：{0}</MFSF_KnowledgeMemory>
+  <MFSF_ContactMaxGap>确认采样有效期（tick）：{0}</MFSF_ContactMaxGap>
+  <MFSF_PreserveVanillaExploration>以原版探索状态初始化已探索区域</MFSF_PreserveVanillaExploration>
+  <MFSF_OverrideFacilityCosts>自定义设施材料及数量</MFSF_OverrideFacilityCosts>
+  <MFSF_CostRestart>填写可搬运物品的准确 DefName。重启后覆盖造价；无效名称保留原 Def 造价，不实时修改现有蓝图。</MFSF_CostRestart>
+  <MFSF_LookoutMaterial>瞭望哨材料 DefName</MFSF_LookoutMaterial>
+  <MFSF_LookoutMaterialCount>瞭望哨材料数量：{0}</MFSF_LookoutMaterialCount>
+  <MFSF_WatchcrowMaterial>乌鸦塔材料 DefName</MFSF_WatchcrowMaterial>
+  <MFSF_WatchcrowMaterialCount>乌鸦塔材料数量：{0}</MFSF_WatchcrowMaterialCount>
+  <MFSF_OpacityInitBudget>遮挡初始化格数/tick：{0}</MFSF_OpacityInitBudget>
+  <MFSF_OpacityChangeBudget>遮挡变化处理格数/tick：{0}</MFSF_OpacityChangeBudget>
+  <MFSF_OpacityAuditBudget>遮挡巡检格数/tick：{0}</MFSF_OpacityAuditBudget>
+  <MFSF_OpacityRefreshBudget>失效视野刷新数/tick：{0}</MFSF_OpacityRefreshBudget>
+  <MFSF_SightPawnBudget>Pawn 视野检查数/tick：{0}</MFSF_SightPawnBudget>
+  <MFSF_SightCleanupBudget>Pawn 清理检查数/tick：{0}</MFSF_SightCleanupBudget>
+  <MFSF_ContactCandidates>每次采样候选上限：{0}</MFSF_ContactCandidates>
+  <MFSF_MaxContacts>单观察者接触记录上限：{0}</MFSF_MaxContacts>
+  <MFSF_FogDirtyBudget>每帧迷雾更新格数：{0}</MFSF_FogDirtyBudget>
+  <MFSF_FogChunkBudget>每帧迷雾区块数：{0}</MFSF_FogChunkBudget>
+  <MFSF_FacilityChecks>设施检查数/tick：{0}</MFSF_FacilityChecks>
+  <MFSF_FacilityCandidates>设施候选检查上限：{0}</MFSF_FacilityCandidates>
 </LanguageData>

@@ -121,6 +121,277 @@ namespace MedievalStealth
         public int KnownFogAlpha = 150;
         public int FogDirtyCellsPerFrame = 2048;
         public int FogChunksPerFrame = 4;
+        public bool OverrideFacilityCosts = false;
+        public string LookoutMaterialDef = "WoodLog";
+        public int LookoutMaterialCount = 45;
+        public string WatchcrowMaterialDef = "WoodLog";
+        public int WatchcrowMaterialCount = 75;
+        public int FacilityChecksPerTick = 2;
+        public int FacilityCandidatesPerCheck = 256;
+
+        // Keep the ModSettings instance alive: Scribe and existing consumers
+        // reference it. Defaults have one authoritative source: field initializers.
+        public void ResetDefaults()
+        {
+            var defaults = new MedievalStealthSettings();
+            Enabled = defaults.Enabled;
+            ShowDetectionMeters = defaults.ShowDetectionMeters;
+            SneakSpeedFactor = defaults.SneakSpeedFactor;
+            ViewRange = defaults.ViewRange;
+            BaseDetectionRate = defaults.BaseDetectionRate;
+            DetectionDecayPerSecond = defaults.DetectionDecayPerSecond;
+            DarknessVisibilityFloor = defaults.DarknessVisibilityFloor;
+            SneakVisibilityFactor = defaults.SneakVisibilityFactor;
+            MovingVisibilityFactor = defaults.MovingVisibilityFactor;
+            StationaryVisibilityFactor = defaults.StationaryVisibilityFactor;
+            PlantConcealmentWeight = defaults.PlantConcealmentWeight;
+            CoverWeight = defaults.CoverWeight;
+            NormalMovingVisibility = defaults.NormalMovingVisibility;
+            NormalStationaryVisibility = defaults.NormalStationaryVisibility;
+            SneakMovingVisibility = defaults.SneakMovingVisibility;
+            SneakStationaryVisibility = defaults.SneakStationaryVisibility;
+            PlantVisibilityFloor = defaults.PlantVisibilityFloor;
+            CoverVisibilityFloor = defaults.CoverVisibilityFloor;
+            MinimumTargetVisibility = defaults.MinimumTargetVisibility;
+            BodySizeVisibilityMin = defaults.BodySizeVisibilityMin;
+            BodySizeVisibilityMax = defaults.BodySizeVisibilityMax;
+            UpdateIntervalTicks = defaults.UpdateIntervalTicks;
+            KnowledgeMemoryTicks = defaults.KnowledgeMemoryTicks;
+            PreserveVanillaExploration = defaults.PreserveVanillaExploration;
+            OpacityInitCellsPerTick = defaults.OpacityInitCellsPerTick;
+            OpacityChangesPerTick = defaults.OpacityChangesPerTick;
+            OpacityAuditCellsPerTick = defaults.OpacityAuditCellsPerTick;
+            OpacitySourceRefreshPerTick = defaults.OpacitySourceRefreshPerTick;
+            SightPawnChecksPerTick = defaults.SightPawnChecksPerTick;
+            SightCleanupPerTick = defaults.SightCleanupPerTick;
+            ViewHalfAngle = defaults.ViewHalfAngle;
+            CloseSightRadius = defaults.CloseSightRadius;
+            ForceCloseDetection = defaults.ForceCloseDetection;
+            WorkPatrolEnabled = defaults.WorkPatrolEnabled;
+            PatrolDwellTicks = defaults.PatrolDwellTicks;
+            ContactMaxGapTicks = defaults.ContactMaxGapTicks;
+            ContactCandidatesPerUpdate = defaults.ContactCandidatesPerUpdate;
+            MaxContactsPerObserver = defaults.MaxContactsPerObserver;
+            ExperimentalFogOverlay = defaults.ExperimentalFogOverlay;
+            ExperimentalPawnConcealment = defaults.ExperimentalPawnConcealment;
+            ExperimentalCombatTargeting = defaults.ExperimentalCombatTargeting;
+            ExperimentalLostContactSearch = defaults.ExperimentalLostContactSearch;
+            ExperimentalDelayedRaidNotice = defaults.ExperimentalDelayedRaidNotice;
+            ExperimentalLookout = defaults.ExperimentalLookout;
+            LookoutRadius = defaults.LookoutRadius;
+            LookoutEfficiency = defaults.LookoutEfficiency;
+            LookoutPenetrateWalls = defaults.LookoutPenetrateWalls;
+            LookoutShiftTicks = defaults.LookoutShiftTicks;
+            LookoutAutoStaffing = defaults.LookoutAutoStaffing;
+            LookoutRestTicks = defaults.LookoutRestTicks;
+            LookoutAlarmEnabled = defaults.LookoutAlarmEnabled;
+            LookoutAlarmCooldownTicks = defaults.LookoutAlarmCooldownTicks;
+            WatchcrowAlarmEnabled = defaults.WatchcrowAlarmEnabled;
+            WatchcrowAlarmCooldownTicks = defaults.WatchcrowAlarmCooldownTicks;
+            FacilityAlarmIntervalTicks = defaults.FacilityAlarmIntervalTicks;
+            ExperimentalWatchcrow = defaults.ExperimentalWatchcrow;
+            WatchcrowRadius = defaults.WatchcrowRadius;
+            WatchcrowEfficiency = defaults.WatchcrowEfficiency;
+            WatchcrowPenetrateWalls = defaults.WatchcrowPenetrateWalls;
+            WatchcrowCapacity = defaults.WatchcrowCapacity;
+            WatchcrowDailyNutrition = defaults.WatchcrowDailyNutrition;
+            WatchcrowRefillThreshold = defaults.WatchcrowRefillThreshold;
+            WatchcrowAllowPlants = defaults.WatchcrowAllowPlants;
+            WatchcrowAllowMeat = defaults.WatchcrowAllowMeat;
+            WatchcrowAllowMeals = defaults.WatchcrowAllowMeals;
+            RaidNoticePause = defaults.RaidNoticePause;
+            RaidNoticeShowFaction = defaults.RaidNoticeShowFaction;
+            RaidNoticeOriginalText = defaults.RaidNoticeOriginalText;
+            RaidNoticeIntervalTicks = defaults.RaidNoticeIntervalTicks;
+            RaidNoticeRetentionTicks = defaults.RaidNoticeRetentionTicks;
+            LostContactSearchTicks = defaults.LostContactSearchTicks;
+            LostContactCooldownTicks = defaults.LostContactCooldownTicks;
+            LostContactSearchRadius = defaults.LostContactSearchRadius;
+            LostContactDwellTicks = defaults.LostContactDwellTicks;
+            ExperimentalSneak = defaults.ExperimentalSneak;
+            ExperimentalNpcSneak = defaults.ExperimentalNpcSneak;
+            NpcSneakRaidProbability = defaults.NpcSneakRaidProbability;
+            NpcSneakDecisionTicks = defaults.NpcSneakDecisionTicks;
+            ExperimentalAttackExposure = defaults.ExperimentalAttackExposure;
+            ExperimentalMeleeContact = defaults.ExperimentalMeleeContact;
+            MeleeContactRadius = defaults.MeleeContactRadius;
+            MeleeContactTicks = defaults.MeleeContactTicks;
+            ExperimentalHearing = defaults.ExperimentalHearing;
+            AttackExposureMultiplier = defaults.AttackExposureMultiplier;
+            AttackExposureTicks = defaults.AttackExposureTicks;
+            NoiseMeleeRadius = defaults.NoiseMeleeRadius;
+            NoiseBowRadius = defaults.NoiseBowRadius;
+            NoiseCrossbowRadius = defaults.NoiseCrossbowRadius;
+            NoiseFirearmRadius = defaults.NoiseFirearmRadius;
+            NoiseUnknownRangedRadius = defaults.NoiseUnknownRangedRadius;
+            NoiseFootstepRadius = defaults.NoiseFootstepRadius;
+            NoiseSneakFootstepRadius = defaults.NoiseSneakFootstepRadius;
+            NoiseExplosionRadius = defaults.NoiseExplosionRadius;
+            NoiseDoorRadius = defaults.NoiseDoorRadius;
+            NoiseFootstepInterval = defaults.NoiseFootstepInterval;
+            NoiseMemoryTicks = defaults.NoiseMemoryTicks;
+            NoiseUncertaintyCells = defaults.NoiseUncertaintyCells;
+            NoiseQueueCapacity = defaults.NoiseQueueCapacity;
+            NoiseEventsPerTick = defaults.NoiseEventsPerTick;
+            NoiseListenersPerEvent = defaults.NoiseListenersPerEvent;
+            NoiseBowOverrides = defaults.NoiseBowOverrides;
+            NoiseCrossbowOverrides = defaults.NoiseCrossbowOverrides;
+            NoiseFirearmOverrides = defaults.NoiseFirearmOverrides;
+            FogScopePlayerHome = defaults.FogScopePlayerHome;
+            FogScopeHostileSettlements = defaults.FogScopeHostileSettlements;
+            FogScopeOtherSettlements = defaults.FogScopeOtherSettlements;
+            FogScopeQuestOrEncounter = defaults.FogScopeQuestOrEncounter;
+            FogScopeOtherMaps = defaults.FogScopeOtherMaps;
+            ShareVisionWithAllies = defaults.ShareVisionWithAllies;
+            FactionSharingRefreshTicks = defaults.FactionSharingRefreshTicks;
+            KnownFogAlpha = defaults.KnownFogAlpha;
+            FogDirtyCellsPerFrame = defaults.FogDirtyCellsPerFrame;
+            FogChunksPerFrame = defaults.FogChunksPerFrame;
+            OverrideFacilityCosts = defaults.OverrideFacilityCosts;
+            LookoutMaterialDef = defaults.LookoutMaterialDef;
+            LookoutMaterialCount = defaults.LookoutMaterialCount;
+            WatchcrowMaterialDef = defaults.WatchcrowMaterialDef;
+            WatchcrowMaterialCount = defaults.WatchcrowMaterialCount;
+            FacilityChecksPerTick = defaults.FacilityChecksPerTick;
+            FacilityCandidatesPerCheck = defaults.FacilityCandidatesPerCheck;
+            Normalize();
+        }
+
+        public void Normalize()
+        {
+            SneakSpeedFactor = SettingsValuePolicy.Clamp(SneakSpeedFactor, 0.05f, 1f, 0.65f);
+            ViewRange = SettingsValuePolicy.Clamp(ViewRange, 1f, 128f, 24f);
+            BaseDetectionRate = SettingsValuePolicy.Clamp(BaseDetectionRate, 0f, 10f, 0.22f);
+            DetectionDecayPerSecond = SettingsValuePolicy.Clamp(DetectionDecayPerSecond, 0f, 10f, 0.12f);
+            DarknessVisibilityFloor = SettingsValuePolicy.Clamp(DarknessVisibilityFloor, 0f, 1f, 0.25f);
+            SneakVisibilityFactor = SettingsValuePolicy.Clamp(SneakVisibilityFactor, 0f, 1f, 0.30f);
+            MovingVisibilityFactor = SettingsValuePolicy.Clamp(MovingVisibilityFactor, 0f, 1f, 0.85f);
+            StationaryVisibilityFactor = SettingsValuePolicy.Clamp(StationaryVisibilityFactor, 0f, 1f, 0.55f);
+            PlantConcealmentWeight = SettingsValuePolicy.Clamp(PlantConcealmentWeight, 0f, 1f, 0.75f);
+            CoverWeight = SettingsValuePolicy.Clamp(CoverWeight, 0f, 1f, 0.75f);
+            NormalMovingVisibility = SettingsValuePolicy.Clamp(NormalMovingVisibility, 0f, 1f, 1f);
+            NormalStationaryVisibility = SettingsValuePolicy.Clamp(NormalStationaryVisibility, 0f, 1f, 0.60f);
+            SneakMovingVisibility = SettingsValuePolicy.Clamp(SneakMovingVisibility, 0f, 1f, 0.40f);
+            SneakStationaryVisibility = SettingsValuePolicy.Clamp(SneakStationaryVisibility, 0f, 1f, 0.25f);
+            PlantVisibilityFloor = SettingsValuePolicy.Clamp(PlantVisibilityFloor, 0f, 1f, 0.35f);
+            CoverVisibilityFloor = SettingsValuePolicy.Clamp(CoverVisibilityFloor, 0f, 1f, 0.50f);
+            MinimumTargetVisibility = SettingsValuePolicy.Clamp(MinimumTargetVisibility, 0.001f, 1f, 0.05f);
+            BodySizeVisibilityMin = SettingsValuePolicy.Clamp(BodySizeVisibilityMin, 0.01f, 4f, 0.30f);
+            BodySizeVisibilityMax = SettingsValuePolicy.Clamp(BodySizeVisibilityMax, 0.01f, 4f, 2f);
+            UpdateIntervalTicks = System.Math.Clamp(UpdateIntervalTicks, 1, 600);
+            KnowledgeMemoryTicks = System.Math.Clamp(KnowledgeMemoryTicks, 0, 60000);
+            OpacityInitCellsPerTick = System.Math.Clamp(OpacityInitCellsPerTick, 32, 4096);
+            OpacityChangesPerTick = System.Math.Clamp(OpacityChangesPerTick, 1, 512);
+            OpacityAuditCellsPerTick = System.Math.Clamp(OpacityAuditCellsPerTick, 0, 256);
+            OpacitySourceRefreshPerTick = System.Math.Clamp(OpacitySourceRefreshPerTick, 1, 32);
+            SightPawnChecksPerTick = System.Math.Clamp(SightPawnChecksPerTick, 1, 64);
+            SightCleanupPerTick = System.Math.Clamp(SightCleanupPerTick, 1, 64);
+            ViewHalfAngle = System.Math.Clamp(ViewHalfAngle, 0, 180);
+            CloseSightRadius = System.Math.Clamp(CloseSightRadius, 0, 8);
+            PatrolDwellTicks = System.Math.Clamp(PatrolDwellTicks, 0, 600);
+            ContactMaxGapTicks = System.Math.Clamp(ContactMaxGapTicks, 1, 3600);
+            ContactCandidatesPerUpdate = System.Math.Clamp(ContactCandidatesPerUpdate, 1, 256);
+            MaxContactsPerObserver = System.Math.Clamp(MaxContactsPerObserver, 1, 1024);
+            LookoutRadius = System.Math.Clamp(LookoutRadius, 1, 128);
+            LookoutEfficiency = SettingsValuePolicy.Clamp(LookoutEfficiency, 0f, 10f, 1.5f);
+            LookoutShiftTicks = System.Math.Clamp(LookoutShiftTicks, 60, 60000);
+            LookoutRestTicks = System.Math.Clamp(LookoutRestTicks, 0, 60000);
+            LookoutAlarmCooldownTicks = System.Math.Clamp(LookoutAlarmCooldownTicks, 1, 6000000);
+            WatchcrowAlarmCooldownTicks = System.Math.Clamp(WatchcrowAlarmCooldownTicks, 1, 6000000);
+            FacilityAlarmIntervalTicks = System.Math.Clamp(FacilityAlarmIntervalTicks, 0, 60000);
+            WatchcrowRadius = System.Math.Clamp(WatchcrowRadius, 1, 128);
+            WatchcrowEfficiency = SettingsValuePolicy.Clamp(WatchcrowEfficiency, 0f, 10f, 1.2f);
+            WatchcrowCapacity = SettingsValuePolicy.Clamp(WatchcrowCapacity, 0.01f, 100f, 2f);
+            WatchcrowDailyNutrition = SettingsValuePolicy.Clamp(WatchcrowDailyNutrition, 0f, 100f, 0.5f);
+            WatchcrowRefillThreshold = SettingsValuePolicy.Clamp(WatchcrowRefillThreshold, 0f, 100f, 1f);
+            RaidNoticeIntervalTicks = System.Math.Clamp(RaidNoticeIntervalTicks, 0, 60000);
+            RaidNoticeRetentionTicks = System.Math.Clamp(RaidNoticeRetentionTicks, 6000, 6000000);
+            LostContactSearchTicks = System.Math.Clamp(LostContactSearchTicks, 1, 60000);
+            LostContactCooldownTicks = System.Math.Clamp(LostContactCooldownTicks, 1, 60000);
+            LostContactSearchRadius = System.Math.Clamp(LostContactSearchRadius, 1, 8);
+            LostContactDwellTicks = System.Math.Clamp(LostContactDwellTicks, 1, 600);
+            NpcSneakRaidProbability = SettingsValuePolicy.Clamp(NpcSneakRaidProbability, 0f, 1f, 0.25f);
+            NpcSneakDecisionTicks = System.Math.Clamp(NpcSneakDecisionTicks, 1, 6000);
+            MeleeContactRadius = System.Math.Clamp(MeleeContactRadius, 1, 8);
+            MeleeContactTicks = System.Math.Clamp(MeleeContactTicks, 1, 6000);
+            AttackExposureMultiplier = SettingsValuePolicy.Clamp(AttackExposureMultiplier, 1f, 20f, 2f);
+            AttackExposureTicks = System.Math.Clamp(AttackExposureTicks, 1, 6000);
+            NoiseMeleeRadius = System.Math.Clamp(NoiseMeleeRadius, 0, 128);
+            NoiseBowRadius = System.Math.Clamp(NoiseBowRadius, 0, 128);
+            NoiseCrossbowRadius = System.Math.Clamp(NoiseCrossbowRadius, 0, 128);
+            NoiseFirearmRadius = System.Math.Clamp(NoiseFirearmRadius, 0, 128);
+            NoiseUnknownRangedRadius = System.Math.Clamp(NoiseUnknownRangedRadius, 0, 128);
+            NoiseFootstepRadius = System.Math.Clamp(NoiseFootstepRadius, 0, 128);
+            NoiseSneakFootstepRadius = System.Math.Clamp(NoiseSneakFootstepRadius, 0, 128);
+            NoiseExplosionRadius = System.Math.Clamp(NoiseExplosionRadius, 0, 128);
+            NoiseDoorRadius = System.Math.Clamp(NoiseDoorRadius, 0, 128);
+            NoiseFootstepInterval = System.Math.Clamp(NoiseFootstepInterval, 1, 6000);
+            NoiseMemoryTicks = System.Math.Clamp(NoiseMemoryTicks, 1, 6000);
+            NoiseUncertaintyCells = System.Math.Clamp(NoiseUncertaintyCells, 1, 64);
+            NoiseQueueCapacity = System.Math.Clamp(NoiseQueueCapacity, 1, 1024);
+            NoiseEventsPerTick = System.Math.Clamp(NoiseEventsPerTick, 1, 64);
+            NoiseListenersPerEvent = System.Math.Clamp(NoiseListenersPerEvent, 1, 1024);
+            FactionSharingRefreshTicks = System.Math.Clamp(FactionSharingRefreshTicks, 1, 600);
+            KnownFogAlpha = System.Math.Clamp(KnownFogAlpha, 0, 255);
+            FogDirtyCellsPerFrame = System.Math.Clamp(FogDirtyCellsPerFrame, 1, 8192);
+            FogChunksPerFrame = System.Math.Clamp(FogChunksPerFrame, 1, 32);
+            LookoutMaterialCount = System.Math.Clamp(LookoutMaterialCount, 1, 10000);
+            WatchcrowMaterialCount = System.Math.Clamp(WatchcrowMaterialCount, 1, 10000);
+            FacilityChecksPerTick = System.Math.Clamp(FacilityChecksPerTick, 1, 32);
+            FacilityCandidatesPerCheck = System.Math.Clamp(FacilityCandidatesPerCheck, 1, 1024);
+            BodySizeVisibilityMax = System.Math.Max(BodySizeVisibilityMin, BodySizeVisibilityMax);
+            WatchcrowRefillThreshold = System.Math.Min(WatchcrowCapacity, WatchcrowRefillThreshold);
+            NoiseBowOverrides ??= "";
+            NoiseCrossbowOverrides ??= "";
+            NoiseFirearmOverrides ??= "";
+            LookoutMaterialDef = string.IsNullOrWhiteSpace(LookoutMaterialDef) ? "WoodLog" : LookoutMaterialDef.Trim();
+            WatchcrowMaterialDef = string.IsNullOrWhiteSpace(WatchcrowMaterialDef) ? "WoodLog" : WatchcrowMaterialDef.Trim();
+        }
+
+        // Comparing typed fields rather than a lossy hash: no false cache hits.
+        internal bool SamePerceptionAs(MedievalStealthSettings other) =>
+            other != null &&
+            Enabled == other.Enabled &&
+            ViewRange == other.ViewRange &&
+            BaseDetectionRate == other.BaseDetectionRate &&
+            DetectionDecayPerSecond == other.DetectionDecayPerSecond &&
+            DarknessVisibilityFloor == other.DarknessVisibilityFloor &&
+            NormalMovingVisibility == other.NormalMovingVisibility &&
+            NormalStationaryVisibility == other.NormalStationaryVisibility &&
+            SneakMovingVisibility == other.SneakMovingVisibility &&
+            SneakStationaryVisibility == other.SneakStationaryVisibility &&
+            PlantVisibilityFloor == other.PlantVisibilityFloor &&
+            CoverVisibilityFloor == other.CoverVisibilityFloor &&
+            MinimumTargetVisibility == other.MinimumTargetVisibility &&
+            BodySizeVisibilityMin == other.BodySizeVisibilityMin &&
+            BodySizeVisibilityMax == other.BodySizeVisibilityMax &&
+            KnowledgeMemoryTicks == other.KnowledgeMemoryTicks &&
+            PreserveVanillaExploration == other.PreserveVanillaExploration &&
+            ViewHalfAngle == other.ViewHalfAngle &&
+            CloseSightRadius == other.CloseSightRadius &&
+            ForceCloseDetection == other.ForceCloseDetection &&
+            ContactMaxGapTicks == other.ContactMaxGapTicks &&
+            ExperimentalLookout == other.ExperimentalLookout &&
+            LookoutRadius == other.LookoutRadius &&
+            LookoutEfficiency == other.LookoutEfficiency &&
+            LookoutPenetrateWalls == other.LookoutPenetrateWalls &&
+            ExperimentalWatchcrow == other.ExperimentalWatchcrow &&
+            WatchcrowRadius == other.WatchcrowRadius &&
+            WatchcrowEfficiency == other.WatchcrowEfficiency &&
+            WatchcrowPenetrateWalls == other.WatchcrowPenetrateWalls &&
+            ExperimentalSneak == other.ExperimentalSneak &&
+            ExperimentalNpcSneak == other.ExperimentalNpcSneak &&
+            ExperimentalAttackExposure == other.ExperimentalAttackExposure &&
+            ExperimentalMeleeContact == other.ExperimentalMeleeContact &&
+            ExperimentalHearing == other.ExperimentalHearing &&
+            FogScopePlayerHome == other.FogScopePlayerHome &&
+            FogScopeHostileSettlements == other.FogScopeHostileSettlements &&
+            FogScopeOtherSettlements == other.FogScopeOtherSettlements &&
+            FogScopeQuestOrEncounter == other.FogScopeQuestOrEncounter &&
+            FogScopeOtherMaps == other.FogScopeOtherMaps &&
+            ShareVisionWithAllies == other.ShareVisionWithAllies;
+
+        internal MedievalStealthSettings Snapshot() => (MedievalStealthSettings)MemberwiseClone();
 
         public override void ExposeData()
         {
@@ -238,6 +509,14 @@ namespace MedievalStealth
             Scribe_Values.Look(ref KnownFogAlpha, "knownFogAlpha", 150);
             Scribe_Values.Look(ref FogDirtyCellsPerFrame, "fogDirtyCellsPerFrame", 2048);
             Scribe_Values.Look(ref FogChunksPerFrame, "fogChunksPerFrame", 4);
+            Scribe_Values.Look(ref OverrideFacilityCosts, "overrideFacilityCosts", false);
+            Scribe_Values.Look(ref LookoutMaterialDef, "lookoutMaterialDef", "WoodLog");
+            Scribe_Values.Look(ref LookoutMaterialCount, "lookoutMaterialCount", 45);
+            Scribe_Values.Look(ref WatchcrowMaterialDef, "watchcrowMaterialDef", "WoodLog");
+            Scribe_Values.Look(ref WatchcrowMaterialCount, "watchcrowMaterialCount", 75);
+            Scribe_Values.Look(ref FacilityChecksPerTick, "facilityChecksPerTick", 2);
+            Scribe_Values.Look(ref FacilityCandidatesPerCheck, "facilityCandidatesPerCheck", 256);
+            if (Scribe.mode == LoadSaveMode.PostLoadInit) Normalize();
         }
     }
 }

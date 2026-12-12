@@ -172,6 +172,7 @@ namespace MedievalStealth
         private readonly List<int> facilityIds = new List<int>();
         private readonly List<Pawn> facilityNearby = new List<Pawn>();
         private int facilityCursor;
+        private int appliedPerceptionRevision = MedievalStealthMod.PerceptionRevision;
         private readonly FacilityAlarmPolicy facilityAlarmPolicy = new FacilityAlarmPolicy();
         private Dictionary<string, int> facilityAlarmGroups = new Dictionary<string, int>();
         private int facilityAlarmNextAllowed;
@@ -243,7 +244,7 @@ namespace MedievalStealth
 
         private void UpdateFacilities(MedievalStealthSettings config, int now)
         {
-            int checks = Math.Min(facilityIds.Count, 2);
+            int checks = Math.Min(facilityIds.Count, Mathf.Clamp(config.FacilityChecksPerTick, 1, 32));
             for (int i = 0; i < checks && facilityIds.Count > 0; i++)
             {
                 if (facilityCursor >= facilityIds.Count) facilityCursor = 0;
@@ -263,7 +264,8 @@ namespace MedievalStealth
                 int maxContacts = Mathf.Clamp(config.MaxContactsPerObserver, 1, 1024);
                 state.Book.Prune(now, Mathf.Clamp(config.KnowledgeMemoryTicks, 0, 60000), maxAge);
                 var origin = source.Position;
-                pawnIndex.QueryBounded(origin.x, origin.z, state.Radius, 256, facilityNearby);
+                pawnIndex.QueryBounded(origin.x, origin.z, state.Radius,
+                    Mathf.Clamp(config.FacilityCandidatesPerCheck, 1, 1024), facilityNearby);
                 int pairBudget = Math.Min(facilityNearby.Count, Mathf.Clamp(config.ContactCandidatesPerUpdate, 1, 256));
                 for (int j = 0; j < pairBudget; j++)
                 {
@@ -431,6 +433,13 @@ namespace MedievalStealth
         public override void MapComponentTick()
         {
             var config = MedievalStealthMod.Config;
+            if (appliedPerceptionRevision != MedievalStealthMod.PerceptionRevision)
+            {
+                // Preserve explored cells, pending raid notices and alarm
+                // cooldowns. Rebuild geometry and contacts using existing tick budgets.
+                ResetTransient();
+                appliedPerceptionRevision = MedievalStealthMod.PerceptionRevision;
+            }
             raidNotices.Tick(config, config.Enabled && config.ExperimentalDelayedRaidNotice && InFogScope(config),
                 Find.TickManager.TicksGame);
             if (!config.Enabled || !config.ExperimentalSneak || !config.ExperimentalNpcSneak)
