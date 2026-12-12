@@ -52,6 +52,12 @@ namespace MedievalStealth
                 "MFSF_FogPreviewDesc".Translate());
             listing.CheckboxLabeled("MFSF_PawnConcealment".Translate(), ref Settings.ExperimentalPawnConcealment,
                 "MFSF_PawnConcealmentDesc".Translate());
+            listing.Label("MFSF_FogMapScope".Translate());
+            listing.CheckboxLabeled("MFSF_FogScopeHome".Translate(), ref Settings.FogScopePlayerHome);
+            listing.CheckboxLabeled("MFSF_FogScopeHostile".Translate(), ref Settings.FogScopeHostileSettlements);
+            listing.CheckboxLabeled("MFSF_FogScopeSettlement".Translate(), ref Settings.FogScopeOtherSettlements);
+            listing.CheckboxLabeled("MFSF_FogScopeQuest".Translate(), ref Settings.FogScopeQuestOrEncounter);
+            listing.CheckboxLabeled("MFSF_FogScopeOther".Translate(), ref Settings.FogScopeOtherMaps);
             listing.Label("MFSF_KnownFogAlpha".Translate(Settings.KnownFogAlpha));
             Settings.KnownFogAlpha = Mathf.RoundToInt(listing.Slider(Settings.KnownFogAlpha, 0f, 255f));
             listing.End();
