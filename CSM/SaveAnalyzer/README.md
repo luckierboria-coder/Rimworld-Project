@@ -313,3 +313,22 @@ Each JSONL record has `recordType` equal to `node` or `edge`. Node records retai
 External API catalog entries provide signatures and parameter names but not method bodies, so a single-assembly graph does not traverse external assembly methods. `calli`, reflection, Harmony patches, dynamic dispatch targets and runtime callback registration remain unresolved unless separately established. A `callvirt` edge traverses only its statically referenced target; it does not resolve the runtime override.
 
 Traversal safety limits are explicit: 100,000 reachable methods, 1,000,000 edges and depth 96. If any limit is reached, the manifest sets `callGraphTruncated=true` and records the reason; the graph must then be treated as incomplete. The graph is static evidence, not proof that any method ran or that Scribe completed successfully.
+
+### M1.6-C.1 — Active Mod Def source catalog and save candidate correlation
+
+Use the new read-only command:
+
+    CSM.SaveAnalyzer.exe inspect-defs --save "Colony.rws" --mods-config "Config/ModsConfig.xml" --mods-root "RimWorld/Data/Core" --mods-root "RimWorld/Mods" --mods-root "Workshop/content/294100" --game-version 1.7.4985 --out "CSM-Def-Catalog"
+
+Repeat `--mods-root` for each directory that contains active Mod roots. A supplied root is treated as a single Mod when it directly contains `About/About.xml`; otherwise its immediate child directories are checked for that file. Each root is mapped by the `packageId` in `About/About.xml`, then selected in the exact `ModsConfig.xml` activeMods order. Missing and duplicate package roots are reported, not guessed.
+
+If a Mod has `loadFolders.xml`, `--game-version` is required. The analyzer selects the matching `vMajor.Minor` group and scans the listed content folders. It does not guess a version folder when the required group is missing.
+
+Outputs:
+- `.defs.jsonl` — direct XML Def declarations, Def type, DefName, package order, source file SHA-256, load folder, abstract/ParentName metadata.
+- `.patches.jsonl` — PatchOperation type, XPath/condition candidates, source provenance and explicit `catalogued-not-applied` status.
+- `.def-references.jsonl` — the complete Def-reference candidate stream from the verified Scribe index archive, correlated with pre-patch Def declarations.
+- `.issues.jsonl`, `.manifest.json` and `.md` — package-root/load-folder/XML issues, input fingerprints, record hashes/counts and completeness flags.
+- `.inventory/SAVE-index.zip` — the complete verified Scribe index archive used as the candidate source.
+
+A unique name match is not a verified DefDatabase lookup. The save values are still scalar/field-name candidates; the analyzer does not execute Scribe, apply PatchOperations, run BackCompatibility or validate runtime DefDatabase registration. Patch effects are deliberately left unknown until M1.6-C.2.
