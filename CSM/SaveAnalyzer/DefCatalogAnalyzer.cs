@@ -1021,6 +1021,41 @@ internal static partial class DefCatalogAnalyzer
         foreach (var document in coverageRows)
             document.Dispose();
 
+        var duplicatePackageRoot = Path.Combine(tempDirectory, "def-catalog-duplicate-package-root");
+        Directory.CreateDirectory(Path.Combine(duplicatePackageRoot, "About"));
+        var duplicateAboutPath = Path.Combine(duplicatePackageRoot, "About", "About.xml");
+        File.WriteAllText(duplicateAboutPath,
+            "<ModMetaData><name>Duplicate CSM Fixture</name><packageId>example.csm.def-fixture</packageId></ModMetaData>");
+        var duplicateCoveragePath = AnalyzeModCoverage(
+            [
+                new ModRoot("example.csm.def-fixture", "CSM Def Fixture", root,
+                    HashFile(Path.Combine(root, "About", "About.xml"))),
+                new ModRoot("example.csm.def-fixture", "Duplicate CSM Fixture", duplicatePackageRoot,
+                    HashFile(duplicateAboutPath))
+            ],
+            ["example.csm.def-fixture", "example.csm.missing-fixture"],
+            ["example.csm.def-fixture", "example.csm.missing-fixture"],
+            loadOrderMatchesConfig: true,
+            [],
+            [],
+            Path.Combine(tempDirectory, "def-catalog-output", "duplicate-package-coverage"),
+            []);
+        var duplicateCoverageRows = File.ReadLines(duplicateCoveragePath)
+            .Select(line => JsonDocument.Parse(line))
+            .ToList();
+        var duplicatePackageRow = duplicateCoverageRows.Single(document =>
+            document.RootElement.GetProperty("packageId").GetString() == "example.csm.def-fixture");
+        var missingPackageRow = duplicateCoverageRows.Single(document =>
+            document.RootElement.GetProperty("packageId").GetString() == "example.csm.missing-fixture");
+        var duplicateRootIsAmbiguous = duplicatePackageRow.RootElement.GetProperty("rootStatus").GetString() ==
+            "active-root-ambiguous" && duplicatePackageRow.RootElement.GetProperty("duplicatePackageId").GetBoolean();
+        var missingPackageIsReported = missingPackageRow.RootElement.GetProperty("rootStatus").GetString() ==
+            "active-root-missing";
+        foreach (var document in duplicateCoverageRows)
+            document.Dispose();
+        if (duplicateRootIsAmbiguous != true || !missingPackageIsReported)
+            throw new InvalidOperationException("M2 package coverage did not report duplicate PackageIds and missing active roots.");
+
         var effectiveXml = File.ReadAllText(result.EffectiveDefinitionsXmlPath);
         var effectDocuments = File.ReadLines(result.PatchEffectsPath)
             .Select(line => JsonDocument.Parse(line))
