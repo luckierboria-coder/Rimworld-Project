@@ -38,5 +38,5 @@
   <MFSF_WorkPatrolGiver>Patrol route</MFSF_WorkPatrolGiver>
   <MFSF_PatrolReport>Patrolling to waypoint.</MFSF_PatrolReport>
   <MFSF_PatrolMarker>Patrol waypoint</MFSF_PatrolMarker>
-  <MFSF_PatrolMarkerDesc>A waypoint visited by colonists assigned to Patrol work. Waypoint order follows placement order.</MFSF_PatrolMarkerDesc>
+  <MFSF_PatrolMarkerDesc>A waypoint visited by colonists assigned to Patrol work. Waypoint order follows marker creation order.</MFSF_PatrolMarkerDesc>
 </LanguageData>
