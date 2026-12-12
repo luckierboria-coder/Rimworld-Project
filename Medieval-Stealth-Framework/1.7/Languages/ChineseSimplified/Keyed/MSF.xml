@@ -38,5 +38,5 @@
   <MFSF_WorkPatrolGiver>巡逻路线</MFSF_WorkPatrolGiver>
   <MFSF_PatrolReport>正在前往巡逻点。</MFSF_PatrolReport>
   <MFSF_PatrolMarker>巡逻点</MFSF_PatrolMarker>
-  <MFSF_PatrolMarkerDesc>分配巡逻工作的殖民者会依次访问此标记。巡逻顺序按照放置顺序排列。</MFSF_PatrolMarkerDesc>
+  <MFSF_PatrolMarkerDesc>分配巡逻工作的殖民者会依次访问此标记。巡逻顺序按照巡逻点创建顺序排列。</MFSF_PatrolMarkerDesc>
 </LanguageData>
