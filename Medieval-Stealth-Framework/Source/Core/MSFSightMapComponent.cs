@@ -19,6 +19,7 @@ namespace MedievalStealth
         private readonly List<Pawn> nearby = new List<Pawn>();
         private readonly Dictionary<int, ObserverContacts> contactBooks = new Dictionary<int, ObserverContacts>();
         private readonly FactionContactIndex factionContacts = new FactionContactIndex();
+        private readonly Dictionary<int, FactionShareCache> factionShareCaches = new Dictionary<int, FactionShareCache>();
         private bool[] initialOpacity;
         private int initCursor, pawnCursor, cleanupCursor, auditCursor;
         private string savedExploration;
@@ -337,9 +338,10 @@ namespace MedievalStealth
             return false;
         }
 
-        private bool CanIndex(Pawn pawn) =>
-            pawn != null && pawn.Spawned && pawn.Map == map && !pawn.Dead &&
-            pawn.Faction != null && InBounds(pawn.Position);
+        private bool CanBeDetected(Pawn pawn) =>
+            pawn != null && pawn.Spawned && pawn.Map == map && !pawn.Dead && InBounds(pawn.Position);
+
+        private bool CanIndex(Pawn pawn) => CanBeDetected(pawn) && pawn.Faction != null;
 
         private static int FacingSector(Pawn pawn)
         {
@@ -352,6 +354,36 @@ namespace MedievalStealth
         {
             factionContacts.Remove(id);
             contactBooks.Remove(id);
+        }
+
+        private sealed class FactionShareCache
+        {
+            internal int LastRefreshTick = int.MinValue;
+            internal readonly List<int> FactionIds = new List<int>();
+        }
+
+        private IReadOnlyList<int> SharingFactionIds(Faction faction, MedievalStealthSettings config, int now)
+        {
+            if (!factionShareCaches.TryGetValue(faction.loadID, out var cache))
+                factionShareCaches.Add(faction.loadID, cache = new FactionShareCache());
+            int interval = Mathf.Clamp(config.FactionSharingRefreshTicks, 1, 6000);
+            if (cache.LastRefreshTick != int.MinValue && (long)now - cache.LastRefreshTick < interval)
+                return cache.FactionIds;
+            cache.FactionIds.Clear();
+            cache.FactionIds.Add(faction.loadID);
+            if (config.ShareVisionWithAllies && Find.FactionManager != null)
+            {
+                var all = Find.FactionManager.AllFactionsListForReading;
+                for (int i = 0; i < all.Count; i++)
+                {
+                    var other = all[i];
+                    if (other == null || other == faction) continue;
+                    if (faction.RelationKindWith(other) == FactionRelationKind.Ally)
+                        cache.FactionIds.Add(other.loadID);
+                }
+            }
+            cache.LastRefreshTick = now;
+            return cache.FactionIds;
         }
 
         private sealed class ObserverContacts
@@ -392,7 +424,7 @@ namespace MedievalStealth
             {
                 if (state.NextCandidate >= nearby.Count) state.NextCandidate = 0;
                 var target = nearby[state.NextCandidate++];
-                if (!CanIndex(target) || target == observer || !observer.HostileTo(target.Faction)) continue;
+                if (!CanBeDetected(target) || target == observer || target.Faction == observer.Faction) continue;
                 int cell = Index(target.Position);
                 float rate = 0f;
                 if (registry.SourceSees(id, origin.x, origin.z, sector, cell))
@@ -423,8 +455,8 @@ namespace MedievalStealth
         // Experimental read-only interfaces; no combat/render consumer yet.
         internal bool IsContactConfirmed(Pawn observer, Pawn target)
         {
-            if (!Ready || !CanObserve(observer) || !CanIndex(target) ||
-                observer == target || !observer.HostileTo(target.Faction) ||
+            if (!Ready || !CanObserve(observer) || !CanBeDetected(target) ||
+                observer == target || target.Faction == observer.Faction ||
                 !contactBooks.TryGetValue(observer.thingIDNumber, out var state) ||
                 state.FactionId != observer.Faction.loadID) return false;
             var config = MedievalStealthMod.Config;
@@ -437,15 +469,21 @@ namespace MedievalStealth
         // never obtains contact just because a target stands in explored terrain.
         internal bool IsFactionContactConfirmed(Faction faction, Pawn target)
         {
-            if (!Ready || faction == null || !CanIndex(target) ||
-                !factionContacts.TryGetWitnesses(faction.loadID, target.thingIDNumber, out var witnesses))
-                return false;
-            foreach (int id in witnesses)
+            if (!Ready || faction == null || !CanBeDetected(target)) return false;
+            var config = MedievalStealthMod.Config;
+            var sharingFactions = SharingFactionIds(faction, config, Find.TickManager.TicksGame);
+            for (int f = 0; f < sharingFactions.Count; f++)
             {
-                if (!slots.TryGetValue(id, out int slot)) continue;
-                var observer = registered[slot];
-                if (observer.Faction == faction && IsContactConfirmed(observer, target))
-                    return true;
+                int sourceFactionId = sharingFactions[f];
+                if (!factionContacts.TryGetWitnesses(sourceFactionId, target.thingIDNumber, out var witnesses))
+                    continue;
+                foreach (int id in witnesses)
+                {
+                    if (!slots.TryGetValue(id, out int slot)) continue;
+                    var observer = registered[slot];
+                    if (observer.Faction != null && observer.Faction.loadID == sourceFactionId &&
+                        IsContactConfirmed(observer, target)) return true;
+                }
             }
             return false;
         }
