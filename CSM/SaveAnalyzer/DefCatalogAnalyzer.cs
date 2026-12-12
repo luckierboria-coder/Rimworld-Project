@@ -46,6 +46,11 @@ internal sealed record DefCatalogInspectionResult(
     int DuplicateCandidateCount,
     int MissingCandidateCount,
     int TypeHintMismatchCount,
+    int UniquePostPatchCandidateCount,
+    int DuplicatePostPatchCandidateCount,
+    int MissingPostPatchCandidateCount,
+    int InactiveSourceCandidateCount,
+    int PatchAffectedCandidateCount,
     string IndexArchivePath,
     string DefinitionsPath,
     string PatchOperationsPath,
@@ -53,6 +58,7 @@ internal sealed record DefCatalogInspectionResult(
     string EffectiveDefinitionsXmlPath,
     string PatchEffectsPath,
     string ResolutionsPath,
+    string PostPatchResolutionsPath,
     string IssuesPath,
     string ManifestPath,
     string MarkdownPath);
@@ -73,6 +79,20 @@ internal static partial class DefCatalogAnalyzer
         string LoadFolder,
         bool IsAbstract,
         string? ParentName);
+    private sealed record EffectiveDefCandidate(
+        string? DefName,
+        string? DefinitionName,
+        string DefType,
+        string? PackageId,
+        string? ModName,
+        int? PackageOrder,
+        string? SourceFile,
+        string? SourceFileSha256,
+        string? LoadFolder,
+        bool IsAbstract,
+        string? ParentName,
+        List<JsonElement> PatchHistory,
+        string EffectiveXmlSha256);
     private sealed record PatchOperation(
         string OperationClass,
         string? XPath,
@@ -118,6 +138,7 @@ internal static partial class DefCatalogAnalyzer
         var definitionsPath = prefix + ".defs.jsonl";
         var patchOperationsPath = prefix + ".patches.jsonl";
         var resolutionsPath = prefix + ".def-references.jsonl";
+        var postPatchResolutionsPath = prefix + ".postpatch-def-references.jsonl";
         var issuesPath = prefix + ".issues.jsonl";
         var manifestPath = prefix + ".manifest.json";
         var markdownPath = prefix + ".md";
