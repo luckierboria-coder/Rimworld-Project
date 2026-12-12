@@ -24,4 +24,7 @@
   <MFSF_FogScopeSettlement>Other settlements</MFSF_FogScopeSettlement>
   <MFSF_FogScopeQuest>Quest and encounter maps</MFSF_FogScopeQuest>
   <MFSF_FogScopeOther>Other maps</MFSF_FogScopeOther>
+  <MFSF_ShareVisionWithAllies>Share vision with allied factions</MFSF_ShareVisionWithAllies>
+  <MFSF_ShareVisionWithAlliesDesc>Allied observers share currently confirmed contacts. Neutral factions do not share.</MFSF_ShareVisionWithAlliesDesc>
+  <MFSF_FactionSharingRefresh>Alliance relation refresh interval: {0} ticks</MFSF_FactionSharingRefresh>
 </LanguageData>
