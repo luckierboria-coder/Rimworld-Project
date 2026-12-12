@@ -61,6 +61,7 @@ internal static partial class DefCatalogAnalyzer
     private static PatchSimulationResult SimulatePatchOperations(
         IReadOnlyList<(ModRoot Root, ContentFolder Folder, int PackageOrder)> activeContentFolders,
         IReadOnlyList<ModRoot> discoveredRoots,
+        bool sourceCatalogComplete,
         string outputPrefix)
     {
         var effectiveDefinitionsPath = outputPrefix + ".effective-defs.jsonl";
@@ -69,6 +70,7 @@ internal static partial class DefCatalogAnalyzer
         var issues = new List<object>();
         var definitionsDocument = new XDocument(new XElement("Defs"));
         var provenance = new Dictionary<XElement, DefProvenance>();
+        var definitionSourceComplete = true;
         var conditionContext = new PatchConditionContext(
             activeContentFolders.Select(item => item.Root.ModName)
                 .Where(name => !string.IsNullOrWhiteSpace(name))
@@ -115,6 +117,7 @@ internal static partial class DefCatalogAnalyzer
                 }
                 catch (Exception ex)
                 {
+                    definitionSourceComplete = false;
                     issues.Add(new
                     {
                         status = "patch-simulation-def-source-unreadable",
@@ -131,8 +134,8 @@ internal static partial class DefCatalogAnalyzer
         var failedCount = 0;
         var unsupportedCount = 0;
         var skippedCount = 0;
-        var simulationComplete = true;
-        var simulationBlocked = false;
+        var simulationComplete = sourceCatalogComplete && definitionSourceComplete;
+        var simulationBlocked = !simulationComplete;
 
         using (var effectsWriter = new StreamWriter(patchEffectsPath, false, new UTF8Encoding(false)))
         {
@@ -191,7 +194,7 @@ internal static partial class DefCatalogAnalyzer
                         {
                             skippedCount++;
                             status = "skipped-after-unsupported-or-unreadable-patch-effect";
-                            reason = "An earlier unsupported or unreadable patch may have changed the aggregate Def XML.";
+                            reason = "The aggregate Def XML is incomplete or an earlier unsupported/unreadable patch may have changed it; later operations are not simulated.";
                         }
                         else
                         {
