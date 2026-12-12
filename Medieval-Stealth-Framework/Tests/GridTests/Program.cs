@@ -101,3 +101,5 @@ try
 catch (ArgumentException) { }
 Require(restoredGrid.IsExplored(62), "Invalid snapshot must not destroy memory");
 Console.WriteLine("MFSF exploration snapshot: round-trip, merge, partial restore and invalid input checks passed.");
+
+PerceptionTests.Run();
