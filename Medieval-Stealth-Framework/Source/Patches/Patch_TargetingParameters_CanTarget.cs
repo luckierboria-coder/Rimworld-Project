@@ -15,12 +15,17 @@ namespace MedievalStealth.Patches
         private static bool Prefix(TargetingParameters __instance, TargetInfo targ, ref bool __result)
         {
             var config = MedievalStealthMod.Config;
-            if (!config.Enabled || !config.ExperimentalCombatTargeting ||
-                !IsHostileAttackQuery(__instance)) return true;
+            if (!config.Enabled || !config.ExperimentalCombatTargeting) return true;
+
+            var targeter = Find.Targeter;
+            bool directVerbTargeting = targeter?.targetingVerb != null;
+            bool draftedRightClick = FloatMenuMakerMap.makingFor != null;
+            if (!directVerbTargeting &&
+                (!draftedRightClick || !IsHostileAttackQuery(__instance))) return true;
 
             Thing observerThing = FloatMenuMakerMap.makingFor;
-            if (observerThing == null && Find.Targeter?.targetingVerb != null)
-                observerThing = Find.Targeter.targetingVerb.caster;
+            if (observerThing == null && directVerbTargeting)
+                observerThing = targeter.targetingVerb.caster;
 
             Pawn target = targ.Thing as Pawn;
             if (observerThing == null || !observerThing.Spawned ||
