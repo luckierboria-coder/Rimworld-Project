@@ -440,6 +440,7 @@ namespace MedievalStealth
                 if (!CanBeDetected(target) || target == observer || target.Faction == observer.Faction) continue;
                 int cell = Index(target.Position);
                 float rate = 0f;
+                bool forceCloseDetection = false;
                 if (registry.SourceSees(id, origin.x, origin.z, sector, cell))
                 {
                     float distance = (target.Position - origin).LengthHorizontal;
@@ -448,6 +449,8 @@ namespace MedievalStealth
                     float cover = 1f - Mathf.Clamp01(CoverUtility.CalculateOverallBlockChance(target, origin, map)
                         * Mathf.Clamp01(config.CoverWeight));
                     float sight = Mathf.Clamp01(observer.health.capacities.GetLevel(PawnCapacityDefOf.Sight));
+                    forceCloseDetection = config.ForceCloseDetection &&
+                        distance <= Mathf.Clamp(config.CloseSightRadius, 0, radius) && sight > 0.01f;
                     rate = Mathf.Max(0f, config.BaseDetectionRate) * geometry * cover * sight
                         * MSFPerception.TargetVisibility(target, map, config);
                 }
@@ -455,6 +458,9 @@ namespace MedievalStealth
                     float.IsFinite(rate) ? Mathf.Max(0f, rate) : 0f,
                     float.IsFinite(config.DetectionDecayPerSecond) ? Mathf.Max(0f, config.DetectionDecayPerSecond) : 0f,
                     maxAge, Mathf.Clamp(config.MaxContactsPerObserver, 1, 1024));
+                if (forceCloseDetection)
+                    state.Book.ForceConfirm(target.thingIDNumber, originIndex, cell, now,
+                        Mathf.Clamp(config.MaxContactsPerObserver, 1, 1024));
             }
             PublishContacts(id, faction, state, now, maxAge);
         }
