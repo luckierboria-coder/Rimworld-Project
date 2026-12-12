@@ -642,11 +642,11 @@ internal static partial class DefCatalogAnalyzer
         }
         if (!result.SourceCatalogComplete || !result.SaveLoadOrderMatchesConfig ||
             result.DefDefinitionCount != 4 || result.DuplicateDefNameGroupCount != 1 ||
-            result.MatchedActivePackageRootCount != 2 || result.PatchOperationCount != 7 ||
-            !foundFindModDisplayName || result.PatchEffectsApplied ||
+            result.MatchedActivePackageRootCount != 2 || result.PatchOperationCount != 24 ||
+            !foundFindModDisplayName || !result.PatchEffectsApplied ||
             !result.PatchEffectsSimulated || result.PatchSimulationComplete ||
-            result.AppliedPatchOperationCount != 5 || result.FailedPatchOperationCount != 0 ||
-            result.UnsupportedPatchOperationCount != 1 || result.SkippedPatchOperationCount != 0 ||
+            result.AppliedPatchOperationCount != 12 || result.FailedPatchOperationCount != 0 ||
+            result.UnsupportedPatchOperationCount != 1 || result.SkippedPatchOperationCount != 1 ||
             result.EffectiveDefDefinitionCount != 4 || result.EffectiveUniqueDefNameCount != 3 ||
             result.EffectiveDuplicateDefNameGroupCount != 1 ||
             statuses.GetValueOrDefault("Thing_Alpha") != "unique-name-match-type-unverified" ||
@@ -657,22 +657,40 @@ internal static partial class DefCatalogAnalyzer
             throw new InvalidOperationException("Synthetic Def source catalog, duplicate detection, patch inventory or save-candidate correlation test failed.");
 
         var effectiveXml = File.ReadAllText(result.EffectiveDefinitionsXmlPath);
-        var effectStatuses = File.ReadLines(result.PatchEffectsPath)
+        var effectDocuments = File.ReadLines(result.PatchEffectsPath)
             .Select(line => JsonDocument.Parse(line))
-            .Select(document =>
-            {
-                using (document)
-                    return document.RootElement.GetProperty("status").GetString();
-            })
             .ToList();
+        var effectStatuses = effectDocuments
+            .Select(document => document.RootElement.GetProperty("status").GetString())
+            .ToList();
+        var sequenceHasThreeChildEffects = effectDocuments.Any(document =>
+            document.RootElement.GetProperty("operationClass").GetString() == "PatchOperationSequence" &&
+            document.RootElement.GetProperty("childEffects").GetArrayLength() == 3);
+        foreach (var document in effectDocuments)
+            document.Dispose();
+
         if (!effectiveXml.Contains("<MarketValue>12</MarketValue>", StringComparison.Ordinal) ||
             !effectiveXml.Contains("<label>patched</label>", StringComparison.Ordinal) ||
             !effectiveXml.Contains("<description>inserted</description>", StringComparison.Ordinal) ||
             !effectiveXml.Contains("ParentName=\"CSMBase\"", StringComparison.Ordinal) ||
+            !effectiveXml.Contains("<Mass>1.5</Mass>", StringComparison.Ordinal) ||
+            !effectiveXml.Contains("IsStuff=\"true\"", StringComparison.Ordinal) ||
+            !effectiveXml.Contains("<ConditionalMatched>true</ConditionalMatched>", StringComparison.Ordinal) ||
+            !effectiveXml.Contains("<ConditionalNoMatch>true</ConditionalNoMatch>", StringComparison.Ordinal) ||
+            !effectiveXml.Contains("<FindModActive>true</FindModActive>", StringComparison.Ordinal) ||
+            !effectiveXml.Contains("<FindModInactiveNoMatch>true</FindModInactiveNoMatch>", StringComparison.Ordinal) ||
+            effectiveXml.Contains("<FindModInactiveMatch>", StringComparison.Ordinal) ||
+            effectiveXml.Contains("<DlcShouldRemainUnresolved>", StringComparison.Ordinal) ||
+            effectiveXml.Contains("<AfterUnknownPatch>", StringComparison.Ordinal) ||
             effectiveXml.Contains("<obsolete>", StringComparison.Ordinal) ||
-            effectStatuses.Count != 6 || effectStatuses.Count(status => status == "applied-static-simulation") != 5 ||
-            effectStatuses.Count(status => status == "unsupported-patch-operation") != 1)
-            throw new InvalidOperationException("Synthetic PatchOperation Add/Replace/Remove/Insert/AttributeSet effects or unsupported FindMod fail-closed behavior test failed.");
+            effectStatuses.Count != 14 ||
+            effectStatuses.Count(status => status == "applied-static-simulation") != 10 ||
+            effectStatuses.Count(status => status == "applied-static-simulation-noop") != 1 ||
+            effectStatuses.Count(status => status == "applied-static-test-passed") != 1 ||
+            effectStatuses.Count(status => status == "unsupported-findmod-unresolved-display-name") != 1 ||
+            effectStatuses.Count(status => status == "skipped-after-unsupported-or-unreadable-patch-effect") != 1 ||
+            !sequenceHasThreeChildEffects)
+            throw new InvalidOperationException("Synthetic PatchOperation safe subset, nested Sequence/Conditional/FindMod/Test semantics or fail-closed DLC identity behavior test failed.");
 
         var wrongVersionResult = Run(
             HashFile(savePath),
