@@ -599,6 +599,7 @@ internal static partial class DefCatalogAnalyzer
                     sourceCatalogComplete,
                     patchSimulationComplete = patchSimulation.Complete,
                     inactiveSourceCatalogComplete,
+                    inactiveSourceScope = "supplied-mod-roots-only",
                     postPatchCatalogComplete,
                     patchAffected,
                     runtimeResolutionStatus = "not-runtime-verified",
@@ -678,6 +679,7 @@ internal static partial class DefCatalogAnalyzer
             inactiveSourceCandidateCount,
             patchAffectedCandidateCount,
             inactiveSourceCatalogComplete,
+            inactiveSourceScope = "supplied-mod-roots-only",
             records = new
             {
                 definitions = new { fileName = Path.GetFileName(definitionsPath), bytes = definitionsEvidence.Bytes, sha256 = definitionsEvidence.Sha256, recordCount = definitionCount },
@@ -1522,6 +1524,8 @@ internal static partial class DefCatalogAnalyzer
                 ReadOptionalString(root, "parentName"),
                 patchHistory,
                 ReadOptionalString(root, "effectiveXmlSha256") ?? string.Empty);
+            if (definition.IsAbstract)
+                continue;
             if (!result.TryGetValue(defName, out var matches))
                 result.Add(defName, matches = []);
             matches.Add(definition);
