@@ -1,0 +1,938 @@
+using System.IO.Compression;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using System.Xml;
+using System.Xml.Linq;
+
+namespace CSM.SaveAnalyzer;
+
+internal sealed record DefCatalogInspectionResult(
+    string SaveSha256,
+    string ModsConfigSha256,
+    string IndexArchiveSha256,
+    string? GameVersion,
+    int EmbeddedModCount,
+    int ConfigActiveModCount,
+    bool SaveLoadOrderMatchesConfig,
+    List<string> MissingFromSave,
+    List<string> MissingFromConfig,
+    List<string> DuplicateInSave,
+    List<string> DuplicateInConfig,
+    int DiscoveredModRootCount,
+    int MatchedActivePackageRootCount,
+    int MissingActivePackageRootCount,
+    int AmbiguousActivePackageRootCount,
+    bool SourceCatalogComplete,
+    bool PatchInventoryComplete,
+    bool PatchEffectsApplied,
+    int DefFileCount,
+    int DefDefinitionCount,
+    int UniqueDefNameCount,
+    int DuplicateDefNameGroupCount,
+    int PatchFileCount,
+    int PatchOperationCount,
+    int CandidateCount,
+    int UniquePrePatchCandidateCount,
+    int DuplicateCandidateCount,
+    int MissingCandidateCount,
+    int TypeHintMismatchCount,
+    string IndexArchivePath,
+    string DefinitionsPath,
+    string PatchOperationsPath,
+    string ResolutionsPath,
+    string IssuesPath,
+    string ManifestPath,
+    string MarkdownPath);
+
+internal static class DefCatalogAnalyzer
+{
+    private sealed record ModRoot(string PackageId, string Path, string AboutSha256);
+    private sealed record ContentFolder(string RelativePath, string FullPath);
+    private sealed record DefDefinition(
+        string? DefName,
+        string? DefinitionName,
+        string DefType,
+        string PackageId,
+        int PackageOrder,
+        string SourceFile,
+        string SourceFileSha256,
+        string LoadFolder,
+        bool IsAbstract,
+        string? ParentName);
+    private sealed record PatchOperation(
+        string OperationClass,
+        string? XPath,
+        List<string> ConditionPackageIds,
+        bool HasValue,
+        int NestedOperationCount,
+        string PackageId,
+        int PackageOrder,
+        string SourceFile,
+        string SourceFileSha256,
+        string LoadFolder,
+        string OperationPath,
+        string ApplicationStatus);
+
+    public static DefCatalogInspectionResult Run(
+        string saveSha256,
+        string modsConfigSha256,
+        IReadOnlyList<string> embeddedModIds,
+        IReadOnlyList<string> activeModIds,
+        IReadOnlyList<string> modsRoots,
+        string? gameVersion,
+        string indexArchivePath,
+        string indexArchiveSha256,
+        bool indexArchiveVerified,
+        int expectedCandidateCount,
+        string outputPrefix)
+    {
+        if (!indexArchiveVerified)
+            throw new InvalidDataException("The Scribe index archive was not verified; Def correlation cannot proceed.");
+        var fullIndexPath = Path.GetFullPath(indexArchivePath);
+        if (!File.Exists(fullIndexPath))
+            throw new FileNotFoundException("Scribe index archive not found.", fullIndexPath);
+        var actualIndexSha = HashFile(fullIndexPath);
+        if (!actualIndexSha.Equals(indexArchiveSha256, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException("Scribe index archive SHA-256 changed before Def catalog analysis.");
+
+        var prefix = Path.GetFullPath(outputPrefix);
+        var outputDirectory = Path.GetDirectoryName(prefix);
+        if (!string.IsNullOrWhiteSpace(outputDirectory))
+            Directory.CreateDirectory(outputDirectory);
+
+        var definitionsPath = prefix + ".defs.jsonl";
+        var patchOperationsPath = prefix + ".patches.jsonl";
+        var resolutionsPath = prefix + ".def-references.jsonl";
+        var issuesPath = prefix + ".issues.jsonl";
+        var manifestPath = prefix + ".manifest.json";
+        var markdownPath = prefix + ".md";
+
+        var issues = new List<object>();
+        var sourceCatalogComplete = true;
+        var patchInventoryComplete = true;
+        var discoveredRoots = DiscoverModRoots(modsRoots, issues, ref sourceCatalogComplete);
+        var rootsByPackage = discoveredRoots
+            .GroupBy(root => root.PackageId, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(group => group.Key, group => group.OrderBy(root => root.Path, StringComparer.OrdinalIgnoreCase).ToList(),
+                StringComparer.OrdinalIgnoreCase);
+
+        var duplicateInSave = FindDuplicates(embeddedModIds);
+        var duplicateInConfig = FindDuplicates(activeModIds);
+        var saveSet = new HashSet<string>(embeddedModIds, StringComparer.OrdinalIgnoreCase);
+        var configSet = new HashSet<string>(activeModIds, StringComparer.OrdinalIgnoreCase);
+        var missingFromSave = configSet.Except(saveSet, StringComparer.OrdinalIgnoreCase)
+            .OrderBy(value => value, StringComparer.OrdinalIgnoreCase).ToList();
+        var missingFromConfig = saveSet.Except(configSet, StringComparer.OrdinalIgnoreCase)
+            .OrderBy(value => value, StringComparer.OrdinalIgnoreCase).ToList();
+        var loadOrderMatches = embeddedModIds.SequenceEqual(activeModIds, StringComparer.OrdinalIgnoreCase) &&
+            duplicateInSave.Count == 0 && duplicateInConfig.Count == 0;
+        if (!loadOrderMatches)
+        {
+            issues.Add(new
+            {
+                status = "save-mod-list-does-not-match-modsconfig",
+                embeddedModCount = embeddedModIds.Count,
+                configActiveModCount = activeModIds.Count,
+                missingFromSave,
+                missingFromConfig,
+                duplicateInSave,
+                duplicateInConfig
+            });
+        }
+
+        var definitionsByName = new Dictionary<string, List<DefDefinition>>(StringComparer.Ordinal);
+        var matchedRoots = 0;
+        var missingRoots = 0;
+        var ambiguousRoots = 0;
+        var defFileCount = 0;
+        var definitionCount = 0;
+        var patchFileCount = 0;
+        var patchOperationCount = 0;
+        var activeSeen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        using (var definitionsWriter = new StreamWriter(definitionsPath, false, new UTF8Encoding(false)))
+        using (var patchesWriter = new StreamWriter(patchOperationsPath, false, new UTF8Encoding(false)))
+        {
+            for (var packageOrder = 0; packageOrder < activeModIds.Count; packageOrder++)
+            {
+                var packageId = activeModIds[packageOrder].Trim();
+                if (packageId.Length == 0)
+                    continue;
+                if (!activeSeen.Add(packageId))
+                {
+                    sourceCatalogComplete = false;
+                    issues.Add(new { status = "duplicate-active-package-id", packageId, packageOrder });
+                    continue;
+                }
+
+                if (!rootsByPackage.TryGetValue(packageId, out var rootCandidates) || rootCandidates.Count == 0)
+                {
+                    missingRoots++;
+                    sourceCatalogComplete = false;
+                    issues.Add(new { status = "active-package-root-missing", packageId, packageOrder });
+                    continue;
+                }
+                if (rootCandidates.Count > 1)
+                {
+                    ambiguousRoots++;
+                    sourceCatalogComplete = false;
+                    issues.Add(new
+                    {
+                        status = "active-package-root-ambiguous",
+                        packageId,
+                        packageOrder,
+                        candidateRoots = rootCandidates.Select(root => root.Path).ToList()
+                    });
+                    continue;
+                }
+
+                matchedRoots++;
+                var root = rootCandidates[0];
+                var contentFolders = ResolveContentFolders(root, gameVersion, issues, ref sourceCatalogComplete);
+                foreach (var folder in contentFolders)
+                {
+                    var defsDirectory = Path.Combine(folder.FullPath, "Defs");
+                    if (Directory.Exists(defsDirectory))
+                    {
+                        foreach (var file in Directory.EnumerateFiles(defsDirectory, "*.xml", SearchOption.AllDirectories)
+                                     .OrderBy(path => path, StringComparer.OrdinalIgnoreCase))
+                        {
+                            defFileCount++;
+                            try
+                            {
+                                ScanDefFile(file, root, folder, packageOrder, definitionsWriter,
+                                    definitionsByName, ref definitionCount);
+                            }
+                            catch (Exception ex)
+                            {
+                                sourceCatalogComplete = false;
+                                issues.Add(new
+                                {
+                                    status = "def-xml-unreadable",
+                                    packageId,
+                                    packageOrder,
+                                    sourceFile = Path.GetRelativePath(root.Path, file).Replace('\\', '/'),
+                                    exceptionType = ex.GetType().FullName,
+                                    message = ex.Message
+                                });
+                            }
+                        }
+                    }
+
+                    var patchesDirectory = Path.Combine(folder.FullPath, "Patches");
+                    if (Directory.Exists(patchesDirectory))
+                    {
+                        foreach (var file in Directory.EnumerateFiles(patchesDirectory, "*.xml", SearchOption.AllDirectories)
+                                     .OrderBy(path => path, StringComparer.OrdinalIgnoreCase))
+                        {
+                            patchFileCount++;
+                            try
+                            {
+                                patchOperationCount += ScanPatchFile(file, root, folder, packageOrder, patchesWriter);
+                            }
+                            catch (Exception ex)
+                            {
+                                patchInventoryComplete = false;
+                                issues.Add(new
+                                {
+                                    status = "patch-xml-unreadable",
+                                    packageId,
+                                    packageOrder,
+                                    sourceFile = Path.GetRelativePath(root.Path, file).Replace('\\', '/'),
+                                    exceptionType = ex.GetType().FullName,
+                                    message = ex.Message
+                                });
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        var duplicateDefNameGroupCount = definitionsByName.Values.Count(items => items.Count > 1);
+        var uniqueDefNameCount = definitionsByName.Count;
+        var uniqueCandidateCount = 0;
+        var duplicateCandidateCount = 0;
+        var missingCandidateCount = 0;
+        var typeHintMismatchCount = 0;
+        var candidateCount = 0;
+
+        using (var archiveStream = new FileStream(fullIndexPath, FileMode.Open, FileAccess.Read, FileShare.Read))
+        using (var archive = new ZipArchive(archiveStream, ZipArchiveMode.Read))
+        {
+            var candidateEntry = archive.GetEntry("def-reference-candidates.jsonl")
+                ?? throw new InvalidDataException("Scribe index archive is missing def-reference-candidates.jsonl.");
+            using var candidateStream = candidateEntry.Open();
+            using var candidateReader = new StreamReader(candidateStream, Encoding.UTF8, true);
+            using var resolutionsWriter = new StreamWriter(resolutionsPath, false, new UTF8Encoding(false));
+
+            string? line;
+            while ((line = candidateReader.ReadLine()) is not null)
+            {
+                if (string.IsNullOrWhiteSpace(line))
+                    continue;
+                var candidate = JsonSerializer.Deserialize<DefReferenceCandidateRecord>(line)
+                    ?? throw new InvalidDataException("A Def-reference candidate record could not be deserialized.");
+                candidateCount++;
+
+                definitionsByName.TryGetValue(candidate.DefName, out var matches);
+                matches ??= [];
+                var typeHint = ExtractDefTypeHint(candidate.DefTypeHint);
+                var typeHintMatchCount = typeHint is null
+                    ? 0
+                    : matches.Count(definition => definition.DefType.Equals(typeHint, StringComparison.OrdinalIgnoreCase));
+
+                string resolutionStatus;
+                if (matches.Count == 0)
+                {
+                    missingCandidateCount++;
+                    resolutionStatus = sourceCatalogComplete
+                        ? "not-found-in-prepatch-def-catalog"
+                        : "not-found-in-incomplete-prepatch-def-catalog";
+                }
+                else if (matches.Count > 1)
+                {
+                    duplicateCandidateCount++;
+                    resolutionStatus = "ambiguous-multiple-prepatch-definitions";
+                }
+                else if (!string.IsNullOrWhiteSpace(typeHint) &&
+                         !matches[0].DefType.Equals(typeHint, StringComparison.OrdinalIgnoreCase))
+                {
+                    typeHintMismatchCount++;
+                    resolutionStatus = "unique-name-match-field-type-hint-mismatch";
+                }
+                else if (typeHint is not null)
+                {
+                    uniqueCandidateCount++;
+                    resolutionStatus = sourceCatalogComplete
+                        ? "unique-name-and-field-type-hint-match-candidate"
+                        : "unique-match-in-incomplete-prepatch-def-catalog";
+                }
+                else
+                {
+                    uniqueCandidateCount++;
+                    resolutionStatus = sourceCatalogComplete
+                        ? "unique-name-match-type-unverified"
+                        : "unique-match-in-incomplete-prepatch-def-catalog";
+                }
+
+                var patchEffectStatus = patchFileCount > 0
+                    ? "patch-effects-not-applied"
+                    : "no-patch-files-found-in-scanned-active-content-folders";
+                resolutionsWriter.WriteLine(JsonSerializer.Serialize(new
+                {
+                    recordType = "def-reference-resolution-candidate",
+                    defName = candidate.DefName,
+                    fieldName = candidate.FieldName,
+                    fieldNameTypeHint = candidate.DefTypeHint,
+                    normalizedTypeHint = typeHint,
+                    serializedPath = candidate.Path,
+                    ownerClassName = candidate.OwnerClassName,
+                    ownerKind = candidate.OwnerKind,
+                    ownerPath = candidate.OwnerPath,
+                    ownerLoadId = candidate.OwnerLoadId,
+                    evidence = candidate.Evidence,
+                    resolutionStatus,
+                    matchCount = matches.Count,
+                    typeHintMatchCount,
+                    matches = matches.Select(definition => new
+                    {
+                        defName = definition.DefName,
+                        defType = definition.DefType,
+                        packageId = definition.PackageId,
+                        packageOrder = definition.PackageOrder,
+                        sourceFile = definition.SourceFile,
+                        sourceFileSha256 = definition.SourceFileSha256,
+                        loadFolder = definition.LoadFolder,
+                        isAbstract = definition.IsAbstract,
+                        parentName = definition.ParentName
+                    }).ToList(),
+                    sourceCatalogComplete,
+                    saveLoadOrderMatchesConfig = loadOrderMatches,
+                    patchEffectStatus,
+                    runtimeResolutionStatus = "not-runtime-verified",
+                    evidenceStatus = "serialized-scalar-and-field-name-candidate-only"
+                }));
+            }
+        }
+
+        if (candidateCount != expectedCandidateCount)
+            throw new InvalidDataException("Def-reference archive record count changed: expected " +
+                expectedCandidateCount.ToString(System.Globalization.CultureInfo.InvariantCulture) + ", read " +
+                candidateCount.ToString(System.Globalization.CultureInfo.InvariantCulture) + ".");
+
+        using (var issuesWriter = new StreamWriter(issuesPath, false, new UTF8Encoding(false)))
+        {
+            foreach (var issue in issues)
+                issuesWriter.WriteLine(JsonSerializer.Serialize(issue));
+        }
+
+        static (long Bytes, string Sha256) Evidence(string path)
+        {
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+            return (stream.Length, Convert.ToHexString(SHA256.HashData(stream)));
+        }
+
+        var definitionsEvidence = Evidence(definitionsPath);
+        var patchesEvidence = Evidence(patchOperationsPath);
+        var resolutionsEvidence = Evidence(resolutionsPath);
+        var issuesEvidence = Evidence(issuesPath);
+        var manifest = new
+        {
+            schemaVersion = 1,
+            generatedUtc = DateTimeOffset.UtcNow,
+            analyzerVersion = "0.4.0-alpha",
+            saveSha256,
+            modsConfigSha256,
+            indexArchivePath = fullIndexPath,
+            indexArchiveSha256 = actualIndexSha,
+            gameVersion,
+            embeddedModCount = embeddedModIds.Count,
+            configActiveModCount = activeModIds.Count,
+            saveLoadOrderMatchesConfig = loadOrderMatches,
+            missingFromSave,
+            missingFromConfig,
+            duplicateInSave,
+            duplicateInConfig,
+            discoveredModRootCount = discoveredRoots.Count,
+            matchedActivePackageRootCount = matchedRoots,
+            missingActivePackageRootCount = missingRoots,
+            ambiguousActivePackageRootCount = ambiguousRoots,
+            sourceCatalogComplete,
+            patchInventoryComplete,
+            patchEffectsApplied = false,
+            effectiveDefDatabaseVerified = false,
+            defFileCount,
+            defDefinitionCount = definitionCount,
+            uniqueDefNameCount,
+            duplicateDefNameGroupCount,
+            patchFileCount,
+            patchOperationCount,
+            candidateCount,
+            uniquePrePatchCandidateCount = uniqueCandidateCount,
+            duplicateCandidateCount,
+            missingCandidateCount,
+            typeHintMismatchCount,
+            records = new
+            {
+                definitions = new { fileName = Path.GetFileName(definitionsPath), bytes = definitionsEvidence.Bytes, sha256 = definitionsEvidence.Sha256, recordCount = definitionCount },
+                patchOperations = new { fileName = Path.GetFileName(patchOperationsPath), bytes = patchesEvidence.Bytes, sha256 = patchesEvidence.Sha256, recordCount = patchOperationCount },
+                defReferences = new { fileName = Path.GetFileName(resolutionsPath), bytes = resolutionsEvidence.Bytes, sha256 = resolutionsEvidence.Sha256, recordCount = candidateCount },
+                issues = new { fileName = Path.GetFileName(issuesPath), bytes = issuesEvidence.Bytes, sha256 = issuesEvidence.Sha256, recordCount = issues.Count }
+            },
+            evidenceLimitations = new[]
+            {
+                "The source catalog contains direct XML Def declarations from the supplied active Mod roots; it is not the runtime DefDatabase.",
+                "ModsConfig load order is preserved and compared with the save's embedded meta/modIds list. Missing or ambiguous package roots make the source catalog incomplete.",
+                "loadFolders.xml content is selected only when an explicit game version is supplied; version-folder selection is not guessed.",
+                "PatchOperation XML is inventoried but not applied in this increment. Any patch file means post-patch effects remain unknown.",
+                "Field-name hints and serialized scalar values are candidates only; they do not prove that a field is a Def reference or that Scribe resolved it.",
+                "BackCompatibility, code-generated Defs, Harmony changes, runtime registration and actual DefDatabase lookup are not executed or verified."
+            }
+        };
+        File.WriteAllText(manifestPath, JsonSerializer.Serialize(manifest, new JsonSerializerOptions { WriteIndented = true }), new UTF8Encoding(false));
+
+        var markdown = new StringBuilder();
+        markdown.AppendLine("# CSM Def Source Catalog and Save Candidate Correlation");
+        markdown.AppendLine();
+        markdown.AppendLine("- Save SHA-256: " + saveSha256);
+        markdown.AppendLine("- ModsConfig SHA-256: " + modsConfigSha256);
+        markdown.AppendLine("- Scribe index SHA-256: " + actualIndexSha);
+        markdown.AppendLine("- Game version selector: " + (gameVersion ?? "not supplied"));
+        markdown.AppendLine("- Save embedded Mod load order matches ModsConfig: " + loadOrderMatches);
+        markdown.AppendLine("- Active package roots matched: " + matchedRoots + " / " + activeModIds.Count);
+        markdown.AppendLine("- Source Def catalog complete: " + sourceCatalogComplete);
+        markdown.AppendLine("- Def XML files: " + defFileCount);
+        markdown.AppendLine("- Direct Def declarations: " + definitionCount);
+        markdown.AppendLine("- Unique DefName keys: " + uniqueDefNameCount);
+        markdown.AppendLine("- Duplicate DefName groups: " + duplicateDefNameGroupCount);
+        markdown.AppendLine("- Patch XML files: " + patchFileCount);
+        markdown.AppendLine("- PatchOperation records: " + patchOperationCount);
+        markdown.AppendLine("- Patch effects applied: false");
+        markdown.AppendLine("- Full serialized Def-reference candidates: " + candidateCount);
+        markdown.AppendLine("- Unique pre-patch name candidates: " + uniqueCandidateCount);
+        markdown.AppendLine("- Duplicate/ambiguous candidates: " + duplicateCandidateCount);
+        markdown.AppendLine("- Not found in pre-patch catalog: " + missingCandidateCount);
+        markdown.AppendLine("- Field-type-hint mismatches: " + typeHintMismatchCount);
+        markdown.AppendLine();
+        markdown.AppendLine("## Output files");
+        markdown.AppendLine("- Definitions: " + Path.GetFileName(definitionsPath));
+        markdown.AppendLine("- Patch operations: " + Path.GetFileName(patchOperationsPath));
+        markdown.AppendLine("- Save candidate correlations: " + Path.GetFileName(resolutionsPath));
+        markdown.AppendLine("- Issues: " + Path.GetFileName(issuesPath));
+        markdown.AppendLine();
+        markdown.AppendLine("## Evidence limits");
+        markdown.AppendLine("- The Def catalog is pre-patch source XML, not the final runtime DefDatabase.");
+        markdown.AppendLine("- PatchOperation records are inventoried but not applied in M1.6-C.1.");
+        markdown.AppendLine("- A unique name match is still only a candidate. Field-name hints are not verified Scribe semantics.");
+        markdown.AppendLine("- Missing candidates are meaningful only when the supplied active package roots form a complete source catalog.");
+        markdown.AppendLine("- Runtime BackCompatibility, DefDatabase registration and cross-reference resolution are not executed.");
+        File.WriteAllText(markdownPath, markdown.ToString(), new UTF8Encoding(false));
+
+        return new DefCatalogInspectionResult(
+            saveSha256, modsConfigSha256, actualIndexSha, gameVersion,
+            embeddedModIds.Count, activeModIds.Count, loadOrderMatches,
+            missingFromSave, missingFromConfig, duplicateInSave, duplicateInConfig,
+            discoveredRoots.Count, matchedRoots, missingRoots, ambiguousRoots,
+            sourceCatalogComplete, patchInventoryComplete, false,
+            defFileCount, definitionCount, uniqueDefNameCount, duplicateDefNameGroupCount,
+            patchFileCount, patchOperationCount, candidateCount, uniqueCandidateCount,
+            duplicateCandidateCount, missingCandidateCount, typeHintMismatchCount,
+            fullIndexPath, definitionsPath, patchOperationsPath, resolutionsPath, issuesPath,
+            manifestPath, markdownPath);
+    }
+
+    public static void SelfTest(string tempDirectory)
+    {
+        var root = Path.Combine(tempDirectory, "def-catalog-fixture");
+        var inventoryDirectory = Path.Combine(tempDirectory, "def-catalog-index");
+        Directory.CreateDirectory(Path.Combine(root, "About"));
+        Directory.CreateDirectory(Path.Combine(root, "Defs"));
+        Directory.CreateDirectory(Path.Combine(root, "Patches"));
+        File.WriteAllText(Path.Combine(root, "About", "About.xml"),
+            "<ModMetaData><name>CSM Def Fixture</name><packageId>example.csm.def-fixture</packageId></ModMetaData>");
+        File.WriteAllText(Path.Combine(root, "Defs", "ThingDefs.xml"),
+            "<Defs><ThingDef><defName>Thing_Alpha</defName></ThingDef><ThingDef><defName>Thing_Duplicate</defName></ThingDef></Defs>");
+        File.WriteAllText(Path.Combine(root, "Defs", "Duplicate.xml"),
+            "<Defs><ThingDef><defName>Thing_Duplicate</defName></ThingDef></Defs>");
+        File.WriteAllText(Path.Combine(root, "Patches", "Patch.xml"),
+            "<Patch><Operation Class=\"PatchOperationAdd\"><xpath>Defs/ThingDef[defName='Thing_Alpha']</xpath><value><label>patched</label></value></Operation></Patch>");
+
+        var savePath = Path.Combine(tempDirectory, "def-catalog-fixture.rws");
+        File.WriteAllText(savePath,
+            "<savegame><game><thingMap><li Class=\"Thing\"><def>Thing_Alpha</def></li><li Class=\"Thing\"><def>Thing_Duplicate</def></li><li Class=\"Thing\"><def>Thing_Missing</def></li></thingMap></game><meta><modIds><li>example.csm.def-fixture</li></modIds></meta></savegame>");
+
+        var inventory = ScribeInventoryAnalyzer.Analyze(savePath, "DEF-FIXTURE", inventoryDirectory);
+        if (!inventory.IndexArchiveVerified || inventory.IndexArchivePath is null ||
+            inventory.IndexArchiveSha256 is null || inventory.DefReferenceCandidateCount != 3)
+            throw new InvalidOperationException("Synthetic Def catalog fixture did not produce a complete verified Def-reference index.");
+
+        var outputPrefix = Path.Combine(tempDirectory, "def-catalog-output", "fixture");
+        var result = Run(
+            HashFile(savePath),
+            "SYNTHETIC-MODSCONFIG-SHA256",
+            ["example.csm.def-fixture"],
+            ["example.csm.def-fixture"],
+            [root],
+            gameVersion: null,
+            inventory.IndexArchivePath,
+            inventory.IndexArchiveSha256,
+            inventory.IndexArchiveVerified,
+            inventory.DefReferenceCandidateCount,
+            outputPrefix);
+
+        var statuses = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var line in File.ReadLines(result.ResolutionsPath))
+        {
+            using var document = JsonDocument.Parse(line);
+            var rootElement = document.RootElement;
+            statuses[rootElement.GetProperty("defName").GetString()!] =
+                rootElement.GetProperty("resolutionStatus").GetString()!;
+        }
+        if (!result.SourceCatalogComplete || !result.SaveLoadOrderMatchesConfig ||
+            result.DefinitionCount != 3 || result.DuplicateDefNameGroupCount != 1 ||
+            result.PatchOperationCount != 1 || result.PatchEffectsApplied ||
+            statuses.GetValueOrDefault("Thing_Alpha") != "unique-name-match-type-unverified" ||
+            statuses.GetValueOrDefault("Thing_Duplicate") != "ambiguous-multiple-prepatch-definitions" ||
+            statuses.GetValueOrDefault("Thing_Missing") != "not-found-in-prepatch-def-catalog")
+            throw new InvalidOperationException("Synthetic Def source catalog, duplicate detection, patch inventory or save-candidate correlation test failed.");
+    }
+
+    private static List<ModRoot> DiscoverModRoots(
+        IReadOnlyList<string> modsRoots, List<object> issues, ref bool sourceCatalogComplete)
+    {
+        var discoveredPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var result = new List<ModRoot>();
+        foreach (var suppliedPath in modsRoots)
+        {
+            var full = Path.GetFullPath(suppliedPath);
+            if (!Directory.Exists(full))
+            {
+                sourceCatalogComplete = false;
+                issues.Add(new { status = "mods-root-directory-missing", suppliedPath = full });
+                continue;
+            }
+
+            var candidates = new List<string>();
+            if (File.Exists(Path.Combine(full, "About", "About.xml")))
+            {
+                candidates.Add(full);
+            }
+            else
+            {
+                foreach (var child in Directory.EnumerateDirectories(full).OrderBy(path => path, StringComparer.OrdinalIgnoreCase))
+                    if (File.Exists(Path.Combine(child, "About", "About.xml")))
+                        candidates.Add(child);
+            }
+
+            if (candidates.Count == 0)
+            {
+                issues.Add(new { status = "no-mod-about-files-found-under-root", suppliedPath = full });
+                sourceCatalogComplete = false;
+                continue;
+            }
+
+            foreach (var candidatePath in candidates)
+            {
+                var rootPath = Path.GetFullPath(candidatePath);
+                if (!discoveredPaths.Add(rootPath))
+                    continue;
+                var aboutPath = Path.Combine(rootPath, "About", "About.xml");
+                try
+                {
+                    var document = LoadSafeDocument(aboutPath);
+                    var packageId = document.Descendants()
+                        .FirstOrDefault(element => element.Name.LocalName.Equals("packageId", StringComparison.OrdinalIgnoreCase))
+                        ?.Value.Trim();
+                    if (string.IsNullOrWhiteSpace(packageId))
+                    {
+                        sourceCatalogComplete = false;
+                        issues.Add(new { status = "mod-package-id-missing", rootPath, aboutFile = aboutPath });
+                        continue;
+                    }
+                    result.Add(new ModRoot(packageId, rootPath, HashFile(aboutPath)));
+                }
+                catch (Exception ex)
+                {
+                    sourceCatalogComplete = false;
+                    issues.Add(new
+                    {
+                        status = "mod-about-xml-unreadable",
+                        rootPath,
+                        aboutFile = aboutPath,
+                        exceptionType = ex.GetType().FullName,
+                        message = ex.Message
+                    });
+                }
+            }
+        }
+        return result;
+    }
+
+    private static List<ContentFolder> ResolveContentFolders(
+        ModRoot root, string? gameVersion, List<object> issues, ref bool sourceCatalogComplete)
+    {
+        var loadFoldersPath = Path.Combine(root.Path, "loadFolders.xml");
+        if (!File.Exists(loadFoldersPath))
+            return [new ContentFolder(".", root.Path)];
+
+        if (string.IsNullOrWhiteSpace(gameVersion))
+        {
+            sourceCatalogComplete = false;
+            issues.Add(new
+            {
+                status = "game-version-required-for-loadFolders",
+                packageId = root.PackageId,
+                loadFoldersFile = loadFoldersPath
+            });
+            return [];
+        }
+
+        try
+        {
+            var document = LoadSafeDocument(loadFoldersPath);
+            var versionToken = GetMajorMinorVersion(gameVersion);
+            var groupName = "v" + versionToken;
+            var group = document.Root?.Elements()
+                .FirstOrDefault(element => element.Name.LocalName.Equals(groupName, StringComparison.OrdinalIgnoreCase));
+            if (group is null)
+            {
+                group = document.Root?.Elements().FirstOrDefault(element =>
+                    element.Name.LocalName.StartsWith(groupName + ".", StringComparison.OrdinalIgnoreCase));
+            }
+            if (group is null)
+            {
+                sourceCatalogComplete = false;
+                issues.Add(new
+                {
+                    status = "loadFolders-version-group-not-found",
+                    packageId = root.PackageId,
+                    gameVersion,
+                    expectedGroup = groupName,
+                    loadFoldersFile = loadFoldersPath
+                });
+                return [];
+            }
+
+            var result = new List<ContentFolder>();
+            foreach (var item in group.Elements().Where(element =>
+                         element.Name.LocalName.Equals("li", StringComparison.OrdinalIgnoreCase)))
+            {
+                var relative = item.Value.Trim();
+                if (relative.Length == 0)
+                    continue;
+                var normalizedRelative = relative.Replace('/', Path.DirectorySeparatorChar)
+                    .Replace('\\', Path.DirectorySeparatorChar);
+                if (Path.IsPathRooted(normalizedRelative) ||
+                    normalizedRelative.Split(Path.DirectorySeparatorChar).Any(part => part == ".."))
+                {
+                    sourceCatalogComplete = false;
+                    issues.Add(new
+                    {
+                        status = "loadFolders-path-rejected",
+                        packageId = root.PackageId,
+                        gameVersion,
+                        relativeFolder = relative
+                    });
+                    continue;
+                }
+
+                var fullFolder = Path.GetFullPath(Path.Combine(root.Path, normalizedRelative));
+                var rootPrefix = Path.GetFullPath(root.Path).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+                    + Path.DirectorySeparatorChar;
+                if (!fullFolder.StartsWith(rootPrefix, StringComparison.OrdinalIgnoreCase) &&
+                    !fullFolder.Equals(Path.GetFullPath(root.Path), StringComparison.OrdinalIgnoreCase))
+                {
+                    sourceCatalogComplete = false;
+                    issues.Add(new { status = "loadFolders-path-escaped-root", packageId = root.PackageId, relativeFolder = relative });
+                    continue;
+                }
+                if (!Directory.Exists(fullFolder))
+                {
+                    sourceCatalogComplete = false;
+                    issues.Add(new { status = "loadFolders-content-folder-missing", packageId = root.PackageId, relativeFolder = relative });
+                    continue;
+                }
+                result.Add(new ContentFolder(relative.Replace('\\', '/'), fullFolder));
+            }
+
+            if (result.Count == 0)
+            {
+                sourceCatalogComplete = false;
+                issues.Add(new { status = "loadFolders-version-group-has-no-usable-folders", packageId = root.PackageId, gameVersion });
+            }
+            return result;
+        }
+        catch (Exception ex)
+        {
+            sourceCatalogComplete = false;
+            issues.Add(new
+            {
+                status = "loadFolders-xml-unreadable",
+                packageId = root.PackageId,
+                loadFoldersFile = loadFoldersPath,
+                exceptionType = ex.GetType().FullName,
+                message = ex.Message
+            });
+            return [];
+        }
+    }
+
+    private static void ScanDefFile(
+        string filePath,
+        ModRoot root,
+        ContentFolder folder,
+        int packageOrder,
+        StreamWriter definitionsWriter,
+        Dictionary<string, List<DefDefinition>> definitionsByName,
+        ref int definitionCount)
+    {
+        var fileSha256 = HashFile(filePath);
+        var relativeFile = Path.GetRelativePath(root.Path, filePath).Replace('\\', '/');
+        var settings = SafeXmlSettings();
+        using var reader = XmlReader.Create(filePath, settings);
+        reader.MoveToContent();
+        if (reader.NodeType != XmlNodeType.Element)
+            return;
+
+        if (reader.LocalName.Equals("Defs", StringComparison.OrdinalIgnoreCase))
+        {
+            var rootDepth = reader.Depth;
+            if (reader.IsEmptyElement)
+                return;
+            while (reader.Read())
+            {
+                if (reader.NodeType == XmlNodeType.EndElement && reader.Depth == rootDepth)
+                    break;
+                if (reader.NodeType != XmlNodeType.Element || reader.Depth != rootDepth + 1)
+                    continue;
+                using var subtree = reader.ReadSubtree();
+                var document = XDocument.Load(subtree, LoadOptions.None);
+                if (document.Root is not null)
+                    WriteDefDefinition(document.Root, root, folder, packageOrder, relativeFile,
+                        fileSha256, definitionsWriter, definitionsByName, ref definitionCount);
+            }
+        }
+        else
+        {
+            using var subtree = reader.ReadSubtree();
+            var document = XDocument.Load(subtree, LoadOptions.None);
+            if (document.Root is not null)
+                WriteDefDefinition(document.Root, root, folder, packageOrder, relativeFile,
+                    fileSha256, definitionsWriter, definitionsByName, ref definitionCount);
+        }
+    }
+
+    private static void WriteDefDefinition(
+        XElement element,
+        ModRoot root,
+        ContentFolder folder,
+        int packageOrder,
+        string relativeFile,
+        string fileSha256,
+        StreamWriter writer,
+        Dictionary<string, List<DefDefinition>> definitionsByName,
+        ref int definitionCount)
+    {
+        var defName = ChildValue(element, "defName");
+        var definitionName = AttributeValue(element, "Name") ?? ChildValue(element, "Name");
+        var parentName = AttributeValue(element, "ParentName") ?? ChildValue(element, "ParentName");
+        var isAbstract = bool.TryParse(AttributeValue(element, "Abstract") ?? ChildValue(element, "Abstract"), out var abstractValue) &&
+                         abstractValue;
+        var record = new DefDefinition(
+            string.IsNullOrWhiteSpace(defName) ? null : defName,
+            string.IsNullOrWhiteSpace(definitionName) ? null : definitionName,
+            element.Name.LocalName,
+            root.PackageId,
+            packageOrder,
+            relativeFile,
+            fileSha256,
+            folder.RelativePath,
+            isAbstract,
+            string.IsNullOrWhiteSpace(parentName) ? null : parentName);
+        writer.WriteLine(JsonSerializer.Serialize(new
+        {
+            recordType = "def-declaration",
+            record.DefName,
+            record.DefinitionName,
+            record.DefType,
+            record.PackageId,
+            record.PackageOrder,
+            record.SourceFile,
+            record.SourceFileSha256,
+            record.LoadFolder,
+            record.IsAbstract,
+            record.ParentName,
+            resolutionEligible = !record.IsAbstract && !string.IsNullOrWhiteSpace(record.DefName)
+        }));
+        definitionCount++;
+        if (!record.IsAbstract && !string.IsNullOrWhiteSpace(record.DefName))
+        {
+            if (!definitionsByName.TryGetValue(record.DefName, out var matches))
+                definitionsByName.Add(record.DefName, matches = []);
+            matches.Add(record);
+        }
+    }
+
+    private static int ScanPatchFile(
+        string filePath,
+        ModRoot root,
+        ContentFolder folder,
+        int packageOrder,
+        StreamWriter writer)
+    {
+        var document = LoadSafeDocument(filePath);
+        var fileSha256 = HashFile(filePath);
+        var relativeFile = Path.GetRelativePath(root.Path, filePath).Replace('\\', '/');
+        var operations = document.Descendants()
+            .Where(element => IsPatchOperation(element))
+            .ToList();
+        foreach (var operation in operations)
+        {
+            var className = AttributeValue(operation, "Class") ?? operation.Name.LocalName;
+            var xpath = ChildValue(operation, "xpath");
+            var conditionPackageIds = operation.Descendants()
+                .Where(element => element.Name.LocalName.Equals("li", StringComparison.OrdinalIgnoreCase) &&
+                                  element.Parent?.Name.LocalName.Equals("mods", StringComparison.OrdinalIgnoreCase) == true)
+                .Select(element => element.Value.Trim())
+                .Where(value => value.Length > 0)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+            var nestedCount = operation.Descendants().Count(IsPatchOperation);
+            var operationPath = string.Join("/", operation.AncestorsAndSelf().Reverse().Select(item => item.Name.LocalName));
+            var record = new PatchOperation(
+                className,
+                string.IsNullOrWhiteSpace(xpath) ? null : xpath,
+                conditionPackageIds,
+                operation.Elements().Any(element => element.Name.LocalName.Equals("value", StringComparison.OrdinalIgnoreCase)),
+                nestedCount,
+                root.PackageId,
+                packageOrder,
+                relativeFile,
+                fileSha256,
+                folder.RelativePath,
+                operationPath,
+                "catalogued-not-applied");
+            writer.WriteLine(JsonSerializer.Serialize(new
+            {
+                recordType = "patch-operation",
+                record.OperationClass,
+                record.XPath,
+                record.ConditionPackageIds,
+                record.HasValue,
+                record.NestedOperationCount,
+                record.PackageId,
+                record.PackageOrder,
+                record.SourceFile,
+                record.SourceFileSha256,
+                record.LoadFolder,
+                record.OperationPath,
+                record.ApplicationStatus
+            }));
+        }
+        return operations.Count;
+    }
+
+    private static bool IsPatchOperation(XElement element)
+    {
+        var className = AttributeValue(element, "Class");
+        return (className?.StartsWith("PatchOperation", StringComparison.OrdinalIgnoreCase) ?? false) ||
+               element.Name.LocalName.StartsWith("PatchOperation", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static string? ExtractDefTypeHint(string hint)
+    {
+        const string suffix = " (field-name hint)";
+        if (!hint.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
+            return null;
+        var value = hint[..^suffix.Length].Trim();
+        return value.Length == 0 || value.Equals("Unspecified Def type", StringComparison.OrdinalIgnoreCase)
+            ? null : value;
+    }
+
+    private static string GetMajorMinorVersion(string gameVersion)
+    {
+        var parts = gameVersion.Trim().Split('.', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length < 2)
+            throw new ArgumentException("Game version must include major and minor components, such as 1.7.4985.");
+        return parts[0] + "." + parts[1];
+    }
+
+    private static string? ChildValue(XElement element, string name) =>
+        element.Elements().FirstOrDefault(child => child.Name.LocalName.Equals(name, StringComparison.OrdinalIgnoreCase))
+            ?.Value.Trim();
+
+    private static string? AttributeValue(XElement element, string name) =>
+        element.Attributes().FirstOrDefault(attribute => attribute.Name.LocalName.Equals(name, StringComparison.OrdinalIgnoreCase))
+            ?.Value.Trim();
+
+    private static XDocument LoadSafeDocument(string path)
+    {
+        using var reader = XmlReader.Create(path, SafeXmlSettings());
+        return XDocument.Load(reader, LoadOptions.None);
+    }
+
+    private static XmlReaderSettings SafeXmlSettings() => new()
+    {
+        DtdProcessing = DtdProcessing.Prohibit,
+        XmlResolver = null,
+        IgnoreComments = true,
+        IgnoreWhitespace = false,
+        MaxCharactersInDocument = 256L * 1024 * 1024,
+        MaxCharactersFromEntities = 1024
+    };
+
+    private static string HashFile(string path)
+    {
+        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+        return Convert.ToHexString(SHA256.HashData(stream));
+    }
+
+    private static List<string> FindDuplicates(IEnumerable<string> values) => values
+        .GroupBy(value => value, StringComparer.OrdinalIgnoreCase)
+        .Where(group => group.Count() > 1)
+        .Select(group => group.Key)
+        .OrderBy(value => value, StringComparer.OrdinalIgnoreCase)
+        .ToList();
+}
