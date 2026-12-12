@@ -78,7 +78,7 @@ namespace MedievalStealth
 
         internal bool AssignRoute(Pawn pawn, int routeId)
         {
-            if (!EligiblePawn(pawn) || GetRoute(routeId) == null) return false;
+            if (!ManageablePawn(pawn) || GetRoute(routeId) == null) return false;
             var assignment = AssignmentFor(pawn, true);
             if (assignment.routeIds.Contains(routeId)) return false;
             assignment.routeIds.Add(routeId);
@@ -113,6 +113,53 @@ namespace MedievalStealth
         {
             var assignment = AssignmentFor(pawn, false);
             return assignment != null && assignment.routeIds.Count > 0;
+        }
+
+        internal bool IsDraftedPatrolling(Pawn pawn)
+        {
+            return AssignmentFor(pawn, false)?.draftedMode == true;
+        }
+
+        internal bool StartDraftedPatrol(Pawn pawn)
+        {
+            if (!ManageablePawn(pawn) || !pawn.Drafted || pawn.jobs == null) return false;
+            var assignment = AssignmentFor(pawn, false);
+            if (assignment == null || assignment.routeIds.Count == 0) return false;
+            if (assignment.draftedMode && pawn.CurJob != null &&
+                pawn.CurJob.def == MSFDefOf.MFSF_Patrol) return true;
+
+            bool wasDraftedMode = assignment.draftedMode;
+            assignment.draftedMode = true;
+            if (!wasDraftedMode) ResetCursor(assignment);
+            if (!TrySelectPatrolNode(pawn, out int routeId, out IntVec3 cell))
+            {
+                assignment.draftedMode = false;
+                ResetCursor(assignment);
+                return false;
+            }
+
+            Job job = JobMaker.MakeJob(MSFDefOf.MFSF_Patrol, cell);
+            job.count = routeId;
+            job.expiryInterval = 2500;
+            job.checkOverrideOnExpire = true;
+            job.locomotionUrgency = LocomotionUrgency.Walk;
+            if (pawn.jobs.TryTakeOrderedJob(job, JobTag.Misc)) return true;
+
+            assignment.draftedMode = false;
+            ResetCursor(assignment);
+            return false;
+        }
+
+        internal bool StopDraftedPatrol(Pawn pawn)
+        {
+            var assignment = AssignmentFor(pawn, false);
+            if (assignment == null || !assignment.draftedMode) return false;
+            assignment.draftedMode = false;
+            ResetCursor(assignment);
+            if (pawn != null && pawn.jobs != null && pawn.CurJob != null &&
+                pawn.CurJob.def == MSFDefOf.MFSF_Patrol)
+                pawn.jobs.EndCurrentJob(JobCondition.InterruptForced);
+            return true;
         }
 
         internal bool IsAssignedToRoute(Pawn pawn, int routeId)
@@ -254,9 +301,15 @@ namespace MedievalStealth
         {
             routeId = -1;
             cell = IntVec3.Invalid;
-            if (!EligiblePawn(pawn)) return false;
+            if (!ManageablePawn(pawn)) return false;
             var assignment = AssignmentFor(pawn, false);
             if (assignment == null || assignment.routeIds.Count == 0) return false;
+            if (assignment.draftedMode && !pawn.Drafted)
+            {
+                assignment.draftedMode = false;
+                ResetCursor(assignment);
+            }
+            if (assignment.draftedMode != pawn.Drafted) return false;
 
             candidateScratch.Clear();
             for (int i = 0; i < assignment.routeIds.Count; i++)
@@ -294,6 +347,13 @@ namespace MedievalStealth
             if (assignment == null || assignment.activeRouteId != routeId ||
                 !assignment.routeIds.Contains(routeId) || route == null || route.NodeCount < 2)
                 return false;
+            if (assignment.draftedMode && !pawn.Drafted)
+            {
+                assignment.draftedMode = false;
+                ResetCursor(assignment);
+                return false;
+            }
+            if (assignment.draftedMode != pawn.Drafted) return false;
             // Before arrival the target is pending; after arrival it is the
             // last visited node while the Pawn is dwelling there.
             int targetIndex = assignment.pendingNodeIndex >= 0
@@ -469,16 +529,20 @@ namespace MedievalStealth
         {
             if (pawn == null || pawn.Destroyed || !pawn.Spawned || pawn.Map != map ||
                 pawn.jobs == null) return;
+            var assignment = AssignmentFor(pawn, false);
+            bool resumeDrafted = assignment != null && assignment.draftedMode &&
+                pawn.Drafted && assignment.routeIds.Count > 0;
             if (pawn.CurJob != null && pawn.CurJob.def == MSFDefOf.MFSF_Patrol)
                 pawn.jobs.EndCurrentJob(JobCondition.InterruptForced);
             else
                 pawn.jobs.CheckForJobOverride();
+            if (resumeDrafted) StartDraftedPatrol(pawn);
         }
 
-        private bool EligiblePawn(Pawn pawn)
+        private bool ManageablePawn(Pawn pawn)
         {
             return pawn != null && pawn.Spawned && !pawn.Dead && !pawn.Downed &&
-                !pawn.Drafted && pawn.IsColonistPlayerControlled && pawn.Map == map;
+                pawn.IsColonistPlayerControlled && pawn.Map == map;
         }
 
         private MSFPatrolAssignment AssignmentFor(Pawn pawn, bool create)
