@@ -15,11 +15,12 @@ namespace MedievalStealth
     public sealed class CompMSFLookout : ThingComp
     {
         private Pawn guard;
-        private bool arrived, registered;
+        private bool arrived, registered, autoStaff;
+        private int lastGuardId = -1, restUntil;
         private int arrivalDeadline;
         private Func<bool> operationalCallback;
         private MedievalStealthSettings Config => MedievalStealthMod.Config;
-        private bool Enabled => Config.Enabled && Config.ExperimentalLookout && parent.Spawned && parent.Faction != null;
+        internal bool Enabled => Config.Enabled && Config.ExperimentalLookout && parent.Spawned && parent.Faction != null;
         private bool SameMap => guard != null && guard.Spawned && guard.Map == parent.Map &&
             guard.Faction == parent.Faction;
         private bool Capable => guard != null && !guard.Dead && !guard.Downed && !guard.InMentalState &&
@@ -30,6 +31,41 @@ namespace MedievalStealth
             guard.CurJob.targetA.Thing == parent;
 
         internal bool AssignedTo(Pawn pawn) => guard == pawn && Enabled;
+        internal bool AutoStaffingAllowed => Enabled && Config.LookoutAutoStaffing && autoStaff;
+
+        // WorkGiver is a pure query. It does not reserve the post or set guard.
+        internal bool CanAutoAssign(Pawn pawn) => pawn != null &&
+            LookoutStaffingPolicy.AutoEligible(Config.LookoutAutoStaffing, autoStaff,
+                CanAssign(pawn), guard == null, pawn.Drafted, pawn.thingIDNumber,
+                lastGuardId, Find.TickManager.TicksGame, restUntil);
+
+        internal bool TryClaimWork(Pawn pawn, bool automatic)
+        {
+            if (pawn == null || pawn.Drafted || !CanAssign(pawn) || !RestUtility.Awake(pawn) ||
+                pawn.CurJob?.def != MSFDefOf.MFSF_ManLookout || pawn.CurJob.targetA.Thing != parent ||
+                (automatic && guard != pawn && !CanAutoAssign(pawn)) ||
+                (automatic && !AutoStaffingAllowed)) return false;
+            SetGuard(pawn);
+            return true;
+        }
+
+        private void SetGuard(Pawn pawn)
+        {
+            guard = pawn;
+            arrived = AtPost;
+            arrivalDeadline = LookoutStaffingPolicy.RestUntil(Find.TickManager.TicksGame, 2500);
+        }
+
+        internal Job MakeWatchJob(bool automatic)
+        {
+            if (MSFDefOf.MFSF_ManLookout == null) return null;
+            Job job = JobMaker.MakeJob(MSFDefOf.MFSF_ManLookout, parent, parent.Position);
+            job.count = automatic ? 1 : 0;
+            // Travel is separately bounded; the watch Toil controls shift duration.
+            job.expiryInterval = Math.Clamp(Config.LookoutShiftTicks, 60, 60000) + 2500;
+            job.checkOverrideOnExpire = true;
+            return job;
+        }
         private bool Operational() => LookoutStaffingPolicy.Operational(Enabled, guard != null,
             Capable, SameMap, AtPost, guard?.pather?.MovingNow == true, guard?.Drafted == true, WorkJob);
 
@@ -42,7 +78,9 @@ namespace MedievalStealth
 
         internal void Release(Pawn pawn)
         {
-            if (guard != pawn) return;
+            if (guard == null || guard != pawn) return;
+            lastGuardId = guard.thingIDNumber;
+            restUntil = LookoutStaffingPolicy.RestUntil(Find.TickManager.TicksGame, Config.LookoutRestTicks);
             Withdraw();
             guard = null;
             arrived = false;
@@ -68,17 +106,10 @@ namespace MedievalStealth
                 // custom attack verb, target command, or LOS bypass.
                 job = JobMaker.MakeJob(JobDefOf.Goto, parent.Position);
             }
-            else
-            {
-                if (MSFDefOf.MFSF_ManLookout == null) return false;
-                job = JobMaker.MakeJob(MSFDefOf.MFSF_ManLookout, parent, parent.Position);
-                job.expiryInterval = Math.Clamp(Config.LookoutShiftTicks, 60, 60000);
-                job.checkOverrideOnExpire = true;
-            }
-            if (!pawn.jobs.TryTakeOrderedJob(job, JobTag.Misc)) return false;
-            guard = pawn;
-            arrived = AtPost;
-            arrivalDeadline = (int)Math.Min(int.MaxValue, (long)Find.TickManager.TicksGame + 2500);
+            else job = MakeWatchJob(false);
+            if (job == null || !pawn.jobs.TryTakeOrderedJob(job, JobTag.Misc)) return false;
+            // Undrafted jobs claim in their first Toil after reservation.
+            if (pawn.Drafted) SetGuard(pawn);
             return true;
         }
 
@@ -87,7 +118,8 @@ namespace MedievalStealth
             base.CompTick();
             if (guard == null) { Withdraw(); return; }
             int now = Find.TickManager.TicksGame;
-            if (LookoutStaffingPolicy.Release(Enabled, Capable, SameMap, AtPost, arrived,
+            if ((WorkJob && guard.CurJob.count == 1 && !AutoStaffingAllowed) ||
+                LookoutStaffingPolicy.Release(Enabled, Capable, SameMap, AtPost, arrived,
                 guard.Drafted, WorkJob, now >= arrivalDeadline))
             {
                 Release(guard);
@@ -123,6 +155,9 @@ namespace MedievalStealth
             Scribe_References.Look(ref guard, "MFSF_lookoutGuard");
             Scribe_Values.Look(ref arrived, "MFSF_lookoutArrived", false);
             Scribe_Values.Look(ref arrivalDeadline, "MFSF_lookoutArrivalDeadline", 0);
+            Scribe_Values.Look(ref autoStaff, "MFSF_lookoutAutoStaff", false);
+            Scribe_Values.Look(ref lastGuardId, "MFSF_lookoutLastGuard", -1);
+            Scribe_Values.Look(ref restUntil, "MFSF_lookoutRestUntil", 0);
             if (Scribe.mode == LoadSaveMode.PostLoadInit) registered = false;
         }
 
@@ -141,6 +176,21 @@ namespace MedievalStealth
         {
             foreach (var gizmo in base.CompGetGizmosExtra()) yield return gizmo;
             if (parent.Faction != Faction.OfPlayer) yield break;
+            if (Enabled && Config.LookoutAutoStaffing)
+            {
+                yield return new Command_Toggle
+                {
+                    defaultLabel = "MFSF_LookoutAutoStaff".Translate(),
+                    defaultDesc = "MFSF_LookoutAutoStaffDesc".Translate(),
+                    icon = TexCommand.GatherSpotActive,
+                    isActive = () => autoStaff,
+                    toggleAction = () =>
+                    {
+                        autoStaff = !autoStaff;
+                        if (!autoStaff && WorkJob && guard.CurJob.count == 1) Release(guard);
+                    }
+                };
+            }
             if (Enabled && guard == null)
             {
                 yield return new Command_Action
@@ -182,7 +232,7 @@ namespace MedievalStealth
         public override string CompInspectStringExtra()
         {
             if (!Enabled) return "MFSF_LookoutDisabled".Translate();
-            if (guard == null) return "MFSF_LookoutNoGuard".Translate();
+            if (guard == null) return (AutoStaffingAllowed ? "MFSF_LookoutAwaitingShift" : "MFSF_LookoutNoGuard").Translate();
             return (Operational() ? "MFSF_LookoutActive" : "MFSF_LookoutPending").Translate(guard.LabelShortCap);
         }
     }

@@ -55,6 +55,8 @@ namespace MedievalStealth
         public float LookoutEfficiency = 1.5f;
         public bool LookoutPenetrateWalls = true;
         public int LookoutShiftTicks = 2500;
+        public bool LookoutAutoStaffing = true;
+        public int LookoutRestTicks = 600;
         public bool LookoutAlarmEnabled = true;
         public int LookoutAlarmCooldownTicks = 6000;
         public bool WatchcrowAlarmEnabled = true;
@@ -171,6 +173,8 @@ namespace MedievalStealth
             Scribe_Values.Look(ref LookoutEfficiency, "lookoutEfficiency", 1.5f);
             Scribe_Values.Look(ref LookoutPenetrateWalls, "lookoutPenetrateWalls", true);
             Scribe_Values.Look(ref LookoutShiftTicks, "lookoutShiftTicks", 2500);
+            Scribe_Values.Look(ref LookoutAutoStaffing, "lookoutAutoStaffing", true);
+            Scribe_Values.Look(ref LookoutRestTicks, "lookoutRestTicks", 600);
             Scribe_Values.Look(ref LookoutAlarmEnabled, "lookoutAlarmEnabled", true);
             Scribe_Values.Look(ref LookoutAlarmCooldownTicks, "lookoutAlarmCooldownTicks", 6000);
             Scribe_Values.Look(ref WatchcrowAlarmEnabled, "watchcrowAlarmEnabled", true);

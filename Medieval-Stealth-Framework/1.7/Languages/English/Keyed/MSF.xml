@@ -176,4 +176,10 @@
   <MFSF_WatchcrowAlarmCooldownTicks>Watchcrow enemy-group alarm cooldown (ticks): {0}</MFSF_WatchcrowAlarmCooldownTicks>
   <MFSF_FacilityAlarmIntervalTicks>Map facility alarm throttle (ticks): {0}</MFSF_FacilityAlarmIntervalTicks>
   <MFSF_FacilityHostileAlarm>{0} confirmed a hostile contact from {1}.</MFSF_FacilityHostileAlarm>
+  <MFSF_LookoutAutoStaffing>Allow automatic lookout staffing</MFSF_LookoutAutoStaffing>
+  <MFSF_LookoutAutoStaffingDesc>Uses the Watch work priority. Each lookout must opt in individually; drafted and manual orders are independent.</MFSF_LookoutAutoStaffingDesc>
+  <MFSF_LookoutRestTicks>Same guard's per-post rest cooldown (ticks): {0}</MFSF_LookoutRestTicks>
+  <MFSF_LookoutAutoStaff>Automatic staffing</MFSF_LookoutAutoStaff>
+  <MFSF_LookoutAutoStaffDesc>Allow normal Watch work to fill this post. Turning off releases only its automatic guard.</MFSF_LookoutAutoStaffDesc>
+  <MFSF_LookoutAwaitingShift>Waiting for a guard from Watch work</MFSF_LookoutAwaitingShift>
 </LanguageData>

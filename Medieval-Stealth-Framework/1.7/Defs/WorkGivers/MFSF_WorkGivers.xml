@@ -19,4 +19,16 @@
       <li>Manipulation</li>
     </requiredCapacities>
   </WorkGiverDef>
+  <WorkGiverDef>
+    <defName>WorkGiver_MFSFManLookout</defName>
+    <label>man lookout posts</label>
+    <giverClass>MedievalStealth.WorkGiver_ManLookout</giverClass>
+    <workType>MFSF_LookoutWorkType</workType>
+    <priorityInType>0</priorityInType>
+    <verb>man</verb>
+    <gerund>manning</gerund>
+    <requiredCapacities>
+      <li>Sight</li>
+    </requiredCapacities>
+  </WorkGiverDef>
 </Defs>

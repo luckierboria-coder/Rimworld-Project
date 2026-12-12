@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <MFSF_LookoutWorkType.label>Watch</MFSF_LookoutWorkType.label>
+  <MFSF_LookoutWorkType.gerundLabel>Watch</MFSF_LookoutWorkType.gerundLabel>
+  <MFSF_LookoutWorkType.description>Staff enabled lookout posts using normal work priorities.</MFSF_LookoutWorkType.description>
+</LanguageData>

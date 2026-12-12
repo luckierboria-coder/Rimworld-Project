@@ -176,4 +176,10 @@
   <MFSF_WatchcrowAlarmCooldownTicks>乌鸦塔敌群报警冷却（tick）：{0}</MFSF_WatchcrowAlarmCooldownTicks>
   <MFSF_FacilityAlarmIntervalTicks>地图设施报警节流（tick）：{0}</MFSF_FacilityAlarmIntervalTicks>
   <MFSF_FacilityHostileAlarm>{0}已确认来自{1}的敌对接触。</MFSF_FacilityHostileAlarm>
+  <MFSF_LookoutAutoStaffing>允许瞭望哨自动驻守</MFSF_LookoutAutoStaffing>
+  <MFSF_LookoutAutoStaffingDesc>使用驻守工作优先级。每座瞭望哨须独立启用，征召与手动指令不受此开关限制。</MFSF_LookoutAutoStaffingDesc>
+  <MFSF_LookoutRestTicks>同一守卫在同一哨位的休息冷却（tick）：{0}</MFSF_LookoutRestTicks>
+  <MFSF_LookoutAutoStaff>自动驻守</MFSF_LookoutAutoStaff>
+  <MFSF_LookoutAutoStaffDesc>允许原版工作调度为本哨位安排驻守。关闭时只解除自动驻守。</MFSF_LookoutAutoStaffDesc>
+  <MFSF_LookoutAwaitingShift>等待驻守工作安排守卫</MFSF_LookoutAwaitingShift>
 </LanguageData>

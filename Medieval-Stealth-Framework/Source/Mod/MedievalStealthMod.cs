@@ -128,6 +128,9 @@ namespace MedievalStealth
             VisibilitySlider(listing, "MFSF_LookoutEfficiency", ref Settings.LookoutEfficiency, 0f, 10f);
             listing.CheckboxLabeled("MFSF_LookoutPenetrateWalls".Translate(), ref Settings.LookoutPenetrateWalls);
             IntegerSlider(listing, "MFSF_LookoutShiftTicks", ref Settings.LookoutShiftTicks, 60, 60000);
+            listing.CheckboxLabeled("MFSF_LookoutAutoStaffing".Translate(), ref Settings.LookoutAutoStaffing,
+                "MFSF_LookoutAutoStaffingDesc".Translate());
+            IntegerSlider(listing, "MFSF_LookoutRestTicks", ref Settings.LookoutRestTicks, 0, 60000);
             listing.CheckboxLabeled("MFSF_LookoutAlarmEnabled".Translate(), ref Settings.LookoutAlarmEnabled);
             IntegerSlider(listing, "MFSF_LookoutAlarmCooldownTicks", ref Settings.LookoutAlarmCooldownTicks, 1, 6000000);
             listing.CheckboxLabeled("MFSF_ExperimentalWatchcrow".Translate(), ref Settings.ExperimentalWatchcrow,

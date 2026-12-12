@@ -16,6 +16,13 @@ internal static class LookoutStaffingTests
         Check(LookoutStaffingPolicy.Release(true, true, true, false, false, true, false, true), "Travel timeout");
         Check(LookoutStaffingPolicy.Release(true, true, true, true, true, false, false, false), "Undrafted or interrupted");
         Check(LookoutStaffingPolicy.Release(false, true, true, true, true, true, false, false), "Disabled");
+        Check(LookoutStaffingPolicy.AutoEligible(true, true, true, true, false, 2, 1, 100, 200), "Replacement guard eligible");
+        Check(!LookoutStaffingPolicy.AutoEligible(true, false, true, true, false, 2, 1, 100, 200), "Per-post opt in");
+        Check(!LookoutStaffingPolicy.AutoEligible(true, true, true, false, false, 2, 1, 100, 200), "Occupied post");
+        Check(!LookoutStaffingPolicy.AutoEligible(true, true, true, true, true, 2, 1, 100, 200), "Drafted excluded");
+        Check(!LookoutStaffingPolicy.AutoEligible(true, true, true, true, false, 1, 1, 100, 200), "Previous guard rests");
+        Check(LookoutStaffingPolicy.AutoEligible(true, true, true, true, false, 1, 1, 200, 200), "Rest ends");
+        Check(LookoutStaffingPolicy.RestUntil(100, 600) == 700, "Rest deadline");
         Console.WriteLine("MFSF lookout staffing: assigned guard, arrival, eligibility, interruption and release passed.");
     }
 }

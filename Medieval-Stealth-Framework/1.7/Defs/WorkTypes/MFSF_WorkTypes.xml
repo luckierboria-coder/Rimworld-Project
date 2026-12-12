@@ -14,4 +14,18 @@
     </workGiversByPriority>
     <workTags>None</workTags>
   </WorkTypeDef>
+  <WorkTypeDef>
+    <defName>MFSF_LookoutWorkType</defName>
+    <label>Watch</label>
+    <gerundLabel>Watch</gerundLabel>
+    <description>Staff enabled lookout posts using normal work priorities.</description>
+    <naturalPriority>0</naturalPriority>
+    <relevantSkills>
+      <li>Social</li>
+    </relevantSkills>
+    <workGiversByPriority>
+      <li>WorkGiver_MFSFManLookout</li>
+    </workGiversByPriority>
+    <workTags>None</workTags>
+  </WorkTypeDef>
 </Defs>

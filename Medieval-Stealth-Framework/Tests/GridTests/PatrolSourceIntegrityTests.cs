@@ -174,6 +174,13 @@ internal static class PatrolSourceIntegrityTests
             lookout.Contains("MSFSightMapComponent.Get(map)?.WithdrawFacility(parent)") &&
             crow.Contains("MSFSightMapComponent.Get(map)?.WithdrawFacility(parent)"),
             "Facility alarms must use confirmed transitions, group deduplication, saved cooldowns and despawn cleanup.");
+        string lookoutWork = Read(root, "Medieval-Stealth-Framework/Source/Work/WorkGiver_ManLookout.cs");
+        Require(lookoutWork.Contains("CanAutoAssign(pawn)") && !lookoutWork.Contains("TryClaimWork") &&
+            !lookoutWork.Contains("TryTakeOrderedJob") && lookoutJob.Contains("TryClaimWork(pawn, automatic)") &&
+            lookoutJob.Contains("pawn.Reserve(") && lookout.Contains("Scribe_Values.Look(ref autoStaff") &&
+            lookout.Contains("Scribe_Values.Look(ref restUntil") &&
+            lookout.Contains("guard.CurJob.count == 1"),
+            "Automatic watch must opt in, claim only in actual job after reservation, persist rest and preserve manual staffing.");
         string movementPatch = Read(root, "Medieval-Stealth-Framework/Source/Patches/Patch_Pawn_TicksPerMove.cs");
         Require(movementPatch.Contains("typeof(bool)") && movementPatch.Contains("typeof(float)") &&
             movementPatch.Contains("SneakMovementPolicy.Apply") && !movementPatch.Contains("Prepare() => false"),
@@ -212,7 +219,8 @@ internal static class PatrolSourceIntegrityTests
                 // real facility reservations, hauling and building listers.
                 string name = Path.GetFileName(file);
                 if (token != "MFSF_PatrolMarker" &&
-                    (name == "WorkGiver_RefillWatchcrow.cs" || name == "JobDriver_RefillWatchcrow.cs")) continue;
+                    (name == "WorkGiver_RefillWatchcrow.cs" || name == "JobDriver_RefillWatchcrow.cs" ||
+                    name == "WorkGiver_ManLookout.cs")) continue;
                 Require(!source.Contains(token), "Legacy patrol token '" + token + "' remains in " + file);
             }
         }
@@ -251,6 +259,7 @@ internal static class PatrolSourceIntegrityTests
         requiredKeys = requiredKeys.Concat(new[] { "MFSF_ExperimentalLookout", "MFSF_ExperimentalLookoutDesc", "MFSF_LookoutRadius", "MFSF_LookoutEfficiency", "MFSF_LookoutPenetrateWalls", "MFSF_LookoutShiftTicks", "MFSF_ManLookout", "MFSF_ManLookoutDesc", "MFSF_LookoutAssignFailed", "MFSF_ReleaseLookout", "MFSF_ReleaseLookoutDesc", "MFSF_LookoutNoGuard", "MFSF_LookoutDisabled", "MFSF_LookoutActive", "MFSF_LookoutPending" }).ToArray();
         requiredKeys = requiredKeys.Concat(new[] { "MFSF_ExperimentalWatchcrow", "MFSF_ExperimentalWatchcrowDesc", "MFSF_WatchcrowRadius", "MFSF_WatchcrowEfficiency", "MFSF_WatchcrowPenetrateWalls", "MFSF_WatchcrowCapacity", "MFSF_WatchcrowDailyNutrition", "MFSF_WatchcrowRefillThreshold", "MFSF_WatchcrowAllowPlants", "MFSF_WatchcrowAllowMeat", "MFSF_WatchcrowAllowMeals", "MFSF_CrowDisabled", "MFSF_CrowActive", "MFSF_CrowEmpty", "MFSF_CrowNutritionStatus" }).ToArray();
         requiredKeys = requiredKeys.Concat(new[] { "MFSF_LookoutAlarmEnabled", "MFSF_LookoutAlarmCooldownTicks", "MFSF_WatchcrowAlarmEnabled", "MFSF_WatchcrowAlarmCooldownTicks", "MFSF_FacilityAlarmIntervalTicks", "MFSF_FacilityHostileAlarm" }).ToArray();
+        requiredKeys = requiredKeys.Concat(new[] { "MFSF_LookoutAutoStaffing", "MFSF_LookoutAutoStaffingDesc", "MFSF_LookoutRestTicks", "MFSF_LookoutAutoStaff", "MFSF_LookoutAutoStaffDesc", "MFSF_LookoutAwaitingShift" }).ToArray();
         foreach (string key in requiredKeys)
         {
             Require(english.Contains("<" + key + ">"), "Missing English localization: " + key);

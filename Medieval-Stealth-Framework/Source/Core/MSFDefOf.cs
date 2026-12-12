@@ -10,6 +10,7 @@ namespace MedievalStealth
         public static JobDef MFSF_Patrol;
         public static JobDef MFSF_LostContactSearch;
         public static JobDef MFSF_ManLookout;
+        public static ThingDef MFSF_LookoutPost;
         public static JobDef MFSF_RefillWatchcrow;
         public static ThingDef MFSF_WatchcrowTower;
         public static WorkTypeDef MFSF_PatrolWorkType;
