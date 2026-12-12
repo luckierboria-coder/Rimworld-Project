@@ -297,6 +297,7 @@ internal static partial class DefCatalogAnalyzer
         var missingCandidateCount = 0;
         var typeHintMismatchCount = 0;
         var candidateCount = 0;
+        var candidateDefNames = new HashSet<string>(StringComparer.Ordinal);
 
         using (var archiveStream = new FileStream(fullIndexPath, FileMode.Open, FileAccess.Read, FileShare.Read))
         using (var archive = new ZipArchive(archiveStream, ZipArchiveMode.Read))
@@ -315,6 +316,7 @@ internal static partial class DefCatalogAnalyzer
                 var candidate = JsonSerializer.Deserialize<DefReferenceCandidateRecord>(line)
                     ?? throw new InvalidDataException("A Def-reference candidate record could not be deserialized.");
                 candidateCount++;
+                candidateDefNames.Add(candidate.DefName);
 
                 definitionsByName.TryGetValue(candidate.DefName, out var matches);
                 matches ??= [];
@@ -1018,7 +1020,8 @@ internal static partial class DefCatalogAnalyzer
         int packageOrder,
         StreamWriter definitionsWriter,
         Dictionary<string, List<DefDefinition>> definitionsByName,
-        ref int definitionCount)
+        ref int definitionCount,
+        IReadOnlySet<string>? includeDefNames = null)
     {
         var fileSha256 = HashFile(filePath);
         var relativeFile = Path.GetRelativePath(root.Path, filePath).Replace('\\', '/');
@@ -1043,7 +1046,7 @@ internal static partial class DefCatalogAnalyzer
                 var document = XDocument.Load(subtree, LoadOptions.None);
                 if (document.Root is not null)
                     WriteDefDefinition(document.Root, root, folder, packageOrder, relativeFile,
-                        fileSha256, definitionsWriter, definitionsByName, ref definitionCount);
+                        fileSha256, definitionsWriter, definitionsByName, ref definitionCount, includeDefNames);
             }
         }
         else
@@ -1065,7 +1068,8 @@ internal static partial class DefCatalogAnalyzer
         string fileSha256,
         StreamWriter writer,
         Dictionary<string, List<DefDefinition>> definitionsByName,
-        ref int definitionCount)
+        ref int definitionCount,
+        IReadOnlySet<string>? includeDefNames = null)
     {
         var defName = ChildValue(element, "defName");
         var definitionName = AttributeValue(element, "Name") ?? ChildValue(element, "Name");
@@ -1084,7 +1088,10 @@ internal static partial class DefCatalogAnalyzer
             folder.RelativePath,
             isAbstract,
             string.IsNullOrWhiteSpace(parentName) ? null : parentName);
-        writer.WriteLine(JsonSerializer.Serialize(new
+        var includeRecord = includeDefNames is null ||
+            (!string.IsNullOrWhiteSpace(record.DefName) && includeDefNames.Contains(record.DefName));
+        if (includeRecord)
+            writer.WriteLine(JsonSerializer.Serialize(new
         {
             recordType = "def-declaration",
             record.DefName,
@@ -1101,7 +1108,7 @@ internal static partial class DefCatalogAnalyzer
             resolutionEligible = !record.IsAbstract && !string.IsNullOrWhiteSpace(record.DefName)
         }));
         definitionCount++;
-        if (!record.IsAbstract && !string.IsNullOrWhiteSpace(record.DefName))
+        if (!record.IsAbstract && !string.IsNullOrWhiteSpace(record.DefName) && includeRecord)
         {
             if (!definitionsByName.TryGetValue(record.DefName, out var matches))
                 definitionsByName.Add(record.DefName, matches = []);
