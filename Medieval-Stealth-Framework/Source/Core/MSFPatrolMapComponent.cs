@@ -338,22 +338,34 @@ namespace MedievalStealth
             }
             if (assignment.draftedMode != pawn.Drafted) return false;
 
-            candidateScratch.Clear();
-            for (int i = 0; i < assignment.routeIds.Count; i++)
+            PatrolRouteSelectionCandidate selected = default;
+            bool found = false;
+            // Priorities are bounded to 0..4. Search high to low and stop at
+            // the first tier with a reachable candidate, avoiding path checks
+            // for lower-priority routes that cannot win this selection.
+            for (int priority = 4; priority >= 0; priority--)
             {
-                var route = GetRoute(assignment.routeIds[i]);
-                if (route == null || route.NodeCount < 2) continue;
-                bool current = route.id == assignment.activeRouteId;
-                if (!TryCandidateForRoute(pawn, route, assignment, current,
-                    out int nodeIndex, out int direction, out IntVec3 target)) continue;
-                candidateScratch.Add(new PatrolRouteSelectionCandidate(
-                    route.id, route.priority, current,
-                    pawn.Position.DistanceToSquared(target), nodeIndex, direction,
-                    target.x, target.z));
+                candidateScratch.Clear();
+                for (int i = 0; i < assignment.routeIds.Count; i++)
+                {
+                    var route = GetRoute(assignment.routeIds[i]);
+                    if (route == null || route.NodeCount < 2 || route.priority != priority)
+                        continue;
+                    bool current = route.id == assignment.activeRouteId;
+                    if (!TryCandidateForRoute(pawn, route, assignment, current,
+                        out int nodeIndex, out int direction, out IntVec3 target)) continue;
+                    candidateScratch.Add(new PatrolRouteSelectionCandidate(
+                        route.id, route.priority, current,
+                        pawn.Position.DistanceToSquared(target), nodeIndex, direction,
+                        target.x, target.z));
+                }
+                if (PatrolRouteSelectionPolicy.TrySelect(candidateScratch, out selected))
+                {
+                    found = true;
+                    break;
+                }
             }
-
-            if (!PatrolRouteSelectionPolicy.TrySelect(candidateScratch, out var selected))
-                return false;
+            if (!found) return false;
 
             if (assignment.activeRouteId != selected.RouteId)
             {
