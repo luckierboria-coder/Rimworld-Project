@@ -11,8 +11,9 @@ namespace MedievalStealth
         public static MedievalStealthMod Instance { get; private set; }
         public MedievalStealthSettings Settings { get; }
 
+        private static readonly MedievalStealthSettings FallbackConfig = new MedievalStealthSettings();
         public static MedievalStealthSettings Config =>
-            Instance != null ? Instance.Settings : new MedievalStealthSettings();
+            Instance != null ? Instance.Settings : FallbackConfig;
 
         public MedievalStealthMod(ModContentPack content) : base(content)
         {
