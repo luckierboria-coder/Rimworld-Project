@@ -32,12 +32,11 @@
   <MFSF_CloseSightRadius>近距离强制发现半径：{0} 格</MFSF_CloseSightRadius>
   <MFSF_WorkPatrol>巡逻</MFSF_WorkPatrol>
   <MFSF_WorkPatrolEnabled>启用工作型巡逻</MFSF_WorkPatrolEnabled>
-  <MFSF_WorkPatrolEnabledDesc>分配巡逻工作类型的殖民者会依次访问已放置的巡逻点；更高优先级工作可以中断巡逻。</MFSF_WorkPatrolEnabledDesc>
+  <MFSF_WorkPatrolEnabledDesc>分配巡逻工作的殖民者会沿已分配的坐标路线巡逻；更高优先级工作可以中断巡逻。</MFSF_WorkPatrolEnabledDesc>
   <MFSF_PatrolDwellTicks>巡逻点停留时间：{0} tick</MFSF_PatrolDwellTicks>
   <MFSF_WorkPatrolGerund>正在巡逻</MFSF_WorkPatrolGerund>
   <MFSF_WorkPatrolGiver>巡逻路线</MFSF_WorkPatrolGiver>
-  <MFSF_PatrolReport>正在前往巡逻点。</MFSF_PatrolReport>
-  <MFSF_PatrolMarker>巡逻点</MFSF_PatrolMarker>
-  <MFSF_PatrolMarkerDesc>分配巡逻工作的殖民者会依次访问此标记。巡逻顺序按照巡逻点创建顺序排列。</MFSF_PatrolMarkerDesc>
+  <MFSF_PatrolReport>正在沿分配的路线巡逻。</MFSF_PatrolReport>
   <MFSF_WorkPatrolDesc>在已放置的巡逻点之间执行常规巡逻。</MFSF_WorkPatrolDesc>
+  <MFSF_RouteDefaultName>路线 {0}</MFSF_RouteDefaultName>
 </LanguageData>
