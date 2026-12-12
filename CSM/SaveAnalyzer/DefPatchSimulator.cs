@@ -368,10 +368,11 @@ internal static partial class DefCatalogAnalyzer
     {
         if (depth > 64)
             return Unsupported("unsupported-operation-depth-limit", "Nested PatchOperation depth exceeded the static safety limit of 64.");
-        if (AttributeValue(operation, "MayRequire") is not null ||
-            AttributeValue(operation, "MayRequireAnyOf") is not null)
+        if (operation.DescendantsAndSelf().Any(element =>
+                AttributeValue(element, "MayRequire") is not null ||
+                AttributeValue(element, "MayRequireAnyOf") is not null))
             return Unsupported("unsupported-may-require-condition-not-applied",
-                "MayRequire/MayRequireAnyOf needs exact game-version and DLC identity evaluation.");
+                "MayRequire/MayRequireAnyOf on an operation or value node needs exact game-version and DLC identity evaluation.");
 
         switch (operationClass)
         {
