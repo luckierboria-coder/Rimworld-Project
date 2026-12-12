@@ -75,3 +75,29 @@ Console.WriteLine("MFSF visibility grid: deterministic and differential checks p
 SightMaskTests.Run();
 
 MapSightRegistryTests.Run();
+
+// Exploration snapshot must preserve memory, not live sight or source identity.
+var snapshotGrid = new FactionVisibilityGrid(9, 7);
+snapshotGrid.ReplaceSource(1, new[] { 0, 7, 8, 31, 62 });
+snapshotGrid.RemoveSource(1);
+snapshotGrid.ReplaceSource(2, new[] { 9, 15, 40 });
+var snapshot = snapshotGrid.ExportExploration();
+var restoredGrid = new FactionVisibilityGrid(9, 7);
+restoredGrid.ImportExplorationRange(snapshot, 0, 32);
+restoredGrid.ImportExplorationRange(snapshot, 32, 31);
+for (int i = 0; i < restoredGrid.CellCount; i++)
+{
+    Require(restoredGrid.IsExplored(i) == snapshotGrid.IsExplored(i), "Snapshot round trip");
+    Require(!restoredGrid.IsVisible(i), "Snapshot must not restore live vision");
+}
+restoredGrid.ReplaceSource(3, new[] { 22 });
+restoredGrid.ImportExploration(snapshot);
+Require(restoredGrid.IsVisible(22) && restoredGrid.IsExplored(22), "Restore must merge memory");
+try
+{
+    restoredGrid.ImportExploration(new byte[1]);
+    throw new InvalidOperationException("Invalid snapshot accepted");
+}
+catch (ArgumentException) { }
+Require(restoredGrid.IsExplored(62), "Invalid snapshot must not destroy memory");
+Console.WriteLine("MFSF exploration snapshot: round-trip, merge, partial restore and invalid input checks passed.");
