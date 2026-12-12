@@ -7,7 +7,6 @@ namespace MedievalStealth
     internal static class MSFDefOf
     {
 #pragma warning disable CS0649 // Populated by RimWorld DefOf initialization.
-        public static ThingDef MFSF_PatrolMarker;
         public static JobDef MFSF_Patrol;
         public static WorkTypeDef MFSF_PatrolWorkType;
 
