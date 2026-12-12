@@ -1,3 +1,3 @@
-# MFSF final coordinate patrol compile including full PingPong blocked-node traversal and route editor warning.
+# MFSF final coordinate patrol build: bounded PingPong reachability, insert preview, route editor warning and drafted mode.
 Medieval-Stealth-Framework/Source/MedievalStealth.csproj
-# build-request-revision: d6eef38ce4e03ebd2bc446e828b26fba8cd28a21
+# build-request-revision: 4370ed838561d434619b4285e444445fcffa8b60
