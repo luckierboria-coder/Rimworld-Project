@@ -31,6 +31,11 @@ namespace MedievalStealth
         public int ContactMaxGapTicks = 180;
         public int ContactCandidatesPerUpdate = 32;
         public int MaxContactsPerObserver = 128;
+        // Experimental overlay; no object filtering or hidden-world snapshot yet.
+        public bool ExperimentalFogOverlay = false;
+        public int KnownFogAlpha = 150;
+        public int FogDirtyCellsPerFrame = 2048;
+        public int FogChunksPerFrame = 4;
 
         public override void ExposeData()
         {
@@ -61,6 +66,10 @@ namespace MedievalStealth
             Scribe_Values.Look(ref ContactMaxGapTicks, "contactMaxGapTicks", 180);
             Scribe_Values.Look(ref ContactCandidatesPerUpdate, "contactCandidatesPerUpdate", 32);
             Scribe_Values.Look(ref MaxContactsPerObserver, "maxContactsPerObserver", 128);
+            Scribe_Values.Look(ref ExperimentalFogOverlay, "experimentalFogOverlay", false);
+            Scribe_Values.Look(ref KnownFogAlpha, "knownFogAlpha", 150);
+            Scribe_Values.Look(ref FogDirtyCellsPerFrame, "fogDirtyCellsPerFrame", 2048);
+            Scribe_Values.Look(ref FogChunksPerFrame, "fogChunksPerFrame", 4);
         }
     }
 }
