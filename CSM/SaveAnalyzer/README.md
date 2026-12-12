@@ -296,3 +296,20 @@ The catalog must be generated from the same game/Mod build set being inspected. 
 ## Project direction
 
 Before changing CSM, read [`CSM/DEVELOPMENT-ROADMAP.md`](../DEVELOPMENT-ROADMAP.md). It is authoritative for the frozen objective, phase sequence, non-goals, validation requirements and Agent operating rules. Do not revive the unapproved M1.5.10 CLR-shape detour or infer a new direction from historical progress fragments.
+
+### M1.6-B.6 — Lifecycle call graph and custom callback candidates
+
+Every `inspect-scribe` run now also emits two additional files alongside the method and issue reports:
+
+- `<prefix>.callgraph.jsonl` — lifecycle root nodes, reachable same-assembly methods and IL call edges.
+- `<prefix>.callgraph-issues.jsonl` — unreadable method bodies and explicit traversal-limit diagnostics.
+
+The call graph starts from methods named `ExposeData`, `ResolveReferences`, `PostLoadInit`, `PostLoad`, `PostExposeData` and `FinalizeInit`. It follows exact same-assembly method definitions reached by `call`, `callvirt`, `newobj` and `jmp`. MemberReference calls are matched to local method definitions only when the full signature key has one unique match.
+
+Delegate function pointers from `ldftn` and `ldvirtftn` are retained as callback-target candidates and their same-assembly method bodies may be traversed with the lower-confidence `delegate-target-candidate` reachability status. The graph does not claim that a function pointer is registered or invoked at runtime.
+
+Each JSONL record has `recordType` equal to `node` or `edge`. Node records retain the lifecycle-root/direct/delegate reachability class, depth, method token, signature, RVA and source assembly SHA-256/MVID. Edge records retain the source token and IL offset, opcode, edge kind, target signature, parameter types/names, resolution status, external assembly provenance, and whether the IL opcode represents an invocation or an unresolved virtual dispatch.
+
+External API catalog entries provide signatures and parameter names but not method bodies, so a single-assembly graph does not traverse external assembly methods. `calli`, reflection, Harmony patches, dynamic dispatch targets and runtime callback registration remain unresolved unless separately established. A `callvirt` edge traverses only its statically referenced target; it does not resolve the runtime override.
+
+Traversal safety limits are explicit: 100,000 reachable methods, 1,000,000 edges and depth 96. If any limit is reached, the manifest sets `callGraphTruncated=true` and records the reason; the graph must then be treated as incomplete. The graph is static evidence, not proof that any method ran or that Scribe completed successfully.
