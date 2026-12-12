@@ -204,16 +204,36 @@ namespace MedievalStealth
             return created;
         }
 
-        internal void DrawPreviewLine(int routeId, IntVec3 cursorCell)
+        internal void DrawPreviewLine(int routeId, IntVec3 cursorCell, int insertIndex = -1)
         {
             var route = GetRoute(routeId);
             if (route == null || route.NodeCount == 0 || !cursorCell.InBounds(map)) return;
+            Material material = RouteLineMaterial(route);
+            if (insertIndex >= 0)
+            {
+                if (insertIndex > 0 && insertIndex - 1 < route.NodeCount)
+                {
+                    IntVec3 previous = route.nodes[insertIndex - 1];
+                    if (previous.InBounds(map))
+                        GenDraw.DrawLineBetween(previous.ToVector3ShiftedWithAltitude(AltitudeLayer.MetaOverlays),
+                            cursorCell.ToVector3ShiftedWithAltitude(AltitudeLayer.MetaOverlays), material, 0.14f);
+                }
+                if (insertIndex < route.NodeCount)
+                {
+                    IntVec3 next = route.nodes[insertIndex];
+                    if (next.InBounds(map))
+                        GenDraw.DrawLineBetween(cursorCell.ToVector3ShiftedWithAltitude(AltitudeLayer.MetaOverlays),
+                            next.ToVector3ShiftedWithAltitude(AltitudeLayer.MetaOverlays), material, 0.14f);
+                }
+                return;
+            }
+
             IntVec3 last = route.nodes[route.NodeCount - 1];
             if (!last.InBounds(map)) return;
             GenDraw.DrawLineBetween(
                 last.ToVector3ShiftedWithAltitude(AltitudeLayer.MetaOverlays),
                 cursorCell.ToVector3ShiftedWithAltitude(AltitudeLayer.MetaOverlays),
-                RouteLineMaterial(route), 0.14f);
+                material, 0.14f);
         }
 
         internal bool AddNode(int routeId, IntVec3 cell)
