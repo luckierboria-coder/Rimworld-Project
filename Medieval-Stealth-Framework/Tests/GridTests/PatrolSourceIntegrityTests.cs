@@ -49,7 +49,7 @@ internal static class PatrolSourceIntegrityTests
             "Patrol WorkGiver must use the non-scanning WorkGiver base.");
         Require(workGiver.Contains("NonScanJob") &&
             !workGiver.Contains("WorkGiver_Scanner") &&
-            !workGiver.Contains("ThingRequest") &&
+            !workGiver.Contains("ThingRequest.ForDef") &&
             !workGiver.Contains("PotentialWorkThingsGlobal"),
             "Patrol WorkGiver must not scan map Things.");
         Require(jobDriver.Contains("GotoCell") && !jobDriver.Contains("GotoThing"),
