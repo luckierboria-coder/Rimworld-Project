@@ -170,4 +170,10 @@
   <MFSF_CrowActive>Watchcrow reconnaissance supplied</MFSF_CrowActive>
   <MFSF_CrowEmpty>Watchcrow awaiting food</MFSF_CrowEmpty>
   <MFSF_CrowNutritionStatus>Nutrition: {0} / {1}</MFSF_CrowNutritionStatus>
+  <MFSF_LookoutAlarmEnabled>Lookout alarms</MFSF_LookoutAlarmEnabled>
+  <MFSF_LookoutAlarmCooldownTicks>Lookout enemy-group alarm cooldown (ticks): {0}</MFSF_LookoutAlarmCooldownTicks>
+  <MFSF_WatchcrowAlarmEnabled>Watchcrow alarms</MFSF_WatchcrowAlarmEnabled>
+  <MFSF_WatchcrowAlarmCooldownTicks>Watchcrow enemy-group alarm cooldown (ticks): {0}</MFSF_WatchcrowAlarmCooldownTicks>
+  <MFSF_FacilityAlarmIntervalTicks>Map facility alarm throttle (ticks): {0}</MFSF_FacilityAlarmIntervalTicks>
+  <MFSF_FacilityHostileAlarm>{0} confirmed a hostile contact from {1}.</MFSF_FacilityHostileAlarm>
 </LanguageData>

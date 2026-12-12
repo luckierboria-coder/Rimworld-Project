@@ -83,12 +83,13 @@ namespace MedievalStealth
             operationalCallback ??= Operational;
             registered = MSFSightMapComponent.Get(parent.Map)?.RegisterSensingFacility(parent,
                 Config.WatchcrowRadius, Config.WatchcrowPenetrateWalls, Config.WatchcrowEfficiency,
-                operationalCallback) == true;
+                operationalCallback, Config.WatchcrowAlarmEnabled, Config.WatchcrowAlarmCooldownTicks) == true;
         }
 
         public override void PostDeSpawn(Map map, DestroyMode mode = DestroyMode.Vanish)
         {
-            Withdraw(map);
+            MSFSightMapComponent.Get(map)?.WithdrawFacility(parent);
+            registered = false;
             lastTick = -1;
             base.PostDeSpawn(map, mode);
         }

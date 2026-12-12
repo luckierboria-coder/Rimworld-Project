@@ -102,7 +102,19 @@ namespace MedievalStealth
             var component = MSFSightMapComponent.Get(parent.Map);
             float sight = guard.health.capacities.GetLevel(PawnCapacityDefOf.Sight);
             registered = component?.RegisterSensingFacility(parent, Config.LookoutRadius,
-                Config.LookoutPenetrateWalls, Config.LookoutEfficiency * sight, operationalCallback) == true;
+                Config.LookoutPenetrateWalls, Config.LookoutEfficiency * sight, operationalCallback,
+                Config.LookoutAlarmEnabled, Config.LookoutAlarmCooldownTicks) == true;
+        }
+
+        public override void PostDeSpawn(Map map, DestroyMode mode = DestroyMode.Vanish)
+        {
+            // Use the original map, not parent.Map after despawn.
+            MSFSightMapComponent.Get(map)?.WithdrawFacility(parent);
+            registered = false;
+            guard = null;
+            arrived = false;
+            arrivalDeadline = 0;
+            base.PostDeSpawn(map, mode);
         }
 
         public override void PostExposeData()

@@ -170,4 +170,10 @@
   <MFSF_CrowActive>乌鸦塔侦察运行中</MFSF_CrowActive>
   <MFSF_CrowEmpty>乌鸦塔等待食物补给</MFSF_CrowEmpty>
   <MFSF_CrowNutritionStatus>营养储量：{0} / {1}</MFSF_CrowNutritionStatus>
+  <MFSF_LookoutAlarmEnabled>瞭望哨报警</MFSF_LookoutAlarmEnabled>
+  <MFSF_LookoutAlarmCooldownTicks>瞭望哨敌群报警冷却（tick）：{0}</MFSF_LookoutAlarmCooldownTicks>
+  <MFSF_WatchcrowAlarmEnabled>乌鸦塔报警</MFSF_WatchcrowAlarmEnabled>
+  <MFSF_WatchcrowAlarmCooldownTicks>乌鸦塔敌群报警冷却（tick）：{0}</MFSF_WatchcrowAlarmCooldownTicks>
+  <MFSF_FacilityAlarmIntervalTicks>地图设施报警节流（tick）：{0}</MFSF_FacilityAlarmIntervalTicks>
+  <MFSF_FacilityHostileAlarm>{0}已确认来自{1}的敌对接触。</MFSF_FacilityHostileAlarm>
 </LanguageData>

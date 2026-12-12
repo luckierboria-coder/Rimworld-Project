@@ -167,6 +167,13 @@ internal static class PatrolSourceIntegrityTests
             crowWork.Contains("GenClosest.ClosestThingReachable") &&
             crowJob.Contains("pawn.Reserve(") && crowJob.Contains("Toils_Haul.StartCarryThing"),
             "Crow tower must consume actual nutrition, use shared sight and vanilla hauling, not generate animal pawns.");
+        Require(sightComponent.Contains("confirmed && !wasConfirmed") &&
+            sightComponent.Contains("FacilityAlarmPolicy.GroupKey(target.Faction.loadID, lord)") &&
+            sightComponent.Contains("Scribe_Collections.Look(ref facilityAlarmGroups") &&
+            lookout.Contains("PostDeSpawn(Map map") && crow.Contains("PostDeSpawn(Map map") &&
+            lookout.Contains("MSFSightMapComponent.Get(map)?.WithdrawFacility(parent)") &&
+            crow.Contains("MSFSightMapComponent.Get(map)?.WithdrawFacility(parent)"),
+            "Facility alarms must use confirmed transitions, group deduplication, saved cooldowns and despawn cleanup.");
         string movementPatch = Read(root, "Medieval-Stealth-Framework/Source/Patches/Patch_Pawn_TicksPerMove.cs");
         Require(movementPatch.Contains("typeof(bool)") && movementPatch.Contains("typeof(float)") &&
             movementPatch.Contains("SneakMovementPolicy.Apply") && !movementPatch.Contains("Prepare() => false"),
@@ -243,6 +250,7 @@ internal static class PatrolSourceIntegrityTests
         requiredKeys = requiredKeys.Concat(new[] { "MFSF_ExperimentalDelayedRaidNotice", "MFSF_ExperimentalDelayedRaidNoticeDesc", "MFSF_RaidNoticePause", "MFSF_RaidNoticeShowFaction", "MFSF_RaidNoticeOriginalText", "MFSF_RaidNoticeOriginalTextDesc", "MFSF_RaidNoticeIntervalTicks", "MFSF_RaidNoticeRetentionTicks", "MFSF_RaidDiscoveredLabel", "MFSF_RaidDiscoveredText", "MFSF_RaidDiscoveredFaction" }).ToArray();
         requiredKeys = requiredKeys.Concat(new[] { "MFSF_ExperimentalLookout", "MFSF_ExperimentalLookoutDesc", "MFSF_LookoutRadius", "MFSF_LookoutEfficiency", "MFSF_LookoutPenetrateWalls", "MFSF_LookoutShiftTicks", "MFSF_ManLookout", "MFSF_ManLookoutDesc", "MFSF_LookoutAssignFailed", "MFSF_ReleaseLookout", "MFSF_ReleaseLookoutDesc", "MFSF_LookoutNoGuard", "MFSF_LookoutDisabled", "MFSF_LookoutActive", "MFSF_LookoutPending" }).ToArray();
         requiredKeys = requiredKeys.Concat(new[] { "MFSF_ExperimentalWatchcrow", "MFSF_ExperimentalWatchcrowDesc", "MFSF_WatchcrowRadius", "MFSF_WatchcrowEfficiency", "MFSF_WatchcrowPenetrateWalls", "MFSF_WatchcrowCapacity", "MFSF_WatchcrowDailyNutrition", "MFSF_WatchcrowRefillThreshold", "MFSF_WatchcrowAllowPlants", "MFSF_WatchcrowAllowMeat", "MFSF_WatchcrowAllowMeals", "MFSF_CrowDisabled", "MFSF_CrowActive", "MFSF_CrowEmpty", "MFSF_CrowNutritionStatus" }).ToArray();
+        requiredKeys = requiredKeys.Concat(new[] { "MFSF_LookoutAlarmEnabled", "MFSF_LookoutAlarmCooldownTicks", "MFSF_WatchcrowAlarmEnabled", "MFSF_WatchcrowAlarmCooldownTicks", "MFSF_FacilityAlarmIntervalTicks", "MFSF_FacilityHostileAlarm" }).ToArray();
         foreach (string key in requiredKeys)
         {
             Require(english.Contains("<" + key + ">"), "Missing English localization: " + key);

@@ -153,3 +153,5 @@ RaidNoticeTests.Run();
 LookoutStaffingTests.Run();
 
 CrowNutritionTests.Run();
+
+FacilityAlarmTests.Run();

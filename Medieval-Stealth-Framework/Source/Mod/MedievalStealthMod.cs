@@ -128,6 +128,8 @@ namespace MedievalStealth
             VisibilitySlider(listing, "MFSF_LookoutEfficiency", ref Settings.LookoutEfficiency, 0f, 10f);
             listing.CheckboxLabeled("MFSF_LookoutPenetrateWalls".Translate(), ref Settings.LookoutPenetrateWalls);
             IntegerSlider(listing, "MFSF_LookoutShiftTicks", ref Settings.LookoutShiftTicks, 60, 60000);
+            listing.CheckboxLabeled("MFSF_LookoutAlarmEnabled".Translate(), ref Settings.LookoutAlarmEnabled);
+            IntegerSlider(listing, "MFSF_LookoutAlarmCooldownTicks", ref Settings.LookoutAlarmCooldownTicks, 1, 6000000);
             listing.CheckboxLabeled("MFSF_ExperimentalWatchcrow".Translate(), ref Settings.ExperimentalWatchcrow,
                 "MFSF_ExperimentalWatchcrowDesc".Translate());
             IntegerSlider(listing, "MFSF_WatchcrowRadius", ref Settings.WatchcrowRadius, 1, 128);
@@ -140,6 +142,9 @@ namespace MedievalStealth
             listing.CheckboxLabeled("MFSF_WatchcrowAllowPlants".Translate(), ref Settings.WatchcrowAllowPlants);
             listing.CheckboxLabeled("MFSF_WatchcrowAllowMeat".Translate(), ref Settings.WatchcrowAllowMeat);
             listing.CheckboxLabeled("MFSF_WatchcrowAllowMeals".Translate(), ref Settings.WatchcrowAllowMeals);
+            listing.CheckboxLabeled("MFSF_WatchcrowAlarmEnabled".Translate(), ref Settings.WatchcrowAlarmEnabled);
+            IntegerSlider(listing, "MFSF_WatchcrowAlarmCooldownTicks", ref Settings.WatchcrowAlarmCooldownTicks, 1, 6000000);
+            IntegerSlider(listing, "MFSF_FacilityAlarmIntervalTicks", ref Settings.FacilityAlarmIntervalTicks, 0, 60000);
             listing.Label("MFSF_FogMapScope".Translate());
             listing.CheckboxLabeled("MFSF_FogScopeHome".Translate(), ref Settings.FogScopePlayerHome);
             listing.CheckboxLabeled("MFSF_FogScopeHostile".Translate(), ref Settings.FogScopeHostileSettlements);

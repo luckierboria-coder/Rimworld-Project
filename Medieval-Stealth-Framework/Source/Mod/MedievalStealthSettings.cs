@@ -55,6 +55,11 @@ namespace MedievalStealth
         public float LookoutEfficiency = 1.5f;
         public bool LookoutPenetrateWalls = true;
         public int LookoutShiftTicks = 2500;
+        public bool LookoutAlarmEnabled = true;
+        public int LookoutAlarmCooldownTicks = 6000;
+        public bool WatchcrowAlarmEnabled = true;
+        public int WatchcrowAlarmCooldownTicks = 6000;
+        public int FacilityAlarmIntervalTicks = 120;
         public bool ExperimentalWatchcrow = false;
         public int WatchcrowRadius = 30;
         public float WatchcrowEfficiency = 1.2f;
@@ -166,6 +171,11 @@ namespace MedievalStealth
             Scribe_Values.Look(ref LookoutEfficiency, "lookoutEfficiency", 1.5f);
             Scribe_Values.Look(ref LookoutPenetrateWalls, "lookoutPenetrateWalls", true);
             Scribe_Values.Look(ref LookoutShiftTicks, "lookoutShiftTicks", 2500);
+            Scribe_Values.Look(ref LookoutAlarmEnabled, "lookoutAlarmEnabled", true);
+            Scribe_Values.Look(ref LookoutAlarmCooldownTicks, "lookoutAlarmCooldownTicks", 6000);
+            Scribe_Values.Look(ref WatchcrowAlarmEnabled, "watchcrowAlarmEnabled", true);
+            Scribe_Values.Look(ref WatchcrowAlarmCooldownTicks, "watchcrowAlarmCooldownTicks", 6000);
+            Scribe_Values.Look(ref FacilityAlarmIntervalTicks, "facilityAlarmIntervalTicks", 120);
             Scribe_Values.Look(ref ExperimentalWatchcrow, "experimentalWatchcrow", false);
             Scribe_Values.Look(ref WatchcrowRadius, "watchcrowRadius", 30);
             Scribe_Values.Look(ref WatchcrowEfficiency, "watchcrowEfficiency", 1.2f);

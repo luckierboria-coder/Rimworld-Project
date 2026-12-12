@@ -163,6 +163,8 @@ namespace MedievalStealth
             internal int FactionId, Radius, LastSample = -1, NextCandidate;
             internal bool Penetrates;
             internal float Efficiency;
+            internal bool AlarmEnabled;
+            internal int AlarmCooldown;
             internal readonly ContactBook Book = new ContactBook();
             internal readonly HashSet<int> Confirmed = new HashSet<int>();
         }
@@ -170,6 +172,9 @@ namespace MedievalStealth
         private readonly List<int> facilityIds = new List<int>();
         private readonly List<Pawn> facilityNearby = new List<Pawn>();
         private int facilityCursor;
+        private readonly FacilityAlarmPolicy facilityAlarmPolicy = new FacilityAlarmPolicy();
+        private Dictionary<string, int> facilityAlarmGroups = new Dictionary<string, int>();
+        private int facilityAlarmNextAllowed;
 
         private bool FacilityActive(FacilityContactState state)
         {
@@ -181,7 +186,7 @@ namespace MedievalStealth
 
         // Called from a building lifecycle adapter; no per-building full-map scan.
         internal bool RegisterSensingFacility(Thing source, int radius, bool penetrateWalls,
-            float efficiency, Func<bool> operational)
+            float efficiency, Func<bool> operational, bool alarmEnabled = false, int alarmCooldown = 6000)
         {
             if (!Ready || source == null || !source.Spawned || source.Map != map ||
                 source.Faction == null || operational == null || !operational() ||
@@ -195,6 +200,8 @@ namespace MedievalStealth
                 facilities[id] = state = new FacilityContactState { Source = source, FactionId = source.Faction.loadID };
             }
             state.Operational = operational;
+            state.AlarmEnabled = alarmEnabled;
+            state.AlarmCooldown = alarmCooldown;
             state.Radius = radius;
             state.Penetrates = penetrateWalls;
             state.Efficiency = float.IsFinite(efficiency) ? Mathf.Clamp(efficiency, 0f, 10f) : 1f;
@@ -211,6 +218,27 @@ namespace MedievalStealth
             // stale facility mask. No additional per-target raycasting.
             return pendingCells.Count == 0 && registry.SourceSees(state.Source.thingIDNumber,
                 origin.x, origin.z, -1, Index(cell));
+        }
+
+        private void NotifyFacilityAlarm(FacilityContactState state, Pawn target, int now, MedievalStealthSettings config)
+        {
+            if (!state.AlarmEnabled || !FacilityActive(state) ||
+                Faction.OfPlayer == null || target.Faction == null ||
+                !target.Faction.HostileTo(Faction.OfPlayer)) return;
+            var faction = state.Source.Faction;
+            bool shared = faction == Faction.OfPlayer ||
+                (config.ShareVisionWithAllies &&
+                    Faction.OfPlayer.RelationKindWith(faction) == FactionRelationKind.Ally);
+            if (!shared) return;
+            // Group by the original Lord where available; faction-level
+            // fallback is deliberately conservative when no group is known.
+            int lord = target.GetLord()?.loadID ?? -1;
+            string group = FacilityAlarmPolicy.GroupKey(target.Faction.loadID, lord);
+            if (!facilityAlarmPolicy.TryClaim(facilityAlarmGroups, group, now,
+                state.AlarmCooldown, config.FacilityAlarmIntervalTicks, ref facilityAlarmNextAllowed)) return;
+            var cell = target.Position;
+            Messages.Message("MFSF_FacilityHostileAlarm".Translate(state.Source.LabelCap, target.Faction.Name),
+                new LookTargets(new TargetInfo(cell, map)), MessageTypeDefOf.ThreatSmall, false);
         }
 
         private void UpdateFacilities(MedievalStealthSettings config, int now)
@@ -249,11 +277,14 @@ namespace MedievalStealth
                         float geometry = Mathf.Max(0f, 1f - distance / Mathf.Max(1f, state.Radius));
                         rate = DetectionRate(target, origin, config, now, geometry, state.Efficiency);
                     }
+                    bool wasConfirmed = state.Book.HasRecentConfirmation(target.thingIDNumber, now, maxAge);
                     state.Book.Sample(target.thingIDNumber, Index(origin), Index(target.Position), now,
                         float.IsFinite(rate) ? Mathf.Max(0f, rate) : 0f,
                         float.IsFinite(config.DetectionDecayPerSecond) ? Mathf.Max(0f, config.DetectionDecayPerSecond) : 0f,
                         maxAge, maxContacts);
-                    if (rate > 0f && state.Book.HasRecentConfirmation(target.thingIDNumber, now, maxAge) &&
+                    bool confirmed = rate > 0f && state.Book.HasRecentConfirmation(target.thingIDNumber, now, maxAge);
+                    if (confirmed && !wasConfirmed) NotifyFacilityAlarm(state, target, now, config);
+                    if (confirmed &&
                         config.ExperimentalDelayedRaidNotice && Faction.OfPlayer != null &&
                         target.Faction != null && target.Faction.HostileTo(Faction.OfPlayer) &&
                         raidNotices.WaitingFor(target.thingIDNumber))
@@ -315,9 +346,9 @@ namespace MedievalStealth
 
         public override void MapRemoved()
         {
-            ReleaseFogRenderer();
+            ResetTransient();
             PawnPresentationPolicy.Clear();
-            factionShareCaches.Clear();
+            facilityAlarmGroups.Clear();
             base.MapRemoved();
         }
 
@@ -334,6 +365,10 @@ namespace MedievalStealth
             Scribe_Values.Look(ref savedExploration, "MFSF_exploration_v1", null);
             npcSneak.ExposeData();
             raidNotices.ExposeData();
+            Scribe_Collections.Look(ref facilityAlarmGroups, "MFSF_facilityAlarmGroups_v1", LookMode.Value, LookMode.Value);
+            Scribe_Values.Look(ref facilityAlarmNextAllowed, "MFSF_facilityAlarmNextAllowed", 0);
+            if (Scribe.mode == LoadSaveMode.PostLoadInit)
+                facilityAlarmGroups ??= new Dictionary<string, int>();
         }
 
         private void CaptureExploration()

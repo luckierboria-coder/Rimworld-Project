@@ -30,11 +30,11 @@ namespace MedievalStealth
         private bool TryFindFood(Pawn pawn, Thing t, bool forced, out Thing food, out int amount)
         {
             food = null; amount = 0;
-            if (ShouldSkip(pawn, forced) || t == null || t.Faction != pawn.Faction ||
-                t.IsForbidden(pawn) || !pawn.CanReserveAndReach(t, PathEndMode.Touch, Danger.Some, 1, -1, null, forced))
+            if (ShouldSkip(pawn, forced) || t == null || t.Faction != pawn.Faction || t.IsForbidden(pawn))
                 return false;
             var comp = t.TryGetComp<CompMSFWatchcrow>();
-            if (comp?.NeedsSupply != true) return false;
+            if (comp?.NeedsSupply != true ||
+                !pawn.CanReserveAndReach(t, PathEndMode.Touch, Danger.Some, 1, -1, null, forced)) return false;
             // Vanilla lister + reachable search, no custom map-wide thing scan.
             food = GenClosest.ClosestThingReachable(pawn.Position, pawn.Map,
                 ThingRequest.ForGroup(ThingRequestGroup.FoodSource), PathEndMode.ClosestTouch,
