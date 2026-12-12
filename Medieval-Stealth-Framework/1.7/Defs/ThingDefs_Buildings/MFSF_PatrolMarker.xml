@@ -2,8 +2,8 @@
 <Defs>
   <ThingDef ParentName="BuildingBase">
     <defName>MFSF_PatrolMarker</defName>
-    <label>patrol waypoint</label>
-    <description>A waypoint used by colonists assigned to Patrol work.</description>
+    <label>MFSF_PatrolMarker</label>
+    <description>MFSF_PatrolMarkerDesc</description>
     <thingClass>Verse.Building</thingClass>
     <category>Building</category>
     <drawerType>MapMeshAndRealTime</drawerType>
