@@ -108,6 +108,7 @@ namespace MedievalStealth
         {
             ReleaseFogRenderer();
             PawnPresentationPolicy.Clear();
+            factionShareCaches.Clear();
             base.MapRemoved();
         }
 
@@ -217,19 +218,29 @@ namespace MedievalStealth
             {
                 if (pawnCursor >= pawns.Count) pawnCursor = 0;
                 Pawn pawn = pawns[pawnCursor++];
-                if (!CanIndex(pawn))
+                if (!CanBeDetected(pawn))
                 {
                     WithdrawPawn(pawn);
                     continue;
                 }
-                if (!slots.ContainsKey(pawn.thingIDNumber))
-                {
-                    slots.Add(pawn.thingIDNumber, registered.Count);
-                    registered.Add(pawn);
-                }
                 var p = pawn.Position;
                 int id = pawn.thingIDNumber;
+                // Index every spawned Pawn as a possible target, including
+                // factionless wildlife. Only faction-bearing capable Pawns
+                // become observers and publish contacts.
                 pawnIndex.Upsert(id, p.x, p.z, pawn);
+                if (pawn.Faction == null)
+                {
+                    if (slots.TryGetValue(id, out int oldSlot)) RemoveSlot(oldSlot);
+                    registry.Remove(id);
+                    RemoveContacts(id);
+                    continue;
+                }
+                if (!slots.ContainsKey(id))
+                {
+                    slots.Add(id, registered.Count);
+                    registered.Add(pawn);
+                }
                 if (!CanObserve(pawn))
                 {
                     registry.Remove(id);
@@ -250,16 +261,14 @@ namespace MedievalStealth
             {
                 if (cleanupCursor >= registered.Count) cleanupCursor = 0;
                 Pawn pawn = registered[cleanupCursor];
-                if (!CanIndex(pawn)) WithdrawPawn(pawn);
-                else
+                if (!CanBeDetected(pawn)) WithdrawPawn(pawn);
+                else if (!CanObserve(pawn))
                 {
-                    if (!CanObserve(pawn))
-                    {
-                        registry.Remove(pawn.thingIDNumber);
-                        RemoveContacts(pawn.thingIDNumber);
-                    }
-                    cleanupCursor++;
+                    registry.Remove(pawn.thingIDNumber);
+                    RemoveContacts(pawn.thingIDNumber);
+                    if (slots.TryGetValue(pawn.thingIDNumber, out int oldSlot)) RemoveSlot(oldSlot);
                 }
+                else cleanupCursor++;
             }
         }
 
@@ -570,6 +579,7 @@ namespace MedievalStealth
             nearby.Clear();
             contactBooks.Clear();
             factionContacts.Clear();
+            factionShareCaches.Clear();
             initialOpacity = null;
             restoreBits = null;
             explorationInitialized = explorationReady = false;
