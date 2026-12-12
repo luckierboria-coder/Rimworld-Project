@@ -489,7 +489,16 @@ internal static partial class DefCatalogAnalyzer
         markdown.AppendLine("- Duplicate DefName groups: " + duplicateDefNameGroupCount);
         markdown.AppendLine("- Patch XML files: " + patchFileCount);
         markdown.AppendLine("- PatchOperation records: " + patchOperationCount);
-        markdown.AppendLine("- Patch effects applied: false");
+        markdown.AppendLine("- Patch effects applied to source files/runtime: false");
+        markdown.AppendLine("- Patch effects simulated in memory: " + patchSimulation.SimulatedAny);
+        markdown.AppendLine("- Patch simulation complete: " + patchSimulation.Complete);
+        markdown.AppendLine("- Patch operations applied: " + patchSimulation.AppliedCount);
+        markdown.AppendLine("- Patch operations failed as known no-ops: " + patchSimulation.FailedCount);
+        markdown.AppendLine("- Unsupported patch operations: " + patchSimulation.UnsupportedCount);
+        markdown.AppendLine("- Later operations skipped after unknown effects: " + patchSimulation.SkippedCount);
+        markdown.AppendLine("- Effective Def declarations in simulated XML: " + patchSimulation.EffectiveDefinitionCount);
+        markdown.AppendLine("- Effective unique DefName keys: " + patchSimulation.EffectiveUniqueDefNameCount);
+        markdown.AppendLine("- Effective duplicate DefName groups: " + patchSimulation.EffectiveDuplicateDefNameGroupCount);
         markdown.AppendLine("- Full serialized Def-reference candidates: " + candidateCount);
         markdown.AppendLine("- Unique pre-patch name candidates: " + uniqueCandidateCount);
         markdown.AppendLine("- Duplicate/ambiguous candidates: " + duplicateCandidateCount);
@@ -499,12 +508,17 @@ internal static partial class DefCatalogAnalyzer
         markdown.AppendLine("## Output files");
         markdown.AppendLine("- Definitions: " + Path.GetFileName(definitionsPath));
         markdown.AppendLine("- Patch operations: " + Path.GetFileName(patchOperationsPath));
+        markdown.AppendLine("- Simulated effective Defs JSONL: " + Path.GetFileName(patchSimulation.EffectiveDefinitionsPath));
+        markdown.AppendLine("- Simulated effective Defs XML: " + Path.GetFileName(patchSimulation.EffectiveDefinitionsXmlPath));
+        markdown.AppendLine("- Patch effects: " + Path.GetFileName(patchSimulation.PatchEffectsPath));
         markdown.AppendLine("- Save candidate correlations: " + Path.GetFileName(resolutionsPath));
         markdown.AppendLine("- Issues: " + Path.GetFileName(issuesPath));
         markdown.AppendLine();
         markdown.AppendLine("## Evidence limits");
         markdown.AppendLine("- The Def catalog is pre-patch source XML, not the final runtime DefDatabase.");
-        markdown.AppendLine("- PatchOperation records are inventoried but not applied in M1.6-C.1.");
+        markdown.AppendLine("- C.2.1 simulates Add/Replace/Remove/Insert, AttributeAdd/Set/Remove and SetName against an in-memory aggregate Def XML document. Original source XML files are never modified.");
+        markdown.AppendLine("- Conditional, Sequence, FindMod, AddModExtension, MayRequire and custom operations are not simulated yet. The simulator stops after an unsupported operation and marks the effective Def catalog incomplete.");
+        markdown.AppendLine("- The simulated effective Def catalog is not the final runtime DefDatabase and is not validated against exact RimWorld 1.7.4985 assemblies.");
         markdown.AppendLine("- A unique name match is still only a candidate. Field-name hints are not verified Scribe semantics.");
         markdown.AppendLine("- Missing candidates are meaningful only when the supplied active package roots form a complete source catalog.");
         markdown.AppendLine("- Runtime BackCompatibility, DefDatabase registration and cross-reference resolution are not executed.");
@@ -516,11 +530,17 @@ internal static partial class DefCatalogAnalyzer
             missingFromSave, missingFromConfig, duplicateInSave, duplicateInConfig,
             discoveredRoots.Count, matchedRoots, missingRoots, ambiguousRoots,
             sourceCatalogComplete, patchInventoryComplete, false,
+            patchSimulation.SimulatedAny, patchSimulation.Complete,
+            patchSimulation.AppliedCount, patchSimulation.FailedCount,
+            patchSimulation.UnsupportedCount, patchSimulation.SkippedCount,
+            patchSimulation.EffectiveDefinitionCount, patchSimulation.EffectiveUniqueDefNameCount,
+            patchSimulation.EffectiveDuplicateDefNameGroupCount,
             defFileCount, definitionCount, uniqueDefNameCount, duplicateDefNameGroupCount,
             patchFileCount, patchOperationCount, candidateCount, uniqueCandidateCount,
             duplicateCandidateCount, missingCandidateCount, typeHintMismatchCount,
-            fullIndexPath, definitionsPath, patchOperationsPath, resolutionsPath, issuesPath,
-            manifestPath, markdownPath);
+            fullIndexPath, definitionsPath, patchOperationsPath,
+            patchSimulation.EffectiveDefinitionsPath, patchSimulation.EffectiveDefinitionsXmlPath,
+            patchSimulation.PatchEffectsPath, resolutionsPath, issuesPath, manifestPath, markdownPath);
     }
 
     public static void SelfTest(string tempDirectory)
