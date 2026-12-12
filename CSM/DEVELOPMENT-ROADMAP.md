@@ -96,7 +96,16 @@ Incremental implementation sequence:
 M1.6 outputs must preserve evidence provenance and confidence. A static match is not proof of runtime instantiation, successful cross-reference resolution, or save validity.
 
 ### M2 — Mod configuration and definition-set audit
-Complete the systematic `ModsConfig.xml` versus save-embedded Mod metadata comparison and connect it to assembly/Def coverage. Identify missing assemblies, missing Def sources, duplicate PackageIds and incomplete load-order evidence.
+
+Complete the systematic `ModsConfig.xml` versus save-embedded Mod metadata comparison and connect it to assembly/Def coverage. Identify missing or ambiguous package roots, missing Def sources, duplicate PackageIds, unmatched assembly files and incomplete load-order evidence.
+
+Current implementation includes a per-package coverage JSONL report:
+- Save-embedded and ModsConfig package presence/order, duplicate IDs and load-order comparison.
+- Active, inactive, missing and ambiguous discovered Mod roots; duplicate PackageIds across supplied roots.
+- Selected Def/Patch XML source counts per active package.
+- Optional hash matching of each discovered Mod `Assemblies/**/*.dll` against one or more manifest-verified `inspect-assembly-set` catalogs.
+- Unmatched DLLs and absent Def/assembly folders are evidence gaps, not proof that a code assembly or Def source is required. Catalog verification covers the supplied catalogs only; it does not prove that the user supplied every installed root or expected assembly.
+- No assemblies are loaded or executed. Runtime load success remains outside this audit.
 
 ### M3–M5 — Reports, stability, scale and acceptance
 Complete integrated reports, error/unknown-data handling, regression fixtures, malformed-input handling, large-save resource profiling, complete-index verification, Linux/Windows builds and executable self-tests. Then run the CSM parser against the user's private real source and target saves and matching `ModsConfig.xml` files for **parser acceptance only**. Do not publish private saves, hashes, colony identifiers or private Mod lists to a public repository.
@@ -162,7 +171,7 @@ The current known RimWorld baseline is 1.7.4985, but the analyzer must remain pa
 
 1. M1.6-A.1–A.3 are implemented and passed Linux/Windows CI: complete assembly-set inventory, duplicate-safe XML-to-assembly correlation, and semantic method/enum metadata catalogs.
 2. M1.6-B.1–B.5 are implemented and passed Linux/Windows CI: metadata-only IL decoding, Scribe/DefDatabase callsite detection, parameter/stack argument candidates, LookMode/LoadSaveMode evidence, and cross-assembly API/enum resolution with ambiguity and provenance handling.
-3. M1.6-B.6 and M1.6-C.1–C.3 are implemented and passed Linux/Windows CI. Next begin M2: connect ModsConfig/save-embedded Mod identity and load order to assembly and Def source coverage, reporting missing/ambiguous assemblies, missing Def sources, duplicate PackageIds and incomplete evidence. Do not claim runtime DefDatabase resolution.
+3. M1.6-B.6 and M1.6-C.1–C.3 are implemented and passed Linux/Windows CI. M2 package/Def/assembly coverage reporting is implemented; finish its Linux/Windows validation and extend synthetic coverage for catalog-integrity failures and incomplete supplied roots. Do not claim runtime assembly loading or runtime DefDatabase resolution.
 4. Proceed to M1.6-C DefDatabase/Def candidate resolution with ModsConfig load order, direct XML definitions, patch operations and unresolved/duplicate cases; do not claim final runtime DefDatabase state from XML candidates alone.
 5. Validate against the current supplied game/Mod assemblies. Do not use the historical RimWorld 1.5.4063 Managed.zip as evidence for the current known 1.7.4985 baseline; do not hard-code a patch version.
 6. Keep M1.4 bounded-memory profiling and real-save acceptance visible as outstanding completion gates; do not silently mark them complete.
