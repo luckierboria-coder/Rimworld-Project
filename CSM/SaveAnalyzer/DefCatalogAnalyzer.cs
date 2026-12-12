@@ -858,7 +858,7 @@ internal static partial class DefCatalogAnalyzer
 
         var savePath = Path.Combine(tempDirectory, "def-catalog-fixture.rws");
         File.WriteAllText(savePath,
-            "<savegame><game><thingMap><li Class=\"Thing\"><def>Thing_Alpha</def></li><li Class=\"Thing\"><def>Thing_Duplicate</def></li><li Class=\"Thing\"><def>Thing_Missing</def></li><li Class=\"Thing\"><def>Thing_1_7</def></li><li Class=\"Thing\"><def>Thing_1_6</def></li></thingMap></game><meta><modIds><li>example.csm.def-fixture</li><li>example.csm.versioned-fixture</li></modIds></meta></savegame>");
+            "<savegame><game><thingMap><li Class=\"Thing\"><def>Thing_Alpha</def></li><li Class=\"Thing\"><def>Thing_Duplicate</def></li><li Class=\"Thing\"><def>Thing_Missing</def></li><li Class=\"Thing\"><def>Thing_1_7</def></li><li Class=\"Thing\"><def>Thing_1_6</def></li><li Class=\"Thing\"><def>Thing_ToRemove</def></li></thingMap></game><meta><modIds><li>example.csm.def-fixture</li><li>example.csm.versioned-fixture</li></modIds></meta></savegame>");
 
         var inventory = ScribeInventoryAnalyzer.Analyze(savePath, "DEF-FIXTURE", inventoryDirectory);
         if (!inventory.IndexArchiveVerified || inventory.IndexArchivePath is null ||
