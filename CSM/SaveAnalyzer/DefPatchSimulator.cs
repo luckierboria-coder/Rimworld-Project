@@ -339,9 +339,15 @@ internal static partial class DefCatalogAnalyzer
         Dictionary<XElement, DefProvenance> provenance,
         PatchSource source)
     {
+        var supportedOperation = operationClass is "PatchOperationAdd" or "PatchOperationReplace" or
+            "PatchOperationRemove" or "PatchOperationInsert" or "PatchOperationAttributeAdd" or
+            "PatchOperationAttributeSet" or "PatchOperationAttributeRemove" or "PatchOperationSetName";
+        if (!supportedOperation)
+            return Unsupported("unsupported-patch-operation", "This operation class is not in the C.2.1 safe simulation subset.");
+
         var xpath = ChildValue(operation, "xpath");
         if (string.IsNullOrWhiteSpace(xpath))
-            return Unsupported("unsupported-missing-xpath", "The operation has no XPath selector.");
+            return Failed("failed-missing-xpath", "The operation has no XPath selector.");
 
         List<XElement> targets;
         try
