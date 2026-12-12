@@ -95,4 +95,25 @@
   <MFSF_NpcSneakEnabledDesc>需启用潜行模块。符合条件的原版突袭队伍可潜行至确认敌对接触，其他阶段保持正常。不替换任务或寻路。</MFSF_NpcSneakEnabledDesc>
   <MFSF_NpcSneakRaidProbability>新突袭队伍潜行概率：{0}</MFSF_NpcSneakRaidProbability>
   <MFSF_NpcSneakDecisionTicks>NPC 决策间隔（tick）：{0}</MFSF_NpcSneakDecisionTicks>
+  <MFSF_ExperimentalAttackExposure>实验性攻击暴露</MFSF_ExperimentalAttackExposure>
+  <MFSF_ExperimentalHearing>实验性听觉情报</MFSF_ExperimentalHearing>
+  <MFSF_ExperimentalHearingDesc>成功出手和采样脚步产生近似声音位置。不会直接确认目标，尚未接入搜索任务。</MFSF_ExperimentalHearingDesc>
+  <MFSF_AttackExposureMultiplier>攻击可见度倍率：{0}</MFSF_AttackExposureMultiplier>
+  <MFSF_AttackExposureTicks>攻击暴露持续时间（tick）：{0}</MFSF_AttackExposureTicks>
+  <MFSF_NoiseMeleeRadius>近战声音半径：{0}</MFSF_NoiseMeleeRadius>
+  <MFSF_NoiseBowRadius>弓声音半径：{0}</MFSF_NoiseBowRadius>
+  <MFSF_NoiseCrossbowRadius>弩声音半径：{0}</MFSF_NoiseCrossbowRadius>
+  <MFSF_NoiseFirearmRadius>枪械声音半径：{0}</MFSF_NoiseFirearmRadius>
+  <MFSF_NoiseUnknownRangedRadius>未分类远程武器声音半径：{0}</MFSF_NoiseUnknownRangedRadius>
+  <MFSF_NoiseFootstepRadius>普通脚步声音半径：{0}</MFSF_NoiseFootstepRadius>
+  <MFSF_NoiseSneakFootstepRadius>潜行脚步声音半径：{0}</MFSF_NoiseSneakFootstepRadius>
+  <MFSF_NoiseFootstepInterval>脚步合并间隔（tick）：{0}</MFSF_NoiseFootstepInterval>
+  <MFSF_NoiseMemoryTicks>声音情报有效时间（tick）：{0}</MFSF_NoiseMemoryTicks>
+  <MFSF_NoiseUncertaintyCells>声音位置区域大小（格）：{0}</MFSF_NoiseUncertaintyCells>
+  <MFSF_NoiseQueueCapacity>声音事件队列容量：{0}</MFSF_NoiseQueueCapacity>
+  <MFSF_NoiseEventsPerTick>每 tick 声音处理预算：{0}</MFSF_NoiseEventsPerTick>
+  <MFSF_NoiseListenersPerEvent>每个声音事件候选检查上限：{0}</MFSF_NoiseListenersPerEvent>
+  <MFSF_NoiseBowOverrides>弓武器 defName（逗号分隔）</MFSF_NoiseBowOverrides>
+  <MFSF_NoiseCrossbowOverrides>弩武器 defName（逗号分隔）</MFSF_NoiseCrossbowOverrides>
+  <MFSF_NoiseFirearmOverrides>枪械武器 defName（逗号分隔）</MFSF_NoiseFirearmOverrides>
 </LanguageData>

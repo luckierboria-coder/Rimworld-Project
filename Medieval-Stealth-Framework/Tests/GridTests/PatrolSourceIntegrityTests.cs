@@ -110,6 +110,11 @@ internal static class PatrolSourceIntegrityTests
             sightComponent.Contains("observer.HostileTo(target) && IsContactConfirmed(observer, target)") &&
             sneakState.Contains("IsNpcSneaking(pawn)"),
             "NPC sneak must reuse sight budget, persist group choices, share effective state and use confirmed contacts.");
+        string noiseController = Read(root, "Medieval-Stealth-Framework/Source/Core/MSFNoiseController.cs");
+        Require(noiseController.Contains("QueryBounded") && noiseController.Contains("NoiseHintBook") &&
+            !noiseController.Contains("ForceConfirm") && !noiseController.Contains("StartJob(") &&
+            sightComponent.Contains("noise.ApplyExposure(target") && sightComponent.Contains("noise.SamplePawn(pawn"),
+            "Sound must remain local, bounded and separate from visual confirmation and jobs.");
         string movementPatch = Read(root, "Medieval-Stealth-Framework/Source/Patches/Patch_Pawn_TicksPerMove.cs");
         Require(movementPatch.Contains("typeof(bool)") && movementPatch.Contains("typeof(float)") &&
             movementPatch.Contains("SneakMovementPolicy.Apply") && !movementPatch.Contains("Prepare() => false"),
@@ -173,6 +178,7 @@ internal static class PatrolSourceIntegrityTests
         };
         requiredKeys = requiredKeys.Concat(new[] { "MFSF_SneakEnter", "MFSF_SneakExit", "MFSF_SneakEnterDesc", "MFSF_SneakExitDesc", "MFSF_SneakEnabled", "MFSF_SneakEnabledDesc", "MFSF_VisibilityNormalMoving", "MFSF_VisibilityNormalStationary", "MFSF_VisibilitySneakMoving", "MFSF_VisibilitySneakStationary", "MFSF_VisibilityDarkness", "MFSF_VisibilityPlants", "MFSF_VisibilityCover", "MFSF_VisibilityMinimum", "MFSF_VisibilityBodyMin", "MFSF_VisibilityBodyMax" }).ToArray();
         requiredKeys = requiredKeys.Concat(new[] { "MFSF_NpcSneakEnabled", "MFSF_NpcSneakEnabledDesc", "MFSF_NpcSneakRaidProbability", "MFSF_NpcSneakDecisionTicks" }).ToArray();
+        requiredKeys = requiredKeys.Concat(new[] { "MFSF_ExperimentalAttackExposure", "MFSF_ExperimentalHearing", "MFSF_ExperimentalHearingDesc", "MFSF_AttackExposureMultiplier", "MFSF_AttackExposureTicks", "MFSF_NoiseMeleeRadius", "MFSF_NoiseBowRadius", "MFSF_NoiseCrossbowRadius", "MFSF_NoiseFirearmRadius", "MFSF_NoiseUnknownRangedRadius", "MFSF_NoiseFootstepRadius", "MFSF_NoiseSneakFootstepRadius", "MFSF_NoiseFootstepInterval", "MFSF_NoiseMemoryTicks", "MFSF_NoiseUncertaintyCells", "MFSF_NoiseQueueCapacity", "MFSF_NoiseEventsPerTick", "MFSF_NoiseListenersPerEvent", "MFSF_NoiseBowOverrides", "MFSF_NoiseCrossbowOverrides", "MFSF_NoiseFirearmOverrides" }).ToArray();
         foreach (string key in requiredKeys)
         {
             Require(english.Contains("<" + key + ">"), "Missing English localization: " + key);

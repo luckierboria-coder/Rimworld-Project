@@ -84,6 +84,33 @@ namespace MedievalStealth
                 }
             }
         }
+        // Event-only capped lookup; limits examined entries, not just output size.
+        // Dense buckets can truncate a sound event, deliberately favoring bounded work.
+        internal void QueryBounded(int x, int z, int radius, int maxExamined, List<T> output)
+        {
+            output.Clear();
+            if ((uint)x >= (uint)width || (uint)z >= (uint)height ||
+                radius < 0 || radius > 512 || maxExamined <= 0) return;
+            int minX = Math.Max(0, x - radius) / size;
+            int maxX = Math.Min(width - 1, x + radius) / size;
+            int minZ = Math.Max(0, z - radius) / size;
+            int maxZ = Math.Min(height - 1, z + radius) / size;
+            long r2 = (long)radius * radius;
+            int examined = 0;
+            for (int bz = minZ; bz <= maxZ; bz++)
+            for (int bx = minX; bx <= maxX; bx++)
+            {
+                if (!buckets.TryGetValue(bz * columns + bx, out var bucket)) continue;
+                for (int i = 0; i < bucket.Count; i++)
+                {
+                    if (examined++ >= maxExamined) return;
+                    var e = bucket[i];
+                    long dx = e.X - (long)x, dz = e.Z - (long)z;
+                    if (dx * dx + dz * dz <= r2) output.Add(e.Item);
+                }
+            }
+        }
+
         private sealed class Entry
         {
             internal int X, Z, Key, Slot;

@@ -143,3 +143,5 @@ StealthVisibilityTests.Run();
 SneakMovementTests.Run();
 
 NpcSneakPolicyTests.Run();
+
+NoisePolicyTests.Run();

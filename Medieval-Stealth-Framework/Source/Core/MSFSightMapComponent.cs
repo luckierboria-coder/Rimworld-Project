@@ -33,9 +33,25 @@ namespace MedievalStealth
         private readonly HashSet<int> queuedCells = new HashSet<int>();
 
         private readonly NpcSneakController npcSneak;
+        private readonly MSFNoiseController noise;
         public MSFSightMapComponent(Map map) : base(map)
         {
             npcSneak = new NpcSneakController(map);
+            noise = new MSFNoiseController(map);
+        }
+
+        internal void RecordAttack(Pawn pawn, NoiseKind kind)
+        {
+            if (Ready) noise.Attack(pawn, kind, MedievalStealthMod.Config, Find.TickManager.TicksGame);
+        }
+
+        // Only an approximate historical sound cell; never a Pawn or confirmation.
+        internal bool TryGetHeardCell(Pawn listener, out IntVec3 cell)
+        {
+            cell = IntVec3.Invalid;
+            return Ready && MedievalStealthMod.Config.ExperimentalHearing &&
+                listener != null && listener.Spawned && listener.Map == map &&
+                noise.TryHint(listener, Find.TickManager.TicksGame, out cell);
         }
 
         internal bool IsNpcSneaking(Pawn pawn) =>
@@ -72,6 +88,7 @@ namespace MedievalStealth
             if (pawn == null) return;
             int id = pawn.thingIDNumber;
             npcSneak.RemovePawn(pawn);
+            noise.Remove(pawn);
             registry?.Remove(id);
             pawnIndex?.Remove(id);
             RemoveContacts(id);
@@ -242,6 +259,7 @@ namespace MedievalStealth
                 // become observers and publish contacts.
                 pawnIndex.Upsert(id, p.x, p.z, pawn);
                 npcSneak.UpdatePawn(pawn, config, Find.TickManager.TicksGame);
+                noise.SamplePawn(pawn, config, Find.TickManager.TicksGame);
                 if (pawn.Faction == null)
                 {
                     if (slots.TryGetValue(id, out int oldSlot)) RemoveSlot(oldSlot);
@@ -266,6 +284,8 @@ namespace MedievalStealth
                     Mathf.Clamp(config.ViewHalfAngle, 0, 180), Mathf.Clamp(config.CloseSightRadius, 0, radius));
                 UpdateContacts(pawn, radius, sector, config);
             }
+
+            noise.Drain(pawnIndex, config, Find.TickManager.TicksGame);
 
             // A bounded reconciliation catches despawns and invalid references
             // even if a third-party lifecycle hook was missed.
@@ -474,6 +494,7 @@ namespace MedievalStealth
                     float sight = Mathf.Clamp01(observer.health.capacities.GetLevel(PawnCapacityDefOf.Sight));
                     forceCloseDetection = config.ForceCloseDetection &&
                         distance <= Mathf.Clamp(config.CloseSightRadius, 0, radius) && sight > 0.01f;
+                    visibility = noise.ApplyExposure(target, visibility, config, now);
                     rate = Mathf.Max(0f, config.BaseDetectionRate) * geometry * sight * visibility;
                 }
                 state.Book.Sample(target.thingIDNumber, originIndex, cell, now,
@@ -608,6 +629,7 @@ namespace MedievalStealth
         {
             CaptureExploration();
             npcSneak.ClearRuntime();
+            noise.Clear();
             ReleaseFogRenderer();
             registry = null;
             pawnIndex = null;

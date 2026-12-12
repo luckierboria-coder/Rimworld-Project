@@ -67,6 +67,31 @@ namespace MedievalStealth
             VisibilitySlider(listing, "MFSF_VisibilityBodyMax", ref Settings.BodySizeVisibilityMax, Settings.BodySizeVisibilityMin, 4f);
 
             listing.Gap();
+            listing.CheckboxLabeled("MFSF_ExperimentalAttackExposure".Translate(), ref Settings.ExperimentalAttackExposure);
+            listing.CheckboxLabeled("MFSF_ExperimentalHearing".Translate(), ref Settings.ExperimentalHearing,
+                "MFSF_ExperimentalHearingDesc".Translate());
+            VisibilitySlider(listing, "MFSF_AttackExposureMultiplier", ref Settings.AttackExposureMultiplier, 1f, 20f);
+            IntegerSlider(listing, "MFSF_AttackExposureTicks", ref Settings.AttackExposureTicks, 1, 6000);
+            IntegerSlider(listing, "MFSF_NoiseMeleeRadius", ref Settings.NoiseMeleeRadius, 0, 128);
+            IntegerSlider(listing, "MFSF_NoiseBowRadius", ref Settings.NoiseBowRadius, 0, 128);
+            IntegerSlider(listing, "MFSF_NoiseCrossbowRadius", ref Settings.NoiseCrossbowRadius, 0, 128);
+            IntegerSlider(listing, "MFSF_NoiseFirearmRadius", ref Settings.NoiseFirearmRadius, 0, 128);
+            IntegerSlider(listing, "MFSF_NoiseUnknownRangedRadius", ref Settings.NoiseUnknownRangedRadius, 0, 128);
+            IntegerSlider(listing, "MFSF_NoiseFootstepRadius", ref Settings.NoiseFootstepRadius, 0, 128);
+            IntegerSlider(listing, "MFSF_NoiseSneakFootstepRadius", ref Settings.NoiseSneakFootstepRadius, 0, 128);
+            IntegerSlider(listing, "MFSF_NoiseFootstepInterval", ref Settings.NoiseFootstepInterval, 1, 6000);
+            IntegerSlider(listing, "MFSF_NoiseMemoryTicks", ref Settings.NoiseMemoryTicks, 1, 6000);
+            IntegerSlider(listing, "MFSF_NoiseUncertaintyCells", ref Settings.NoiseUncertaintyCells, 1, 64);
+            IntegerSlider(listing, "MFSF_NoiseQueueCapacity", ref Settings.NoiseQueueCapacity, 1, 1024);
+            IntegerSlider(listing, "MFSF_NoiseEventsPerTick", ref Settings.NoiseEventsPerTick, 1, 64);
+            IntegerSlider(listing, "MFSF_NoiseListenersPerEvent", ref Settings.NoiseListenersPerEvent, 1, 1024);
+            listing.Label("MFSF_NoiseBowOverrides".Translate());
+            Settings.NoiseBowOverrides = listing.TextEntry(Settings.NoiseBowOverrides ?? "");
+            listing.Label("MFSF_NoiseCrossbowOverrides".Translate());
+            Settings.NoiseCrossbowOverrides = listing.TextEntry(Settings.NoiseCrossbowOverrides ?? "");
+            listing.Label("MFSF_NoiseFirearmOverrides".Translate());
+            Settings.NoiseFirearmOverrides = listing.TextEntry(Settings.NoiseFirearmOverrides ?? "");
+            listing.Gap();
             listing.Label("MSF_Settings_ViewRange".Translate(Settings.ViewRange.ToString("0")));
             Settings.ViewRange = listing.Slider(Settings.ViewRange, 8f, 40f);
 
@@ -100,6 +125,13 @@ namespace MedievalStealth
             settingsContentHeight = listing.CurHeight + 10f;
             listing.End();
             Widgets.EndScrollView();
+        }
+
+        private static void IntegerSlider(Listing_Standard listing, string key, ref int value, int min, int max)
+        {
+            value = Mathf.Clamp(value, min, max);
+            listing.Label(key.Translate(value));
+            value = Mathf.RoundToInt(listing.Slider(value, min, max));
         }
 
         private static void VisibilitySlider(Listing_Standard listing, string key, ref float value,

@@ -95,4 +95,25 @@
   <MFSF_NpcSneakEnabledDesc>Requires the sneak module. Eligible vanilla assault groups may sneak until confirmed hostile contact. Other phases remain normal. No job or path replacement.</MFSF_NpcSneakEnabledDesc>
   <MFSF_NpcSneakRaidProbability>New assault group sneak probability: {0}</MFSF_NpcSneakRaidProbability>
   <MFSF_NpcSneakDecisionTicks>NPC decision interval (ticks): {0}</MFSF_NpcSneakDecisionTicks>
+  <MFSF_ExperimentalAttackExposure>Experimental attack exposure</MFSF_ExperimentalAttackExposure>
+  <MFSF_ExperimentalHearing>Experimental sound hints</MFSF_ExperimentalHearing>
+  <MFSF_ExperimentalHearingDesc>Successful melee/projectile attacks and sampled footsteps generate approximate sound locations. No visual confirmation or search job yet.</MFSF_ExperimentalHearingDesc>
+  <MFSF_AttackExposureMultiplier>Attack visibility multiplier: {0}</MFSF_AttackExposureMultiplier>
+  <MFSF_AttackExposureTicks>Attack exposure duration (ticks): {0}</MFSF_AttackExposureTicks>
+  <MFSF_NoiseMeleeRadius>Melee noise radius: {0}</MFSF_NoiseMeleeRadius>
+  <MFSF_NoiseBowRadius>Bow noise radius: {0}</MFSF_NoiseBowRadius>
+  <MFSF_NoiseCrossbowRadius>Crossbow noise radius: {0}</MFSF_NoiseCrossbowRadius>
+  <MFSF_NoiseFirearmRadius>Firearm noise radius: {0}</MFSF_NoiseFirearmRadius>
+  <MFSF_NoiseUnknownRangedRadius>Unclassified ranged noise radius: {0}</MFSF_NoiseUnknownRangedRadius>
+  <MFSF_NoiseFootstepRadius>Footstep radius: {0}</MFSF_NoiseFootstepRadius>
+  <MFSF_NoiseSneakFootstepRadius>Sneak footstep radius: {0}</MFSF_NoiseSneakFootstepRadius>
+  <MFSF_NoiseFootstepInterval>Footstep merge interval (ticks): {0}</MFSF_NoiseFootstepInterval>
+  <MFSF_NoiseMemoryTicks>Sound hint lifetime (ticks): {0}</MFSF_NoiseMemoryTicks>
+  <MFSF_NoiseUncertaintyCells>Sound region size (cells): {0}</MFSF_NoiseUncertaintyCells>
+  <MFSF_NoiseQueueCapacity>Pending sound queue capacity: {0}</MFSF_NoiseQueueCapacity>
+  <MFSF_NoiseEventsPerTick>Sound events per tick: {0}</MFSF_NoiseEventsPerTick>
+  <MFSF_NoiseListenersPerEvent>Candidate examination limit per sound: {0}</MFSF_NoiseListenersPerEvent>
+  <MFSF_NoiseBowOverrides>Bow weapon defNames (comma separated)</MFSF_NoiseBowOverrides>
+  <MFSF_NoiseCrossbowOverrides>Crossbow weapon defNames (comma separated)</MFSF_NoiseCrossbowOverrides>
+  <MFSF_NoiseFirearmOverrides>Firearm weapon defNames (comma separated)</MFSF_NoiseFirearmOverrides>
 </LanguageData>
