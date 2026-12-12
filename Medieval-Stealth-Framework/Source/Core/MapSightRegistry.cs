@@ -12,14 +12,14 @@ namespace MedievalStealth
     internal sealed class MapSightRegistry
     {
         private readonly int width, height;
-        private readonly bool[] opaque;
+        private readonly bool[] opaque, hardOpaque;
         private readonly SightMaskBuilder scanner;
         private readonly List<int> scratch = new List<int>();
         private readonly Dictionary<int, FactionVisibilityGrid> factions = new Dictionary<int, FactionVisibilityGrid>();
         private readonly Dictionary<int, Source> sources = new Dictionary<int, Source>();
         private readonly LinkedList<int> dirty = new LinkedList<int>();
 
-        internal MapSightRegistry(int width, int height, bool[] initialOpacity)
+        internal MapSightRegistry(int width, int height, bool[] initialOpacity, bool[] initialHardOpacity = null)
         {
             if (width <= 0 || height <= 0) throw new ArgumentOutOfRangeException();
             int count = checked(width * height);
@@ -28,6 +28,9 @@ namespace MedievalStealth
             this.width = width;
             this.height = height;
             opaque = (bool[])initialOpacity.Clone();
+            if (initialHardOpacity != null && initialHardOpacity.Length != count)
+                throw new ArgumentException("Hard opacity grid must match map dimensions.", nameof(initialHardOpacity));
+            hardOpaque = initialHardOpacity == null ? new bool[count] : (bool[])initialHardOpacity.Clone();
             scanner = new SightMaskBuilder(width, height);
         }
 
@@ -67,7 +70,10 @@ namespace MedievalStealth
                 old.Radius == radius && old.Penetrates == penetrateWalls && old.Facing == facingSector && old.HalfAngle == halfAngle && old.NearRadius == nearRadius && old.DirtyNode == null)
                 return;
 
-            scanner.Build(x, z, radius, opaque, penetrateWalls, scratch);
+            if (penetrateWalls && hardOpaque[z * width + x]) scratch.Clear();
+            else scanner.Build(x, z, radius, penetrateWalls ? hardOpaque : opaque, false, scratch);
+            // Hard cells themselves are excluded for elevated reconnaissance.
+            if (penetrateWalls) scratch.RemoveAll(cell => hardOpaque[cell]);
             if (facingSector >= 0 && halfAngle < 180)
             {
                 double direction = facingSector * (Math.PI / 8);
@@ -130,8 +136,8 @@ namespace MedievalStealth
         }
 
         // Building/door lifecycle integration will supply these updates. Only
-        // overlapping ordinary sources are invalidated; penetrating towers never
-        // depend on the opacity array. An actual change, not a repeated event,
+        // overlapping ordinary sources are invalidated; penetrating towers
+        // depend on the separate hard-opacity array. An actual change, not a repeated event,
         // creates work. This O(active sources) operation is event driven.
         internal bool SetOpaque(int x, int z, bool value)
         {
@@ -140,17 +146,33 @@ namespace MedievalStealth
             int cell = z * width + x;
             if (opaque[cell] == value) return false;
             opaque[cell] = value;
+            Invalidate(x, z, false);
+            return true;
+        }
+
+        internal bool SetHardOpaque(int x, int z, bool value)
+        {
+            if ((uint)x >= (uint)width || (uint)z >= (uint)height)
+                throw new ArgumentOutOfRangeException("Cell");
+            int cell = z * width + x;
+            if (hardOpaque[cell] == value) return false;
+            hardOpaque[cell] = value;
+            Invalidate(x, z, true);
+            return true;
+        }
+
+        private void Invalidate(int x, int z, bool hard)
+        {
             foreach (var pair in sources)
             {
                 var source = pair.Value;
-                if (source.Penetrates || source.DirtyNode != null) continue;
+                if (source.Penetrates != hard || source.DirtyNode != null) continue;
                 long dx = x - (long)source.X, dz = z - (long)source.Z;
                 // Conservative square rather than circle: corner occluders used
                 // by shadowcasting can lie outside the output disk.
                 if (Math.Abs(dx) <= source.Radius && Math.Abs(dz) <= source.Radius)
                     source.DirtyNode = dirty.AddLast(pair.Key);
             }
-            return true;
         }
 
         // A bound in sources, not milliseconds. Integrating code must also cap

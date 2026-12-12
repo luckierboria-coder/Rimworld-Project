@@ -86,6 +86,26 @@ namespace MedievalStealth.Patches
     }
 
     [HarmonyPatch]
+    internal static class Patch_Sight_Roof
+    {
+        private static MethodBase TargetMethod() =>
+            AccessTools.Method(typeof(RoofGrid), "SetRoof", new[] { typeof(IntVec3), typeof(RoofDef) });
+        private static bool Prepare()
+        {
+            if (TargetMethod() != null) return true;
+            Log.Warning("[MFSF] Roof change hook unavailable; bounded hard-opacity audit remains active.");
+            return false;
+        }
+        private static readonly FieldInfo MapField = AccessTools.Field(typeof(RoofGrid), "map");
+        private static void Postfix(RoofGrid __instance, IntVec3 __0)
+        {
+            if (!MedievalStealthMod.Config.Enabled || MapField == null) return;
+            if (MapField.GetValue(__instance) is Map map)
+                MSFSightMapComponent.Get(map)?.NotifyOpacityChanged(__0);
+        }
+    }
+
+    [HarmonyPatch]
     internal static class Patch_Sight_PawnDespawn
     {
         private static MethodBase TargetMethod() =>

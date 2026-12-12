@@ -142,6 +142,14 @@ internal static class PatrolSourceIntegrityTests
             raidController.Contains("new TargetInfo(cell, map)") &&
             sightComponent.Contains("!sharedWitness || !IsContactConfirmed(observer, target)"),
             "Raid notices must be scoped, save-backed, confirmed by an authorized witness and use historical cell targets.");
+        string sightRegistry = Read(root, "Medieval-Stealth-Framework/Source/Core/MapSightRegistry.cs");
+        Require(sightRegistry.Contains("penetrateWalls ? hardOpaque : opaque") &&
+            sightRegistry.Contains("SetHardOpaque") && sightComponent.Contains("roof.isThickRoof") &&
+            sightComponent.Contains("isNaturalRock") && sightComponent.Contains("RegisterSensingFacility") &&
+            sightComponent.Contains("DetectionRate(target, origin, config, now, geometry, state.Efficiency)") &&
+            sightComponent.Contains("FacilitySees(facility, target)") &&
+            sightComponent.Contains("pawnIndex.QueryBounded(origin.x, origin.z, state.Radius, 256"),
+            "Facilities must use hard opacity, shared detection rates, bounded local candidates and live contact checks.");
         string movementPatch = Read(root, "Medieval-Stealth-Framework/Source/Patches/Patch_Pawn_TicksPerMove.cs");
         Require(movementPatch.Contains("typeof(bool)") && movementPatch.Contains("typeof(float)") &&
             movementPatch.Contains("SneakMovementPolicy.Apply") && !movementPatch.Contains("Prepare() => false"),

@@ -1,3 +1,3 @@
-# MFSF delayed enemy raid notices and search compatibility fix.
+# MFSF facility sight groundwork: hard opacity and shared contacts.
 Medieval-Stealth-Framework/Source/MedievalStealth.csproj
-# build-request-revision: mfsf-raid-notice-20261212
+# build-request-revision: mfsf-facility-core-20261212

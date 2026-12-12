@@ -23,7 +23,7 @@ namespace MedievalStealth
         private readonly Dictionary<int, ObserverContacts> contactBooks = new Dictionary<int, ObserverContacts>();
         private readonly FactionContactIndex factionContacts = new FactionContactIndex();
         private readonly Dictionary<int, FactionShareCache> factionShareCaches = new Dictionary<int, FactionShareCache>();
-        private bool[] initialOpacity;
+        private bool[] initialOpacity, initialHardOpacity;
         private int initCursor, pawnCursor, cleanupCursor, auditCursor;
         private string savedExploration;
         private byte[] restoreBits;
@@ -154,8 +154,132 @@ namespace MedievalStealth
             if (slots.TryGetValue(id, out int index)) RemoveSlot(index);
         }
 
-        // Shared entry point for future staffed lookout and watchcrow buildings.
-        // This only publishes sight geometry; no Pawn detection or food logic.
+        // Shared facility adapter. The building supplies operating eligibility
+        // and the sensing multiplier; normal weapon LOS remains untouched.
+        private sealed class FacilityContactState
+        {
+            internal Thing Source;
+            internal Func<bool> Operational;
+            internal int FactionId, Radius, LastSample = -1, NextCandidate;
+            internal bool Penetrates;
+            internal float Efficiency;
+            internal readonly ContactBook Book = new ContactBook();
+            internal readonly HashSet<int> Confirmed = new HashSet<int>();
+        }
+        private readonly Dictionary<int, FacilityContactState> facilities = new Dictionary<int, FacilityContactState>();
+        private readonly List<int> facilityIds = new List<int>();
+        private readonly List<Pawn> facilityNearby = new List<Pawn>();
+        private int facilityCursor;
+
+        private bool FacilityActive(FacilityContactState state)
+        {
+            var source = state.Source;
+            return Ready && source != null && source.Spawned && source.Map == map &&
+                source.Faction != null && source.Faction.loadID == state.FactionId &&
+                InBounds(source.Position) && state.Operational != null && state.Operational();
+        }
+
+        // Called from a building lifecycle adapter; no per-building full-map scan.
+        internal bool RegisterSensingFacility(Thing source, int radius, bool penetrateWalls,
+            float efficiency, Func<bool> operational)
+        {
+            if (!Ready || source == null || !source.Spawned || source.Map != map ||
+                source.Faction == null || operational == null || !operational() ||
+                !InBounds(source.Position)) return false;
+            int id = source.thingIDNumber;
+            radius = Mathf.Clamp(radius, 1, 128);
+            if (!facilities.TryGetValue(id, out var state) || state.FactionId != source.Faction.loadID)
+            {
+                factionContacts.Remove(id);
+                if (state == null) facilityIds.Add(id);
+                facilities[id] = state = new FacilityContactState { Source = source, FactionId = source.Faction.loadID };
+            }
+            state.Operational = operational;
+            state.Radius = radius;
+            state.Penetrates = penetrateWalls;
+            state.Efficiency = float.IsFinite(efficiency) ? Mathf.Clamp(efficiency, 0f, 10f) : 1f;
+            return UpsertFacility(source, radius, penetrateWalls);
+        }
+
+        private bool FacilitySees(FacilityContactState state, Pawn target)
+        {
+            if (!FacilityActive(state) || !CanBeDetected(target) || target.Faction == state.Source.Faction) return false;
+            var origin = state.Source.Position;
+            var cell = target.Position;
+            if (state.Penetrates && (CellIsHardOpaque(origin) || CellIsHardOpaque(cell))) return false;
+            // During queued geometry changes fail closed rather than exposing a
+            // stale facility mask. No additional per-target raycasting.
+            return pendingCells.Count == 0 && registry.SourceSees(state.Source.thingIDNumber,
+                origin.x, origin.z, -1, Index(cell));
+        }
+
+        private void UpdateFacilities(MedievalStealthSettings config, int now)
+        {
+            int checks = Math.Min(facilityIds.Count, 2);
+            for (int i = 0; i < checks && facilityIds.Count > 0; i++)
+            {
+                if (facilityCursor >= facilityIds.Count) facilityCursor = 0;
+                int id = facilityIds[facilityCursor++];
+                var state = facilities[id];
+                if (!FacilityActive(state))
+                {
+                    RemoveSensingFacility(id);
+                    continue;
+                }
+                var source = state.Source;
+                UpsertFacility(source, state.Radius, state.Penetrates);
+                if (state.LastSample >= 0 && (long)now - state.LastSample < Mathf.Clamp(config.UpdateIntervalTicks, 1, 600))
+                    continue;
+                state.LastSample = now;
+                int maxAge = Mathf.Clamp(config.ContactMaxGapTicks, 1, 3600);
+                int maxContacts = Mathf.Clamp(config.MaxContactsPerObserver, 1, 1024);
+                state.Book.Prune(now, Mathf.Clamp(config.KnowledgeMemoryTicks, 0, 60000), maxAge);
+                var origin = source.Position;
+                pawnIndex.QueryBounded(origin.x, origin.z, state.Radius, 256, facilityNearby);
+                int pairBudget = Math.Min(facilityNearby.Count, Mathf.Clamp(config.ContactCandidatesPerUpdate, 1, 256));
+                for (int j = 0; j < pairBudget; j++)
+                {
+                    if (state.NextCandidate >= facilityNearby.Count) state.NextCandidate = 0;
+                    var target = facilityNearby[state.NextCandidate++];
+                    if (!CanBeDetected(target) || target.Faction == source.Faction) continue;
+                    float rate = 0f;
+                    if (FacilitySees(state, target))
+                    {
+                        float distance = (target.Position - origin).LengthHorizontal;
+                        float geometry = Mathf.Max(0f, 1f - distance / Mathf.Max(1f, state.Radius));
+                        rate = DetectionRate(target, origin, config, now, geometry, state.Efficiency);
+                    }
+                    state.Book.Sample(target.thingIDNumber, Index(origin), Index(target.Position), now,
+                        float.IsFinite(rate) ? Mathf.Max(0f, rate) : 0f,
+                        float.IsFinite(config.DetectionDecayPerSecond) ? Mathf.Max(0f, config.DetectionDecayPerSecond) : 0f,
+                        maxAge, maxContacts);
+                    if (rate > 0f && state.Book.HasRecentConfirmation(target.thingIDNumber, now, maxAge) &&
+                        config.ExperimentalDelayedRaidNotice && Faction.OfPlayer != null &&
+                        target.Faction != null && target.Faction.HostileTo(Faction.OfPlayer) &&
+                        raidNotices.WaitingFor(target.thingIDNumber))
+                    {
+                        bool shared = source.Faction == Faction.OfPlayer ||
+                            (config.ShareVisionWithAllies && Faction.OfPlayer.RelationKindWith(source.Faction) == FactionRelationKind.Ally);
+                        if (shared) raidNotices.Discover(target.thingIDNumber, true, true, target.Position, target.Faction.Name);
+                    }
+                }
+                state.Book.CollectRecentConfirmations(now, maxAge, state.Confirmed);
+                factionContacts.Replace(id, state.FactionId, state.Confirmed);
+            }
+        }
+
+        private void RemoveSensingFacility(int id)
+        {
+            registry?.Remove(id);
+            factionContacts.Remove(id);
+            if (!facilities.Remove(id)) return;
+            int index = facilityIds.IndexOf(id);
+            if (index < 0) return;
+            facilityIds.RemoveAt(index);
+            if (index < facilityCursor) facilityCursor--;
+        }
+
+        // Geometry registration is deliberately separate from the detection state.
         internal bool UpsertFacility(Thing facility, int radius, bool penetrateWalls)
         {
             if (!Ready || facility == null || !facility.Spawned || facility.Map != map ||
@@ -168,7 +292,7 @@ namespace MedievalStealth
 
         internal void WithdrawFacility(Thing facility)
         {
-            if (facility != null) registry?.Remove(facility.thingIDNumber);
+            if (facility != null) RemoveSensingFacility(facility.thingIDNumber);
         }
 
         public override void MapComponentUpdate()
@@ -348,6 +472,7 @@ namespace MedievalStealth
             }
 
             noise.Drain(pawnIndex, config, Find.TickManager.TicksGame);
+            UpdateFacilities(config, Find.TickManager.TicksGame);
 
             // A bounded reconciliation catches despawns and invalid references
             // even if a third-party lifecycle hook was missed.
@@ -394,16 +519,22 @@ namespace MedievalStealth
             if (initialOpacity == null)
             {
                 initialOpacity = new bool[checked(map.Size.x * map.Size.z)];
+                initialHardOpacity = new bool[initialOpacity.Length];
                 initCursor = 0;
             }
             int end = Math.Min(initialOpacity.Length, initCursor + budget);
             for (; initCursor < end; initCursor++)
-                initialOpacity[initCursor] = CellIsOpaque(Cell(initCursor));
+            {
+                var cell = Cell(initCursor);
+                initialOpacity[initCursor] = CellIsOpaque(cell);
+                initialHardOpacity[initCursor] = CellIsHardOpaque(cell);
+            }
             if (initCursor == initialOpacity.Length)
             {
-                registry = new MapSightRegistry(map.Size.x, map.Size.z, initialOpacity);
+                registry = new MapSightRegistry(map.Size.x, map.Size.z, initialOpacity, initialHardOpacity);
                 pawnIndex = new LocalPawnIndex<Pawn>(map.Size.x, map.Size.z, 12);
                 initialOpacity = null;
+                initialHardOpacity = null;
                 // Pending cells already sampled during bootstrap will be reconciled.
             }
         }
@@ -416,6 +547,7 @@ namespace MedievalStealth
                 queuedCells.Remove(index);
                 var cell = Cell(index);
                 registry.SetOpaque(cell.x, cell.z, CellIsOpaque(cell));
+                registry.SetHardOpaque(cell.x, cell.z, CellIsHardOpaque(cell));
             }
         }
 
@@ -427,7 +559,19 @@ namespace MedievalStealth
                 if (auditCursor >= total) auditCursor = 0;
                 var cell = Cell(auditCursor++);
                 registry.SetOpaque(cell.x, cell.z, CellIsOpaque(cell));
+                registry.SetHardOpaque(cell.x, cell.z, CellIsHardOpaque(cell));
             }
+        }
+
+        private bool CellIsHardOpaque(IntVec3 cell)
+        {
+            var roof = map.roofGrid.RoofAt(cell);
+            if (roof != null && roof.isThickRoof) return true;
+            var things = map.thingGrid.ThingsListAtFast(cell);
+            for (int i = 0; i < things.Count; i++)
+                if (things[i] is Building b && b.def.building?.isNaturalRock == true &&
+                    b.def.blockLight) return true;
+            return false;
         }
 
         private bool CellIsOpaque(IntVec3 cell)
@@ -503,6 +647,24 @@ namespace MedievalStealth
             internal readonly LostContactSearchMemory Search = new LostContactSearchMemory();
         }
 
+        private float DetectionRate(Pawn target, IntVec3 origin, MedievalStealthSettings config,
+            int now, float geometry, float efficiency)
+        {
+            float coverChance = CoverUtility.CalculateOverallBlockChance(target, origin, map);
+            Plant plant = target.Position.GetPlant(map);
+            float plantCoverage = plant == null ? 0f : plant.def.fillPercent * plant.Growth;
+            float visibility = StealthVisibilityPolicy.Evaluate(
+                MSFGameComponent.IsSneaking(target), target.pather != null && target.pather.MovingNow,
+                config.NormalMovingVisibility, config.NormalStationaryVisibility,
+                config.SneakMovingVisibility, config.SneakStationaryVisibility,
+                map.glowGrid.GroundGlowAt(target.Position), config.DarknessVisibilityFloor,
+                plantCoverage, config.PlantVisibilityFloor, coverChance, config.CoverVisibilityFloor,
+                target.BodySize, config.BodySizeVisibilityMin, config.BodySizeVisibilityMax,
+                config.MinimumTargetVisibility);
+            visibility = noise.ApplyExposure(target, visibility, config, now);
+            return Mathf.Max(0f, config.BaseDetectionRate) * geometry * efficiency * visibility;
+        }
+
         private void UpdateContacts(Pawn observer, int radius, int sector, MedievalStealthSettings config)
         {
             int now = Find.TickManager.TicksGame;
@@ -544,22 +706,10 @@ namespace MedievalStealth
                     float distance = (target.Position - origin).LengthHorizontal;
                     float geometry = distance <= config.CloseSightRadius
                         ? 0.9f : Mathf.Max(0f, 1f - distance / Mathf.Max(1f, radius));
-                    float coverChance = CoverUtility.CalculateOverallBlockChance(target, origin, map);
-                    Plant plant = target.Position.GetPlant(map);
-                    float plantCoverage = plant == null ? 0f : plant.def.fillPercent * plant.Growth;
-                    float visibility = StealthVisibilityPolicy.Evaluate(
-                        MSFGameComponent.IsSneaking(target), target.pather != null && target.pather.MovingNow,
-                        config.NormalMovingVisibility, config.NormalStationaryVisibility,
-                        config.SneakMovingVisibility, config.SneakStationaryVisibility,
-                        map.glowGrid.GroundGlowAt(target.Position), config.DarknessVisibilityFloor,
-                        plantCoverage, config.PlantVisibilityFloor, coverChance, config.CoverVisibilityFloor,
-                        target.BodySize, config.BodySizeVisibilityMin, config.BodySizeVisibilityMax,
-                        config.MinimumTargetVisibility);
                     float sight = Mathf.Clamp01(observer.health.capacities.GetLevel(PawnCapacityDefOf.Sight));
                     forceCloseDetection = config.ForceCloseDetection &&
                         distance <= Mathf.Clamp(config.CloseSightRadius, 0, radius) && sight > 0.01f;
-                    visibility = noise.ApplyExposure(target, visibility, config, now);
-                    rate = Mathf.Max(0f, config.BaseDetectionRate) * geometry * sight * visibility;
+                    rate = DetectionRate(target, origin, config, now, geometry, sight);
                 }
                 state.Book.Sample(target.thingIDNumber, originIndex, cell, now,
                     float.IsFinite(rate) ? Mathf.Max(0f, rate) : 0f,
@@ -627,6 +777,14 @@ namespace MedievalStealth
                     continue;
                 foreach (int id in witnesses)
                 {
+                    if (facilities.TryGetValue(id, out var facility))
+                    {
+                        if (facility.FactionId == sourceFactionId &&
+                            facility.Book.HasRecentConfirmation(target.thingIDNumber, Find.TickManager.TicksGame,
+                                Mathf.Clamp(config.ContactMaxGapTicks, 1, 3600)) &&
+                            FacilitySees(facility, target)) return true;
+                        continue;
+                    }
                     if (!slots.TryGetValue(id, out int slot)) continue;
                     var observer = registered[slot];
                     if (observer.Faction != null && observer.Faction.loadID == sourceFactionId &&
@@ -800,8 +958,13 @@ namespace MedievalStealth
             nearby.Clear();
             contactBooks.Clear();
             factionContacts.Clear();
+            facilities.Clear();
+            facilityIds.Clear();
+            facilityNearby.Clear();
+            facilityCursor = 0;
             factionShareCaches.Clear();
             initialOpacity = null;
+            initialHardOpacity = null;
             restoreBits = null;
             explorationInitialized = explorationReady = false;
             explorationCursor = 0;

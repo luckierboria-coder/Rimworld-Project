@@ -48,6 +48,27 @@ internal static class MapSightRegistryTests
         Require(map.PendingOpacityRefreshes == 1, "Removing source cancels queued refresh");
         Require(map.RefreshDirty(1) == 1, "Remaining refresh processed");
 
+        // Hard blockers affect only penetrating sources, and cannot reveal
+        // occupants on the blocker cell or behind a continuous rock/roof barrier.
+        var hard = new MapSightRegistry(w, h, new bool[w * h], new bool[w * h]);
+        hard.Upsert(100, 1, 8, 10, 7, true);
+        hard.Upsert(101, 2, 8, 10, 7, false);
+        for (int z = 3; z <= 17; z++) hard.SetHardOpaque(10, z, true);
+        Require(hard.PendingOpacityRefreshes == 1, "Hard changes invalidate penetrating sources only");
+        Require(!hard.SourceSees(100, 8, 10, -1, enemyCell), "Dirty mask cannot confirm");
+        hard.RefreshDirty(1);
+        Require(!hard.GridFor(1).IsVisible(enemyCell), "Rock or thick roof occludes tower");
+        Require(!hard.GridFor(1).IsVisible(10 * w + 10), "Hard cell cannot expose occupants");
+        Require(hard.GridFor(2).IsVisible(enemyCell), "Ordinary opacity remains independent");
+        for (int z = 3; z <= 17; z++) hard.SetHardOpaque(10, z, false);
+        hard.RefreshDirty(1);
+        Require(hard.GridFor(1).IsVisible(enemyCell), "Removing hard wall restores sight");
+        hard.SetHardOpaque(8, 10, true);
+        hard.RefreshDirty(1);
+        Require(!hard.GridFor(1).IsVisible(enemyCell), "Hard-covered tower origin fails closed");
+        hard.Remove(100);
+        Require(hard.GridFor(1).IsExplored(enemyCell), "Exploration remains after withdrawal");
+
         // Compare every cell with independent full rebuilding after randomized changes.
         var rng = new Random(39042);
         var opacity = new bool[w*h];
