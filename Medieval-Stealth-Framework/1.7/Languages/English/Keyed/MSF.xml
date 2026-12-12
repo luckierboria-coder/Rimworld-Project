@@ -27,4 +27,7 @@
   <MFSF_ShareVisionWithAllies>Share vision with allied factions</MFSF_ShareVisionWithAllies>
   <MFSF_ShareVisionWithAlliesDesc>Allied observers share currently confirmed contacts. Neutral factions do not share.</MFSF_ShareVisionWithAlliesDesc>
   <MFSF_FactionSharingRefresh>Alliance relation refresh interval: {0} ticks</MFSF_FactionSharingRefresh>
+  <MFSF_ForceCloseDetection>Guaranteed detection at close range</MFSF_ForceCloseDetection>
+  <MFSF_ForceCloseDetectionDesc>Valid line of sight inside the close radius immediately confirms a target when the observer can see.</MFSF_ForceCloseDetectionDesc>
+  <MFSF_CloseSightRadius>Guaranteed close-detection radius: {0} cells</MFSF_CloseSightRadius>
 </LanguageData>
