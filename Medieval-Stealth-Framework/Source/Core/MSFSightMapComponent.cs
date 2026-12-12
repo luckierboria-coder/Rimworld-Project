@@ -8,12 +8,13 @@ namespace MedievalStealth
 {
     /// <summary>
     /// Experimental game adapter for the unified sight registry. Main-thread only.
-    /// The fog renderer and combat target policy do not consume this grid yet.
+    /// Experimental overlay reads the player grid; combat policy remains disabled.
     /// No original FogGrid, WorkGiver, reservation or path changes.
     /// </summary>
     public sealed class MSFSightMapComponent : MapComponent
     {
         private MapSightRegistry registry;
+        private MSFTacticalFogRenderer fogRenderer;
         private LocalPawnIndex<Pawn> pawnIndex;
         private readonly List<Pawn> nearby = new List<Pawn>();
         private readonly Dictionary<int, ObserverContacts> contactBooks = new Dictionary<int, ObserverContacts>();
@@ -81,6 +82,35 @@ namespace MedievalStealth
         internal void WithdrawFacility(Thing facility)
         {
             if (facility != null) registry?.Remove(facility.thingIDNumber);
+        }
+
+        public override void MapComponentUpdate()
+        {
+            var config = MedievalStealthMod.Config;
+            if (!Ready || !config.ExperimentalFogOverlay)
+            {
+                ReleaseFogRenderer();
+                return;
+            }
+            if (Find.CurrentMap != map || Faction.OfPlayer == null ||
+                !registry.TryGetGrid(Faction.OfPlayer.loadID, out var grid)) return;
+            fogRenderer ??= new MSFTacticalFogRenderer(map);
+            fogRenderer.Update(grid, (byte)Mathf.Clamp(config.KnownFogAlpha, 0, 255),
+                Mathf.Clamp(config.FogDirtyCellsPerFrame, 1, 8192),
+                Mathf.Clamp(config.FogChunksPerFrame, 1, 32));
+            fogRenderer.Draw();
+        }
+
+        public override void MapRemoved()
+        {
+            ReleaseFogRenderer();
+            base.MapRemoved();
+        }
+
+        private void ReleaseFogRenderer()
+        {
+            fogRenderer?.Dispose();
+            fogRenderer = null;
         }
 
         public override void ExposeData()
@@ -403,6 +433,7 @@ namespace MedievalStealth
         private void ResetTransient()
         {
             CaptureExploration();
+            ReleaseFogRenderer();
             registry = null;
             pawnIndex = null;
             nearby.Clear();
