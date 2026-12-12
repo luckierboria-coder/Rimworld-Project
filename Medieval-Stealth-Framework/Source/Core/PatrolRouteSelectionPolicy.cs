@@ -35,7 +35,6 @@ namespace MedievalStealth
             nextIndex = candidate;
             return true;
         }
-    }
 
         internal static bool TryNextReachableIndex(int count, int currentIndex,
             int currentDirection, MSFPatrolLoopMode mode, Func<int, bool> isReachable,
@@ -64,6 +63,7 @@ namespace MedievalStealth
             }
             return false;
         }
+    }
 
     // Pure selection policy shared by the game adapter and deterministic tests.
     // Route priority is independent of RimWorld Work tab priority.
