@@ -50,6 +50,11 @@ namespace MedievalStealth
                 "MFSF_SneakEnabledDesc".Translate());
             listing.Label("MSF_Settings_SneakSpeed".Translate(Mathf.RoundToInt(Settings.SneakSpeedFactor * 100f)));
             Settings.SneakSpeedFactor = listing.Slider(Settings.SneakSpeedFactor, 0.05f, 1f);
+            listing.CheckboxLabeled("MFSF_NpcSneakEnabled".Translate(), ref Settings.ExperimentalNpcSneak,
+                "MFSF_NpcSneakEnabledDesc".Translate());
+            VisibilitySlider(listing, "MFSF_NpcSneakRaidProbability", ref Settings.NpcSneakRaidProbability);
+            listing.Label("MFSF_NpcSneakDecisionTicks".Translate(Settings.NpcSneakDecisionTicks));
+            Settings.NpcSneakDecisionTicks = Mathf.RoundToInt(listing.Slider(Settings.NpcSneakDecisionTicks, 1f, 6000f));
             VisibilitySlider(listing, "MFSF_VisibilityNormalMoving", ref Settings.NormalMovingVisibility);
             VisibilitySlider(listing, "MFSF_VisibilityNormalStationary", ref Settings.NormalStationaryVisibility);
             VisibilitySlider(listing, "MFSF_VisibilitySneakMoving", ref Settings.SneakMovingVisibility);

@@ -100,6 +100,16 @@ internal static class PatrolSourceIntegrityTests
         Require(sneakState.Contains("pawn.Drafted") && sneakState.Contains("!pawn.InMentalState") &&
             sneakState.Contains("CanSetPlayerSneak(pawn)") && sneakState.Contains("?.Ready == true"),
             "Player sneak must be inactive outside drafted, eligible, in-scope Pawns.");
+        string npcController = Read(root, "Medieval-Stealth-Framework/Source/Core/NpcSneakController.cs");
+        string sightComponent = Read(root, "Medieval-Stealth-Framework/Source/Core/MSFSightMapComponent.cs");
+        Require(npcController.Contains("Scribe_Collections.Look(ref groupChoices") &&
+            npcController.Contains("LordJob_AssaultColony") &&
+            npcController.Contains("LordToil_AssaultColony") &&
+            !npcController.Contains("StartJob(") && !npcController.Contains("StartPath(") &&
+            sightComponent.Contains("npcSneak.UpdatePawn(pawn, config") &&
+            sightComponent.Contains("observer.HostileTo(target) && IsContactConfirmed(observer, target)") &&
+            sneakState.Contains("IsNpcSneaking(pawn)"),
+            "NPC sneak must reuse sight budget, persist group choices, share effective state and use confirmed contacts.");
         string movementPatch = Read(root, "Medieval-Stealth-Framework/Source/Patches/Patch_Pawn_TicksPerMove.cs");
         Require(movementPatch.Contains("typeof(bool)") && movementPatch.Contains("typeof(float)") &&
             movementPatch.Contains("SneakMovementPolicy.Apply") && !movementPatch.Contains("Prepare() => false"),
@@ -162,6 +172,7 @@ internal static class PatrolSourceIntegrityTests
             "MFSF_PatrolSplitAfter", "MFSF_DraftedPatrol", "MFSF_PatrolRouteNeedTwoNodes", "MFSF_PatrolNeedSecondNode", "MFSF_CombatTargeting", "MFSF_CombatTargetingDesc"
         };
         requiredKeys = requiredKeys.Concat(new[] { "MFSF_SneakEnter", "MFSF_SneakExit", "MFSF_SneakEnterDesc", "MFSF_SneakExitDesc", "MFSF_SneakEnabled", "MFSF_SneakEnabledDesc", "MFSF_VisibilityNormalMoving", "MFSF_VisibilityNormalStationary", "MFSF_VisibilitySneakMoving", "MFSF_VisibilitySneakStationary", "MFSF_VisibilityDarkness", "MFSF_VisibilityPlants", "MFSF_VisibilityCover", "MFSF_VisibilityMinimum", "MFSF_VisibilityBodyMin", "MFSF_VisibilityBodyMax" }).ToArray();
+        requiredKeys = requiredKeys.Concat(new[] { "MFSF_NpcSneakEnabled", "MFSF_NpcSneakEnabledDesc", "MFSF_NpcSneakRaidProbability", "MFSF_NpcSneakDecisionTicks" }).ToArray();
         foreach (string key in requiredKeys)
         {
             Require(english.Contains("<" + key + ">"), "Missing English localization: " + key);

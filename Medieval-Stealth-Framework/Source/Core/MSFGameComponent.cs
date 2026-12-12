@@ -31,8 +31,12 @@ namespace MedievalStealth
 
         public static bool IsSneaking(Pawn pawn)
         {
-            return pawn != null && Instance != null &&
-                Instance.sneakingPawns.Contains(pawn) && CanSetPlayerSneak(pawn);
+            if (pawn == null || Instance == null) return false;
+            if (pawn.IsColonistPlayerControlled)
+                return Instance.sneakingPawns.Contains(pawn) && CanSetPlayerSneak(pawn);
+            var config = MedievalStealthMod.Config;
+            return config.Enabled && config.ExperimentalSneak && config.ExperimentalNpcSneak &&
+                pawn.Spawned && MSFSightMapComponent.Get(pawn.Map)?.IsNpcSneaking(pawn) == true;
         }
 
         public static void SetSneaking(Pawn pawn, bool value)

@@ -141,3 +141,5 @@ PatrolSourceIntegrityTests.Run();
 StealthVisibilityTests.Run();
 
 SneakMovementTests.Run();
+
+NpcSneakPolicyTests.Run();

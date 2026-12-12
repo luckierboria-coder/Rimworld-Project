@@ -91,4 +91,8 @@
   <MFSF_VisibilityMinimum>Combined visibility floor: {0}</MFSF_VisibilityMinimum>
   <MFSF_VisibilityBodyMin>Minimum body-size factor: {0}</MFSF_VisibilityBodyMin>
   <MFSF_VisibilityBodyMax>Maximum body-size factor: {0}</MFSF_VisibilityBodyMax>
+  <MFSF_NpcSneakEnabled>Experimental NPC raid sneak</MFSF_NpcSneakEnabled>
+  <MFSF_NpcSneakEnabledDesc>Requires the sneak module. Eligible vanilla assault groups may sneak until confirmed hostile contact. Other phases remain normal. No job or path replacement.</MFSF_NpcSneakEnabledDesc>
+  <MFSF_NpcSneakRaidProbability>New assault group sneak probability: {0}</MFSF_NpcSneakRaidProbability>
+  <MFSF_NpcSneakDecisionTicks>NPC decision interval (ticks): {0}</MFSF_NpcSneakDecisionTicks>
 </LanguageData>

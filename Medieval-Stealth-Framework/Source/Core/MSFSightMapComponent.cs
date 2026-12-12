@@ -32,7 +32,14 @@ namespace MedievalStealth
         private readonly Queue<int> pendingCells = new Queue<int>();
         private readonly HashSet<int> queuedCells = new HashSet<int>();
 
-        public MSFSightMapComponent(Map map) : base(map) { }
+        private readonly NpcSneakController npcSneak;
+        public MSFSightMapComponent(Map map) : base(map)
+        {
+            npcSneak = new NpcSneakController(map);
+        }
+
+        internal bool IsNpcSneaking(Pawn pawn) =>
+            Ready && npcSneak.IsSneaking(pawn, MedievalStealthMod.Config);
 
         internal static MSFSightMapComponent Get(Map map) => map?.GetComponent<MSFSightMapComponent>();
         internal bool Ready => registry != null && explorationReady && InFogScope(MedievalStealthMod.Config.Enabled ? MedievalStealthMod.Config : null);
@@ -64,6 +71,7 @@ namespace MedievalStealth
         {
             if (pawn == null) return;
             int id = pawn.thingIDNumber;
+            npcSneak.RemovePawn(pawn);
             registry?.Remove(id);
             pawnIndex?.Remove(id);
             RemoveContacts(id);
@@ -124,6 +132,7 @@ namespace MedievalStealth
             base.ExposeData();
             if (Scribe.mode == LoadSaveMode.Saving) CaptureExploration();
             Scribe_Values.Look(ref savedExploration, "MFSF_exploration_v1", null);
+            npcSneak.ExposeData();
         }
 
         private void CaptureExploration()
@@ -186,6 +195,8 @@ namespace MedievalStealth
         public override void MapComponentTick()
         {
             var config = MedievalStealthMod.Config;
+            if (!config.Enabled || !config.ExperimentalSneak || !config.ExperimentalNpcSneak)
+                npcSneak.ClearRuntime();
             if (!config.Enabled || !InFogScope(config))
             {
                 if (registry != null || initialOpacity != null) ResetTransient();
@@ -230,6 +241,7 @@ namespace MedievalStealth
                 // factionless wildlife. Only faction-bearing capable Pawns
                 // become observers and publish contacts.
                 pawnIndex.Upsert(id, p.x, p.z, pawn);
+                npcSneak.UpdatePawn(pawn, config, Find.TickManager.TicksGame);
                 if (pawn.Faction == null)
                 {
                     if (slots.TryGetValue(id, out int oldSlot)) RemoveSlot(oldSlot);
@@ -433,6 +445,7 @@ namespace MedievalStealth
                 PublishContacts(id, faction, state, now, maxAge);
                 return;
             }
+            bool watchNpcContact = npcSneak.WantsContact(observer, config);
             int pairBudget = Math.Min(nearby.Count, Mathf.Clamp(config.ContactCandidatesPerUpdate, 1, 256));
             for (int i = 0; i < pairBudget; i++)
             {
@@ -470,6 +483,12 @@ namespace MedievalStealth
                 if (forceCloseDetection)
                     state.Book.ForceConfirm(target.thingIDNumber, originIndex, cell, now,
                         Mathf.Clamp(config.MaxContactsPerObserver, 1, 1024));
+                if (watchNpcContact && (rate > 0f || forceCloseDetection) &&
+                    observer.HostileTo(target) && IsContactConfirmed(observer, target))
+                {
+                    npcSneak.MarkContact(observer);
+                    watchNpcContact = false;
+                }
             }
             PublishContacts(id, faction, state, now, maxAge);
         }
@@ -588,6 +607,7 @@ namespace MedievalStealth
         private void ResetTransient()
         {
             CaptureExploration();
+            npcSneak.ClearRuntime();
             ReleaseFogRenderer();
             registry = null;
             pawnIndex = null;

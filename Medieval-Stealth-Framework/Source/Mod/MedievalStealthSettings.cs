@@ -49,6 +49,9 @@ namespace MedievalStealth
         public bool ExperimentalPawnConcealment = false;
         public bool ExperimentalCombatTargeting = false;
         public bool ExperimentalSneak = false;
+        public bool ExperimentalNpcSneak = false;
+        public float NpcSneakRaidProbability = 0.25f;
+        public int NpcSneakDecisionTicks = 120;
         // Map-type scope: preserve current all-map behavior by default.
         public bool FogScopePlayerHome = true;
         public bool FogScopeHostileSettlements = true;
@@ -106,6 +109,9 @@ namespace MedievalStealth
             Scribe_Values.Look(ref ExperimentalPawnConcealment, "experimentalPawnConcealment", false);
             Scribe_Values.Look(ref ExperimentalCombatTargeting, "experimentalCombatTargeting", false);
             Scribe_Values.Look(ref ExperimentalSneak, "experimentalSneak", false);
+            Scribe_Values.Look(ref ExperimentalNpcSneak, "experimentalNpcSneak", false);
+            Scribe_Values.Look(ref NpcSneakRaidProbability, "npcSneakRaidProbability", 0.25f);
+            Scribe_Values.Look(ref NpcSneakDecisionTicks, "npcSneakDecisionTicks", 120);
             Scribe_Values.Look(ref FogScopePlayerHome, "fogScopePlayerHome", true);
             Scribe_Values.Look(ref FogScopeHostileSettlements, "fogScopeHostileSettlements", true);
             Scribe_Values.Look(ref FogScopeOtherSettlements, "fogScopeOtherSettlements", true);

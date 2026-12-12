@@ -91,4 +91,8 @@
   <MFSF_VisibilityMinimum>综合可见度下限：{0}</MFSF_VisibilityMinimum>
   <MFSF_VisibilityBodyMin>最小体型倍率：{0}</MFSF_VisibilityBodyMin>
   <MFSF_VisibilityBodyMax>最大体型倍率：{0}</MFSF_VisibilityBodyMax>
+  <MFSF_NpcSneakEnabled>实验性 NPC 袭击潜行</MFSF_NpcSneakEnabled>
+  <MFSF_NpcSneakEnabledDesc>需启用潜行模块。符合条件的原版突袭队伍可潜行至确认敌对接触，其他阶段保持正常。不替换任务或寻路。</MFSF_NpcSneakEnabledDesc>
+  <MFSF_NpcSneakRaidProbability>新突袭队伍潜行概率：{0}</MFSF_NpcSneakRaidProbability>
+  <MFSF_NpcSneakDecisionTicks>NPC 决策间隔（tick）：{0}</MFSF_NpcSneakDecisionTicks>
 </LanguageData>
