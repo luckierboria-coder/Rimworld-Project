@@ -73,3 +73,5 @@ The latest authoritative decisions are in root `开发路径.md` section 16; the
 ### Work patrol compile result
 
 The C# patrol scaffold now compiles successfully against the public RimWorld 1.7.5028 reference (GitHub Actions run 48929612364, no compiler warnings/errors). Two earlier compile attempts exposed and fixed a duplicate DefOf field, the abstract JobDriver reservation method, and a missing Verse.AI import. The XML Defs have not yet been loaded by the actual game; the TorchLamp graphic is a temporary vanilla placeholder. Drafted patrol is not implemented. Do not treat this as a playable patrol release.
+
+Latest full public-reference build: run 48929927147 completed/success on the source snapshot containing the bilingual Patrol WorkType description and all patrol Defs. The log shows successful builds without C# warnings/errors. This still does not validate in-game Def loading or produce an installable package.
