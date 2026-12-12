@@ -8,29 +8,68 @@ namespace MedievalStealth.Patches
     [HarmonyPatch(typeof(Pawn), nameof(Pawn.GetGizmos))]
     internal static class Patch_Pawn_GetGizmos
     {
-        // The retired prototype must not expose a sneak toggle before detection is integrated.
-        private static bool Prepare() => false;
-
         private static IEnumerable<Gizmo> Postfix(IEnumerable<Gizmo> values, Pawn __instance)
         {
             foreach (Gizmo gizmo in values)
                 yield return gizmo;
 
             Pawn pawn = __instance;
-            if (pawn == null || !pawn.Spawned || pawn.Dead || !pawn.IsColonistPlayerControlled)
+            if (pawn == null || !pawn.Spawned || pawn.Dead || pawn.Downed ||
+                !pawn.IsColonistPlayerControlled || pawn.Map == null ||
+                !MedievalStealthMod.Config.Enabled ||
+                !MedievalStealthMod.Config.WorkPatrolEnabled)
                 yield break;
 
-            if (!MedievalStealthMod.Config.Enabled)
-                yield break;
-
-            yield return new Command_Toggle
+            yield return new Command_Action
             {
-                defaultLabel = "MSF_Gizmo_Sneak".Translate(),
-                defaultDesc = "MSF_Gizmo_SneakDesc".Translate(),
-                icon = TexCommand.Draft,
-                isActive = () => MSFGameComponent.IsSneaking(pawn),
-                toggleAction = () => MSFGameComponent.SetSneaking(pawn, !MSFGameComponent.IsSneaking(pawn))
+                defaultLabel = "MFSF_PatrolManage".Translate(),
+                defaultDesc = "MFSF_PatrolManageDesc".Translate(),
+                icon = TexCommand.GatherSpotActive,
+                action = () => OpenRouteMenu(pawn)
             };
+        }
+
+        private static void OpenRouteMenu(Pawn pawn)
+        {
+            var component = MSFPatrolMapComponent.Get(pawn.Map);
+            if (component == null) return;
+            var options = new List<FloatMenuOption>();
+
+            for (int i = 0; i < component.Routes.Count; i++)
+            {
+                int routeId = component.Routes[i].id;
+                options.Add(new FloatMenuOption(component.Routes[i].Label,
+                    () => OpenRouteActions(pawn, routeId)));
+            }
+
+            options.Add(new FloatMenuOption("MFSF_PatrolRouteCreate".Translate(), () =>
+            {
+                var route = component.CreateRoute();
+                component.AssignRoute(pawn, route.id);
+                Find.DesignatorManager.Select(new Designator_MSFPatrolNode(route.id));
+            }));
+            Find.WindowStack.Add(new FloatMenu(options));
+        }
+
+        private static void OpenRouteActions(Pawn pawn, int routeId)
+        {
+            var component = MSFPatrolMapComponent.Get(pawn.Map);
+            var route = component?.GetRoute(routeId);
+            if (route == null) return;
+            bool assigned = component.IsAssignedToRoute(pawn, routeId);
+            var options = new List<FloatMenuOption>
+            {
+                new FloatMenuOption(
+                    assigned ? "MFSF_PatrolUnassign".Translate() : "MFSF_PatrolAssign".Translate(),
+                    () =>
+                    {
+                        if (assigned) component.UnassignRoute(pawn, routeId);
+                        else component.AssignRoute(pawn, routeId);
+                    }),
+                new FloatMenuOption("MFSF_PatrolRouteEdit".Translate(),
+                    () => Find.WindowStack.Add(new Dialog_MSFPatrolRouteEditor(component, routeId)))
+            };
+            Find.WindowStack.Add(new FloatMenu(options));
         }
     }
 }
