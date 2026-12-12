@@ -298,7 +298,7 @@ internal static partial class DefCatalogAnalyzer
         }
 
         var modCoverage = AnalyzeModCoverage(
-            discoveredRoots, embeddedModIds, activeModIds, activeContentFolders,
+            discoveredRoots, embeddedModIds, activeModIds, loadOrderMatches, activeContentFolders,
             assemblyCatalogPaths ?? [], prefix, issues);
         var patchSimulation = SimulatePatchOperations(activeContentFolders, discoveredRoots, sourceCatalogComplete, prefix);
         issues.AddRange(patchSimulation.Issues);
