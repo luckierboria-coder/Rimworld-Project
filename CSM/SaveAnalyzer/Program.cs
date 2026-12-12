@@ -106,6 +106,9 @@ internal static class Program
         if (args[0].Equals("inspect-scribe", StringComparison.OrdinalIgnoreCase))
             return RunScribeInspection(args.Skip(1).ToArray());
 
+        if (args[0].Equals("inspect-defs", StringComparison.OrdinalIgnoreCase))
+            return RunDefCatalogInspection(args.Skip(1).ToArray());
+
         if (!args[0].Equals("analyze", StringComparison.OrdinalIgnoreCase))
         {
             Console.Error.WriteLine("Unknown command: " + args[0]);
@@ -850,6 +853,20 @@ internal static class Program
         return null;
     }
 
+    private static List<string> GetNamedArguments(string[] args, string name)
+    {
+        var values = new List<string>();
+        for (var i = 0; i < args.Length; i++)
+        {
+            if (!args[i].Equals(name, StringComparison.OrdinalIgnoreCase)) continue;
+            if (i + 1 >= args.Length || args[i + 1].StartsWith("--", StringComparison.Ordinal))
+                throw new ArgumentException("Missing value for " + name);
+            values.Add(args[i + 1]);
+            i++;
+        }
+        return values;
+    }
+
     private static int RunAssemblyInspection(string[] args)
     {
         try
@@ -877,6 +894,96 @@ internal static class Program
         catch (Exception ex)
         {
             Console.Error.WriteLine("Assembly inspection failed: " + ex.Message);
+            return 2;
+        }
+    }
+
+    private static int RunDefCatalogInspection(string[] args)
+    {
+        try
+        {
+            var savePath = GetNamedArgument(args, "--save");
+            var modsConfigPath = GetNamedArgument(args, "--mods-config");
+            var modsRoots = GetNamedArguments(args, "--mods-root");
+            var gameVersion = GetNamedArgument(args, "--game-version");
+            var prefix = GetNamedArgument(args, "--out") ?? Path.Combine(Environment.CurrentDirectory,
+                "CSM-Def-Catalog-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss"));
+
+            if (string.IsNullOrWhiteSpace(savePath))
+                throw new ArgumentException("--save is required for inspect-defs.");
+            if (string.IsNullOrWhiteSpace(modsConfigPath))
+                throw new ArgumentException("--mods-config is required for inspect-defs.");
+            if (modsRoots.Count == 0)
+                throw new ArgumentException("At least one --mods-root is required; pass the Core root and every active Mod source root.");
+
+            var allowed = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            {
+                "--save", "--mods-config", "--mods-root", "--game-version", "--out"
+            };
+            for (var i = 0; i < args.Length; i++)
+            {
+                if (args[i].StartsWith("--", StringComparison.Ordinal) && !allowed.Contains(args[i]))
+                    throw new ArgumentException("Unknown inspect-defs option: " + args[i]);
+                if (allowed.Contains(args[i]) && i + 1 < args.Length && !args[i + 1].StartsWith("--", StringComparison.Ordinal))
+                    i++;
+            }
+
+            var fullPrefix = Path.GetFullPath(prefix);
+            var outputDirectory = Path.GetDirectoryName(fullPrefix);
+            if (!string.IsNullOrWhiteSpace(outputDirectory))
+                Directory.CreateDirectory(outputDirectory);
+            var inventoryDirectory = fullPrefix + ".inventory";
+            Directory.CreateDirectory(inventoryDirectory);
+
+            using var saveGuard = new FileStream(Path.GetFullPath(savePath), FileMode.Open, FileAccess.Read, FileShare.Read);
+            var save = ScanSave(savePath);
+            var mods = ScanMods(modsConfigPath);
+            var inventory = ScribeInventoryAnalyzer.Analyze(savePath, "SAVE", inventoryDirectory);
+            if (Convert.ToHexString(SHA256.HashData(saveGuard)) != save.Sha256)
+                throw new InvalidDataException("Save changed during Def catalog analysis.");
+            if (!inventory.IndexArchiveVerified || inventory.IndexArchivePath is null ||
+                inventory.IndexArchiveSha256 is null)
+                throw new InvalidDataException("Scribe inventory did not produce a verified complete index archive.");
+
+            var result = DefCatalogAnalyzer.Run(
+                save.Sha256,
+                mods.Sha256,
+                save.SaveModIds,
+                mods.ActiveMods,
+                modsRoots,
+                gameVersion,
+                inventory.IndexArchivePath,
+                inventory.IndexArchiveSha256,
+                inventory.IndexArchiveVerified,
+                inventory.DefReferenceCandidateCount,
+                fullPrefix);
+            inventory.ReleaseLoadIdIdentityIndexes();
+
+            Console.WriteLine("Def source catalog complete (READ ONLY; pre-patch candidates only).");
+            Console.WriteLine("Save embedded Mod load order matches ModsConfig: " + result.SaveLoadOrderMatchesConfig);
+            Console.WriteLine("Active package roots matched: " + result.MatchedActivePackageRootCount + " / " + result.ConfigActiveModCount);
+            Console.WriteLine("Source catalog complete: " + result.SourceCatalogComplete);
+            Console.WriteLine("Direct Def declarations: " + result.DefDefinitionCount);
+            Console.WriteLine("Unique DefName keys: " + result.UniqueDefNameCount);
+            Console.WriteLine("Duplicate DefName groups: " + result.DuplicateDefNameGroupCount);
+            Console.WriteLine("PatchOperation records inventoried (not applied): " + result.PatchOperationCount);
+            Console.WriteLine("Full serialized Def-reference candidates: " + result.CandidateCount);
+            Console.WriteLine("Unique pre-patch candidates: " + result.UniquePrePatchCandidateCount);
+            Console.WriteLine("Duplicate candidates: " + result.DuplicateCandidateCount);
+            Console.WriteLine("Not found in pre-patch catalog: " + result.MissingCandidateCount);
+            Console.WriteLine("Definitions JSONL: " + result.DefinitionsPath);
+            Console.WriteLine("Patch operations JSONL: " + result.PatchOperationsPath);
+            Console.WriteLine("Def-reference correlations JSONL: " + result.ResolutionsPath);
+            Console.WriteLine("Manifest: " + result.ManifestPath);
+            Console.WriteLine("Markdown: " + result.MarkdownPath);
+            Console.WriteLine("Complete Scribe index archive: " + result.IndexArchivePath);
+            Console.WriteLine("Patch effects applied: " + result.PatchEffectsApplied);
+            Console.WriteLine("Runtime DefDatabase resolution verified: false");
+            return 0;
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine("Def catalog inspection failed: " + ex.Message);
             return 2;
         }
     }
@@ -2056,6 +2163,9 @@ internal static class Program
             Console.WriteLine("- Static migration preflight risk matrix and fail-closed gate: PASS");
             Console.WriteLine("- Input immutability: PASS");
             ScribeInventoryAnalyzer.RunSelfTests();
+            Console.WriteLine("- Scribe inventory tests: PASS");
+            DefCatalogAnalyzer.SelfTest(temp);
+            Console.WriteLine("- Active Mod Def catalog, duplicate resolution and patch inventory tests: PASS");
             FullXmlInventory.SelfTest(temp);
 
             var multiCatalogSource = Path.Combine(temp, "multi-catalog-source.rws");
@@ -2167,6 +2277,7 @@ internal static class Program
         Console.WriteLine("  inspect-assembly --assembly Assembly-CSharp.dll [--all-types] [--out report-prefix]");
         Console.WriteLine("  inspect-assembly-set --directory Managed-or-Mod-Assemblies [--top-level-only] [--include-semantic-members] [--out report-prefix]");
         Console.WriteLine("  inspect-scribe --assembly Assembly-CSharp.dll [--api-catalog assembly-set.types.jsonl] [--all-methods] [--out report-prefix]");
+        Console.WriteLine("  inspect-defs --save colony.rws --mods-config ModsConfig.xml --mods-root Mods-or-Core-root [--mods-root another-root] [--game-version 1.7.4985] [--out report-prefix]");
         Console.WriteLine("  analyze --source A.rws --target B.rws [--source-mods-config A.xml] [--target-mods-config B.xml] [--out report-prefix]");
         Console.WriteLine("  inventory-xml --source A.rws --out new-inventory.zip");
         Console.WriteLine("  query-xml --inventory A-full-xml.zip (--class Verse.Pawn | --path /savegame/maps) --out query.jsonl");
