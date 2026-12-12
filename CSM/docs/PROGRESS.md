@@ -692,3 +692,15 @@ The existing bounded-memory limitation recorded in the current checkpoint remain
 - Extended the MayRequire safety guard to scan the entire nested PatchOperation subtree, including XML nodes inside `<value>`; a synthetic direct self-test verifies such a value is left unapplied and marked unsupported.
 - Manifest and Markdown summary now include post-patch output hash/count and candidate classifications. Console output lists the additional report path and counts.
 - Synthetic tests cover a patch-modified unique candidate, duplicate active Defs, missing Def, inactive-only Def, and incomplete post-patch catalog behavior. GitHub Actions run `48941273524` passed .NET build, synthetic self-tests, Linux portable publish/self-tests and Windows portable publish/self-tests.
+
+## M2 — Mod configuration and definition-set coverage (implementation committed; CI pending)
+
+- Added `*.mod-coverage.jsonl`, one record per package ID across the save's embedded Mod list, ModsConfig active list and discovered supplied Mod roots.
+- Each package record preserves embedded/config order, presence flags, duplicate-in-save/config flags, duplicate discovered PackageId status, and active/inactive/missing/ambiguous root status.
+- Per-root coverage includes selected content folders, Def XML and Patch XML counts, `Assemblies/**/*.dll` counts, DLL SHA-256 values and assembly-catalog match evidence.
+- Added repeatable `--assembly-catalog` to `inspect-defs`. Each supplied `*.assemblies.jsonl` must have its sibling manifest; the analyzer verifies bytes, SHA-256 and record count before using its assembly hashes.
+- Active Mod assembly DLLs are hash-matched against one or more supplied assembly-set catalogs. Unmatched files are reported as coverage gaps; no DLL is loaded or executed.
+- The report distinguishes "no Def source files observed" and "no assembly files observed" from missing package roots. A code-only or XML-only Mod is not automatically treated as broken.
+- Added synthetic coverage for a matched DLL, an unmatched DLL, inactive root reporting, duplicate PackageIds and missing active roots.
+- Linux synthetic self-tests passed in the current run; Windows validation is pending.
+- Scope limitation: assembly catalogs and inactive roots are only as complete as the directories supplied by the user. The audit cannot infer an expected DLL that is absent from all supplied catalogs, or prove runtime assembly load success.
