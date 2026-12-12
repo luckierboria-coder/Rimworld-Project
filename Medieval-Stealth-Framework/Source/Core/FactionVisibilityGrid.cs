@@ -27,6 +27,33 @@ namespace MedievalStealth
         internal bool IsVisible(int cell) => coverage[cell] != 0;
         internal bool IsExplored(int cell) => explored[cell];
 
+        internal int ExplorationByteCount => (CellCount + 7) / 8;
+
+        // Durable state contains only exploration bits, never source masks,
+        // current coverage, Unity objects, or dirty queue entries.
+        internal byte[] ExportExploration()
+        {
+            var bits = new byte[ExplorationByteCount];
+            for (int i = 0; i < explored.Length; i++)
+                if (explored[i]) bits[i >> 3] |= (byte)(1 << (i & 7));
+            return bits;
+        }
+
+        // Merge rather than overwrite: restoring memory must not clear cells
+        // already seen by active sources. Renderer bootstrap uses a full mesh
+        // rebuild; this method also queues changed cells for incremental readers.
+        internal void ImportExploration(ReadOnlySpan<byte> bits)
+        {
+            if (bits.Length != ExplorationByteCount)
+                throw new ArgumentException("Exploration snapshot size mismatch.", nameof(bits));
+            for (int i = 0; i < explored.Length; i++)
+            {
+                if (explored[i] || (bits[i >> 3] & (1 << (i & 7))) == 0) continue;
+                explored[i] = true;
+                MarkDirty(i);
+            }
+        }
+
         // Input must be sorted and unique. Copy to avoid caller mutation.
         // Validation precedes mutation; unchanged cells incur no coverage/dirty writes.
         internal void ReplaceSource(int sourceId, ReadOnlySpan<int> cells)
