@@ -27,6 +27,9 @@ namespace MedievalStealth
         internal bool IsVisible(int cell) => coverage[cell] != 0;
         internal bool IsExplored(int cell) => explored[cell];
 
+        internal bool SourceContains(int sourceId, int cell) =>
+            sources.TryGetValue(sourceId, out var mask) && Array.BinarySearch(mask, cell) >= 0;
+
         internal int ExplorationByteCount => (CellCount + 7) / 8;
 
         // Durable state contains only exploration bits, never source masks,
