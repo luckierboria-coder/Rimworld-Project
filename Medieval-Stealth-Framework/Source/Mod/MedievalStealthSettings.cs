@@ -18,6 +18,13 @@ namespace MedievalStealth
         public float CoverWeight = 0.75f;
         public int UpdateIntervalTicks = 30;
         public int KnowledgeMemoryTicks = 180;
+        // Experimental map adapter budgets; final defaults require profiling.
+        public int OpacityInitCellsPerTick = 1024;
+        public int OpacityChangesPerTick = 32;
+        public int OpacityAuditCellsPerTick = 8;
+        public int OpacitySourceRefreshPerTick = 2;
+        public int SightPawnChecksPerTick = 4;
+        public int SightCleanupPerTick = 4;
 
         public override void ExposeData()
         {
@@ -36,6 +43,12 @@ namespace MedievalStealth
             Scribe_Values.Look(ref CoverWeight, "coverWeight", 0.75f);
             Scribe_Values.Look(ref UpdateIntervalTicks, "updateIntervalTicks", 30);
             Scribe_Values.Look(ref KnowledgeMemoryTicks, "knowledgeMemoryTicks", 180);
+            Scribe_Values.Look(ref OpacityInitCellsPerTick, "opacityInitCellsPerTick", 1024);
+            Scribe_Values.Look(ref OpacityChangesPerTick, "opacityChangesPerTick", 32);
+            Scribe_Values.Look(ref OpacityAuditCellsPerTick, "opacityAuditCellsPerTick", 8);
+            Scribe_Values.Look(ref OpacitySourceRefreshPerTick, "opacitySourceRefreshPerTick", 2);
+            Scribe_Values.Look(ref SightPawnChecksPerTick, "sightPawnChecksPerTick", 4);
+            Scribe_Values.Look(ref SightCleanupPerTick, "sightCleanupPerTick", 4);
         }
     }
 }
