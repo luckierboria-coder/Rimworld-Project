@@ -1091,6 +1091,31 @@ internal static partial class DefCatalogAnalyzer
             !duplicateRootIsAmbiguous || !missingPackageIsReported)
             throw new InvalidOperationException("M2 package coverage did not report duplicate PackageIds and missing active roots.");
 
+        var tamperedCatalogPath = Path.Combine(tempDirectory, "CSM-Tampered-Assemblies.assemblies.jsonl");
+        File.WriteAllText(tamperedCatalogPath, File.ReadAllText(assemblyCatalogPath, Encoding.UTF8) + Environment.NewLine);
+        File.Copy(Path.Combine(tempDirectory, "CSM-Synthetic-Assemblies.manifest.json"),
+            Path.Combine(tempDirectory, "CSM-Tampered-Assemblies.manifest.json"));
+        var tamperedCoverageIssues = new List<object>();
+        var tamperedCoverage = AnalyzeModCoverage(
+            [new ModRoot("example.csm.def-fixture", "CSM Def Fixture", root,
+                HashFile(Path.Combine(root, "About", "About.xml")))],
+            ["example.csm.def-fixture"],
+            ["example.csm.def-fixture"],
+            true,
+            [],
+            [tamperedCatalogPath],
+            Path.Combine(tempDirectory, "def-catalog-output", "tampered-assembly-catalog"),
+            tamperedCoverageIssues);
+        using (var tamperedRow = JsonDocument.Parse(File.ReadAllText(tamperedCoverage.Path, Encoding.UTF8)))
+        {
+            var rootCoverage = tamperedRow.RootElement.GetProperty("roots")[0];
+            if (tamperedCoverage.AssemblyCatalogComplete ||
+                rootCoverage.GetProperty("assemblyCoverageStatus").GetString() != "assembly-catalog-incomplete" ||
+                !tamperedCoverageIssues.Any(issue =>
+                    JsonSerializer.Serialize(issue).Contains("assembly-catalog-unreadable-or-unverified", StringComparison.Ordinal)))
+                throw new InvalidOperationException("Tampered assembly catalog was not rejected by manifest integrity validation.");
+        }
+
         var effectiveXml = File.ReadAllText(result.EffectiveDefinitionsXmlPath);
         var effectDocuments = File.ReadLines(result.PatchEffectsPath)
             .Select(line => JsonDocument.Parse(line))
