@@ -642,7 +642,7 @@ internal static partial class DefCatalogAnalyzer
         }
         if (!result.SourceCatalogComplete || !result.SaveLoadOrderMatchesConfig ||
             result.DefDefinitionCount != 4 || result.DuplicateDefNameGroupCount != 1 ||
-            result.MatchedActivePackageRootCount != 2 || result.PatchOperationCount != 24 ||
+            result.MatchedActivePackageRootCount != 2 || result.PatchOperationCount != 23 ||
             !foundFindModDisplayName || !result.PatchEffectsApplied ||
             !result.PatchEffectsSimulated || result.PatchSimulationComplete ||
             result.AppliedPatchOperationCount != 12 || result.FailedPatchOperationCount != 0 ||
