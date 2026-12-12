@@ -7,6 +7,8 @@ namespace MedievalStealth
 {
     public sealed class JobDriver_Patrol : JobDriver
     {
+        public override bool TryMakePreToilReservations(bool errorOnFailed) => true;
+
         protected override IEnumerable<Toil> MakeNewToils()
         {
             this.FailOnDespawnedNullOrForbidden(TargetIndex.A);
