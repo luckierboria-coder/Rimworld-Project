@@ -1,3 +1,3 @@
-# MFSF route editor incomplete-route warning and insert-preview build validation.
+# MFSF final coordinate patrol compile including full PingPong blocked-node traversal and route editor warning.
 Medieval-Stealth-Framework/Source/MedievalStealth.csproj
-# build-request-revision: 305c83dfcd9334ce3bb7759987f358663e8af042
+# build-request-revision: d6eef38ce4e03ebd2bc446e828b26fba8cd28a21
