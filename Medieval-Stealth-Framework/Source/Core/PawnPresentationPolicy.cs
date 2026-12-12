@@ -31,16 +31,16 @@ namespace MedievalStealth
         internal static bool Allows(Thing thing)
         {
             if (!Enabled || thing is not Pawn pawn || !pawn.Spawned ||
-                pawn.Dead || pawn.Faction == null || pawn.IsPrisoner) return true;
+                pawn.Dead) return true;
             var player = Faction.OfPlayer;
             var map = pawn.Map;
             if (player == null || map == null || pawn.Faction == player ||
-                pawn.IsColonistPlayerControlled || !pawn.HostileTo(player)) return true;
+                pawn.IsColonistPlayerControlled) return true;
             var component = MSFSightMapComponent.Get(map);
             if (component == null || !component.Ready) return true;
 
-            // Do not override vanilla fog; the underlying game retains its
-            // own visibility rules. This gate may only suppress presentation.
+            // Every non-player Pawn (hostile, allied, neutral or factionless)
+            // must accumulate discovery. This gate only suppresses presentation.
             if (pawn.Position.Fogged(map)) return false;
             int now = Time.frameCount;
             if (frame != now || cachedMap != map || cachedGame != Current.Game)
