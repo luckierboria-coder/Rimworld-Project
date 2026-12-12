@@ -18,4 +18,10 @@
     <reportString>manning a lookout post.</reportString>
     <casualInterruptible>true</casualInterruptible>
   </JobDef>
+  <JobDef>
+    <defName>MFSF_RefillWatchcrow</defName>
+    <driverClass>MedievalStealth.JobDriver_RefillWatchcrow</driverClass>
+    <reportString>refilling a watchcrow tower.</reportString>
+    <casualInterruptible>true</casualInterruptible>
+  </JobDef>
 </Defs>

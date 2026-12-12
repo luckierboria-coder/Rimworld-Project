@@ -151,3 +151,5 @@ LostContactSearchTests.Run();
 RaidNoticeTests.Run();
 
 LookoutStaffingTests.Run();
+
+CrowNutritionTests.Run();

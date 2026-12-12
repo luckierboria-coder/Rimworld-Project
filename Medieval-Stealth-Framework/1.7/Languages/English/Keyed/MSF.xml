@@ -155,4 +155,19 @@
   <MFSF_LookoutDisabled>Lookout reconnaissance disabled</MFSF_LookoutDisabled>
   <MFSF_LookoutActive>On watch: {0}</MFSF_LookoutActive>
   <MFSF_LookoutPending>Assigned, not yet on watch: {0}</MFSF_LookoutPending>
+  <MFSF_ExperimentalWatchcrow>Experimental watchcrow tower</MFSF_ExperimentalWatchcrow>
+  <MFSF_ExperimentalWatchcrowDesc>Uses food nutrition and vanilla hauling. No animal Pawn. Prototype art.</MFSF_ExperimentalWatchcrowDesc>
+  <MFSF_WatchcrowRadius>Watchcrow sight radius: {0}</MFSF_WatchcrowRadius>
+  <MFSF_WatchcrowEfficiency>Watchcrow detection multiplier: {0}</MFSF_WatchcrowEfficiency>
+  <MFSF_WatchcrowPenetrateWalls>Watchcrow penetrates ordinary walls and roofs</MFSF_WatchcrowPenetrateWalls>
+  <MFSF_WatchcrowCapacity>Nutrition reservoir capacity: {0}</MFSF_WatchcrowCapacity>
+  <MFSF_WatchcrowDailyNutrition>Nutrition consumed per day: {0}</MFSF_WatchcrowDailyNutrition>
+  <MFSF_WatchcrowRefillThreshold>Refill nutrition threshold: {0}</MFSF_WatchcrowRefillThreshold>
+  <MFSF_WatchcrowAllowPlants>Accept plant food and edible seeds</MFSF_WatchcrowAllowPlants>
+  <MFSF_WatchcrowAllowMeat>Accept meat</MFSF_WatchcrowAllowMeat>
+  <MFSF_WatchcrowAllowMeals>Accept prepared meals</MFSF_WatchcrowAllowMeals>
+  <MFSF_CrowDisabled>Watchcrow reconnaissance disabled</MFSF_CrowDisabled>
+  <MFSF_CrowActive>Watchcrow reconnaissance supplied</MFSF_CrowActive>
+  <MFSF_CrowEmpty>Watchcrow awaiting food</MFSF_CrowEmpty>
+  <MFSF_CrowNutritionStatus>Nutrition: {0} / {1}</MFSF_CrowNutritionStatus>
 </LanguageData>

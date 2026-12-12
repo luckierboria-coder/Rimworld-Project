@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <!-- Prototype texture only; original tower art is a separate release task. -->
+  <ThingDef ParentName="BuildingBase">
+    <defName>MFSF_WatchcrowTower</defName>
+    <label>watchcrow tower</label>
+    <description>A medieval crow observation station that consumes food nutrition to provide reconnaissance without staffing or simulating animal pawns.</description>
+    <thingClass>Building</thingClass>
+    <graphicData>
+      <texPath>Things/Building/Furniture/Stool</texPath>
+      <graphicClass>Graphic_Single</graphicClass>
+      <drawSize>(1,1)</drawSize>
+    </graphicData>
+    <size>(1,1)</size>
+    <rotatable>false</rotatable>
+    <tickerType>Normal</tickerType>
+    <passability>PassThroughOnly</passability>
+    <fillPercent>0.25</fillPercent>
+    <designationCategory>Security</designationCategory>
+    <statBases>
+      <MaxHitPoints>150</MaxHitPoints>
+      <WorkToBuild>1200</WorkToBuild>
+      <Flammability>1</Flammability>
+      <Mass>12</Mass>
+    </statBases>
+    <costList>
+      <WoodLog>75</WoodLog>
+    </costList>
+    <comps>
+      <li Class="MedievalStealth.CompProperties_MSFWatchcrow" />
+    </comps>
+  </ThingDef>
+</Defs>

@@ -7,4 +7,16 @@
     <workType>MFSF_PatrolWorkType</workType>
     <priorityInType>0</priorityInType>
   </WorkGiverDef>
+  <WorkGiverDef>
+    <defName>WorkGiver_MFSFRefillWatchcrow</defName>
+    <label>refill watchcrow towers</label>
+    <giverClass>MedievalStealth.WorkGiver_RefillWatchcrow</giverClass>
+    <workType>Hauling</workType>
+    <priorityInType>20</priorityInType>
+    <verb>refill</verb>
+    <gerund>refilling</gerund>
+    <requiredCapacities>
+      <li>Manipulation</li>
+    </requiredCapacities>
+  </WorkGiverDef>
 </Defs>

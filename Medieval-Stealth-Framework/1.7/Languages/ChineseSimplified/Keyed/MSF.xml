@@ -155,4 +155,19 @@
   <MFSF_LookoutDisabled>瞭望哨侦察已关闭</MFSF_LookoutDisabled>
   <MFSF_LookoutActive>正在驻守：{0}</MFSF_LookoutActive>
   <MFSF_LookoutPending>已指派，尚未驻守：{0}</MFSF_LookoutPending>
+  <MFSF_ExperimentalWatchcrow>实验性监视乌鸦塔</MFSF_ExperimentalWatchcrow>
+  <MFSF_ExperimentalWatchcrowDesc>消耗实际食物营养，使用原版搬运工作，不生成动物 Pawn。临时美术。</MFSF_ExperimentalWatchcrowDesc>
+  <MFSF_WatchcrowRadius>乌鸦塔视野半径：{0}</MFSF_WatchcrowRadius>
+  <MFSF_WatchcrowEfficiency>乌鸦塔发现倍率：{0}</MFSF_WatchcrowEfficiency>
+  <MFSF_WatchcrowPenetrateWalls>乌鸦塔穿透普通墙体及屋顶</MFSF_WatchcrowPenetrateWalls>
+  <MFSF_WatchcrowCapacity>营养储量上限：{0}</MFSF_WatchcrowCapacity>
+  <MFSF_WatchcrowDailyNutrition>每日营养消耗：{0}</MFSF_WatchcrowDailyNutrition>
+  <MFSF_WatchcrowRefillThreshold>补给营养阈值：{0}</MFSF_WatchcrowRefillThreshold>
+  <MFSF_WatchcrowAllowPlants>接受植物食物及可食用种子</MFSF_WatchcrowAllowPlants>
+  <MFSF_WatchcrowAllowMeat>接受肉类</MFSF_WatchcrowAllowMeat>
+  <MFSF_WatchcrowAllowMeals>接受加工餐食</MFSF_WatchcrowAllowMeals>
+  <MFSF_CrowDisabled>乌鸦塔侦察已关闭</MFSF_CrowDisabled>
+  <MFSF_CrowActive>乌鸦塔侦察运行中</MFSF_CrowActive>
+  <MFSF_CrowEmpty>乌鸦塔等待食物补给</MFSF_CrowEmpty>
+  <MFSF_CrowNutritionStatus>营养储量：{0} / {1}</MFSF_CrowNutritionStatus>
 </LanguageData>

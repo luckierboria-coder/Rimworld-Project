@@ -128,6 +128,18 @@ namespace MedievalStealth
             VisibilitySlider(listing, "MFSF_LookoutEfficiency", ref Settings.LookoutEfficiency, 0f, 10f);
             listing.CheckboxLabeled("MFSF_LookoutPenetrateWalls".Translate(), ref Settings.LookoutPenetrateWalls);
             IntegerSlider(listing, "MFSF_LookoutShiftTicks", ref Settings.LookoutShiftTicks, 60, 60000);
+            listing.CheckboxLabeled("MFSF_ExperimentalWatchcrow".Translate(), ref Settings.ExperimentalWatchcrow,
+                "MFSF_ExperimentalWatchcrowDesc".Translate());
+            IntegerSlider(listing, "MFSF_WatchcrowRadius", ref Settings.WatchcrowRadius, 1, 128);
+            VisibilitySlider(listing, "MFSF_WatchcrowEfficiency", ref Settings.WatchcrowEfficiency, 0f, 10f);
+            listing.CheckboxLabeled("MFSF_WatchcrowPenetrateWalls".Translate(), ref Settings.WatchcrowPenetrateWalls);
+            VisibilitySlider(listing, "MFSF_WatchcrowCapacity", ref Settings.WatchcrowCapacity, 0.01f, 100f);
+            VisibilitySlider(listing, "MFSF_WatchcrowDailyNutrition", ref Settings.WatchcrowDailyNutrition, 0f, 100f);
+            VisibilitySlider(listing, "MFSF_WatchcrowRefillThreshold", ref Settings.WatchcrowRefillThreshold, 0f,
+                CrowNutritionPolicy.Capacity(Settings.WatchcrowCapacity));
+            listing.CheckboxLabeled("MFSF_WatchcrowAllowPlants".Translate(), ref Settings.WatchcrowAllowPlants);
+            listing.CheckboxLabeled("MFSF_WatchcrowAllowMeat".Translate(), ref Settings.WatchcrowAllowMeat);
+            listing.CheckboxLabeled("MFSF_WatchcrowAllowMeals".Translate(), ref Settings.WatchcrowAllowMeals);
             listing.Label("MFSF_FogMapScope".Translate());
             listing.CheckboxLabeled("MFSF_FogScopeHome".Translate(), ref Settings.FogScopePlayerHome);
             listing.CheckboxLabeled("MFSF_FogScopeHostile".Translate(), ref Settings.FogScopeHostileSettlements);
