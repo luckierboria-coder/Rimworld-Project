@@ -360,6 +360,8 @@ namespace MedievalStealth
         {
             internal int LastRefreshTick = int.MinValue;
             internal readonly List<int> FactionIds = new List<int>();
+            internal readonly List<int> AllyIds = new List<int>();
+            internal bool LastShareAllies;
         }
 
         private IReadOnlyList<int> SharingFactionIds(Faction faction, MedievalStealthSettings config, int now)
@@ -367,10 +369,10 @@ namespace MedievalStealth
             if (!factionShareCaches.TryGetValue(faction.loadID, out var cache))
                 factionShareCaches.Add(faction.loadID, cache = new FactionShareCache());
             int interval = Mathf.Clamp(config.FactionSharingRefreshTicks, 1, 6000);
-            if (cache.LastRefreshTick != int.MinValue && (long)now - cache.LastRefreshTick < interval)
+            if (cache.LastRefreshTick != int.MinValue && cache.LastShareAllies == config.ShareVisionWithAllies &&
+                (long)now - cache.LastRefreshTick < interval)
                 return cache.FactionIds;
-            cache.FactionIds.Clear();
-            cache.FactionIds.Add(faction.loadID);
+            cache.AllyIds.Clear();
             if (config.ShareVisionWithAllies && Find.FactionManager != null)
             {
                 var all = Find.FactionManager.AllFactionsListForReading;
@@ -379,9 +381,11 @@ namespace MedievalStealth
                     var other = all[i];
                     if (other == null || other == faction) continue;
                     if (faction.RelationKindWith(other) == FactionRelationKind.Ally)
-                        cache.FactionIds.Add(other.loadID);
+                        cache.AllyIds.Add(other.loadID);
                 }
             }
+            cache.LastShareAllies = config.ShareVisionWithAllies;
+            FactionSharingPolicy.Fill(faction.loadID, config.ShareVisionWithAllies, cache.AllyIds, cache.FactionIds);
             cache.LastRefreshTick = now;
             return cache.FactionIds;
         }
