@@ -12,5 +12,6 @@
     <Compile Include="../../Source/Core/LocalPawnIndex.cs" Link="LocalPawnIndex.cs" />
     <Compile Include="../../Source/Core/ContactBook.cs" Link="ContactBook.cs" />
     <Compile Include="../../Source/Core/FogChunkQueue.cs" Link="FogChunkQueue.cs" />
+    <Compile Include="../../Source/Core/FactionContactIndex.cs" Link="FactionContactIndex.cs" />
   </ItemGroup>
 </Project>
