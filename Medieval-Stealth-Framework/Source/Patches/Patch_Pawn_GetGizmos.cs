@@ -27,6 +27,29 @@ namespace MedievalStealth.Patches
                 icon = TexCommand.GatherSpotActive,
                 action = () => OpenRouteMenu(pawn)
             };
+
+            if (pawn.Drafted)
+            {
+                var component = MSFPatrolMapComponent.Get(pawn.Map);
+                if (component != null && component.HasAssignedRoutes(pawn))
+                {
+                    yield return new Command_Toggle
+                    {
+                        defaultLabel = "MFSF_DraftedPatrol".Translate(),
+                        defaultDesc = "MFSF_DraftedPatrolDesc".Translate(),
+                        icon = TexCommand.GatherSpotActive,
+                        isActive = () => component.IsDraftedPatrolling(pawn),
+                        toggleAction = () =>
+                        {
+                            if (component.IsDraftedPatrolling(pawn))
+                                component.StopDraftedPatrol(pawn);
+                            else if (!component.StartDraftedPatrol(pawn))
+                                Messages.Message("MFSF_DraftedPatrolStartFailed".Translate(),
+                                    MessageTypeDefOf.RejectInput, false);
+                        }
+                    };
+                }
+            }
         }
 
         private static void OpenRouteMenu(Pawn pawn)
