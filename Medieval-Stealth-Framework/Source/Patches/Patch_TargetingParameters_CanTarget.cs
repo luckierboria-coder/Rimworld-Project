@@ -1,4 +1,5 @@
 using HarmonyLib;
+using System.Reflection;
 using RimWorld;
 using Verse;
 
@@ -12,20 +13,26 @@ namespace MedievalStealth.Patches
     [HarmonyPatch(typeof(TargetingParameters), nameof(TargetingParameters.CanTarget))]
     internal static class Patch_TargetingParameters_CanTarget
     {
+        // Public RimRef marks this field non-public; resolve it once through
+        // Harmony's cached field accessor instead of reflecting per target.
+        private static readonly AccessTools.FieldRef<Targeter, Verb> TargetingVerbRef =
+            AccessTools.FieldRefAccess<Targeter, Verb>("targetingVerb");
+
         private static bool Prefix(TargetingParameters __instance, TargetInfo targ, ref bool __result)
         {
             var config = MedievalStealthMod.Config;
             if (!config.Enabled || !config.ExperimentalCombatTargeting) return true;
 
             var targeter = Find.Targeter;
-            bool directVerbTargeting = targeter?.targetingVerb != null;
+            Verb targetingVerb = targeter == null ? null : TargetingVerbRef(targeter);
+            bool directVerbTargeting = targetingVerb != null;
             bool draftedRightClick = FloatMenuMakerMap.makingFor != null;
             if (!directVerbTargeting &&
                 (!draftedRightClick || !IsHostileAttackQuery(__instance))) return true;
 
             Thing observerThing = FloatMenuMakerMap.makingFor;
             if (observerThing == null && directVerbTargeting)
-                observerThing = targeter.targetingVerb.caster;
+                observerThing = targetingVerb.caster;
 
             Pawn target = targ.Thing as Pawn;
             if (observerThing == null || !observerThing.Spawned ||
