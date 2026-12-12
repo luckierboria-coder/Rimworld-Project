@@ -1,0 +1,57 @@
+using RimWorld;
+using Verse;
+
+namespace MedievalStealth
+{
+    /// <summary>
+    /// Adds ordered coordinate nodes to a route. A click creates no map Thing,
+    /// Building or Designation; the selected designator can append several nodes.
+    /// </summary>
+    public sealed class Designator_MSFPatrolNode : Designator
+    {
+        public int RouteId { get; }
+        private int insertIndex;
+
+        public Designator_MSFPatrolNode(int routeId, int insertAt = -1)
+        {
+            RouteId = routeId;
+            insertIndex = insertAt;
+            defaultLabel = "MFSF_PatrolRouteAddNode".Translate();
+            defaultDesc = "MFSF_PatrolRouteAddNodeDesc".Translate();
+            icon = TexCommand.GatherSpotActive;
+            useMouseIcon = true;
+        }
+
+        public override AcceptanceReport CanDesignateCell(IntVec3 cell)
+        {
+            var component = MSFPatrolMapComponent.Get(Map);
+            var route = component?.GetRoute(RouteId);
+            if (route == null || !cell.InBounds(Map)) return false;
+            if (!cell.Standable(Map)) return "MFSF_PatrolCellNotStandable".Translate();
+            if (route.IndexOf(cell) >= 0) return "MFSF_PatrolNodeDuplicate".Translate();
+            return true;
+        }
+
+        public override void DesignateSingleCell(IntVec3 cell)
+        {
+            var component = MSFPatrolMapComponent.Get(Map);
+            if (component == null) return;
+            bool added = insertIndex >= 0
+                ? component.InsertNode(RouteId, insertIndex++, cell)
+                : component.AddNode(RouteId, cell);
+            if (!added) Messages.Message("MFSF_PatrolNodeAddFailed".Translate(),
+                MessageTypeDefOf.RejectInput, false);
+        }
+
+        public override void SelectedUpdate()
+        {
+            GenUI.RenderMouseoverBracket();
+        }
+
+        public override bool CanRemainSelected()
+        {
+            return Find.CurrentMap != null &&
+                MSFPatrolMapComponent.Get(Find.CurrentMap)?.GetRoute(RouteId) != null;
+        }
+    }
+}
