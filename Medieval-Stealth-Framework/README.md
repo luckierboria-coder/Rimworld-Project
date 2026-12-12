@@ -69,3 +69,7 @@ The latest authoritative decisions are in root `开发路径.md` section 16; the
 - Initial Work-based patrol scaffold: a custom Patrol work type, wood waypoint marker, one-next-waypoint WorkGiver, interruptible visit/dwell job, and map-saved per-Pawn waypoint cursor. Work is primary; drafted patrol is not implemented yet. Waypoint ordering currently follows marker ThingID creation order.
 - Standalone policy/contact tests passed (runs 48927594698 and 48927780666). Map scope/all-Pawn/ally/close-detection public RimRef build passed (run 48928004572).
 - Patrol scaffold build request is run 48928973405; verify final status before claiming compilation. Def XML loading, marker graphic, Work tab behavior, job interruption, save/load, and actual RimWorld 1.7 + MO gameplay remain unverified. No installable release is available.
+
+### Work patrol compile result
+
+The C# patrol scaffold now compiles successfully against the public RimWorld 1.7.5028 reference (GitHub Actions run 48929612364, no compiler warnings/errors). Two earlier compile attempts exposed and fixed a duplicate DefOf field, the abstract JobDriver reservation method, and a missing Verse.AI import. The XML Defs have not yet been loaded by the actual game; the TorchLamp graphic is a temporary vanilla placeholder. Drafted patrol is not implemented. Do not treat this as a playable patrol release.
