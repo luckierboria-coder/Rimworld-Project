@@ -47,13 +47,14 @@ internal sealed record DefCatalogInspectionResult(
 
 internal static class DefCatalogAnalyzer
 {
-    private sealed record ModRoot(string PackageId, string Path, string AboutSha256);
+    private sealed record ModRoot(string PackageId, string? ModName, string Path, string AboutSha256);
     private sealed record ContentFolder(string RelativePath, string FullPath);
     private sealed record DefDefinition(
         string? DefName,
         string? DefinitionName,
         string DefType,
         string PackageId,
+        string? ModName,
         int PackageOrder,
         string SourceFile,
         string SourceFileSha256,
@@ -67,6 +68,7 @@ internal static class DefCatalogAnalyzer
         bool HasValue,
         int NestedOperationCount,
         string PackageId,
+        string? ModName,
         int PackageOrder,
         string SourceFile,
         string SourceFileSha256,
@@ -501,7 +503,7 @@ internal static class DefCatalogAnalyzer
         File.WriteAllText(Path.Combine(root, "Defs", "Duplicate.xml"),
             "<Defs><ThingDef><defName>Thing_Duplicate</defName></ThingDef></Defs>");
         File.WriteAllText(Path.Combine(root, "Patches", "Patch.xml"),
-            "<Patch><Operation Class=\"PatchOperationAdd\"><xpath>Defs/ThingDef[defName='Thing_Alpha']</xpath><value><label>patched</label></value></Operation></Patch>");
+            "<Patch><Operation Class=\"PatchOperationAdd\"><xpath>Defs/ThingDef[defName='Thing_Alpha']</xpath><value><label>patched</label></value></Operation><Operation Class=\"PatchOperationFindMod\"><mods><li>CSM Def Fixture</li></mods><match Class=\"PatchOperationTest\"><xpath>Defs/ThingDef[defName='Thing_Alpha']</xpath></match></Operation></Patch>");
 
         Directory.CreateDirectory(Path.Combine(versionedRoot, "About"));
         Directory.CreateDirectory(Path.Combine(versionedRoot, "Common"));
@@ -549,7 +551,7 @@ internal static class DefCatalogAnalyzer
         }
         if (!result.SourceCatalogComplete || !result.SaveLoadOrderMatchesConfig ||
             result.DefDefinitionCount != 4 || result.DuplicateDefNameGroupCount != 1 ||
-            result.MatchedActivePackageRootCount != 2 || result.PatchOperationCount != 1 || result.PatchEffectsApplied ||
+            result.MatchedActivePackageRootCount != 2 || result.PatchOperationCount != 3 || result.PatchEffectsApplied ||
             statuses.GetValueOrDefault("Thing_Alpha") != "unique-name-match-type-unverified" ||
             statuses.GetValueOrDefault("Thing_Duplicate") != "ambiguous-multiple-prepatch-definitions" ||
             statuses.GetValueOrDefault("Thing_Missing") != "not-found-in-prepatch-def-catalog" ||
@@ -632,13 +634,16 @@ internal static class DefCatalogAnalyzer
                     var packageId = document.Descendants()
                         .FirstOrDefault(element => element.Name.LocalName.Equals("packageId", StringComparison.OrdinalIgnoreCase))
                         ?.Value.Trim();
+                    var modName = document.Descendants()
+                        .FirstOrDefault(element => element.Name.LocalName.Equals("name", StringComparison.OrdinalIgnoreCase))
+                        ?.Value.Trim();
                     if (string.IsNullOrWhiteSpace(packageId))
                     {
                         sourceCatalogComplete = false;
                         issues.Add(new { status = "mod-package-id-missing", rootPath, aboutFile = aboutPath });
                         continue;
                     }
-                    result.Add(new ModRoot(packageId, rootPath, HashFile(aboutPath)));
+                    result.Add(new ModRoot(packageId, string.IsNullOrWhiteSpace(modName) ? null : modName, rootPath, HashFile(aboutPath)));
                 }
                 catch (Exception ex)
                 {
@@ -832,6 +837,7 @@ internal static class DefCatalogAnalyzer
             string.IsNullOrWhiteSpace(definitionName) ? null : definitionName,
             element.Name.LocalName,
             root.PackageId,
+            root.ModName,
             packageOrder,
             relativeFile,
             fileSha256,
@@ -845,6 +851,7 @@ internal static class DefCatalogAnalyzer
             record.DefinitionName,
             record.DefType,
             record.PackageId,
+            record.ModName,
             record.PackageOrder,
             record.SourceFile,
             record.SourceFileSha256,
@@ -879,7 +886,7 @@ internal static class DefCatalogAnalyzer
         {
             var className = AttributeValue(operation, "Class") ?? operation.Name.LocalName;
             var xpath = ChildValue(operation, "xpath");
-            var conditionPackageIds = operation.Descendants()
+            var conditionModNames = operation.Descendants()
                 .Where(element => element.Name.LocalName.Equals("li", StringComparison.OrdinalIgnoreCase) &&
                                   element.Parent?.Name.LocalName.Equals("mods", StringComparison.OrdinalIgnoreCase) == true)
                 .Select(element => element.Value.Trim())
@@ -891,10 +898,11 @@ internal static class DefCatalogAnalyzer
             var record = new PatchOperation(
                 className,
                 string.IsNullOrWhiteSpace(xpath) ? null : xpath,
-                conditionPackageIds,
+                conditionModNames,
                 operation.Elements().Any(element => element.Name.LocalName.Equals("value", StringComparison.OrdinalIgnoreCase)),
                 nestedCount,
                 root.PackageId,
+                root.ModName,
                 packageOrder,
                 relativeFile,
                 fileSha256,
@@ -906,10 +914,11 @@ internal static class DefCatalogAnalyzer
                 recordType = "patch-operation",
                 record.OperationClass,
                 record.XPath,
-                record.ConditionPackageIds,
+                record.ConditionModNames,
                 record.HasValue,
                 record.NestedOperationCount,
                 record.PackageId,
+                record.ModName,
                 record.PackageOrder,
                 record.SourceFile,
                 record.SourceFileSha256,
