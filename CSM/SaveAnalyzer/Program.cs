@@ -2031,7 +2031,7 @@ internal static class Program
                     throw new InvalidOperationException("Assembly-set semantic member catalog did not retain enum constants and Scribe method parameter metadata.");
                 Console.WriteLine("- Multi-assembly catalog, nested scan, duplicate preservation and invalid DLL reporting: PASS");
                 ScribeIlAnalyzer.SelfTest(ownAssemblyPath, Path.Combine(temp, "scribe-il-self-test"), assemblySet.TypesPath);
-                Console.WriteLine("- Metadata-only IL decoding, Scribe argument mapping and external API catalog resolution: PASS");
+                Console.WriteLine("- Metadata-only IL decoding, Scribe argument mapping, external API resolution and lifecycle call-graph/delegate callback tracing: PASS");
             }
             else
             {
