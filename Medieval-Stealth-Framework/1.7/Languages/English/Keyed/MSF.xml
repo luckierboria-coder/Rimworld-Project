@@ -18,4 +18,10 @@
   <MFSF_KnownFogAlpha>Explored-area fog opacity: {0}/255</MFSF_KnownFogAlpha>
   <MFSF_PawnConcealment>Experimental hostile Pawn concealment</MFSF_PawnConcealment>
   <MFSF_PawnConcealmentDesc>Requires the fog preview. Hides unconfirmed hostile Pawn models and selected UI elements. Notifications, targeting and other information channels are not fully filtered; use for testing only.</MFSF_PawnConcealmentDesc>
+  <MFSF_FogMapScope>Fog-of-war map categories</MFSF_FogMapScope>
+  <MFSF_FogScopeHome>Player home maps</MFSF_FogScopeHome>
+  <MFSF_FogScopeHostile>Hostile settlements</MFSF_FogScopeHostile>
+  <MFSF_FogScopeSettlement>Other settlements</MFSF_FogScopeSettlement>
+  <MFSF_FogScopeQuest>Quest and encounter maps</MFSF_FogScopeQuest>
+  <MFSF_FogScopeOther>Other maps</MFSF_FogScopeOther>
 </LanguageData>
