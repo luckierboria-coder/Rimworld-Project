@@ -1,3 +1,3 @@
-# MFSF sight mask core compile request.
+# MFSF sight-mask and source registry core compile request.
 Medieval-Stealth-Framework/Source/MedievalStealth.csproj
-# build-request-revision: fc1df9b502289e34cf799c8e6455c7e7eeccdec6
+# build-request-revision: bdea4e31f502bcd793137b377b172043de3d60d5
