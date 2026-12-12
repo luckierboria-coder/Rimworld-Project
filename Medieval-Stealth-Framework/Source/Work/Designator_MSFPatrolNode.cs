@@ -44,8 +44,12 @@ namespace MedievalStealth
             }
             else
                 added = component.AddNode(RouteId, cell);
-            if (!added) Messages.Message("MFSF_PatrolNodeAddFailed".Translate(),
-                MessageTypeDefOf.RejectInput, false);
+            if (!added)
+                Messages.Message("MFSF_PatrolNodeAddFailed".Translate(),
+                    MessageTypeDefOf.RejectInput, false);
+            else if (component.GetRoute(RouteId)?.NodeCount == 1)
+                Messages.Message("MFSF_PatrolNeedSecondNode".Translate(),
+                    MessageTypeDefOf.NeutralEvent, false);
         }
 
         public override void SelectedUpdate()
