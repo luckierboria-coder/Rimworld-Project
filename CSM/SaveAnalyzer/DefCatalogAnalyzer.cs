@@ -1055,7 +1055,7 @@ internal static partial class DefCatalogAnalyzer
             var document = XDocument.Load(subtree, LoadOptions.None);
             if (document.Root is not null)
                 WriteDefDefinition(document.Root, root, folder, packageOrder, relativeFile,
-                    fileSha256, definitionsWriter, definitionsByName, ref definitionCount);
+                    fileSha256, definitionsWriter, definitionsByName, ref definitionCount, includeDefNames);
         }
     }
 
