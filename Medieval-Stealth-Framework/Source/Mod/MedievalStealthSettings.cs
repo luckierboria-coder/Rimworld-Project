@@ -5,6 +5,7 @@ namespace MedievalStealth
     public sealed class MedievalStealthSettings : ModSettings
     {
         public bool Enabled = true;
+        public bool ShowDetectionMeters = true;
         public float SneakSpeedFactor = 0.65f;
         public float ViewRange = 24f;
         public float BaseDetectionRate = 0.22f;
@@ -22,6 +23,7 @@ namespace MedievalStealth
         {
             base.ExposeData();
             Scribe_Values.Look(ref Enabled, "enabled", true);
+            Scribe_Values.Look(ref ShowDetectionMeters, "showDetectionMeters", true);
             Scribe_Values.Look(ref SneakSpeedFactor, "sneakSpeedFactor", 0.65f);
             Scribe_Values.Look(ref ViewRange, "viewRange", 24f);
             Scribe_Values.Look(ref BaseDetectionRate, "baseDetectionRate", 0.22f);
