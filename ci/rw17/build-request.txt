@@ -1,3 +1,3 @@
-# MFSF runtime adapter and retired prototype hook cleanup.
+# MFSF runtime adapter with primitive exploration persistence.
 Medieval-Stealth-Framework/Source/MedievalStealth.csproj
-# build-request-revision: 46c8b806db69a97725d5686972314efe001b67bf
+# build-request-revision: 3168d58a44254e8e9584aff6896a3602a3fcfeda
