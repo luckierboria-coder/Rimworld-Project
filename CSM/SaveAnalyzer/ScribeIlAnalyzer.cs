@@ -398,13 +398,13 @@ internal static partial class ScribeIlAnalyzer
             "- API catalog methods: " + (apiCatalog?.MethodCount ?? 0) + "\n" +
             "- API catalog enum constants: " + (apiCatalog?.EnumConstantCount ?? 0) + "\n" +
             "- API catalog SHA-256: " + (apiCatalog?.Sha256 ?? "not supplied") + "\n" +
-            "- Lifecycle roots: " + callGraph.RootCount + "\\n" +
-            "- Reachable call-graph methods: " + callGraph.NodeCount + "\\n" +
-            "- Call-graph edges: " + callGraph.EdgeCount + "\\n" +
-            "- Call-graph issues: " + callGraph.IssueCount + "\\n" +
-            "- Call graph truncated: " + callGraph.Truncated + (callGraph.TruncationReason is null ? string.Empty : " (" + callGraph.TruncationReason + ")") + "\\n" +
+            "- Lifecycle roots: " + callGraph.RootCount + "\n" +
+            "- Reachable call-graph methods: " + callGraph.NodeCount + "\n" +
+            "- Call-graph edges: " + callGraph.EdgeCount + "\n" +
+            "- Call-graph issues: " + callGraph.IssueCount + "\n" +
+            "- Call graph truncated: " + callGraph.Truncated + (callGraph.TruncationReason is null ? string.Empty : " (" + callGraph.TruncationReason + ")") + "\n" +
             "- Call graph JSONL: " + Path.GetFileName(callGraph.GraphPath) + " (SHA-256 " + callGraph.GraphSha256 + ")\\n" +
-            "- Unreadable methods: " + issueCount + "\\n\\n" +
+            "- Unreadable methods: " + issueCount + "\n\n" +
             "This is static IL evidence only. It does not certify Scribe argument bindings or runtime behavior.\n",
             new UTF8Encoding(false));
 
