@@ -639,3 +639,16 @@ The existing bounded-memory limitation recorded in the current checkpoint remain
 - External LookMode/LoadSaveMode enum candidates are merged with local definitions, retaining source provenance.
 - Synthetic self-test feeds the assembly-set catalog back into Scribe inspection and verifies unique method resolution, parameter names, enum constants, provenance and deliberate ambiguity. GitHub Actions run `48713953318` passed .NET build, synthetic tests, Linux portable publish/self-test, Windows portable publish/self-test and all three artifact uploads. Artifacts: `CSM-SaveAnalyzer-net10` (292,974 bytes), `CSM-SaveAnalyzer-linux-x64-portable` (33,089,078 bytes), `CSM-SaveAnalyzer-win-x64-portable` (33,143,252 bytes).
 - The catalog must match the exact game/Mod build set. Historical assemblies from other RimWorld versions must not be substituted.
+
+## M1.6-B.6 — Lifecycle call graph and custom callback candidates (implementation committed; CI pending)
+
+- Added `LifecycleCallGraph.cs` as a metadata-only partial analyzer extension; no inspected game or Mod assembly is loaded or executed.
+- Lifecycle roots are methods named `ExposeData`, `ResolveReferences`, `PostLoadInit`, `PostLoad`, `PostExposeData` and `FinalizeInit`.
+- Builds a same-assembly method-definition index and resolves local MemberReference calls only on a unique full-signature match.
+- Traverses same-assembly targets of `call`, `callvirt`, `newobj` and `jmp`; records `ldftn`/`ldvirtftn` as delegate callback candidates, not runtime-confirmed invocations.
+- Emits `*.callgraph.jsonl` node/edge records and `*.callgraph-issues.jsonl` for unreadable methods or explicit safety-limit conditions. The main manifest includes record counts, SHA-256, truncation status and reason.
+- Edge records include method token, IL offset, opcode, target signature, parameter types/names, resolution state and external assembly provenance.
+- External API catalog definitions supply signatures only; external method bodies are not traversed. Reflection, Harmony patches, dynamic virtual dispatch, `calli` and runtime callback registration remain unresolved.
+- Explicit limits: 100,000 reachable methods, 1,000,000 edges and depth 96; reaching a limit marks the graph truncated.
+- Synthetic fixture now includes a direct helper call and a delegate callback; tests assert both the direct-reachable helper node and delegate-target-candidate node, plus their originating IL edges.
+- GitHub Actions run `48914353134` has passed the .NET build and synthetic self-tests; Linux portable and Windows portable validation/artifact uploads are still pending at this checkpoint.
