@@ -71,3 +71,5 @@ for (int step = 0; step < 3000; step++)
     Require(dirty.Count == dirty.Distinct().Count(), "Duplicate dirty cells");
 }
 Console.WriteLine("MFSF visibility grid: deterministic and differential checks passed.");
+
+SightMaskTests.Run();
