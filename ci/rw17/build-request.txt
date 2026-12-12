@@ -1,3 +1,3 @@
-# MFSF runtime sight adapter compile request.
+# MFSF runtime adapter and retired prototype hook cleanup.
 Medieval-Stealth-Framework/Source/MedievalStealth.csproj
-# build-request-revision: d08f4e6e523ff815647c2e8401dace74104a506d
+# build-request-revision: 46c8b806db69a97725d5686972314efe001b67bf
