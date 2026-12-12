@@ -18,4 +18,10 @@
   <MFSF_KnownFogAlpha>已探索区域迷雾透明度：{0}/255</MFSF_KnownFogAlpha>
   <MFSF_PawnConcealment>实验性敌方单位隐藏</MFSF_PawnConcealment>
   <MFSF_PawnConcealmentDesc>需启用迷雾预览。隐藏尚未确认的敌方人物模型及部分界面信息；通知、攻击目标和其他信息渠道尚未完整过滤，仅供测试。</MFSF_PawnConcealmentDesc>
+  <MFSF_FogMapScope>战争迷雾地图分类</MFSF_FogMapScope>
+  <MFSF_FogScopeHome>玩家殖民地地图</MFSF_FogScopeHome>
+  <MFSF_FogScopeHostile>敌对据点地图</MFSF_FogScopeHostile>
+  <MFSF_FogScopeSettlement>其他据点地图</MFSF_FogScopeSettlement>
+  <MFSF_FogScopeQuest>任务及遭遇地图</MFSF_FogScopeQuest>
+  <MFSF_FogScopeOther>其他地图</MFSF_FogScopeOther>
 </LanguageData>
