@@ -26,6 +26,14 @@ internal sealed record ScribeIlInspectionResult(
     int ApiCatalogEnumConstantCount,
     string? ApiCatalogPath,
     string? ApiCatalogSha256,
+    int CallGraphRootCount,
+    int CallGraphNodeCount,
+    int CallGraphEdgeCount,
+    int CallGraphIssueCount,
+    bool CallGraphTruncated,
+    string CallGraphPath,
+    string CallGraphIssuesPath,
+    string? CallGraphSha256,
     int IssueCount,
     string MethodsPath,
     string ManifestPath);
@@ -34,7 +42,7 @@ internal sealed record ScribeIlInspectionResult(
 /// Reads IL and metadata from a managed PE without loading or executing the inspected assembly.
 /// Nearby literals/constants are evidence candidates only; they are not proven Scribe argument bindings.
 /// </summary>
-internal static class ScribeIlAnalyzer
+internal static partial class ScribeIlAnalyzer
 {
     private sealed record MethodTarget(string DeclaringType, string Name, string Signature,
         List<string> ParameterTypes, List<string> ParameterNames, string ReturnType,
@@ -43,6 +51,7 @@ internal static class ScribeIlAnalyzer
         string? SourceRelativePath, List<string> SourceAssemblyCandidates)
     {
         public string Display => DeclaringType + "::" + Name;
+        public int? MetadataToken { get; init; }
     }
 
     private sealed record FieldTarget(string DeclaringType, string Name)
@@ -889,7 +898,8 @@ internal static class ScribeIlAnalyzer
         MetadataReader reader, byte[] il,
         IReadOnlyDictionary<MethodDefinitionHandle, string> methodOwners,
         IReadOnlyDictionary<FieldDefinitionHandle, string> fieldOwners,
-        IReadOnlyDictionary<string, List<MethodTarget>>? externalMethods)
+        IReadOnlyDictionary<string, List<MethodTarget>>? externalMethods,
+        IReadOnlyDictionary<string, List<MethodTarget>>? localMethods = null)
     {
         var instructions = new List<Instruction>();
         var position = 0;
@@ -928,7 +938,7 @@ internal static class ScribeIlAnalyzer
             {
                 var handle = MetadataTokens.EntityHandle(BinaryPrimitives.ReadInt32LittleEndian(operand));
                 tokenKind = "method";
-                var target = ResolveMethod(reader, handle, methodOwners, externalMethods);
+                var target = ResolveMethod(reader, handle, methodOwners, externalMethods, localMethods);
                 resolvedMethod = target;
                 tokenTarget = target?.Display;
                 tokenSignature = target?.Signature;
@@ -946,7 +956,7 @@ internal static class ScribeIlAnalyzer
                 if (handle.Kind is HandleKind.MethodDefinition or HandleKind.MethodSpecification)
                 {
                     tokenKind = "method";
-                    var target = ResolveMethod(reader, handle, methodOwners, externalMethods);
+                    var target = ResolveMethod(reader, handle, methodOwners, externalMethods, localMethods);
                     resolvedMethod = target;
                     tokenTarget = target?.Display;
                     tokenSignature = target?.Signature;
@@ -1034,11 +1044,13 @@ internal static class ScribeIlAnalyzer
     private static MethodTarget? ResolveMethod(
         MetadataReader reader, EntityHandle handle,
         IReadOnlyDictionary<MethodDefinitionHandle, string> methodOwners,
-        IReadOnlyDictionary<string, List<MethodTarget>>? externalMethods)
+        IReadOnlyDictionary<string, List<MethodTarget>>? externalMethods,
+        IReadOnlyDictionary<string, List<MethodTarget>>? localMethods = null)
     {
         var provider = new SignatureNameProvider();
         if (handle.Kind == HandleKind.MethodSpecification)
-            return ResolveMethod(reader, reader.GetMethodSpecification((MethodSpecificationHandle)handle).Method, methodOwners, externalMethods);
+            return ResolveMethod(reader, reader.GetMethodSpecification((MethodSpecificationHandle)handle).Method,
+                methodOwners, externalMethods, localMethods);
         if (handle.Kind == HandleKind.MethodDefinition)
         {
             var methodHandle = (MethodDefinitionHandle)handle;
@@ -1056,7 +1068,10 @@ internal static class ScribeIlAnalyzer
                 string.Join(", ", signature.ParameterTypes) + ")";
             return new MethodTarget(owner, name, formatted, signature.ParameterTypes.ToList(), parameterNames,
                 signature.ReturnType, signature.Header.IsInstance, !IsVoidType(signature.ReturnType), method.GetGenericParameters().Count,
-                "same-assembly-method-definition", null, null, null, null, null, []);
+                "same-assembly-method-definition", null, null, null, null, null, [])
+            {
+                MetadataToken = MetadataTokens.GetToken(methodHandle)
+            };
         }
         if (handle.Kind == HandleKind.MemberReference)
         {
@@ -1070,6 +1085,21 @@ internal static class ScribeIlAnalyzer
             var referenceTarget = new MethodTarget(declaringType, name, formatted, parameterTypes, [],
                 signature.ReturnType, signature.Header.IsInstance, !IsVoidType(signature.ReturnType), signature.GenericParameterCount,
                 "member-reference-signature-only", null, null, null, null, null, []);
+            var key = BuildMethodKey(declaringType, name, parameterTypes,
+                signature.GenericParameterCount, signature.Header.IsInstance, signature.ReturnType);
+            if (localMethods is not null && localMethods.TryGetValue(key, out var localCandidates))
+            {
+                if (localCandidates.Count == 1)
+                    return localCandidates[0] with { ResolutionStatus = "same-assembly-member-reference" };
+                if (localCandidates.Count > 1)
+                    return referenceTarget with
+                    {
+                        ResolutionStatus = "ambiguous-same-assembly-member-reference",
+                        SourceAssemblyCandidates = localCandidates
+                            .Select(candidate => candidate.MetadataToken?.ToString("X8") ?? candidate.Signature)
+                            .Distinct(StringComparer.Ordinal).ToList()
+                    };
+            }
             return ResolveExternalMethod(referenceTarget, externalMethods);
         }
         return null;
