@@ -50,6 +50,8 @@ namespace MedievalStealth
             listing.Gap();
             listing.CheckboxLabeled("MFSF_FogPreview".Translate(), ref Settings.ExperimentalFogOverlay,
                 "MFSF_FogPreviewDesc".Translate());
+            listing.CheckboxLabeled("MFSF_PawnConcealment".Translate(), ref Settings.ExperimentalPawnConcealment,
+                "MFSF_PawnConcealmentDesc".Translate());
             listing.Label("MFSF_KnownFogAlpha".Translate(Settings.KnownFogAlpha));
             Settings.KnownFogAlpha = Mathf.RoundToInt(listing.Slider(Settings.KnownFogAlpha, 0f, 255f));
             listing.End();
