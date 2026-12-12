@@ -254,11 +254,15 @@ namespace MedievalStealth
         {
             var assignment = AssignmentFor(pawn, false);
             var route = GetRoute(routeId);
-            return assignment != null && assignment.activeRouteId == routeId &&
-                assignment.routeIds.Contains(routeId) && route != null && route.NodeCount >= 2 &&
-                assignment.pendingNodeIndex >= 0 &&
-                assignment.pendingNodeIndex < route.NodeCount &&
-                route.nodes[assignment.pendingNodeIndex] == targetCell &&
+            if (assignment == null || assignment.activeRouteId != routeId ||
+                !assignment.routeIds.Contains(routeId) || route == null || route.NodeCount < 2)
+                return false;
+            // Before arrival the target is pending; after arrival it is the
+            // last visited node while the Pawn is dwelling there.
+            int targetIndex = assignment.pendingNodeIndex >= 0
+                ? assignment.pendingNodeIndex : assignment.lastVisitedNodeIndex;
+            return targetIndex >= 0 && targetIndex < route.NodeCount &&
+                route.nodes[targetIndex] == targetCell &&
                 targetCell.InBounds(map) && targetCell.Standable(map);
         }
 
