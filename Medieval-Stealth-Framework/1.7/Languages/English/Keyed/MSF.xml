@@ -30,4 +30,8 @@
   <MFSF_ForceCloseDetection>Guaranteed detection at close range</MFSF_ForceCloseDetection>
   <MFSF_ForceCloseDetectionDesc>Valid line of sight inside the close radius immediately confirms a target when the observer can see.</MFSF_ForceCloseDetectionDesc>
   <MFSF_CloseSightRadius>Guaranteed close-detection radius: {0} cells</MFSF_CloseSightRadius>
+  <MFSF_WorkPatrol>Patrol</MFSF_WorkPatrol>
+  <MFSF_WorkPatrolEnabled>Enable Work-based patrol</MFSF_WorkPatrolEnabled>
+  <MFSF_WorkPatrolEnabledDesc>Colonists assigned to the Patrol work type visit placed patrol waypoints. Patrol is interruptible by higher-priority work.</MFSF_WorkPatrolEnabledDesc>
+  <MFSF_PatrolDwellTicks>Patrol waypoint dwell: {0} ticks</MFSF_PatrolDwellTicks>
 </LanguageData>
