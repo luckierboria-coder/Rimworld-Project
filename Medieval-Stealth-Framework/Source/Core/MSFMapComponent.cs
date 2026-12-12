@@ -22,7 +22,8 @@ namespace MedievalStealth
             return map?.GetComponent<MSFMapComponent>();
         }
 
-        public bool IsActive => MedievalStealthMod.Config.Enabled;
+        // Retired prototype: the new sight adapter is not yet a combat policy.
+        public bool IsActive => false;
 
         public float MeterFor(Pawn observer, Pawn target)
         {
