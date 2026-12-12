@@ -26,7 +26,8 @@ namespace MedievalStealth
             for (int i = 0; i < markers.Count; i++)
             {
                 Thing marker = markers[i];
-                if (marker == null || !marker.Spawned || marker.Map != map) continue;
+                if (marker == null || !marker.Spawned || marker.Map != map ||
+                    marker.IsForbidden(pawn) || !pawn.CanReach(marker, PathEndMode.Touch, Danger.Some)) continue;
                 int markerId = marker.thingIDNumber;
                 if (markerId < firstId) { firstId = markerId; first = marker; }
                 if (markerId > last && markerId < nextId) { nextId = markerId; next = marker; }
