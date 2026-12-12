@@ -541,6 +541,18 @@ internal static class DefCatalogAnalyzer
             inventory.DefReferenceCandidateCount,
             outputPrefix);
 
+        var foundFindModDisplayName = false;
+        foreach (var line in File.ReadLines(result.PatchOperationsPath))
+        {
+            using var document = JsonDocument.Parse(line);
+            var operation = document.RootElement;
+            if (operation.GetProperty("OperationClass").GetString() == "PatchOperationFindMod" &&
+                operation.GetProperty("ModName").GetString() == "CSM Def Fixture" &&
+                operation.GetProperty("ConditionModNames").EnumerateArray()
+                    .Any(item => item.GetString() == "CSM Def Fixture"))
+                foundFindModDisplayName = true;
+        }
+
         var statuses = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var line in File.ReadLines(result.ResolutionsPath))
         {
@@ -551,7 +563,8 @@ internal static class DefCatalogAnalyzer
         }
         if (!result.SourceCatalogComplete || !result.SaveLoadOrderMatchesConfig ||
             result.DefDefinitionCount != 4 || result.DuplicateDefNameGroupCount != 1 ||
-            result.MatchedActivePackageRootCount != 2 || result.PatchOperationCount != 3 || result.PatchEffectsApplied ||
+            result.MatchedActivePackageRootCount != 2 || result.PatchOperationCount != 3 ||
+            !foundFindModDisplayName || result.PatchEffectsApplied ||
             statuses.GetValueOrDefault("Thing_Alpha") != "unique-name-match-type-unverified" ||
             statuses.GetValueOrDefault("Thing_Duplicate") != "ambiguous-multiple-prepatch-definitions" ||
             statuses.GetValueOrDefault("Thing_Missing") != "not-found-in-prepatch-def-catalog" ||
