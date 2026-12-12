@@ -404,6 +404,209 @@ internal static partial class DefCatalogAnalyzer
                 expectedCandidateCount.ToString(System.Globalization.CultureInfo.InvariantCulture) + ", read " +
                 candidateCount.ToString(System.Globalization.CultureInfo.InvariantCulture) + ".");
 
+        var inactiveDefinitionsByName = new Dictionary<string, List<DefDefinition>>(StringComparer.Ordinal);
+        var activePackageSet = new HashSet<string>(activeModIds, StringComparer.OrdinalIgnoreCase);
+        var inactiveSourceCatalogComplete = true;
+        var inactiveDefinitionCount = 0;
+        using (var inactiveSink = new StreamWriter(Stream.Null, new UTF8Encoding(false)))
+        {
+            foreach (var inactiveRoot in discoveredRoots.Where(root => !activePackageSet.Contains(root.PackageId)))
+            {
+                var inactiveFolders = ResolveContentFolders(inactiveRoot, gameVersion, issues,
+                    ref inactiveSourceCatalogComplete);
+                foreach (var folder in inactiveFolders)
+                {
+                    var defsDirectory = Path.Combine(folder.FullPath, "Defs");
+                    if (!Directory.Exists(defsDirectory))
+                        continue;
+                    foreach (var file in Directory.EnumerateFiles(defsDirectory, "*.xml", SearchOption.AllDirectories)
+                                 .OrderBy(path => path, StringComparer.OrdinalIgnoreCase))
+                    {
+                        try
+                        {
+                            ScanDefFile(file, inactiveRoot, folder, -1, inactiveSink,
+                                inactiveDefinitionsByName, ref inactiveDefinitionCount, candidateDefNames);
+                        }
+                        catch (Exception ex)
+                        {
+                            inactiveSourceCatalogComplete = false;
+                            issues.Add(new
+                            {
+                                status = "inactive-def-source-unreadable",
+                                packageId = inactiveRoot.PackageId,
+                                sourceFile = Path.GetRelativePath(inactiveRoot.Path, file).Replace('\\', '/'),
+                                exceptionType = ex.GetType().FullName,
+                                message = ex.Message
+                            });
+                        }
+                    }
+                }
+            }
+        }
+
+        var effectiveDefinitionsByName = ReadEffectiveDefinitionsByName(patchSimulation.EffectiveDefinitionsPath);
+        var uniquePostPatchCandidateCount = 0;
+        var duplicatePostPatchCandidateCount = 0;
+        var missingPostPatchCandidateCount = 0;
+        var inactiveSourceCandidateCount = 0;
+        var patchAffectedCandidateCount = 0;
+        using (var archiveStream = new FileStream(fullIndexPath, FileMode.Open, FileAccess.Read, FileShare.Read))
+        using (var archive = new ZipArchive(archiveStream, ZipArchiveMode.Read))
+        {
+            var candidateEntry = archive.GetEntry("def-reference-candidates.jsonl")
+                ?? throw new InvalidDataException("Scribe index archive is missing def-reference-candidates.jsonl.");
+            using var candidateStream = candidateEntry.Open();
+            using var candidateReader = new StreamReader(candidateStream, Encoding.UTF8, true);
+            using var postPatchWriter = new StreamWriter(postPatchResolutionsPath, false, new UTF8Encoding(false));
+
+            string? line;
+            while ((line = candidateReader.ReadLine()) is not null)
+            {
+                if (string.IsNullOrWhiteSpace(line))
+                    continue;
+                var candidate = JsonSerializer.Deserialize<DefReferenceCandidateRecord>(line)
+                    ?? throw new InvalidDataException("A Def-reference candidate record could not be deserialized.");
+                definitionsByName.TryGetValue(candidate.DefName, out var preMatches);
+                preMatches ??= [];
+                effectiveDefinitionsByName.TryGetValue(candidate.DefName, out var postMatches);
+                postMatches ??= [];
+                inactiveDefinitionsByName.TryGetValue(candidate.DefName, out var inactiveMatches);
+                inactiveMatches ??= [];
+
+                var typeHint = ExtractDefTypeHint(candidate.DefTypeHint);
+                var preTypeHintMatchCount = typeHint is null ? 0 :
+                    preMatches.Count(definition => definition.DefType.Equals(typeHint, StringComparison.OrdinalIgnoreCase));
+                var postTypeHintMatchCount = typeHint is null ? 0 :
+                    postMatches.Count(definition => definition.DefType.Equals(typeHint, StringComparison.OrdinalIgnoreCase));
+                var postPatchCatalogComplete = sourceCatalogComplete && patchSimulation.Complete;
+                var patchAffected = postMatches.Any(definition => definition.PatchHistory.Count > 0) ||
+                    (postMatches.Count == 0 && preMatches.Count > 0 && postPatchCatalogComplete);
+
+                string prePatchResolutionStatus;
+                if (preMatches.Count == 0)
+                    prePatchResolutionStatus = sourceCatalogComplete
+                        ? "not-found-in-prepatch-def-catalog" : "not-found-in-incomplete-prepatch-def-catalog";
+                else if (preMatches.Count > 1)
+                    prePatchResolutionStatus = "ambiguous-multiple-prepatch-definitions";
+                else if (typeHint is not null && !preMatches[0].DefType.Equals(typeHint, StringComparison.OrdinalIgnoreCase))
+                    prePatchResolutionStatus = "unique-name-match-field-type-hint-mismatch";
+                else if (typeHint is not null)
+                    prePatchResolutionStatus = sourceCatalogComplete
+                        ? "unique-name-and-field-type-hint-match-candidate" : "unique-match-in-incomplete-prepatch-def-catalog";
+                else
+                    prePatchResolutionStatus = sourceCatalogComplete
+                        ? "unique-name-match-type-unverified" : "unique-match-in-incomplete-prepatch-def-catalog";
+
+                string postPatchResolutionStatus;
+                if (postMatches.Count == 0)
+                {
+                    missingPostPatchCandidateCount++;
+                    if (preMatches.Count > 0 && postPatchCatalogComplete)
+                        postPatchResolutionStatus = "removed-or-replaced-by-patch";
+                    else if (inactiveMatches.Count > 0)
+                    {
+                        inactiveSourceCandidateCount++;
+                        postPatchResolutionStatus = postPatchCatalogComplete && inactiveSourceCatalogComplete
+                            ? "inactive-source-only-candidate"
+                            : "inactive-source-candidate-catalog-incomplete";
+                    }
+                    else if (!postPatchCatalogComplete)
+                        postPatchResolutionStatus = "not-found-in-incomplete-postpatch-def-catalog";
+                    else if (!inactiveSourceCatalogComplete)
+                        postPatchResolutionStatus = "not-found-active-defs-inactive-source-catalog-incomplete";
+                    else
+                        postPatchResolutionStatus = "not-found-in-postpatch-and-inactive-source-catalog";
+                }
+                else if (postMatches.Count > 1)
+                {
+                    duplicatePostPatchCandidateCount++;
+                    postPatchResolutionStatus = postPatchCatalogComplete
+                        ? "ambiguous-multiple-postpatch-definitions"
+                        : "ambiguous-matches-in-incomplete-postpatch-def-catalog";
+                }
+                else if (!postPatchCatalogComplete)
+                {
+                    postPatchResolutionStatus = "candidate-match-in-incomplete-postpatch-def-catalog";
+                }
+                else if (typeHint is not null &&
+                         !postMatches[0].DefType.Equals(typeHint, StringComparison.OrdinalIgnoreCase))
+                {
+                    uniquePostPatchCandidateCount++;
+                    postPatchResolutionStatus = "unique-name-match-field-type-hint-mismatch-postpatch";
+                }
+                else if (typeHint is not null)
+                {
+                    uniquePostPatchCandidateCount++;
+                    postPatchResolutionStatus = "unique-name-and-field-type-hint-match-postpatch-candidate";
+                }
+                else
+                {
+                    uniquePostPatchCandidateCount++;
+                    postPatchResolutionStatus = "unique-name-match-type-unverified-postpatch-candidate";
+                }
+
+                if (patchAffected)
+                    patchAffectedCandidateCount++;
+
+                postPatchWriter.WriteLine(JsonSerializer.Serialize(new
+                {
+                    recordType = "postpatch-def-reference-resolution-candidate",
+                    defName = candidate.DefName,
+                    fieldName = candidate.FieldName,
+                    fieldNameTypeHint = candidate.DefTypeHint,
+                    normalizedTypeHint = typeHint,
+                    serializedPath = candidate.Path,
+                    ownerClassName = candidate.OwnerClassName,
+                    ownerKind = candidate.OwnerKind,
+                    ownerPath = candidate.OwnerPath,
+                    ownerLoadId = candidate.OwnerLoadId,
+                    evidence = candidate.Evidence,
+                    prePatchResolutionStatus,
+                    prePatchMatchCount = preMatches.Count,
+                    postPatchResolutionStatus,
+                    postPatchMatchCount = postMatches.Count,
+                    postPatchTypeHintMatchCount,
+                    postPatchMatches = postMatches.Select(definition => new
+                    {
+                        definition.DefName,
+                        definition.DefinitionName,
+                        definition.DefType,
+                        definition.PackageId,
+                        definition.ModName,
+                        definition.PackageOrder,
+                        definition.SourceFile,
+                        definition.SourceFileSha256,
+                        definition.LoadFolder,
+                        definition.IsAbstract,
+                        definition.ParentName,
+                        patchHistory = definition.PatchHistory,
+                        definition.EffectiveXmlSha256
+                    }).ToList(),
+                    inactiveSourceMatchCount = inactiveMatches.Count,
+                    inactiveSourceMatches = inactiveMatches.Select(definition => new
+                    {
+                        definition.DefName,
+                        definition.DefinitionName,
+                        definition.DefType,
+                        definition.PackageId,
+                        definition.ModName,
+                        definition.SourceFile,
+                        definition.SourceFileSha256,
+                        definition.LoadFolder,
+                        definition.IsAbstract,
+                        definition.ParentName
+                    }).ToList(),
+                    sourceCatalogComplete,
+                    patchSimulationComplete = patchSimulation.Complete,
+                    inactiveSourceCatalogComplete,
+                    postPatchCatalogComplete,
+                    patchAffected,
+                    runtimeResolutionStatus = "not-runtime-verified",
+                    evidenceStatus = "post-patch-static-xml-candidate-not-runtime-defdatabase"
+                }));
+            }
+        }
+
         using (var issuesWriter = new StreamWriter(issuesPath, false, new UTF8Encoding(false)))
         {
             foreach (var issue in issues)
