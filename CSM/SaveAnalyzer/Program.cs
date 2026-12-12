@@ -906,6 +906,7 @@ internal static class Program
             var modsConfigPath = GetNamedArgument(args, "--mods-config");
             var modsRoots = GetNamedArguments(args, "--mods-root");
             var gameVersion = GetNamedArgument(args, "--game-version");
+            var assemblyCatalogPaths = GetNamedArguments(args, "--assembly-catalog");
             var prefix = GetNamedArgument(args, "--out") ?? Path.Combine(Environment.CurrentDirectory,
                 "CSM-Def-Catalog-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss"));
 
@@ -918,7 +919,7 @@ internal static class Program
 
             var allowed = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
             {
-                "--save", "--mods-config", "--mods-root", "--game-version", "--out"
+                "--save", "--mods-config", "--mods-root", "--game-version", "--assembly-catalog", "--out"
             };
             for (var i = 0; i < args.Length; i++)
             {
@@ -956,7 +957,8 @@ internal static class Program
                 inventory.IndexArchiveSha256,
                 inventory.IndexArchiveVerified,
                 inventory.DefReferenceCandidateCount,
-                fullPrefix);
+                fullPrefix,
+                assemblyCatalogPaths);
             inventory.ReleaseLoadIdIdentityIndexes();
 
             Console.WriteLine("Def source catalog complete (READ ONLY; pre-patch candidates only).");
@@ -964,6 +966,12 @@ internal static class Program
             Console.WriteLine("Active package roots matched: " + result.MatchedActivePackageRootCount + " / " + result.ConfigActiveModCount);
             Console.WriteLine("Missing active package roots: " + result.MissingActivePackageRootCount);
             Console.WriteLine("Ambiguous active package roots: " + result.AmbiguousActivePackageRootCount);
+            Console.WriteLine("Duplicate discovered PackageIds: " + result.DuplicateDiscoveredPackageIdCount);
+            Console.WriteLine("Active packages without selected Def sources: " + result.ActivePackagesWithoutDefSourcesCount);
+            Console.WriteLine("Active Mod assembly DLL files: " + result.ActiveAssemblyDllFileCount);
+            Console.WriteLine("Assembly DLLs matched to supplied catalogs: " + result.AssemblyCatalogMatchedDllCount);
+            Console.WriteLine("Assembly DLLs not matched to supplied catalogs: " + result.AssemblyCatalogUnmatchedDllCount);
+            Console.WriteLine("Assembly catalogs supplied/verified: " + result.AssemblyCatalogCount + " / " + result.AssemblyCatalogComplete);
             Console.WriteLine("Source catalog complete: " + result.SourceCatalogComplete);
             Console.WriteLine("Patch inventory complete: " + result.PatchInventoryComplete);
             Console.WriteLine("Direct Def declarations: " + result.DefDefinitionCount);
@@ -993,6 +1001,7 @@ internal static class Program
             Console.WriteLine("Patch effects JSONL: " + result.PatchEffectsPath);
             Console.WriteLine("Pre-patch Def-reference correlations JSONL: " + result.ResolutionsPath);
             Console.WriteLine("Post-patch Def-reference correlations JSONL: " + result.PostPatchResolutionsPath);
+            Console.WriteLine("Mod/Def/assembly coverage JSONL: " + result.ModCoveragePath);
             Console.WriteLine("Manifest: " + result.ManifestPath);
             Console.WriteLine("Markdown: " + result.MarkdownPath);
             Console.WriteLine("Complete Scribe index archive: " + result.IndexArchivePath);
@@ -2296,7 +2305,7 @@ internal static class Program
         Console.WriteLine("  inspect-assembly --assembly Assembly-CSharp.dll [--all-types] [--out report-prefix]");
         Console.WriteLine("  inspect-assembly-set --directory Managed-or-Mod-Assemblies [--top-level-only] [--include-semantic-members] [--out report-prefix]");
         Console.WriteLine("  inspect-scribe --assembly Assembly-CSharp.dll [--api-catalog assembly-set.types.jsonl] [--all-methods] [--out report-prefix]");
-        Console.WriteLine("  inspect-defs --save colony.rws --mods-config ModsConfig.xml --mods-root Mods-or-Core-root [--mods-root another-root] [--game-version 1.7.4985] [--out report-prefix]");
+        Console.WriteLine("  inspect-defs --save colony.rws --mods-config ModsConfig.xml --mods-root Mods-or-Core-root [--mods-root another-root] [--game-version 1.7.4985] [--assembly-catalog ModAssemblies.assemblies.jsonl] [--assembly-catalog CoreAssemblies.assemblies.jsonl] [--out report-prefix]");
         Console.WriteLine("  analyze --source A.rws --target B.rws [--source-mods-config A.xml] [--target-mods-config B.xml] [--out report-prefix]");
         Console.WriteLine("  inventory-xml --source A.rws --out new-inventory.zip");
         Console.WriteLine("  query-xml --inventory A-full-xml.zip (--class Verse.Pawn | --path /savegame/maps) --out query.jsonl");
