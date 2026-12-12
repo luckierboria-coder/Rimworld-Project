@@ -385,10 +385,18 @@ namespace MedievalStealth
         {
             var assignment = AssignmentFor(pawn, false);
             var route = GetRoute(routeId);
-            if (!MedievalStealthMod.Config.Enabled || !MedievalStealthMod.Config.WorkPatrolEnabled ||
-                assignment == null || assignment.activeRouteId != routeId ||
+            if (assignment == null || assignment.activeRouteId != routeId ||
                 !assignment.routeIds.Contains(routeId) || route == null || route.NodeCount < 2)
                 return false;
+            if (!MedievalStealthMod.Config.Enabled || !MedievalStealthMod.Config.WorkPatrolEnabled)
+            {
+                if (assignment.draftedMode)
+                {
+                    assignment.draftedMode = false;
+                    ResetCursor(assignment);
+                }
+                return false;
+            }
             if (assignment.draftedMode && !pawn.Drafted)
             {
                 assignment.draftedMode = false;
