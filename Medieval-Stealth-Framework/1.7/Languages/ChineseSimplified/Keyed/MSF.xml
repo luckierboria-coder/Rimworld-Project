@@ -3,6 +3,12 @@
   <MSF_ModName>中世纪潜行框架</MSF_ModName>
   <MSF_Settings_Enabled>启用潜行系统</MSF_Settings_Enabled>
   <MSF_Settings_EnabledDesc>启用或停用潜行感知系统。</MSF_Settings_EnabledDesc>
+  <MSF_Settings_ShowDetectionMeters>显示发现进度条</MSF_Settings_ShowDetectionMeters>
+  <MSF_Settings_ShowDetectionMetersDesc>在观察者上方显示警觉状态和发现进度；迷雾覆盖的 Pawn 不会被显示。</MSF_Settings_ShowDetectionMetersDesc>
+  <MSF_State_Unaware>未察觉</MSF_State_Unaware>
+  <MSF_State_Suspicious>怀疑</MSF_State_Suspicious>
+  <MSF_State_Searching>搜索中</MSF_State_Searching>
+  <MSF_State_Alert>警戒</MSF_State_Alert>
   <MSF_Settings_SneakSpeed>潜行移动速度：{0}%</MSF_Settings_SneakSpeed>
   <MSF_Settings_ViewRange>基础视野范围：{0} 格</MSF_Settings_ViewRange>
   <MSF_Gizmo_Sneak>潜行</MSF_Gizmo_Sneak>
