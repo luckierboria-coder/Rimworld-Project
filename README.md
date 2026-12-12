@@ -8,3 +8,7 @@ Personal Rimworld Game Project
 - [RimMT](./RimMT/) — RimWorld 1.5 compatibility-first multithreading/performance project. Main contains a source snapshot of the current V0.4.6 development state; active development remains on `feature/rimmt-v0.4-path-job-burst` / PR #2.
 - [RimWorld 1.6.4871 / WTL 1.1.6 reference manifest](./ReferenceSets/RimWorld-1.6.4871-WTL-1.1.6/) — verified file fingerprints, assembly paths, upstream source, compile references and licensing/hosting instructions (binary ZIPs are not in the public repository).
 - [RimWorld 1.7.9789 / RimOPT 0.1.4 reference manifest](./ReferenceSets/RimWorld-1.7.9789-RimOPT-0.1.4/) — verified .NET 10 assembly SHA-256 checksums and migration checklist; original game DLLs are **not** hosted in this public repository.
+
+## Active development rules
+
+- [Medieval Stealth Framework development path](./开发路径.md) — mandatory project scope, architecture, milestones and agent hand-off rules. Read this before making any stealth-framework changes.
