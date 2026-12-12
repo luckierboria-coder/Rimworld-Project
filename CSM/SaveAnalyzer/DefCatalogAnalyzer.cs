@@ -486,6 +486,7 @@ internal static class DefCatalogAnalyzer
     public static void SelfTest(string tempDirectory)
     {
         var root = Path.Combine(tempDirectory, "def-catalog-fixture");
+        var versionedRoot = Path.Combine(tempDirectory, "def-catalog-versioned-fixture");
         var inventoryDirectory = Path.Combine(tempDirectory, "def-catalog-index");
         Directory.CreateDirectory(Path.Combine(root, "About"));
         Directory.CreateDirectory(Path.Combine(root, "Defs"));
@@ -499,23 +500,36 @@ internal static class DefCatalogAnalyzer
         File.WriteAllText(Path.Combine(root, "Patches", "Patch.xml"),
             "<Patch><Operation Class=\"PatchOperationAdd\"><xpath>Defs/ThingDef[defName='Thing_Alpha']</xpath><value><label>patched</label></value></Operation></Patch>");
 
+        Directory.CreateDirectory(Path.Combine(versionedRoot, "About"));
+        Directory.CreateDirectory(Path.Combine(versionedRoot, "Common"));
+        Directory.CreateDirectory(Path.Combine(versionedRoot, "1.7", "Defs"));
+        Directory.CreateDirectory(Path.Combine(versionedRoot, "1.6", "Defs"));
+        File.WriteAllText(Path.Combine(versionedRoot, "About", "About.xml"),
+            "<ModMetaData><name>CSM Versioned Fixture</name><packageId>example.csm.versioned-fixture</packageId></ModMetaData>");
+        File.WriteAllText(Path.Combine(versionedRoot, "loadFolders.xml"),
+            "<loadFolders><v1.7><li>Common</li><li>1.7</li></v1.7><v1.6><li>1.6</li></v1.6></loadFolders>");
+        File.WriteAllText(Path.Combine(versionedRoot, "1.7", "Defs", "Versioned.xml"),
+            "<Defs><ThingDef><defName>Thing_1_7</defName></ThingDef></Defs>");
+        File.WriteAllText(Path.Combine(versionedRoot, "1.6", "Defs", "Versioned.xml"),
+            "<Defs><ThingDef><defName>Thing_1_6</defName></ThingDef></Defs>");
+
         var savePath = Path.Combine(tempDirectory, "def-catalog-fixture.rws");
         File.WriteAllText(savePath,
-            "<savegame><game><thingMap><li Class=\"Thing\"><def>Thing_Alpha</def></li><li Class=\"Thing\"><def>Thing_Duplicate</def></li><li Class=\"Thing\"><def>Thing_Missing</def></li></thingMap></game><meta><modIds><li>example.csm.def-fixture</li></modIds></meta></savegame>");
+            "<savegame><game><thingMap><li Class=\"Thing\"><def>Thing_Alpha</def></li><li Class=\"Thing\"><def>Thing_Duplicate</def></li><li Class=\"Thing\"><def>Thing_Missing</def></li><li Class=\"Thing\"><def>Thing_1_7</def></li><li Class=\"Thing\"><def>Thing_1_6</def></li></thingMap></game><meta><modIds><li>example.csm.def-fixture</li><li>example.csm.versioned-fixture</li></modIds></meta></savegame>");
 
         var inventory = ScribeInventoryAnalyzer.Analyze(savePath, "DEF-FIXTURE", inventoryDirectory);
         if (!inventory.IndexArchiveVerified || inventory.IndexArchivePath is null ||
-            inventory.IndexArchiveSha256 is null || inventory.DefReferenceCandidateCount != 3)
+            inventory.IndexArchiveSha256 is null || inventory.DefReferenceCandidateCount != 5)
             throw new InvalidOperationException("Synthetic Def catalog fixture did not produce a complete verified Def-reference index.");
 
         var outputPrefix = Path.Combine(tempDirectory, "def-catalog-output", "fixture");
         var result = Run(
             HashFile(savePath),
             "SYNTHETIC-MODSCONFIG-SHA256",
-            ["example.csm.def-fixture"],
-            ["example.csm.def-fixture"],
-            [root],
-            gameVersion: null,
+            ["example.csm.def-fixture", "example.csm.versioned-fixture"],
+            ["example.csm.def-fixture", "example.csm.versioned-fixture"],
+            [root, versionedRoot],
+            gameVersion: "1.7.4985",
             inventory.IndexArchivePath,
             inventory.IndexArchiveSha256,
             inventory.IndexArchiveVerified,
@@ -531,11 +545,13 @@ internal static class DefCatalogAnalyzer
                 rootElement.GetProperty("resolutionStatus").GetString()!;
         }
         if (!result.SourceCatalogComplete || !result.SaveLoadOrderMatchesConfig ||
-            result.DefDefinitionCount != 3 || result.DuplicateDefNameGroupCount != 1 ||
-            result.PatchOperationCount != 1 || result.PatchEffectsApplied ||
+            result.DefDefinitionCount != 4 || result.DuplicateDefNameGroupCount != 1 ||
+            result.MatchedActivePackageRootCount != 2 || result.PatchOperationCount != 1 || result.PatchEffectsApplied ||
             statuses.GetValueOrDefault("Thing_Alpha") != "unique-name-match-type-unverified" ||
             statuses.GetValueOrDefault("Thing_Duplicate") != "ambiguous-multiple-prepatch-definitions" ||
-            statuses.GetValueOrDefault("Thing_Missing") != "not-found-in-prepatch-def-catalog")
+            statuses.GetValueOrDefault("Thing_Missing") != "not-found-in-prepatch-def-catalog" ||
+            statuses.GetValueOrDefault("Thing_1_7") != "unique-name-match-type-unverified" ||
+            statuses.GetValueOrDefault("Thing_1_6") != "not-found-in-prepatch-def-catalog")
             throw new InvalidOperationException("Synthetic Def source catalog, duplicate detection, patch inventory or save-candidate correlation test failed.");
     }
 
