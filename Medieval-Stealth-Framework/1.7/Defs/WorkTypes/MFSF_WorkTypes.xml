@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <WorkTypeDef>
+    <defName>MFSF_Patrol</defName>
+    <label>patrolling</label>
+    <gerundLabel>patrolling</gerundLabel>
+    <description>Walk a configured patrol route between patrol waypoints.</description>
+    <naturalPriority>0</naturalPriority>
+    <relevantSkills>
+      <li>Social</li>
+    </relevantSkills>
+    <workGiversByPriority>
+      <li>WorkGiver_MFSFPatrol</li>
+    </workGiversByPriority>
+    <workTags>None</workTags>
+  </WorkTypeDef>
+</Defs>
