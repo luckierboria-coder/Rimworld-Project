@@ -135,6 +135,12 @@ namespace MedievalStealth
             return true;
         }
 
+        public int NodeDwellOverrideAt(int index)
+        {
+            return index >= 0 && nodeDwellTicks != null && index < nodeDwellTicks.Count
+                ? nodeDwellTicks[index] : -1;
+        }
+
         public int DwellTicksForNode(int index, int globalDefault)
         {
             if (index >= 0 && nodeDwellTicks != null && index < nodeDwellTicks.Count &&
