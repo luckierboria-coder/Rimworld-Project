@@ -579,8 +579,8 @@ internal static partial class DefCatalogAnalyzer
             <Operation Class="PatchOperationTest"><xpath>Defs/ThingDef[defName='Thing_Alpha']</xpath></Operation>
             <Operation Class="PatchOperationFindMod"><mods><li>Biotech</li></mods><match Class="PatchOperationAdd"><xpath>Defs/ThingDef[defName='Thing_Alpha']/statBases</xpath><value><DlcShouldRemainUnresolved>true</DlcShouldRemainUnresolved></value></match></Operation>
             <Operation Class="PatchOperationAdd"><xpath>Defs/ThingDef[defName='Thing_Alpha']/statBases</xpath><value><AfterUnknownPatch>true</AfterUnknownPatch></value></Operation>
-            
-            """ );
+            </Patch>
+            """);
 
         Directory.CreateDirectory(Path.Combine(inactiveRoot, "About"));
         File.WriteAllText(Path.Combine(inactiveRoot, "About", "About.xml"),
