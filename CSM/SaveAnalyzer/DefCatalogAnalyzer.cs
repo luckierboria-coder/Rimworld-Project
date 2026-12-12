@@ -836,6 +836,9 @@ internal static partial class DefCatalogAnalyzer
         Directory.CreateDirectory(Path.Combine(inactiveRoot, "About"));
         File.WriteAllText(Path.Combine(inactiveRoot, "About", "About.xml"),
             "<ModMetaData><name>Inactive CSM Fixture</name><packageId>example.csm.inactive-fixture</packageId></ModMetaData>");
+        Directory.CreateDirectory(Path.Combine(inactiveRoot, "Defs"));
+        File.WriteAllText(Path.Combine(inactiveRoot, "Defs", "Inactive.xml"),
+            "<Defs><ThingDef><defName>Thing_1_6</defName><label>inactive-only</label></ThingDef></Defs>");
 
         Directory.CreateDirectory(Path.Combine(versionedRoot, "About"));
         Directory.CreateDirectory(Path.Combine(versionedRoot, "Common"));
