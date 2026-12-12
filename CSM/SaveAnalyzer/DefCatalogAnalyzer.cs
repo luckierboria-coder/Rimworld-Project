@@ -548,6 +548,7 @@ internal static partial class DefCatalogAnalyzer
         var root = Path.Combine(tempDirectory, "def-catalog-fixture");
         var versionedRoot = Path.Combine(tempDirectory, "def-catalog-versioned-fixture");
         var inventoryDirectory = Path.Combine(tempDirectory, "def-catalog-index");
+        var inactiveRoot = Path.Combine(tempDirectory, "def-catalog-inactive-mod-fixture");
         Directory.CreateDirectory(Path.Combine(root, "About"));
         Directory.CreateDirectory(Path.Combine(root, "Defs"));
         Directory.CreateDirectory(Path.Combine(root, "Patches"));
@@ -558,14 +559,30 @@ internal static partial class DefCatalogAnalyzer
         File.WriteAllText(Path.Combine(root, "Defs", "Duplicate.xml"),
             "<Defs><ThingDef><defName>Thing_Duplicate</defName></ThingDef></Defs>");
         File.WriteAllText(Path.Combine(root, "Patches", "Patch.xml"),
-            "<Patch>" +
-            "<Operation Class=\"PatchOperationAdd\"><xpath>Defs/ThingDef[defName='Thing_Alpha']/statBases</xpath><value><MarketValue>12</MarketValue></value></Operation>" +
-            "<Operation Class=\"PatchOperationReplace\"><xpath>Defs/ThingDef[defName='Thing_Alpha']/label</xpath><value><label>patched</label></value></Operation>" +
-            "<Operation Class=\"PatchOperationRemove\"><xpath>Defs/ThingDef[defName='Thing_Alpha']/obsolete</xpath></Operation>" +
-            "<Operation Class=\"PatchOperationAttributeSet\"><xpath>Defs/ThingDef[defName='Thing_Alpha']</xpath><attribute>ParentName</attribute><value>CSMBase</value></Operation>" +
-            "<Operation Class=\"PatchOperationInsert\"><xpath>Defs/ThingDef[defName='Thing_Alpha']/label</xpath><order>Append</order><value><description>inserted</description></value></Operation>" +
-            "<Operation Class=\"PatchOperationFindMod\"><mods><li>CSM Def Fixture</li></mods><match Class=\"PatchOperationTest\"><xpath>Defs/ThingDef[defName='Thing_Alpha']</xpath></match></Operation>" +
-            "</Patch>");
+            """<Patch>
+<Operation Class="PatchOperationAdd"><xpath>Defs/ThingDef[defName='Thing_Alpha']/statBases</xpath><value><MarketValue>12</MarketValue></value></Operation>
+<Operation Class="PatchOperationReplace"><xpath>Defs/ThingDef[defName='Thing_Alpha']/label</xpath><value><label>patched</label></value></Operation>
+<Operation Class="PatchOperationRemove"><xpath>Defs/ThingDef[defName='Thing_Alpha']/obsolete</xpath></Operation>
+<Operation Class="PatchOperationAttributeSet"><xpath>Defs/ThingDef[defName='Thing_Alpha']</xpath><attribute>ParentName</attribute><value>CSMBase</value></Operation>
+<Operation Class="PatchOperationInsert"><xpath>Defs/ThingDef[defName='Thing_Alpha']/label</xpath><order>Append</order><value><description>inserted</description></value></Operation>
+<Operation Class="PatchOperationFindMod"><mods><li>CSM Def Fixture</li></mods></Operation>
+<Operation Class="PatchOperationSequence"><operations>
+<li Class="PatchOperationTest"><xpath>Defs/ThingDef[defName='Thing_Alpha']</xpath></li>
+<li Class="PatchOperationAdd"><xpath>Defs/ThingDef[defName='Thing_Alpha']/statBases</xpath><value><Mass>1.5</Mass></value></li>
+<li Class="PatchOperationAttributeAdd"><xpath>Defs/ThingDef[defName='Thing_Alpha']</xpath><attribute>IsStuff</attribute><value>true</value></li>
+</operations></Operation>
+<Operation Class="PatchOperationConditional"><xpath>Defs/ThingDef[defName='Thing_Alpha']</xpath><match Class="PatchOperationAdd"><xpath>Defs/ThingDef[defName='Thing_Alpha']/statBases</xpath><value><ConditionalMatched>true</ConditionalMatched></value></match></Operation>
+<Operation Class="PatchOperationConditional"><xpath>Defs/ThingDef[defName='Thing_NotPresent']</xpath><nomatch Class="PatchOperationAdd"><xpath>Defs/ThingDef[defName='Thing_Alpha']/statBases</xpath><value><ConditionalNoMatch>true</ConditionalNoMatch></value></nomatch></Operation>
+<Operation Class="PatchOperationFindMod"><mods><li>CSM Def Fixture</li></mods><match Class="PatchOperationAdd"><xpath>Defs/ThingDef[defName='Thing_Alpha']/statBases</xpath><value><FindModActive>true</FindModActive></value></match></Operation>
+<Operation Class="PatchOperationFindMod"><mods><li>Inactive CSM Fixture</li></mods><match Class="PatchOperationAdd"><xpath>Defs/ThingDef[defName='Thing_Alpha']/statBases</xpath><value><FindModInactiveMatch>true</FindModInactiveMatch></value></match><nomatch Class="PatchOperationAdd"><xpath>Defs/ThingDef[defName='Thing_Alpha']/statBases</xpath><value><FindModInactiveNoMatch>true</FindModInactiveNoMatch></value></nomatch></Operation>
+<Operation Class="PatchOperationTest"><xpath>Defs/ThingDef[defName='Thing_Alpha']</xpath></Operation>
+<Operation Class="PatchOperationFindMod"><mods><li>Biotech</li></mods><match Class="PatchOperationAdd"><xpath>Defs/ThingDef[defName='Thing_Alpha']/statBases</xpath><value><DlcShouldRemainUnresolved>true</DlcShouldRemainUnresolved></value></match></Operation>
+<Operation Class="PatchOperationAdd"><xpath>Defs/ThingDef[defName='Thing_Alpha']/statBases</xpath><value><AfterUnknownPatch>true</AfterUnknownPatch></value></Operation>
+</Patch>""");
+
+        Directory.CreateDirectory(Path.Combine(inactiveRoot, "About"));
+        File.WriteAllText(Path.Combine(inactiveRoot, "About", "About.xml"),
+            "<ModMetaData><name>Inactive CSM Fixture</name><packageId>example.csm.inactive-fixture</packageId></ModMetaData>");
 
         Directory.CreateDirectory(Path.Combine(versionedRoot, "About"));
         Directory.CreateDirectory(Path.Combine(versionedRoot, "Common"));
@@ -595,7 +612,7 @@ internal static partial class DefCatalogAnalyzer
             "SYNTHETIC-MODSCONFIG-SHA256",
             ["example.csm.def-fixture", "example.csm.versioned-fixture"],
             ["example.csm.def-fixture", "example.csm.versioned-fixture"],
-            [root, versionedRoot],
+            [root, versionedRoot, inactiveRoot],
             gameVersion: "1.7.4985",
             inventory.IndexArchivePath,
             inventory.IndexArchiveSha256,
@@ -662,7 +679,7 @@ internal static partial class DefCatalogAnalyzer
             "SYNTHETIC-MODSCONFIG-SHA256",
             ["example.csm.def-fixture", "example.csm.versioned-fixture"],
             ["example.csm.def-fixture", "example.csm.versioned-fixture"],
-            [root, versionedRoot],
+            [root, versionedRoot, inactiveRoot],
             gameVersion: "1.8.0",
             inventory.IndexArchivePath,
             inventory.IndexArchiveSha256,
