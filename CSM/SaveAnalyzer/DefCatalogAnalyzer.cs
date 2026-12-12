@@ -997,7 +997,8 @@ internal static partial class DefCatalogAnalyzer
             result.InactiveSourceCandidateCount != 1 ||
             result.PatchAffectedCandidateCount != 1 ||
             incompletePostPatchStatuses.GetValueOrDefault("Thing_Alpha") != "candidate-match-in-incomplete-postpatch-def-catalog" ||
-            incompletePostPatchStatuses.GetValueOrDefault("Thing_1_6") != "inactive-source-candidate-catalog-incomplete")
+            incompletePostPatchStatuses.GetValueOrDefault("Thing_1_6") != "inactive-source-candidate-catalog-incomplete" ||
+            incompletePostPatchStatuses.GetValueOrDefault("Thing_ToRemove") != "not-found-in-incomplete-postpatch-def-catalog")
             throw new InvalidOperationException("Incomplete post-patch catalog did not preserve uncertainty and inactive-source candidates.");
 
         var completeRoot = Path.Combine(tempDirectory, "def-catalog-complete-patch-fixture");
