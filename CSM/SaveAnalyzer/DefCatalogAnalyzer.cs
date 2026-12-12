@@ -442,7 +442,10 @@ internal static class DefCatalogAnalyzer
         markdown.AppendLine("- Game version selector: " + (gameVersion ?? "not supplied"));
         markdown.AppendLine("- Save embedded Mod load order matches ModsConfig: " + loadOrderMatches);
         markdown.AppendLine("- Active package roots matched: " + matchedRoots + " / " + activeModIds.Count);
+        markdown.AppendLine("- Missing active package roots: " + missingRoots);
+        markdown.AppendLine("- Ambiguous active package roots: " + ambiguousRoots);
         markdown.AppendLine("- Source Def catalog complete: " + sourceCatalogComplete);
+        markdown.AppendLine("- Patch inventory complete: " + patchInventoryComplete);
         markdown.AppendLine("- Def XML files: " + defFileCount);
         markdown.AppendLine("- Direct Def declarations: " + definitionCount);
         markdown.AppendLine("- Unique DefName keys: " + uniqueDefNameCount);
