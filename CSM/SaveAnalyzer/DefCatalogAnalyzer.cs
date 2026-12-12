@@ -917,19 +917,39 @@ internal static partial class DefCatalogAnalyzer
         var outputPrefix = Path.Combine(tempDirectory, "def-catalog-output", "fixture");
         var assemblyCatalogPath = Path.Combine(tempDirectory, "CSM-Synthetic-Assemblies.assemblies.jsonl");
         var catalogFixturePath = Path.Combine(root, "Assemblies", "Fixture.dll");
-        File.WriteAllText(assemblyCatalogPath, JsonSerializer.Serialize(new
+        var assemblyCatalogRows = new object[]
         {
-            relativePath = "CSM Def Fixture/Assemblies/Fixture.dll",
-            FileName = "Fixture.dll",
-            SizeBytes = new FileInfo(catalogFixturePath).Length,
-            Sha256 = HashFile(catalogFixturePath),
-            AssemblyName = "CSM.Fixture",
-            AssemblyVersion = "1.0.0.0",
-            Culture = "neutral",
-            ModuleVersionId = "SYNTHETIC-MVID",
-            AssemblyReferences = Array.Empty<object>(),
-            typeDefinitionCount = 0
-        }) + Environment.NewLine);
+            new
+            {
+                relativePath = "CSM Def Fixture/Assemblies/Fixture.dll",
+                PackageId = "example.csm.def-fixture",
+                FileName = "Fixture.dll",
+                SizeBytes = new FileInfo(catalogFixturePath).Length,
+                Sha256 = HashFile(catalogFixturePath),
+                AssemblyName = "CSM.Fixture",
+                AssemblyVersion = "1.0.0.0",
+                Culture = "neutral",
+                ModuleVersionId = "SYNTHETIC-MVID",
+                AssemblyReferences = Array.Empty<object>(),
+                typeDefinitionCount = 0
+            },
+            new
+            {
+                relativePath = "CSM Def Fixture/Assemblies/MissingExpected.dll",
+                PackageId = "example.csm.def-fixture",
+                FileName = "MissingExpected.dll",
+                SizeBytes = 32L,
+                Sha256 = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes("synthetic-missing-expected-assembly"))),
+                AssemblyName = "CSM.ExpectedMissing",
+                AssemblyVersion = "1.0.0.0",
+                Culture = "neutral",
+                ModuleVersionId = "SYNTHETIC-MISSING-MVID",
+                AssemblyReferences = Array.Empty<object>(),
+                typeDefinitionCount = 0
+            }
+        };
+        File.WriteAllLines(assemblyCatalogPath,
+            assemblyCatalogRows.Select(row => JsonSerializer.Serialize(row)));
         var assemblyCatalogHash = HashFile(assemblyCatalogPath);
         File.WriteAllText(Path.Combine(tempDirectory, "CSM-Synthetic-Assemblies.manifest.json"),
             JsonSerializer.Serialize(new
@@ -940,7 +960,7 @@ internal static partial class DefCatalogAnalyzer
                     {
                         bytes = new FileInfo(assemblyCatalogPath).Length,
                         sha256 = assemblyCatalogHash,
-                        recordCount = 1
+                        recordCount = 2
                     }
                 }
             }));
@@ -983,6 +1003,7 @@ internal static partial class DefCatalogAnalyzer
             result.ModCoveragePackageRecordCount != 3 || result.DuplicateDiscoveredPackageIdCount != 0 ||
             result.ActivePackagesWithoutDefSourcesCount != 0 || result.ActiveAssemblyDllFileCount != 2 ||
             result.AssemblyCatalogMatchedDllCount != 1 || result.AssemblyCatalogUnmatchedDllCount != 1 ||
+            result.AssemblyCatalogExpectedAssemblyCount != 2 || result.AssemblyCatalogExpectedAssembliesMissingFromRootCount != 1 ||
             result.AssemblyCatalogCount != 1 || !result.AssemblyCatalogComplete ||
             result.MatchedActivePackageRootCount != 2 || result.PatchOperationCount != 28 ||
             !foundFindModDisplayName || result.PatchEffectsApplied ||
@@ -1024,6 +1045,9 @@ internal static partial class DefCatalogAnalyzer
             activeFixtureRoot.GetProperty("assemblyDllFileCount").GetInt32() != 2 ||
             activeFixtureRoot.GetProperty("assemblyCatalogMatchedDllCount").GetInt32() != 1 ||
             activeFixtureRoot.GetProperty("assemblyCatalogUnmatchedDllCount").GetInt32() != 1 ||
+            activeFixtureRoot.GetProperty("assemblyCatalogExpectedAssemblyCount").GetInt32() != 2 ||
+            activeFixtureRoot.GetProperty("assemblyCatalogExpectedAssembliesMissingFromRootCount").GetInt32() != 1 ||
+            activeFixtureRoot.GetProperty("assemblyCoverageStatus").GetString() != "catalog-expected-assemblies-not-present-in-root" ||
             !assemblyCoverageMatches)
             throw new InvalidOperationException("Mod coverage did not distinguish active/inactive packages or hash-match DLLs to a verified assembly catalog.");
         foreach (var document in coverageRows)
