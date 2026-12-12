@@ -36,10 +36,31 @@ namespace MedievalStealth
 
         private readonly NpcSneakController npcSneak;
         private readonly MSFNoiseController noise;
+        private readonly MSFRaidNoticeController raidNotices;
         public MSFSightMapComponent(Map map) : base(map)
         {
             npcSneak = new NpcSneakController(map);
             noise = new MSFNoiseController(map);
+            raidNotices = new MSFRaidNoticeController(map);
+        }
+
+        internal bool TryQueueRaidNotice(List<int> members, string label, string text)
+        {
+            var config = MedievalStealthMod.Config;
+            return Ready && config.ExperimentalDelayedRaidNotice &&
+                raidNotices.TryQueue(members, label, text, Find.TickManager.TicksGame);
+        }
+
+        private void NotifyRaidContact(Pawn observer, Pawn target, int now, MedievalStealthSettings config)
+        {
+            if (!config.ExperimentalDelayedRaidNotice || Faction.OfPlayer == null ||
+                !raidNotices.WaitingFor(target.thingIDNumber) || observer.Faction == null ||
+                target.Faction == null || !target.Faction.HostileTo(Faction.OfPlayer)) return;
+            bool sharedWitness = observer.Faction == Faction.OfPlayer ||
+                (config.ShareVisionWithAllies &&
+                    Faction.OfPlayer.RelationKindWith(observer.Faction) == FactionRelationKind.Ally);
+            if (!sharedWitness || !IsContactConfirmed(observer, target)) return;
+            raidNotices.Discover(target.thingIDNumber, true, true, target.Position, target.Faction.Name);
         }
 
         internal void RecordAttack(Pawn pawn, NoiseKind kind)
@@ -80,6 +101,7 @@ namespace MedievalStealth
                 registered.Add(victim);
             }
             PublishContacts(id, faction, state, now, Mathf.Clamp(config.ContactMaxGapTicks, 1, 3600));
+            NotifyRaidContact(victim, attacker, now, config);
         }
 
         // Only an approximate historical sound cell; never a Pawn or confirmation.
@@ -187,6 +209,7 @@ namespace MedievalStealth
             if (Scribe.mode == LoadSaveMode.Saving) CaptureExploration();
             Scribe_Values.Look(ref savedExploration, "MFSF_exploration_v1", null);
             npcSneak.ExposeData();
+            raidNotices.ExposeData();
         }
 
         private void CaptureExploration()
@@ -249,6 +272,8 @@ namespace MedievalStealth
         public override void MapComponentTick()
         {
             var config = MedievalStealthMod.Config;
+            raidNotices.Tick(config, config.Enabled && config.ExperimentalDelayedRaidNotice && InFogScope(config),
+                Find.TickManager.TicksGame);
             if (!config.Enabled || !config.ExperimentalSneak || !config.ExperimentalNpcSneak)
                 npcSneak.ClearRuntime();
             if (!config.Enabled || !InFogScope(config))
@@ -543,6 +568,8 @@ namespace MedievalStealth
                 if (forceCloseDetection)
                     state.Book.ForceConfirm(target.thingIDNumber, originIndex, cell, now,
                         Mathf.Clamp(config.MaxContactsPerObserver, 1, 1024));
+                if (rate > 0f || forceCloseDetection)
+                    NotifyRaidContact(observer, target, now, config);
                 if ((watchNpcContact || config.ExperimentalLostContactSearch) &&
                     (rate > 0f || forceCloseDetection) &&
                     observer.HostileTo(target) && IsContactConfirmed(observer, target))

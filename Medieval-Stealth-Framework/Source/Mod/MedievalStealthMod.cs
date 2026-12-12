@@ -114,6 +114,14 @@ namespace MedievalStealth
             IntegerSlider(listing, "MFSF_LostContactCooldownTicks", ref Settings.LostContactCooldownTicks, 1, 60000);
             IntegerSlider(listing, "MFSF_LostContactSearchRadius", ref Settings.LostContactSearchRadius, 1, 8);
             IntegerSlider(listing, "MFSF_LostContactDwellTicks", ref Settings.LostContactDwellTicks, 1, 600);
+            listing.CheckboxLabeled("MFSF_ExperimentalDelayedRaidNotice".Translate(), ref Settings.ExperimentalDelayedRaidNotice,
+                "MFSF_ExperimentalDelayedRaidNoticeDesc".Translate());
+            listing.CheckboxLabeled("MFSF_RaidNoticePause".Translate(), ref Settings.RaidNoticePause);
+            listing.CheckboxLabeled("MFSF_RaidNoticeShowFaction".Translate(), ref Settings.RaidNoticeShowFaction);
+            listing.CheckboxLabeled("MFSF_RaidNoticeOriginalText".Translate(), ref Settings.RaidNoticeOriginalText,
+                "MFSF_RaidNoticeOriginalTextDesc".Translate());
+            IntegerSlider(listing, "MFSF_RaidNoticeIntervalTicks", ref Settings.RaidNoticeIntervalTicks, 0, 60000);
+            IntegerSlider(listing, "MFSF_RaidNoticeRetentionTicks", ref Settings.RaidNoticeRetentionTicks, 6000, 6000000);
             listing.Label("MFSF_FogMapScope".Translate());
             listing.CheckboxLabeled("MFSF_FogScopeHome".Translate(), ref Settings.FogScopePlayerHome);
             listing.CheckboxLabeled("MFSF_FogScopeHostile".Translate(), ref Settings.FogScopeHostileSettlements);

@@ -49,6 +49,12 @@ namespace MedievalStealth
         public bool ExperimentalPawnConcealment = false;
         public bool ExperimentalCombatTargeting = false;
         public bool ExperimentalLostContactSearch = false;
+        public bool ExperimentalDelayedRaidNotice = false;
+        public bool RaidNoticePause = true;
+        public bool RaidNoticeShowFaction = true;
+        public bool RaidNoticeOriginalText = false;
+        public int RaidNoticeIntervalTicks = 120;
+        public int RaidNoticeRetentionTicks = 180000;
         public int LostContactSearchTicks = 300;
         public int LostContactCooldownTicks = 600;
         public int LostContactSearchRadius = 3;
@@ -139,6 +145,12 @@ namespace MedievalStealth
             Scribe_Values.Look(ref ExperimentalPawnConcealment, "experimentalPawnConcealment", false);
             Scribe_Values.Look(ref ExperimentalCombatTargeting, "experimentalCombatTargeting", false);
             Scribe_Values.Look(ref ExperimentalLostContactSearch, "experimentalLostContactSearch", false);
+            Scribe_Values.Look(ref ExperimentalDelayedRaidNotice, "experimentalDelayedRaidNotice", false);
+            Scribe_Values.Look(ref RaidNoticePause, "raidNoticePause", true);
+            Scribe_Values.Look(ref RaidNoticeShowFaction, "raidNoticeShowFaction", true);
+            Scribe_Values.Look(ref RaidNoticeOriginalText, "raidNoticeOriginalText", false);
+            Scribe_Values.Look(ref RaidNoticeIntervalTicks, "raidNoticeIntervalTicks", 120);
+            Scribe_Values.Look(ref RaidNoticeRetentionTicks, "raidNoticeRetentionTicks", 180000);
             Scribe_Values.Look(ref LostContactSearchTicks, "lostContactSearchTicks", 300);
             Scribe_Values.Look(ref LostContactCooldownTicks, "lostContactCooldownTicks", 600);
             Scribe_Values.Look(ref LostContactSearchRadius, "lostContactSearchRadius", 3);

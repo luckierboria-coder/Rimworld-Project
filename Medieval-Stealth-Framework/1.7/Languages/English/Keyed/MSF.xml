@@ -129,4 +129,15 @@
   <MFSF_LostContactSearchRadius>Search offset radius: {0}</MFSF_LostContactSearchRadius>
   <MFSF_LostContactDwellTicks>Observation dwell (ticks): {0}</MFSF_LostContactDwellTicks>
   <MFSF_LostContactSearchReport>Searching a last-known position.</MFSF_LostContactSearchReport>
+  <MFSF_ExperimentalDelayedRaidNotice>Experimental delayed raid notices</MFSF_ExperimentalDelayedRaidNotice>
+  <MFSF_ExperimentalDelayedRaidNoticeDesc>Delay identifiable standard enemy raid letters on active maps until a player or allied witness confirms a tracked raider. Unsupported letters remain vanilla.</MFSF_ExperimentalDelayedRaidNoticeDesc>
+  <MFSF_RaidNoticePause>Explicitly pause upon discovery notice</MFSF_RaidNoticePause>
+  <MFSF_RaidNoticeShowFaction>Show discovered hostile faction</MFSF_RaidNoticeShowFaction>
+  <MFSF_RaidNoticeOriginalText>Include original raid letter text</MFSF_RaidNoticeOriginalText>
+  <MFSF_RaidNoticeOriginalTextDesc>Original text may disclose raid strategy or other information not yet observed. Original live look targets are never restored.</MFSF_RaidNoticeOriginalTextDesc>
+  <MFSF_RaidNoticeIntervalTicks>Raid notice throttle (ticks): {0}</MFSF_RaidNoticeIntervalTicks>
+  <MFSF_RaidNoticeRetentionTicks>Unseen raid notice retention (ticks): {0}</MFSF_RaidNoticeRetentionTicks>
+  <MFSF_RaidDiscoveredLabel>Hostile raid discovered</MFSF_RaidDiscoveredLabel>
+  <MFSF_RaidDiscoveredText>A hostile raider has been confirmed by your faction or a vision-sharing ally.</MFSF_RaidDiscoveredText>
+  <MFSF_RaidDiscoveredFaction>A hostile raider from {0} has been confirmed by your faction or a vision-sharing ally.</MFSF_RaidDiscoveredFaction>
 </LanguageData>

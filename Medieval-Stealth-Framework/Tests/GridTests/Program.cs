@@ -147,3 +147,5 @@ NpcSneakPolicyTests.Run();
 NoisePolicyTests.Run();
 
 LostContactSearchTests.Run();
+
+RaidNoticeTests.Run();

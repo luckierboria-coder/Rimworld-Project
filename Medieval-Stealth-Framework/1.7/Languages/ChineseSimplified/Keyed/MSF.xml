@@ -129,4 +129,15 @@
   <MFSF_LostContactSearchRadius>搜索偏移半径：{0}</MFSF_LostContactSearchRadius>
   <MFSF_LostContactDwellTicks>观察停留（tick）：{0}</MFSF_LostContactDwellTicks>
   <MFSF_LostContactSearchReport>正在搜索最后已知位置。</MFSF_LostContactSearchReport>
+  <MFSF_ExperimentalDelayedRaidNotice>实验性发现后袭击通知</MFSF_ExperimentalDelayedRaidNotice>
+  <MFSF_ExperimentalDelayedRaidNoticeDesc>启用后，对活动地图中可明确识别的标准敌袭信件延迟至玩家或盟友确认其中一名敌军。无法识别的信件保持原版。</MFSF_ExperimentalDelayedRaidNoticeDesc>
+  <MFSF_RaidNoticePause>发现通知时主动暂停</MFSF_RaidNoticePause>
+  <MFSF_RaidNoticeShowFaction>显示已发现敌对阵营</MFSF_RaidNoticeShowFaction>
+  <MFSF_RaidNoticeOriginalText>显示原版袭击信件原文</MFSF_RaidNoticeOriginalText>
+  <MFSF_RaidNoticeOriginalTextDesc>原文可能泄漏未观察到的袭击策略等情报。不会恢复原信件的实时目标定位。</MFSF_RaidNoticeOriginalTextDesc>
+  <MFSF_RaidNoticeIntervalTicks>袭击通知间隔（tick）：{0}</MFSF_RaidNoticeIntervalTicks>
+  <MFSF_RaidNoticeRetentionTicks>未发现袭击记录保留（tick）：{0}</MFSF_RaidNoticeRetentionTicks>
+  <MFSF_RaidDiscoveredLabel>发现敌袭</MFSF_RaidDiscoveredLabel>
+  <MFSF_RaidDiscoveredText>你的阵营或共享视野的盟友已确认敌袭单位。</MFSF_RaidDiscoveredText>
+  <MFSF_RaidDiscoveredFaction>你的阵营或共享视野的盟友已确认来自{0}的敌袭单位。</MFSF_RaidDiscoveredFaction>
 </LanguageData>
