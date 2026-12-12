@@ -133,3 +133,5 @@ FactionContactTests.Run();
 FogMapScopeTests.Run();
 
 FactionSharingPolicyTests.Run();
+
+PatrolRouteSelectionTests.Run();
