@@ -16,4 +16,6 @@
   <MFSF_FogPreview>实验性战术迷雾预览</MFSF_FogPreview>
   <MFSF_FogPreviewDesc>仅显示迷雾覆盖层，尚未隐藏敌方单位、建筑实时变化或限制指令，不是完整战争迷雾模式。</MFSF_FogPreviewDesc>
   <MFSF_KnownFogAlpha>已探索区域迷雾透明度：{0}/255</MFSF_KnownFogAlpha>
+  <MFSF_PawnConcealment>实验性敌方单位隐藏</MFSF_PawnConcealment>
+  <MFSF_PawnConcealmentDesc>需启用迷雾预览。隐藏尚未确认的敌方人物模型及部分界面信息；通知、攻击目标和其他信息渠道尚未完整过滤，仅供测试。</MFSF_PawnConcealmentDesc>
 </LanguageData>
