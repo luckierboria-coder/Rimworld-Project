@@ -13,6 +13,9 @@ namespace MedievalStealth.Patches
     [HarmonyPatch(typeof(AttackTargetFinder), nameof(AttackTargetFinder.BestAttackTarget))]
     internal static class Patch_AttackTargetFinder_BestAttackTarget
     {
+        // Retired post-selection filter; replacement must validate candidates, not clear the winner.
+        private static bool Prepare() => false;
+
         [HarmonyPriority(Priority.Low)]
         private static void Postfix(ref IAttackTarget __result, IAttackTargetSearcher searcher)
         {
