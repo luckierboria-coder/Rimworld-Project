@@ -46,6 +46,10 @@ namespace MedievalStealth
             return grid;
         }
 
+        // Read-only lookups must not allocate grids for factions with no sources.
+        internal bool TryGetGrid(int factionId, out FactionVisibilityGrid grid) =>
+            factions.TryGetValue(factionId, out grid);
+
         // ID must be unique across Pawn and building sources on this map.
         // Unchanged, non-invalidated sources do not scan or allocate.
         internal void Upsert(int sourceId, int factionId, int x, int z, int radius, bool penetrateWalls)
