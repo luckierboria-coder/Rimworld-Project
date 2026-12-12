@@ -622,6 +622,7 @@ internal static partial class DefCatalogAnalyzer
         var definitionsEvidence = Evidence(definitionsPath);
         var patchesEvidence = Evidence(patchOperationsPath);
         var resolutionsEvidence = Evidence(resolutionsPath);
+        var postPatchResolutionsEvidence = Evidence(postPatchResolutionsPath);
         var issuesEvidence = Evidence(issuesPath);
         var effectiveDefinitionsEvidence = Evidence(patchSimulation.EffectiveDefinitionsPath);
         var effectiveDefinitionsXmlEvidence = Evidence(patchSimulation.EffectiveDefinitionsXmlPath);
@@ -671,6 +672,12 @@ internal static partial class DefCatalogAnalyzer
             duplicateCandidateCount,
             missingCandidateCount,
             typeHintMismatchCount,
+            uniquePostPatchCandidateCount,
+            duplicatePostPatchCandidateCount,
+            missingPostPatchCandidateCount,
+            inactiveSourceCandidateCount,
+            patchAffectedCandidateCount,
+            inactiveSourceCatalogComplete,
             records = new
             {
                 definitions = new { fileName = Path.GetFileName(definitionsPath), bytes = definitionsEvidence.Bytes, sha256 = definitionsEvidence.Sha256, recordCount = definitionCount },
@@ -679,6 +686,7 @@ internal static partial class DefCatalogAnalyzer
                 effectiveDefinitionsXml = new { fileName = Path.GetFileName(patchSimulation.EffectiveDefinitionsXmlPath), bytes = effectiveDefinitionsXmlEvidence.Bytes, sha256 = effectiveDefinitionsXmlEvidence.Sha256 },
                 patchEffects = new { fileName = Path.GetFileName(patchSimulation.PatchEffectsPath), bytes = patchEffectsEvidence.Bytes, sha256 = patchEffectsEvidence.Sha256, recordCount = patchSimulation.AppliedCount + patchSimulation.FailedCount + patchSimulation.UnsupportedCount + patchSimulation.SkippedCount },
                 defReferences = new { fileName = Path.GetFileName(resolutionsPath), bytes = resolutionsEvidence.Bytes, sha256 = resolutionsEvidence.Sha256, recordCount = candidateCount },
+                postPatchDefReferences = new { fileName = Path.GetFileName(postPatchResolutionsPath), bytes = postPatchResolutionsEvidence.Bytes, sha256 = postPatchResolutionsEvidence.Sha256, recordCount = candidateCount },
                 issues = new { fileName = Path.GetFileName(issuesPath), bytes = issuesEvidence.Bytes, sha256 = issuesEvidence.Sha256, recordCount = issues.Count }
             },
             evidenceLimitations = new[]
@@ -686,10 +694,11 @@ internal static partial class DefCatalogAnalyzer
                 "The source catalog contains direct XML Def declarations from the supplied active Mod roots; it is not the runtime DefDatabase.",
                 "ModsConfig load order is preserved and compared with the save's embedded meta/modIds list. Missing or ambiguous package roots make the source catalog incomplete.",
                 "loadFolders.xml content is selected only when an explicit game version is supplied; version-folder selection is not guessed.",
-                "The safe C.2.1 PatchOperation subset is simulated against an in-memory aggregate Def XML document; source files are never modified and this is not game-runtime patch execution.",
-                "Unsupported conditional, sequence, FindMod, AddModExtension, MayRequire and custom patch operations are preserved as unresolved. Simulation stops after an unsupported operation because its possible effects could invalidate later results.",
-                "A failed supported operation is recorded as a known no-op; a complete simulation flag is false when unsupported or unreadable effects remain.",
-                "PatchOperationFindMod condition values are Mod display names, not PackageIds. DLC expansion labels are not inferred in C.2.1.",
+                "The C.2.1–C.2.2 safe PatchOperation subset is simulated against an in-memory aggregate Def XML document; source files are never modified and this is not game-runtime patch execution.",
+                "Sequence, Conditional, Test and Mod-display-name FindMod are simulated; unsupported operations, unknown Mod identities, MayRequire and custom patch operations remain unresolved. Simulation stops after an unsupported operation because its possible effects could invalidate later results.",
+                "An incomplete active Def source catalog blocks patch simulation. A sequence that fails after earlier child mutations retains the known partial effects and is not classified as a no-op.",
+                "PatchOperationFindMod condition values are Mod display names, not PackageIds. Unmapped names that may represent DLC expansion labels are not inferred.",
+                "Post-patch candidate classifications use the static effective XML candidate set and inactive Mod source scan; they do not prove runtime DefDatabase resolution.",
                 "Field-name hints and serialized scalar values are candidates only; they do not prove that a field is a Def reference or that Scribe resolved it.",
                 "BackCompatibility, code-generated Defs, Harmony changes, runtime registration and actual DefDatabase lookup are not executed or verified."
             }
@@ -730,6 +739,12 @@ internal static partial class DefCatalogAnalyzer
         markdown.AppendLine("- Duplicate/ambiguous candidates: " + duplicateCandidateCount);
         markdown.AppendLine("- Not found in pre-patch catalog: " + missingCandidateCount);
         markdown.AppendLine("- Field-type-hint mismatches: " + typeHintMismatchCount);
+        markdown.AppendLine("- Unique post-patch candidates: " + uniquePostPatchCandidateCount);
+        markdown.AppendLine("- Duplicate post-patch candidates: " + duplicatePostPatchCandidateCount);
+        markdown.AppendLine("- Missing post-patch candidates: " + missingPostPatchCandidateCount);
+        markdown.AppendLine("- Inactive-source-only candidates: " + inactiveSourceCandidateCount);
+        markdown.AppendLine("- Patch-affected candidates: " + patchAffectedCandidateCount);
+        markdown.AppendLine("- Inactive source catalog complete: " + inactiveSourceCatalogComplete);
         markdown.AppendLine();
         markdown.AppendLine("## Output files");
         markdown.AppendLine("- Definitions: " + Path.GetFileName(definitionsPath));
@@ -737,13 +752,15 @@ internal static partial class DefCatalogAnalyzer
         markdown.AppendLine("- Simulated effective Defs JSONL: " + Path.GetFileName(patchSimulation.EffectiveDefinitionsPath));
         markdown.AppendLine("- Simulated effective Defs XML: " + Path.GetFileName(patchSimulation.EffectiveDefinitionsXmlPath));
         markdown.AppendLine("- Patch effects: " + Path.GetFileName(patchSimulation.PatchEffectsPath));
-        markdown.AppendLine("- Save candidate correlations: " + Path.GetFileName(resolutionsPath));
+        markdown.AppendLine("- Pre-patch save candidate correlations: " + Path.GetFileName(resolutionsPath));
+        markdown.AppendLine("- Post-patch save candidate correlations: " + Path.GetFileName(postPatchResolutionsPath));
         markdown.AppendLine("- Issues: " + Path.GetFileName(issuesPath));
         markdown.AppendLine();
         markdown.AppendLine("## Evidence limits");
-        markdown.AppendLine("- The Def catalog is pre-patch source XML, not the final runtime DefDatabase.");
-        markdown.AppendLine("- C.2.1 simulates Add/Replace/Remove/Insert, AttributeAdd/Set/Remove and SetName against an in-memory aggregate Def XML document. Original source XML files are never modified.");
-        markdown.AppendLine("- Conditional, Sequence, FindMod, AddModExtension, MayRequire and custom operations are not simulated yet. The simulator stops after an unsupported operation and marks the effective Def catalog incomplete.");
+        markdown.AppendLine("- Direct definitions are the pre-patch source catalog; the effective XML and post-patch correlations are static candidates, not the final runtime DefDatabase.");
+        markdown.AppendLine("- C.2.1–C.2.2 simulate the documented safe node/attribute subset plus Sequence, Conditional, Test and known Mod-display-name FindMod branches. Original source XML files are never modified.");
+        markdown.AppendLine("- AddModExtension, MayRequire/MayRequireAnyOf, unknown FindMod identities (including unmapped DLC labels) and custom operations remain unresolved; the simulator stops after an unsupported operation and marks the effective Def catalog incomplete.");
+        markdown.AppendLine("- Inactive-source matches are scanned from supplied inactive Mod roots using the explicit game version. Missing or ambiguous inactive source coverage is reported separately.");
         markdown.AppendLine("- The simulated effective Def catalog is not the final runtime DefDatabase and is not validated against exact RimWorld 1.7.4985 assemblies.");
         markdown.AppendLine("- A unique name match is still only a candidate. Field-name hints are not verified Scribe semantics.");
         markdown.AppendLine("- Missing candidates are meaningful only when the supplied active package roots form a complete source catalog.");
@@ -764,9 +781,12 @@ internal static partial class DefCatalogAnalyzer
             defFileCount, definitionCount, uniqueDefNameCount, duplicateDefNameGroupCount,
             patchFileCount, patchOperationCount, candidateCount, uniqueCandidateCount,
             duplicateCandidateCount, missingCandidateCount, typeHintMismatchCount,
+            uniquePostPatchCandidateCount, duplicatePostPatchCandidateCount,
+            missingPostPatchCandidateCount, inactiveSourceCandidateCount, patchAffectedCandidateCount,
             fullIndexPath, definitionsPath, patchOperationsPath,
             patchSimulation.EffectiveDefinitionsPath, patchSimulation.EffectiveDefinitionsXmlPath,
-            patchSimulation.PatchEffectsPath, resolutionsPath, issuesPath, manifestPath, markdownPath);
+            patchSimulation.PatchEffectsPath, resolutionsPath, postPatchResolutionsPath,
+            issuesPath, manifestPath, markdownPath);
     }
 
     public static void SelfTest(string tempDirectory)
