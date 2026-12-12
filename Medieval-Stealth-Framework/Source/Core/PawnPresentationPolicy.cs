@@ -12,11 +12,16 @@ namespace MedievalStealth
     {
         private static readonly Dictionary<int, bool> frameResults = new();
         private static int frame = -1;
+        private static int presentationThread;
         private static Map cachedMap;
         private static Game cachedGame;
         private static readonly List<object> deselect = new();
 
+        // Bind to MapComponentUpdate's thread, never let a worker enter the
+        // mutable perception registry. Unexpected worker callers retain native
+        // behavior; this is a preview, not a complete information boundary.
         internal static bool Enabled =>
+            System.Threading.Volatile.Read(ref presentationThread) == Environment.CurrentManagedThreadId &&
             MedievalStealthMod.Config.Enabled &&
             MedievalStealthMod.Config.ExperimentalFogOverlay &&
             MedievalStealthMod.Config.ExperimentalPawnConcealment &&
@@ -58,6 +63,7 @@ namespace MedievalStealth
         // selection list only, not every Pawn in the map or every job.
         internal static void ReconcileSelection(Map map)
         {
+            System.Threading.Volatile.Write(ref presentationThread, Environment.CurrentManagedThreadId);
             if (!Enabled || Find.CurrentMap != map || Find.Selector == null) return;
             var selector = Find.Selector;
             var selected = selector.SelectedObjectsListForReading;
