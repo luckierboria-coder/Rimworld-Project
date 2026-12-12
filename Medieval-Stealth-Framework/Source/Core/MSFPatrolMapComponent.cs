@@ -128,7 +128,14 @@ namespace MedievalStealth
 
             bool wasDraftedMode = assignment.draftedMode;
             assignment.draftedMode = true;
-            if (!wasDraftedMode) ResetCursor(assignment);
+            if (!wasDraftedMode)
+            {
+                ResetCursor(assignment);
+                // Replace an existing Work-patrol Job so its Work-expiry policy
+                // cannot leak into the explicit drafted order.
+                if (pawn.CurJob != null && pawn.CurJob.def == MSFDefOf.MFSF_Patrol)
+                    pawn.jobs.EndCurrentJob(JobCondition.InterruptForced);
+            }
             if (!TrySelectPatrolNode(pawn, out int routeId, out IntVec3 cell))
             {
                 assignment.draftedMode = false;
