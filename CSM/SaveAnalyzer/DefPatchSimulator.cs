@@ -40,7 +40,12 @@ internal static partial class DefCatalogAnalyzer
         int MatchedNodeCount,
         List<string> AffectedDefNames,
         string BeforeSha256,
-        string AfterSha256);
+        string AfterSha256,
+        List<object> ChildEffects);
+
+    private sealed record PatchConditionContext(
+        HashSet<string> ActiveModNames,
+        HashSet<string> KnownInstalledModNames);
 
     private sealed class DefProvenance
     {
@@ -55,6 +60,7 @@ internal static partial class DefCatalogAnalyzer
 
     private static PatchSimulationResult SimulatePatchOperations(
         IReadOnlyList<(ModRoot Root, ContentFolder Folder, int PackageOrder)> activeContentFolders,
+        IReadOnlyList<ModRoot> discoveredRoots,
         string outputPrefix)
     {
         var effectiveDefinitionsPath = outputPrefix + ".effective-defs.jsonl";
@@ -63,6 +69,15 @@ internal static partial class DefCatalogAnalyzer
         var issues = new List<object>();
         var definitionsDocument = new XDocument(new XElement("Defs"));
         var provenance = new Dictionary<XElement, DefProvenance>();
+        var conditionContext = new PatchConditionContext(
+            activeContentFolders.Select(item => item.Root.ModName)
+                .Where(name => !string.IsNullOrWhiteSpace(name))
+                .Select(name => name!)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase),
+            discoveredRoots.Select(root => root.ModName)
+                .Where(name => !string.IsNullOrWhiteSpace(name))
+                .Select(name => name!)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase));
 
         foreach (var content in activeContentFolders)
         {
@@ -170,21 +185,13 @@ internal static partial class DefCatalogAnalyzer
                         var affectedDefNames = new List<string>();
                         var beforeSha256 = HashText(string.Empty);
                         var afterSha256 = HashText(string.Empty);
+                        var resultChildEffectsForOutput = new List<object>();
 
                         if (simulationBlocked)
                         {
                             skippedCount++;
                             status = "skipped-after-unsupported-or-unreadable-patch-effect";
                             reason = "An earlier unsupported or unreadable patch may have changed the aggregate Def XML.";
-                        }
-                        else if (AttributeValue(operation, "MayRequire") is not null ||
-                                 AttributeValue(operation, "MayRequireAnyOf") is not null)
-                        {
-                            unsupportedCount++;
-                            simulationComplete = false;
-                            simulationBlocked = true;
-                            status = "unsupported-may-require-condition-not-applied";
-                            reason = "MayRequire conditions are deferred to the conditional/Mod-identity increment.";
                         }
                         else
                         {
@@ -195,12 +202,13 @@ internal static partial class DefCatalogAnalyzer
                                 relativeFile,
                                 patchFileHash,
                                 content.Folder.RelativePath);
-                            var result = ApplySimplePatchOperation(operation, operationClass,
-                                definitionsDocument, provenance, source);
+                            var result = ApplyPatchOperation(operation, operationClass,
+                                definitionsDocument, provenance, source, conditionContext, depth: 0);
                             matchedNodeCount = result.MatchedNodeCount;
                             affectedDefNames = result.AffectedDefNames;
                             beforeSha256 = result.BeforeSha256;
                             afterSha256 = result.AfterSha256;
+                            resultChildEffectsForOutput = result.ChildEffects;
                             status = result.Status;
                             reason = result.Reason;
 
@@ -238,6 +246,7 @@ internal static partial class DefCatalogAnalyzer
                             affectedDefNames,
                             beforeSha256,
                             afterSha256,
+                            childEffects = resultChildEffectsForOutput,
                             effectEvidence = "static-xml-simulation-not-runtime-patch-execution"
                         }));
                         if (!resultIsKnownNoOp(status) && status.StartsWith("failed-", StringComparison.Ordinal))
@@ -331,6 +340,175 @@ internal static partial class DefCatalogAnalyzer
             patchEffectsPath,
             issues);
     }
+
+    private static PatchApplicationResult ApplyPatchOperation(
+        XElement operation,
+        string operationClass,
+        XDocument definitionsDocument,
+        Dictionary<XElement, DefProvenance> provenance,
+        PatchSource source,
+        PatchConditionContext conditionContext,
+        int depth)
+    {
+        if (depth > 64)
+            return Unsupported("unsupported-operation-depth-limit", "Nested PatchOperation depth exceeded the static safety limit of 64.");
+        if (AttributeValue(operation, "MayRequire") is not null ||
+            AttributeValue(operation, "MayRequireAnyOf") is not null)
+            return Unsupported("unsupported-may-require-condition-not-applied",
+                "MayRequire/MayRequireAnyOf needs exact game-version and DLC identity evaluation.");
+
+        switch (operationClass)
+        {
+            case "PatchOperationSequence":
+            {
+                var operationsElement = operation.Elements().FirstOrDefault(element =>
+                    element.Name.LocalName.Equals("operations", StringComparison.OrdinalIgnoreCase));
+                var children = operationsElement?.Elements().ToList() ?? [];
+                if (children.Count == 0)
+                    return Failed("failed-empty-sequence", "PatchOperationSequence has no child operations.");
+
+                var before = Snapshot(definitionsDocument.Root!.Elements());
+                var affected = new HashSet<string>(StringComparer.Ordinal);
+                var childEffects = new List<object>();
+                var matched = 0;
+                foreach (var child in children)
+                {
+                    if (!IsPatchOperation(child))
+                        return Unsupported("unsupported-sequence-child",
+                            "Every sequence item must declare a PatchOperation Class.");
+                    var childClass = AttributeValue(child, "Class") ?? child.Name.LocalName;
+                    var childResult = ApplyPatchOperation(child, childClass, definitionsDocument,
+                        provenance, source, conditionContext, depth + 1);
+                    childEffects.Add(CreateChildEffect(child, childClass, childResult));
+                    matched += childResult.MatchedNodeCount;
+                    affected.UnionWith(childResult.AffectedDefNames);
+                    if (!childResult.Supported)
+                        return new PatchApplicationResult(false, false, "unsupported-sequence-child",
+                            childResult.Reason ?? "A nested sequence operation is unsupported.",
+                            matched, affected.OrderBy(value => value, StringComparer.Ordinal).ToList(),
+                            HashText(before), HashText(Snapshot(definitionsDocument.Root!.Elements())), childEffects);
+                    if (!childResult.Applied)
+                        return new PatchApplicationResult(true, false, "failed-sequence-child",
+                            childResult.Reason ?? "A nested sequence operation failed; later sequence items were not executed.",
+                            matched, affected.OrderBy(value => value, StringComparer.Ordinal).ToList(),
+                            HashText(before), HashText(Snapshot(definitionsDocument.Root!.Elements())), childEffects);
+                }
+                return new PatchApplicationResult(true, true, "applied-static-simulation", null,
+                    matched, affected.OrderBy(value => value, StringComparer.Ordinal).ToList(),
+                    HashText(before), HashText(Snapshot(definitionsDocument.Root!.Elements())), childEffects);
+            }
+            case "PatchOperationConditional":
+            {
+                var xpath = ChildValue(operation, "xpath");
+                if (string.IsNullOrWhiteSpace(xpath))
+                    return Failed("failed-missing-xpath", "PatchOperationConditional has no XPath selector.");
+                bool matched;
+                try
+                {
+                    matched = definitionsDocument.XPathSelectElements(xpath).Any();
+                }
+                catch (Exception ex)
+                {
+                    return Failed("failed-invalid-xpath", ex.Message);
+                }
+                return ApplyConditionalBranch(operation, matched ? "match" : "nomatch",
+                    matched ? "conditional-xpath-matched" : "conditional-xpath-did-not-match",
+                    definitionsDocument, provenance, source, conditionContext, depth);
+            }
+            case "PatchOperationFindMod":
+            {
+                var modsElement = operation.Elements().FirstOrDefault(element =>
+                    element.Name.LocalName.Equals("mods", StringComparison.OrdinalIgnoreCase));
+                var requestedNames = modsElement?.Elements()
+                    .Where(element => element.Name.LocalName.Equals("li", StringComparison.OrdinalIgnoreCase))
+                    .Select(element => element.Value.Trim())
+                    .Where(value => value.Length > 0)
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .ToList() ?? [];
+                if (requestedNames.Count == 0)
+                    return Failed("failed-findmod-empty-mod-list", "PatchOperationFindMod has no display names in its mods list.");
+
+                var matchedName = requestedNames.FirstOrDefault(conditionContext.ActiveModNames.Contains);
+                if (matchedName is not null)
+                    return ApplyConditionalBranch(operation, "match", "findmod-active-display-name-match:" + matchedName,
+                        definitionsDocument, provenance, source, conditionContext, depth);
+
+                var unknownNames = requestedNames.Where(name => !conditionContext.KnownInstalledModNames.Contains(name)).ToList();
+                if (unknownNames.Count > 0)
+                    return Unsupported("unsupported-findmod-unresolved-display-name",
+                        "No active Mod display-name match was found, but these names are not mapped to supplied Mod roots and may be DLC expansion labels: " +
+                        string.Join(", ", unknownNames));
+
+                return ApplyConditionalBranch(operation, "nomatch", "findmod-no-active-display-name-match",
+                    definitionsDocument, provenance, source, conditionContext, depth);
+            }
+            case "PatchOperationTest":
+            {
+                var xpath = ChildValue(operation, "xpath");
+                if (string.IsNullOrWhiteSpace(xpath))
+                    return Failed("failed-missing-xpath", "PatchOperationTest has no XPath selector.");
+                try
+                {
+                    var count = definitionsDocument.XPathSelectElements(xpath).Count();
+                    return count > 0
+                        ? new PatchApplicationResult(true, true, "applied-static-test-passed", null,
+                            count, [], HashText(string.Empty), HashText(string.Empty), [])
+                        : Failed("failed-test-no-xpath-match", "PatchOperationTest XPath selected no XML elements.");
+                }
+                catch (Exception ex)
+                {
+                    return Failed("failed-invalid-xpath", ex.Message);
+                }
+            }
+            default:
+                return ApplySimplePatchOperation(operation, operationClass,
+                    definitionsDocument, provenance, source);
+        }
+    }
+
+    private static PatchApplicationResult ApplyConditionalBranch(
+        XElement operation,
+        string branchName,
+        string conditionStatus,
+        XDocument definitionsDocument,
+        Dictionary<XElement, DefProvenance> provenance,
+        PatchSource source,
+        PatchConditionContext conditionContext,
+        int depth)
+    {
+        var branch = operation.Elements().FirstOrDefault(element =>
+            element.Name.LocalName.Equals(branchName, StringComparison.OrdinalIgnoreCase));
+        if (branch is null)
+            return new PatchApplicationResult(true, true, "applied-static-simulation-noop",
+                conditionStatus + "; no " + branchName + " branch was supplied.",
+                0, [], HashText(string.Empty), HashText(string.Empty), []);
+        if (!IsPatchOperation(branch))
+            return Unsupported("unsupported-condition-branch",
+                "The " + branchName + " branch must itself declare a PatchOperation Class.");
+
+        var branchClass = AttributeValue(branch, "Class") ?? branch.Name.LocalName;
+        var result = ApplyPatchOperation(branch, branchClass, definitionsDocument,
+            provenance, source, conditionContext, depth + 1);
+        return result with
+        {
+            Reason = conditionStatus + "; " + (result.Reason ?? "selected branch evaluated."),
+            ChildEffects = [CreateChildEffect(branch, branchClass, result)]
+        };
+    }
+
+    private static object CreateChildEffect(
+        XElement operation, string operationClass, PatchApplicationResult result) => new
+    {
+        operationClass,
+        xpath = ChildValue(operation, "xpath"),
+        result.Status,
+        result.Reason,
+        result.MatchedNodeCount,
+        result.AffectedDefNames,
+        result.BeforeSha256,
+        result.AfterSha256,
+        result.ChildEffects
+    };
 
     private static PatchApplicationResult ApplySimplePatchOperation(
         XElement operation,
@@ -586,14 +764,14 @@ internal static partial class DefCatalogAnalyzer
         var after = Snapshot(afterElements.Distinct());
         return new PatchApplicationResult(true, true, "applied-static-simulation", null,
             targets.Count, affectedNames.OrderBy(value => value, StringComparer.Ordinal).ToList(),
-            HashText(before), HashText(after));
+            HashText(before), HashText(after), []);
     }
 
     private static PatchApplicationResult Failed(string status, string reason) =>
-        new(true, false, status, reason, 0, [], HashText(string.Empty), HashText(string.Empty));
+        new(true, false, status, reason, 0, [], HashText(string.Empty), HashText(string.Empty), []);
 
     private static PatchApplicationResult Unsupported(string status, string reason) =>
-        new(false, false, status, reason, 0, [], HashText(string.Empty), HashText(string.Empty));
+        new(false, false, status, reason, 0, [], HashText(string.Empty), HashText(string.Empty), []);
 
     private static List<XElement> ReadValueElements(XElement operation) =>
         operation.Elements().FirstOrDefault(element =>
@@ -688,5 +866,6 @@ internal static partial class DefCatalogAnalyzer
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
 
     private static bool resultIsKnownNoOp(string status) =>
-        status is "applied-static-simulation" or "skipped-after-unsupported-or-unreadable-patch-effect";
+        status is "applied-static-simulation" or "applied-static-simulation-noop" or
+            "applied-static-test-passed" or "skipped-after-unsupported-or-unreadable-patch-effect";
 }
