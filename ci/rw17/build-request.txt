@@ -1,3 +1,3 @@
 # MSF M0 compile request; update this comment to retrigger after source changes.
 Medieval-Stealth-Framework/Source/MedievalStealth.csproj
-# build-request-revision: a15a349973cea640a06849be5d143fcad60aea3e
+# build-request-revision: e33bc366ff164ee05b56ee522b70ca0765110f20
