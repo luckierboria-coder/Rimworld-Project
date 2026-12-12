@@ -24,10 +24,16 @@ namespace MedievalStealth
 
         public override string SettingsCategory() => "MSF_ModName".Translate();
 
+        private Vector2 settingsScroll;
+        private float settingsContentHeight = 1500f;
+
         public override void DoSettingsWindowContents(Rect inRect)
         {
+            var viewRect = new Rect(0f, 0f, Mathf.Max(1f, inRect.width - 20f),
+                Mathf.Max(inRect.height, settingsContentHeight));
+            Widgets.BeginScrollView(inRect, ref settingsScroll, viewRect);
             var listing = new Listing_Standard();
-            listing.Begin(inRect);
+            listing.Begin(viewRect);
 
             listing.CheckboxLabeled(
                 "MSF_Settings_Enabled".Translate(),
@@ -40,8 +46,20 @@ namespace MedievalStealth
                 "MSF_Settings_ShowDetectionMetersDesc".Translate());
 
             listing.Gap();
+            listing.CheckboxLabeled("MFSF_SneakEnabled".Translate(), ref Settings.ExperimentalSneak,
+                "MFSF_SneakEnabledDesc".Translate());
             listing.Label("MSF_Settings_SneakSpeed".Translate(Mathf.RoundToInt(Settings.SneakSpeedFactor * 100f)));
-            Settings.SneakSpeedFactor = listing.Slider(Settings.SneakSpeedFactor, 0.35f, 0.9f);
+            Settings.SneakSpeedFactor = listing.Slider(Settings.SneakSpeedFactor, 0.05f, 1f);
+            VisibilitySlider(listing, "MFSF_VisibilityNormalMoving", ref Settings.NormalMovingVisibility);
+            VisibilitySlider(listing, "MFSF_VisibilityNormalStationary", ref Settings.NormalStationaryVisibility);
+            VisibilitySlider(listing, "MFSF_VisibilitySneakMoving", ref Settings.SneakMovingVisibility);
+            VisibilitySlider(listing, "MFSF_VisibilitySneakStationary", ref Settings.SneakStationaryVisibility);
+            VisibilitySlider(listing, "MFSF_VisibilityDarkness", ref Settings.DarknessVisibilityFloor);
+            VisibilitySlider(listing, "MFSF_VisibilityPlants", ref Settings.PlantVisibilityFloor);
+            VisibilitySlider(listing, "MFSF_VisibilityCover", ref Settings.CoverVisibilityFloor);
+            VisibilitySlider(listing, "MFSF_VisibilityMinimum", ref Settings.MinimumTargetVisibility, 0.001f);
+            VisibilitySlider(listing, "MFSF_VisibilityBodyMin", ref Settings.BodySizeVisibilityMin, 0.01f, 4f);
+            VisibilitySlider(listing, "MFSF_VisibilityBodyMax", ref Settings.BodySizeVisibilityMax, Settings.BodySizeVisibilityMin, 4f);
 
             listing.Gap();
             listing.Label("MSF_Settings_ViewRange".Translate(Settings.ViewRange.ToString("0")));
@@ -74,7 +92,17 @@ namespace MedievalStealth
             Settings.CloseSightRadius = Mathf.RoundToInt(listing.Slider(Settings.CloseSightRadius, 0f, 8f));
             listing.Label("MFSF_KnownFogAlpha".Translate(Settings.KnownFogAlpha));
             Settings.KnownFogAlpha = Mathf.RoundToInt(listing.Slider(Settings.KnownFogAlpha, 0f, 255f));
+            settingsContentHeight = listing.CurHeight + 10f;
             listing.End();
+            Widgets.EndScrollView();
+        }
+
+        private static void VisibilitySlider(Listing_Standard listing, string key, ref float value,
+            float min = 0f, float max = 1f)
+        {
+            value = float.IsFinite(value) ? Mathf.Clamp(value, min, max) : min;
+            listing.Label(key.Translate(value.ToString("0.###")));
+            value = listing.Slider(value, min, max);
         }
     }
 }

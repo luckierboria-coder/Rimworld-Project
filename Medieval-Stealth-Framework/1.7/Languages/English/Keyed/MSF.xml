@@ -75,4 +75,20 @@
   <MFSF_PatrolNeedSecondNode>Add at least one more node before this route can patrol.</MFSF_PatrolNeedSecondNode>
   <MFSF_CombatTargeting>Experimental combat targeting</MFSF_CombatTargeting>
   <MFSF_CombatTargetingDesc>When enabled, vanilla automatic target searches reject Pawn targets not currently confirmed by the searcher's faction. The vanilla drafted right-click attack menu and active ITargetingSource targeters also hide undetected hostile Pawns. Other manual targeting orders and third-party target search paths are not covered.</MFSF_CombatTargetingDesc>
+  <MFSF_SneakEnter>Enter sneak</MFSF_SneakEnter>
+  <MFSF_SneakExit>Return to normal</MFSF_SneakExit>
+  <MFSF_SneakEnterDesc>Set selected eligible drafted colonists to sneak. Slower movement and reduced visual exposure. Does not replace their current job.</MFSF_SneakEnterDesc>
+  <MFSF_SneakExitDesc>Set selected eligible drafted colonists to normal movement. Undrafting also clears sneak intent.</MFSF_SneakExitDesc>
+  <MFSF_SneakEnabled>Experimental player sneak</MFSF_SneakEnabled>
+  <MFSF_SneakEnabledDesc>Enable drafted sneak commands and movement penalty on active fog maps. No NPC decision policy yet; runtime testing required.</MFSF_SneakEnabledDesc>
+  <MFSF_VisibilityNormalMoving>Normal moving visibility: {0}</MFSF_VisibilityNormalMoving>
+  <MFSF_VisibilityNormalStationary>Normal stationary visibility: {0}</MFSF_VisibilityNormalStationary>
+  <MFSF_VisibilitySneakMoving>Sneak moving visibility: {0}</MFSF_VisibilitySneakMoving>
+  <MFSF_VisibilitySneakStationary>Sneak stationary visibility: {0}</MFSF_VisibilitySneakStationary>
+  <MFSF_VisibilityDarkness>Darkness visibility floor: {0}</MFSF_VisibilityDarkness>
+  <MFSF_VisibilityPlants>Vegetation visibility floor: {0}</MFSF_VisibilityPlants>
+  <MFSF_VisibilityCover>Cover visibility floor: {0}</MFSF_VisibilityCover>
+  <MFSF_VisibilityMinimum>Combined visibility floor: {0}</MFSF_VisibilityMinimum>
+  <MFSF_VisibilityBodyMin>Minimum body-size factor: {0}</MFSF_VisibilityBodyMin>
+  <MFSF_VisibilityBodyMax>Maximum body-size factor: {0}</MFSF_VisibilityBodyMax>
 </LanguageData>

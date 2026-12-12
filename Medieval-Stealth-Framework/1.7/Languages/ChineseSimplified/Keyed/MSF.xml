@@ -75,4 +75,20 @@
   <MFSF_PatrolNeedSecondNode>至少再添加一个节点，路线才能开始巡逻。</MFSF_PatrolNeedSecondNode>
   <MFSF_CombatTargeting>实验性战斗目标过滤</MFSF_CombatTargeting>
   <MFSF_CombatTargetingDesc>启用后，原版自动目标搜索会排除搜索者阵营尚未实际发现的 Pawn；原版征召右键攻击菜单及活动中的 ITargetingSource 目标选择器也会隐藏尚未发现的敌对 Pawn。其他手动瞄准/攻击入口及第三方目标搜索路径尚未覆盖。</MFSF_CombatTargetingDesc>
+  <MFSF_SneakEnter>进入潜行</MFSF_SneakEnter>
+  <MFSF_SneakExit>恢复正常</MFSF_SneakExit>
+  <MFSF_SneakEnterDesc>让选中的符合条件的征召殖民者进入潜行，降低移速及视觉暴露，不替换当前任务。</MFSF_SneakEnterDesc>
+  <MFSF_SneakExitDesc>让选中的符合条件的征召殖民者恢复正常移动。取消征召也会清除潜行状态。</MFSF_SneakExitDesc>
+  <MFSF_SneakEnabled>实验性玩家潜行</MFSF_SneakEnabled>
+  <MFSF_SneakEnabledDesc>在启用战争迷雾的地图中启用征召潜行指令和移速惩罚。NPC 决策尚未接入，仍需游戏内测试。</MFSF_SneakEnabledDesc>
+  <MFSF_VisibilityNormalMoving>正常移动可见度：{0}</MFSF_VisibilityNormalMoving>
+  <MFSF_VisibilityNormalStationary>正常静止可见度：{0}</MFSF_VisibilityNormalStationary>
+  <MFSF_VisibilitySneakMoving>潜行移动可见度：{0}</MFSF_VisibilitySneakMoving>
+  <MFSF_VisibilitySneakStationary>潜行静止可见度：{0}</MFSF_VisibilitySneakStationary>
+  <MFSF_VisibilityDarkness>黑暗可见度下限：{0}</MFSF_VisibilityDarkness>
+  <MFSF_VisibilityPlants>植被可见度下限：{0}</MFSF_VisibilityPlants>
+  <MFSF_VisibilityCover>掩体可见度下限：{0}</MFSF_VisibilityCover>
+  <MFSF_VisibilityMinimum>综合可见度下限：{0}</MFSF_VisibilityMinimum>
+  <MFSF_VisibilityBodyMin>最小体型倍率：{0}</MFSF_VisibilityBodyMin>
+  <MFSF_VisibilityBodyMax>最大体型倍率：{0}</MFSF_VisibilityBodyMax>
 </LanguageData>

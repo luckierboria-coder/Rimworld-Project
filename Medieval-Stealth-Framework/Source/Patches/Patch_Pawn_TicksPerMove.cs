@@ -1,21 +1,27 @@
+using System.Reflection;
 using HarmonyLib;
-using UnityEngine;
 using Verse;
 
 namespace MedievalStealth.Patches
 {
-    [HarmonyPatch(typeof(Pawn), "TicksPerMove")]
+    [HarmonyPatch]
     internal static class Patch_Pawn_TicksPerMove
     {
-        // No movement penalty while the new stealth policy is unfinished.
-        private static bool Prepare() => false;
+        private static MethodBase TargetMethod() =>
+            AccessTools.Method(typeof(Pawn), "TicksPerMove", new[] { typeof(bool) });
 
+        private static bool Prepare()
+        {
+            if (TargetMethod() is MethodInfo method && method.ReturnType == typeof(float)) return true;
+            Log.Warning("[MFSF] Pawn.TicksPerMove(bool) float API not found; sneak speed hook skipped.");
+            return false;
+        }
+
+        [HarmonyPriority(Priority.Last)]
         private static void Postfix(Pawn __instance, ref float __result)
         {
-            if (!MedievalStealthMod.Config.Enabled || !MSFGameComponent.IsSneaking(__instance))
-                return;
-
-            __result /= Mathf.Max(0.05f, MedievalStealthMod.Config.SneakSpeedFactor);
+            if (!MSFGameComponent.IsSneaking(__instance)) return;
+            __result = SneakMovementPolicy.Apply(__result, true, MedievalStealthMod.Config.SneakSpeedFactor);
         }
     }
 }

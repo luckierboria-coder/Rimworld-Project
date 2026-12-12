@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using RimWorld;
 using Verse;
 
 namespace MedievalStealth
@@ -18,9 +19,20 @@ namespace MedievalStealth
             Instance = this;
         }
 
+        // The saved set is player-owned intent, not a second movement/AI loop.
+        internal static bool CanSetPlayerSneak(Pawn pawn)
+        {
+            var config = MedievalStealthMod.Config;
+            return config.Enabled && config.ExperimentalSneak &&
+                pawn != null && pawn.Spawned && !pawn.Dead && !pawn.Downed &&
+                pawn.IsColonistPlayerControlled && pawn.Drafted && !pawn.InMentalState &&
+                MSFSightMapComponent.Get(pawn.Map)?.Ready == true;
+        }
+
         public static bool IsSneaking(Pawn pawn)
         {
-            return pawn != null && Instance != null && Instance.sneakingPawns.Contains(pawn);
+            return pawn != null && Instance != null &&
+                Instance.sneakingPawns.Contains(pawn) && CanSetPlayerSneak(pawn);
         }
 
         public static void SetSneaking(Pawn pawn, bool value)
@@ -32,7 +44,7 @@ namespace MedievalStealth
 
             if (value)
             {
-                Instance.sneakingPawns.Add(pawn);
+                if (CanSetPlayerSneak(pawn)) Instance.sneakingPawns.Add(pawn);
             }
             else
             {
@@ -48,7 +60,7 @@ namespace MedievalStealth
             if (Scribe.mode == LoadSaveMode.PostLoadInit)
             {
                 sneakingPawns = sneakingPawns ?? new HashSet<Pawn>();
-                sneakingPawns.RemoveWhere(pawn => pawn == null || pawn.Destroyed);
+                sneakingPawns.RemoveWhere(pawn => pawn == null || pawn.Destroyed || pawn.Dead);
                 Instance = this;
             }
         }
@@ -57,7 +69,7 @@ namespace MedievalStealth
         {
             if (Find.TickManager != null && Find.TickManager.TicksGame % 2500 == 0 && sneakingPawns != null)
             {
-                sneakingPawns.RemoveWhere(pawn => pawn == null || pawn.Destroyed);
+                sneakingPawns.RemoveWhere(pawn => pawn == null || pawn.Destroyed || pawn.Dead);
             }
         }
     }

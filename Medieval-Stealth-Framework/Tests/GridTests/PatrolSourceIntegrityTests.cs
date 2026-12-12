@@ -89,6 +89,23 @@ internal static class PatrolSourceIntegrityTests
         Require(gizmos.Contains("StartDraftedPatrol") &&
             gizmos.Contains("StopDraftedPatrol"),
             "Drafted patrol must be exposed through the Pawn command UI.");
+        Require(gizmos.Contains("SetSelectedSneak(pawn, true)") &&
+            gizmos.Contains("SetSelectedSneak(pawn, false)") &&
+            gizmos.IndexOf("if (MSFGameComponent.CanSetPlayerSneak(pawn))", StringComparison.Ordinal) <
+            gizmos.IndexOf("if (!MedievalStealthMod.Config.WorkPatrolEnabled) yield break;", StringComparison.Ordinal),
+            "Player sneak commands must be explicit and independent of patrol settings.");
+        Require(settings.Contains("ExperimentalSneak = false") && settings.Contains("experimentalSneak"),
+            "Sneak preview must default off and be persisted.");
+        string sneakState = Read(root, "Medieval-Stealth-Framework/Source/Core/MSFGameComponent.cs");
+        Require(sneakState.Contains("pawn.Drafted") && sneakState.Contains("!pawn.InMentalState") &&
+            sneakState.Contains("CanSetPlayerSneak(pawn)") && sneakState.Contains("?.Ready == true"),
+            "Player sneak must be inactive outside drafted, eligible, in-scope Pawns.");
+        string movementPatch = Read(root, "Medieval-Stealth-Framework/Source/Patches/Patch_Pawn_TicksPerMove.cs");
+        Require(movementPatch.Contains("typeof(bool)") && movementPatch.Contains("typeof(float)") &&
+            movementPatch.Contains("SneakMovementPolicy.Apply") && !movementPatch.Contains("Prepare() => false"),
+            "Movement patch must bind the float bool overload and apply the shared policy.");
+        Require(Read(root, "Medieval-Stealth-Framework/Source/Patches/Patch_Pawn_DraftController.cs")
+            .Contains("SetSneaking(__instance.pawn, false)"), "Undrafting must clear manual sneak intent.");
         Require(settings.Contains("ExperimentalCombatTargeting = false") &&
             settings.Contains("experimentalCombatTargeting"),
             "Combat targeting must remain opt-in and save-backed.");
@@ -144,6 +161,7 @@ internal static class PatrolSourceIntegrityTests
             "MFSF_RouteDefaultName", "MFSF_PatrolManage", "MFSF_PatrolRouteAddNode",
             "MFSF_PatrolSplitAfter", "MFSF_DraftedPatrol", "MFSF_PatrolRouteNeedTwoNodes", "MFSF_PatrolNeedSecondNode", "MFSF_CombatTargeting", "MFSF_CombatTargetingDesc"
         };
+        requiredKeys = requiredKeys.Concat(new[] { "MFSF_SneakEnter", "MFSF_SneakExit", "MFSF_SneakEnterDesc", "MFSF_SneakExitDesc", "MFSF_SneakEnabled", "MFSF_SneakEnabledDesc", "MFSF_VisibilityNormalMoving", "MFSF_VisibilityNormalStationary", "MFSF_VisibilitySneakMoving", "MFSF_VisibilitySneakStationary", "MFSF_VisibilityDarkness", "MFSF_VisibilityPlants", "MFSF_VisibilityCover", "MFSF_VisibilityMinimum", "MFSF_VisibilityBodyMin", "MFSF_VisibilityBodyMax" }).ToArray();
         foreach (string key in requiredKeys)
         {
             Require(english.Contains("<" + key + ">"), "Missing English localization: " + key);

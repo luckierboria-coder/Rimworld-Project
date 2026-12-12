@@ -48,6 +48,7 @@ namespace MedievalStealth
         public bool ExperimentalFogOverlay = false;
         public bool ExperimentalPawnConcealment = false;
         public bool ExperimentalCombatTargeting = false;
+        public bool ExperimentalSneak = false;
         // Map-type scope: preserve current all-map behavior by default.
         public bool FogScopePlayerHome = true;
         public bool FogScopeHostileSettlements = true;
@@ -104,6 +105,7 @@ namespace MedievalStealth
             Scribe_Values.Look(ref ExperimentalFogOverlay, "experimentalFogOverlay", false);
             Scribe_Values.Look(ref ExperimentalPawnConcealment, "experimentalPawnConcealment", false);
             Scribe_Values.Look(ref ExperimentalCombatTargeting, "experimentalCombatTargeting", false);
+            Scribe_Values.Look(ref ExperimentalSneak, "experimentalSneak", false);
             Scribe_Values.Look(ref FogScopePlayerHome, "fogScopePlayerHome", true);
             Scribe_Values.Look(ref FogScopeHostileSettlements, "fogScopeHostileSettlements", true);
             Scribe_Values.Look(ref FogScopeOtherSettlements, "fogScopeOtherSettlements", true);

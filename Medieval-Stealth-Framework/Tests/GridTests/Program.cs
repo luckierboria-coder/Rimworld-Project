@@ -139,3 +139,5 @@ PatrolRouteSelectionTests.Run();
 PatrolSourceIntegrityTests.Run();
 
 StealthVisibilityTests.Run();
+
+SneakMovementTests.Run();

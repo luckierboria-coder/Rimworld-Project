@@ -16,9 +16,30 @@ namespace MedievalStealth.Patches
             Pawn pawn = __instance;
             if (pawn == null || !pawn.Spawned || pawn.Dead || pawn.Downed ||
                 !pawn.IsColonistPlayerControlled || pawn.Map == null ||
-                !MedievalStealthMod.Config.Enabled ||
-                !MedievalStealthMod.Config.WorkPatrolEnabled)
+                !MedievalStealthMod.Config.Enabled)
                 yield break;
+
+            if (MSFGameComponent.CanSetPlayerSneak(pawn))
+            {
+                // Explicit state-setting commands are idempotent when vanilla groups
+                // multiple selected Pawn Gizmos; mixed selections never invert twice.
+                yield return new Command_Action
+                {
+                    defaultLabel = "MFSF_SneakEnter".Translate(),
+                    defaultDesc = "MFSF_SneakEnterDesc".Translate(),
+                    icon = TexCommand.GatherSpotActive,
+                    action = () => SetSelectedSneak(pawn, true)
+                };
+                yield return new Command_Action
+                {
+                    defaultLabel = "MFSF_SneakExit".Translate(),
+                    defaultDesc = "MFSF_SneakExitDesc".Translate(),
+                    icon = TexCommand.GatherSpotActive,
+                    action = () => SetSelectedSneak(pawn, false)
+                };
+            }
+
+            if (!MedievalStealthMod.Config.WorkPatrolEnabled) yield break;
 
             yield return new Command_Action
             {
@@ -50,6 +71,18 @@ namespace MedievalStealth.Patches
                     };
                 }
             }
+        }
+
+        private static void SetSelectedSneak(Pawn source, bool sneaking)
+        {
+            if (!MSFGameComponent.CanSetPlayerSneak(source)) return;
+            MSFGameComponent.SetSneaking(source, sneaking);
+            var selected = Find.Selector?.SelectedObjectsListForReading;
+            if (selected == null) return;
+            for (int i = 0; i < selected.Count; i++)
+                if (selected[i] is Pawn pawn && pawn.Map == source.Map &&
+                    MSFGameComponent.CanSetPlayerSneak(pawn))
+                    MSFGameComponent.SetSneaking(pawn, sneaking);
         }
 
         private static void OpenRouteMenu(Pawn pawn)
