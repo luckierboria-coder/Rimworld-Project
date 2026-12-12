@@ -62,6 +62,10 @@ namespace MedievalStealth
                 "MFSF_ShareVisionWithAlliesDesc".Translate());
             listing.Label("MFSF_FactionSharingRefresh".Translate(Settings.FactionSharingRefreshTicks));
             Settings.FactionSharingRefreshTicks = Mathf.RoundToInt(listing.Slider(Settings.FactionSharingRefreshTicks, 1f, 600f));
+            listing.CheckboxLabeled("MFSF_ForceCloseDetection".Translate(), ref Settings.ForceCloseDetection,
+                "MFSF_ForceCloseDetectionDesc".Translate());
+            listing.Label("MFSF_CloseSightRadius".Translate(Settings.CloseSightRadius));
+            Settings.CloseSightRadius = Mathf.RoundToInt(listing.Slider(Settings.CloseSightRadius, 0f, 8f));
             listing.Label("MFSF_KnownFogAlpha".Translate(Settings.KnownFogAlpha));
             Settings.KnownFogAlpha = Mathf.RoundToInt(listing.Slider(Settings.KnownFogAlpha, 0f, 255f));
             listing.End();
