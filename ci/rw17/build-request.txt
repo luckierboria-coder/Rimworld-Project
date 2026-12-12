@@ -1,3 +1,3 @@
-# MFSF final Work patrol scaffold, Defs and bilingual labels.
+# MFSF coordinate patrol model, NonScan WorkGiver and cell-target JobDriver validation.
 Medieval-Stealth-Framework/Source/MedievalStealth.csproj
-# build-request-revision: 4a6d78bb78f70edf73369d841ab5315d7f9ed02f
+# build-request-revision: 2ac20e8a3f610a3ff31abc0aa8089f04a3f01c32
