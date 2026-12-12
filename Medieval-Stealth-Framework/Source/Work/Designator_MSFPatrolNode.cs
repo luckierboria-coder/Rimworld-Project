@@ -46,6 +46,9 @@ namespace MedievalStealth
         public override void SelectedUpdate()
         {
             GenUI.RenderMouseoverBracket();
+            var component = MSFPatrolMapComponent.Get(Map);
+            if (component != null)
+                component.DrawPreviewLine(RouteId, UI.MouseCell());
         }
 
         public override bool CanRemainSelected()
