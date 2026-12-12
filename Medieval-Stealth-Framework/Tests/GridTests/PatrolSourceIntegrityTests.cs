@@ -148,6 +148,9 @@ internal static class PatrolSourceIntegrityTests
             Require(english.Contains("<" + key + ">"), "Missing English localization: " + key);
             Require(chinese.Contains("<" + key + ">"), "Missing Simplified Chinese localization: " + key);
         }
+        Require(english.Contains("vanilla drafted right-click attack menu") &&
+            chinese.Contains("原版征召右键攻击菜单"),
+            "Combat targeting description must accurately list the opt-in manual targeting coverage.");
 
         Console.WriteLine("MFSF patrol source integrity: coordinate-only nodes, non-scan WorkGiver, cell-target JobDriver, no legacy marker references, Def wiring and bilingual XML passed.");
     }

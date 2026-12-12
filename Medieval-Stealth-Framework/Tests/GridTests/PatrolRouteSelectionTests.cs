@@ -100,6 +100,48 @@ internal static class PatrolRouteSelectionTests
             remapped == -1,
             "A route with no previously visited node must remain in initial-entry mode.");
 
+        for (int count = 3; count <= 8; count++)
+        {
+            var oldSequence = new List<int>();
+            for (int node = 0; node < count; node++) oldSequence.Add(node);
+            foreach (MSFPatrolLoopMode mode in new[] { MSFPatrolLoopMode.Loop, MSFPatrolLoopMode.PingPong })
+            {
+                for (int removed = 0; removed < count; removed++)
+                {
+                    var newSequence = new List<int>(oldSequence);
+                    newSequence.RemoveAt(removed);
+                    foreach (int initialDirection in new[] { -1, 1 })
+                    {
+                        int cursor = removed;
+                        int cursorDirection = initialDirection;
+                        int expected = -1;
+                        int maxSteps = mode == MSFPatrolLoopMode.PingPong
+                            ? 2 * (count - 1) : count;
+                        for (int step = 0; step < maxSteps; step++)
+                        {
+                            if (!PatrolRouteTraversalPolicy.TryNextIndex(count, cursor,
+                                cursorDirection, mode, out cursor, out cursorDirection) ||
+                                cursor == removed) break;
+                            if (newSequence.Contains(oldSequence[cursor]))
+                            {
+                                expected = oldSequence[cursor];
+                                break;
+                            }
+                        }
+                        Require(expected >= 0, "A surviving route node must exist after removal.");
+                        Require(PatrolRouteCursorPolicy.TryRemapLastVisited(oldSequence,
+                            newSequence, removed, initialDirection, mode,
+                            out remapped, out remappedDirection),
+                            "Cursor remap must succeed for every single-node deletion with at least two survivors.");
+                        Require(PatrolRouteTraversalPolicy.TryNextIndex(newSequence.Count,
+                            remapped, remappedDirection, mode, out next, out direction) &&
+                            newSequence[next] == expected,
+                            "Cursor remap must preserve the first surviving node in the old traversal order.");
+                    }
+                }
+            }
+        }
+
         bool[] pingPongReachable = { true, false, false, false };
         Require(PatrolRouteTraversalPolicy.TryNextReachableIndex(4, 1, 1,
             MSFPatrolLoopMode.PingPong, index => pingPongReachable[index],
@@ -118,6 +160,6 @@ internal static class PatrolRouteSelectionTests
             out next, out direction),
             "Traversal must stop rather than idle-loop on the current node when all other nodes are blocked.");
 
-        Console.WriteLine("MFSF patrol selection/traversal: priority, current-route retention, nearest-node entry, deterministic ties, unreachable filtering, Loop, PingPong and bounded blocked-node skipping passed.");
+        Console.WriteLine("MFSF patrol policies: priority, current-route retention, nearest-node entry, deterministic ties, blocked-node skipping, Loop/PingPong and exhaustive cursor remapping across edits passed.");
     }
 }

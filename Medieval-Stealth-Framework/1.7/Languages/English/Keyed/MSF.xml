@@ -74,5 +74,5 @@
   <MFSF_PatrolRouteNeedTwoNodes>At least two reachable, standable nodes are required before this route can patrol. Current nodes: {0}.</MFSF_PatrolRouteNeedTwoNodes>
   <MFSF_PatrolNeedSecondNode>Add at least one more node before this route can patrol.</MFSF_PatrolNeedSecondNode>
   <MFSF_CombatTargeting>Experimental combat targeting</MFSF_CombatTargeting>
-  <MFSF_CombatTargetingDesc>When enabled, vanilla automatic target searches reject Pawn targets not currently confirmed by the searcher's faction. Manual attack orders and every modded targeting path are not covered yet.</MFSF_CombatTargetingDesc>
+  <MFSF_CombatTargetingDesc>When enabled, vanilla automatic target searches reject Pawn targets not currently confirmed by the searcher's faction. The vanilla drafted right-click attack menu and active ITargetingSource targeters also hide undetected hostile Pawns. Other manual targeting orders and third-party target search paths are not covered.</MFSF_CombatTargetingDesc>
 </LanguageData>
