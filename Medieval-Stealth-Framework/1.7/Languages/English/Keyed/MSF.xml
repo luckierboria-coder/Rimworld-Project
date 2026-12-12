@@ -39,7 +39,6 @@
   <MFSF_PatrolReport>Patrolling along the assigned route.</MFSF_PatrolReport>
   <MFSF_WorkPatrolDesc>Perform routine patrols between placed waypoints.</MFSF_WorkPatrolDesc>
   <MFSF_RouteDefaultName>Route {0}</MFSF_RouteDefaultName>
-  <MFSF_RouteDefaultName>Route {0}</MFSF_RouteDefaultName>
   <MFSF_PatrolManage>Patrol routes</MFSF_PatrolManage>
   <MFSF_PatrolManageDesc>Assign and edit coordinate patrol routes for this colonist.</MFSF_PatrolManageDesc>
   <MFSF_PatrolRouteCreate>Create and assign a new route</MFSF_PatrolRouteCreate>
