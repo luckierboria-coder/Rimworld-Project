@@ -656,7 +656,17 @@ internal static partial class DefCatalogAnalyzer
             statuses.GetValueOrDefault("Thing_Missing") != "not-found-in-prepatch-def-catalog" ||
             statuses.GetValueOrDefault("Thing_1_7") != "unique-name-match-type-unverified" ||
             statuses.GetValueOrDefault("Thing_1_6") != "not-found-in-prepatch-def-catalog")
-            throw new InvalidOperationException("Synthetic Def source catalog, duplicate detection, patch inventory or save-candidate correlation test failed.");
+            throw new InvalidOperationException(
+                "Synthetic Def catalog assertions failed: " +
+                $"SourceCatalogComplete={result.SourceCatalogComplete}; SaveLoadOrderMatchesConfig={result.SaveLoadOrderMatchesConfig}; " +
+                $"DefDefinitionCount={result.DefDefinitionCount}; DuplicateDefNameGroupCount={result.DuplicateDefNameGroupCount}; " +
+                $"MatchedActivePackageRootCount={result.MatchedActivePackageRootCount}; PatchOperationCount={result.PatchOperationCount}; " +
+                $"FindModDisplayName={foundFindModDisplayName}; PatchEffectsApplied={result.PatchEffectsApplied}; " +
+                $"PatchEffectsSimulated={result.PatchEffectsSimulated}; PatchSimulationComplete={result.PatchSimulationComplete}; " +
+                $"Applied={result.AppliedPatchOperationCount}; Failed={result.FailedPatchOperationCount}; " +
+                $"Unsupported={result.UnsupportedPatchOperationCount}; Skipped={result.SkippedPatchOperationCount}; " +
+                $"EffectiveDefs={result.EffectiveDefDefinitionCount}; Unique={result.EffectiveUniqueDefNameCount}; " +
+                $"Duplicate={result.EffectiveDuplicateDefNameGroupCount}; CandidateStatuses={string.Join(",", statuses.Select(item => item.Key + "=" + item.Value))}.");
 
         var effectiveXml = File.ReadAllText(result.EffectiveDefinitionsXmlPath);
         var effectDocuments = File.ReadLines(result.PatchEffectsPath)
