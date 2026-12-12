@@ -99,9 +99,10 @@ internal static class PatrolSourceIntegrityTests
             "Combat concealment must filter candidates before vanilla scoring and preserve other validators.");
         Require(manualTargetPatch.Contains("FloatMenuMakerMap.makingFor") &&
             manualTargetPatch.Contains("IsHostileAttackQuery") &&
-            manualTargetPatch.Contains("FieldRefAccess<Targeter, Verb>") &&
-            manualTargetPatch.Contains("TargetingVerbRef(targeter)") &&
-            manualTargetPatch.Contains("targetingVerb.caster") &&
+            manualTargetPatch.Contains("ITargetingSource targetingSource") &&
+            manualTargetPatch.Contains("targetingSource.Caster") &&
+            manualTargetPatch.Contains("!IsHostileAttackQuery(__instance)") &&
+            !manualTargetPatch.Contains("FieldRefAccess<Targeter, Verb>") &&
             manualTargetPatch.Contains("IsFactionContactConfirmed"),
             "Manual drafted attack target queries must be filtered without changing rescue/arrest targeting.");
 
