@@ -61,7 +61,8 @@ namespace MedievalStealth
                 "MFSF_PatrolUndoNode".Translate()) && route.NodeCount > 0)
                 component.RemoveNode(routeId, route.NodeCount - 1);
             if (Widgets.ButtonText(new Rect((buttonWidth + gap) * 2f, y, buttonWidth, 28f),
-                "MFSF_PatrolRouteMode".Translate(route.loopMode)))
+                "MFSF_PatrolRouteMode".Translate(route.loopMode == MSFPatrolLoopMode.Loop
+                    ? "MFSF_PatrolModeLoop".Translate() : "MFSF_PatrolModePingPong".Translate())))
                 component.SetRouteMode(routeId, route.loopMode == MSFPatrolLoopMode.Loop
                     ? MSFPatrolLoopMode.PingPong : MSFPatrolLoopMode.Loop);
             if (Widgets.ButtonText(new Rect((buttonWidth + gap) * 3f, y, buttonWidth, 28f),
