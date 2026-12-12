@@ -70,13 +70,13 @@ The latest authoritative decisions are in root `开发路径.md` section 16; the
 - A valid, unobstructed visual contact inside the configurable close radius can be force-confirmed immediately.
 - The obsolete physical PatrolMarker Def, ThingID ordering and Thing-target patrol job have been removed. Patrol route data is stored as ordered `IntVec3` coordinates in `MSFPatrolRoute`, with per-Pawn multi-route assignments and a `NonScanJob` WorkGiver. The JobDriver uses vanilla cell pathing and repeats route traversal with Loop/PingPong modes. Pawn Gizmos, coordinate Designator, route editor (rename/order/insert/split/remove/dwell/color/priority/mode), cached route overlays and an explicit drafted-patrol ordered job are implemented in code. In-game verification remains pending.
 - Standalone policy/contact tests passed (runs 48927594698 and 48927780666). Map scope/all-Pawn/ally/close-detection public RimRef build passed (run 48928004572).
-- Coordinate patrol source now compiles against the public RimWorld 1.7.5028 reference in run 48936213570; pure route selection/traversal tests pass in run 48936592912. The follow-up build for drafted patrol and route split/preview is run 48936736368 and was pending at the time of this README update. Def XML loading, Work tab behavior, drafted control, pathing, job interruption, save/load, rendering and actual RimWorld 1.7.9790 + MO gameplay remain unverified. No installable release is available.
+- Coordinate patrol source now compiles against the public RimWorld 1.7.5028 reference in run 48936213570; pure route selection/traversal tests pass in run 48936592912. The follow-up build for drafted patrol and route split/preview is run 48936736368 and completed successfully. Def XML loading, Work tab behavior, drafted control, pathing, job interruption, save/load, rendering and actual RimWorld 1.7.9790 + MO gameplay remain unverified. No installable release is available.
 
-### Work patrol compile result
+### Historical Work-marker patrol compile result (superseded by coordinate routes)
 
-The C# patrol scaffold now compiles successfully against the public RimWorld 1.7.5028 reference (GitHub Actions run 48929612364, no compiler warnings/errors). Two earlier compile attempts exposed and fixed a duplicate DefOf field, the abstract JobDriver reservation method, and a missing Verse.AI import. The XML Defs have not yet been loaded by the actual game; the TorchLamp graphic is a temporary vanilla placeholder. Drafted patrol is not implemented. Do not treat this as a playable patrol release.
+This historical result refers to the now-deleted physical PatrolMarker scaffold. That implementation was superseded by the pure-coordinate route system in roadmap section 19; its marker ThingDef, ThingID ordering and Thing-target JobDriver are not part of the current code.
 
-Latest full public-reference build: run 48929927147 completed/success on the source snapshot containing the bilingual Patrol WorkType description and all patrol Defs. The log shows successful builds without C# warnings/errors. This still does not validate in-game Def loading or produce an installable package.
+Latest coordinate-patrol public-reference build: run 48936736368 completed/success, including the route editor, split/preview, and drafted ordered-job mode. This still does not validate in-game Def loading, runtime pathing, save/load or produce an installable package.
 
 
 ## Coordinate patrol implementation (2026-12-12)
