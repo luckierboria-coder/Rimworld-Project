@@ -58,6 +58,10 @@ namespace MedievalStealth
             listing.CheckboxLabeled("MFSF_FogScopeSettlement".Translate(), ref Settings.FogScopeOtherSettlements);
             listing.CheckboxLabeled("MFSF_FogScopeQuest".Translate(), ref Settings.FogScopeQuestOrEncounter);
             listing.CheckboxLabeled("MFSF_FogScopeOther".Translate(), ref Settings.FogScopeOtherMaps);
+            listing.CheckboxLabeled("MFSF_ShareVisionWithAllies".Translate(), ref Settings.ShareVisionWithAllies,
+                "MFSF_ShareVisionWithAlliesDesc".Translate());
+            listing.Label("MFSF_FactionSharingRefresh".Translate(Settings.FactionSharingRefreshTicks));
+            Settings.FactionSharingRefreshTicks = Mathf.RoundToInt(listing.Slider(Settings.FactionSharingRefreshTicks, 1f, 600f));
             listing.Label("MFSF_KnownFogAlpha".Translate(Settings.KnownFogAlpha));
             Settings.KnownFogAlpha = Mathf.RoundToInt(listing.Slider(Settings.KnownFogAlpha, 0f, 255f));
             listing.End();
