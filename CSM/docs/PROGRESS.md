@@ -665,3 +665,14 @@ The existing bounded-memory limitation recorded in the current checkpoint remain
 - Emits definitions, patch-operation, Def-reference correlation and issue JSONL files plus a SHA-256/count manifest and Markdown summary.
 - No PatchOperations are applied in C.1. A unique DefName match remains a candidate; runtime Scribe, BackCompatibility and DefDatabase behavior are not executed.
 - Synthetic fixture covers unique candidate, duplicate DefName ambiguity, missing DefName, package/load-order mapping, v1.7 vs v1.6 loadFolders selection, fail-closed missing version group, and PatchOperationFindMod display-name inventory. GitHub Actions run `48917435685` passed .NET build, synthetic tests, Linux portable publish/self-test, Windows portable publish/self-test and all three artifact uploads. Artifacts: `CSM-SaveAnalyzer-net10` (346,814 bytes), `CSM-SaveAnalyzer-linux-x64-portable` (33,140,678 bytes), `CSM-SaveAnalyzer-win-x64-portable` (33,204,544 bytes).
+
+## M1.6-C.2.2 — PatchOperation control-flow and Mod identity semantics (implementation committed; Linux tests passed; Windows validation pending)
+
+- Added recursive static handling for `PatchOperationSequence`: executes child operations in order and stops at the first failed or unsupported child.
+- Added `PatchOperationConditional`: evaluates its XPath against the current aggregate Def XML and executes only the selected `match` or `nomatch` branch.
+- Added `PatchOperationTest`: records a known pass when XPath matches; a miss is a known failed/no-op result.
+- Added `PatchOperationFindMod`: matches the `<mods><li>` values against active Mod display names from supplied roots, not PackageIds. Known installed but inactive Mod names select `nomatch`.
+- Unknown/unmapped FindMod names remain unsupported because they may be DLC expansion labels or other identities not represented by supplied Mod roots. DLC labels are deliberately not inferred.
+- Nested operation effects are retained under the parent patch-effect record. MayRequire/MayRequireAnyOf and custom/unimplemented operations remain unresolved and block later aggregate simulation operations.
+- Extended the synthetic fixture to cover Sequence order and child traces, Conditional match/nomatch, Test, active/inactive FindMod and unknown expansion-name fail-closed behavior.
+- GitHub Actions run `48939089411`: build and Linux synthetic self-tests passed; portable publish was in progress when recorded. Windows validation is pending.
