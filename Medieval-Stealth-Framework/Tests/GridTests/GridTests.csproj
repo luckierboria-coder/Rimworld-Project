@@ -7,5 +7,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../Source/Core/FactionVisibilityGrid.cs" Link="FactionVisibilityGrid.cs" />
+    <Compile Include="../../Source/Core/SightMaskBuilder.cs" Link="SightMaskBuilder.cs" />
   </ItemGroup>
 </Project>
