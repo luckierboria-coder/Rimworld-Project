@@ -2,6 +2,8 @@
 
 The user-approved project baseline is the repository-root [开发路径.md](../开发路径.md), including its final approval and supplemental requirements. The existing directory, assembly name and branch remain unchanged for continuity.
 
+> **Patrol status (2026-12-12):** The existing source still contains the obsolete physical PatrolMarker implementation. The approved replacement is a pure `IntVec3` coordinate route system based on the architecture documented in root `开发路径.md` section 19. The replacement has not yet been implemented; do not treat the old marker scaffold as a current feature.
+
 Unified tactical fog, symmetric stealth and non-omniscient combat targeting; lightweight patrols, staffed wall-penetrating lookout and nutrition-powered wall-penetrating watchcrow tower with alarms. All gameplay parameters configurable, bilingual UI, existing-save addition/removal as a release gate. No complex infiltration, new skills or modern security systems. MO optional.
 
 The old MSF prototype is NOT a tested MFSF release. Its historical public RimRef 1.7.5028 build does not establish compatibility with exact target 1.7.9790. NNE is a design reference only.
@@ -66,7 +68,7 @@ The latest authoritative decisions are in root `开发路径.md` section 16; the
 - All non-player Pawns, including allied, neutral and factionless wildlife, enter the same local candidate index and discovery process; own-faction Pawns remain visible. No second whole-map scan is introduced.
 - Confirmed contacts are shared within the faction and with currently allied factions. Neutral factions do not share. Ally relation lists are cached and refresh on a configurable interval.
 - A valid, unobstructed visual contact inside the configurable close radius can be force-confirmed immediately.
-- Initial Work-based patrol scaffold: a custom Patrol work type, wood waypoint marker, one-next-waypoint WorkGiver, interruptible visit/dwell job, and map-saved per-Pawn waypoint cursor. Work is primary; drafted patrol is not implemented yet. Waypoint ordering currently follows marker ThingID creation order.
+- Historical/obsolete patrol scaffold: a custom Patrol work type, wood waypoint marker, one-next-waypoint WorkGiver and Thing-target visit/dwell job. **This marker-based implementation is explicitly superseded by roadmap section 19 and must be deleted/replaced; it is not the approved design.** Coordinate routes, route editing, multi-route assignments and drafted patrol are not implemented.
 - Standalone policy/contact tests passed (runs 48927594698 and 48927780666). Map scope/all-Pawn/ally/close-detection public RimRef build passed (run 48928004572).
 - Patrol scaffold build request is run 48928973405; verify final status before claiming compilation. Def XML loading, marker graphic, Work tab behavior, job interruption, save/load, and actual RimWorld 1.7 + MO gameplay remain unverified. No installable release is available.
 
