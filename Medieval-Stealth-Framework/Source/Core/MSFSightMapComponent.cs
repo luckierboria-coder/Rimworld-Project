@@ -14,6 +14,9 @@ namespace MedievalStealth
     public sealed class MSFSightMapComponent : MapComponent
     {
         private MapSightRegistry registry;
+        private LocalPawnIndex<Pawn> pawnIndex;
+        private readonly List<Pawn> nearby = new List<Pawn>();
+        private readonly Dictionary<int, ObserverContacts> contactBooks = new Dictionary<int, ObserverContacts>();
         private bool[] initialOpacity;
         private int initCursor, pawnCursor, cleanupCursor, auditCursor;
         private string savedExploration;
@@ -58,6 +61,8 @@ namespace MedievalStealth
             if (pawn == null) return;
             int id = pawn.thingIDNumber;
             registry?.Remove(id);
+            pawnIndex?.Remove(id);
+            contactBooks.Remove(id);
             if (slots.TryGetValue(id, out int index)) RemoveSlot(index);
         }
 
@@ -178,7 +183,7 @@ namespace MedievalStealth
             {
                 if (pawnCursor >= pawns.Count) pawnCursor = 0;
                 Pawn pawn = pawns[pawnCursor++];
-                if (!CanObserve(pawn))
+                if (!CanIndex(pawn))
                 {
                     WithdrawPawn(pawn);
                     continue;
@@ -188,9 +193,20 @@ namespace MedievalStealth
                     slots.Add(pawn.thingIDNumber, registered.Count);
                     registered.Add(pawn);
                 }
-                int radius = Mathf.Clamp(Mathf.CeilToInt(MSFPerception.ViewRange(pawn, config)), 0, 128);
                 var p = pawn.Position;
-                registry.Upsert(pawn.thingIDNumber, pawn.Faction.loadID, p.x, p.z, radius, false);
+                int id = pawn.thingIDNumber;
+                pawnIndex.Upsert(id, p.x, p.z, pawn);
+                if (!CanObserve(pawn))
+                {
+                    registry.Remove(id);
+                    contactBooks.Remove(id);
+                    continue;
+                }
+                int radius = Mathf.Clamp(Mathf.CeilToInt(MSFPerception.ViewRange(pawn, config)), 0, 128);
+                int sector = FacingSector(pawn);
+                registry.Upsert(id, pawn.Faction.loadID, p.x, p.z, radius, false, sector,
+                    Mathf.Clamp(config.ViewHalfAngle, 0, 180), Mathf.Clamp(config.CloseSightRadius, 0, radius));
+                UpdateContacts(pawn, radius, sector, config);
             }
 
             // A bounded reconciliation catches despawns and invalid references
@@ -200,8 +216,16 @@ namespace MedievalStealth
             {
                 if (cleanupCursor >= registered.Count) cleanupCursor = 0;
                 Pawn pawn = registered[cleanupCursor];
-                if (!CanObserve(pawn)) WithdrawPawn(pawn);
-                else cleanupCursor++;
+                if (!CanIndex(pawn)) WithdrawPawn(pawn);
+                else
+                {
+                    if (!CanObserve(pawn))
+                    {
+                        registry.Remove(pawn.thingIDNumber);
+                        contactBooks.Remove(pawn.thingIDNumber);
+                    }
+                    cleanupCursor++;
+                }
             }
         }
 
@@ -218,6 +242,7 @@ namespace MedievalStealth
             if (initCursor == initialOpacity.Length)
             {
                 registry = new MapSightRegistry(map.Size.x, map.Size.z, initialOpacity);
+                pawnIndex = new LocalPawnIndex<Pawn>(map.Size.x, map.Size.z, 12);
                 initialOpacity = null;
                 // Pending cells already sampled during bootstrap will be reconciled.
             }
@@ -257,6 +282,97 @@ namespace MedievalStealth
             return false;
         }
 
+        private bool CanIndex(Pawn pawn) =>
+            pawn != null && pawn.Spawned && pawn.Map == map && !pawn.Dead &&
+            pawn.Faction != null && InBounds(pawn.Position);
+
+        private static int FacingSector(Pawn pawn)
+        {
+            // Quantize the vanilla body orientation. Avoid frame-dependent
+            // idle sweep and keep source cache invalidation deterministic.
+            return Mathf.RoundToInt(pawn.Rotation.AsAngle / 22.5f) & 15;
+        }
+
+        private sealed class ObserverContacts
+        {
+            internal readonly ContactBook Book = new ContactBook();
+            internal int FactionId, NextCandidate, LastSample = -1;
+        }
+
+        private void UpdateContacts(Pawn observer, int radius, int sector, MedievalStealthSettings config)
+        {
+            int now = Find.TickManager.TicksGame;
+            int id = observer.thingIDNumber;
+            int faction = observer.Faction.loadID;
+            if (!contactBooks.TryGetValue(id, out var state) || state.FactionId != faction)
+            {
+                state = new ObserverContacts { FactionId = faction };
+                contactBooks[id] = state;
+            }
+            if (state.LastSample >= 0 && (long)now - state.LastSample < Mathf.Clamp(config.UpdateIntervalTicks, 1, 600))
+                return;
+            state.LastSample = now;
+            int memory = Mathf.Clamp(config.KnowledgeMemoryTicks, 0, 60000);
+            int maxAge = Mathf.Clamp(config.ContactMaxGapTicks, 1, 3600);
+            state.Book.Prune(now, memory, maxAge);
+
+            var origin = observer.Position;
+            int originIndex = Index(origin);
+            pawnIndex.Query(origin.x, origin.z, radius, nearby);
+            if (nearby.Count == 0) return;
+            int pairBudget = Math.Min(nearby.Count, Mathf.Clamp(config.ContactCandidatesPerUpdate, 1, 256));
+            for (int i = 0; i < pairBudget; i++)
+            {
+                if (state.NextCandidate >= nearby.Count) state.NextCandidate = 0;
+                var target = nearby[state.NextCandidate++];
+                if (!CanIndex(target) || target == observer || !observer.HostileTo(target.Faction)) continue;
+                int cell = Index(target.Position);
+                float rate = 0f;
+                if (registry.SourceSees(id, origin.x, origin.z, sector, cell))
+                {
+                    float distance = (target.Position - origin).LengthHorizontal;
+                    float geometry = distance <= config.CloseSightRadius
+                        ? 0.9f : Mathf.Max(0f, 1f - distance / Mathf.Max(1f, radius));
+                    float cover = 1f - Mathf.Clamp01(CoverUtility.CalculateOverallBlockChance(target, origin, map)
+                        * Mathf.Clamp01(config.CoverWeight));
+                    float sight = Mathf.Clamp01(observer.health.capacities.GetLevel(PawnCapacityDefOf.Sight));
+                    rate = Mathf.Max(0f, config.BaseDetectionRate) * geometry * cover * sight
+                        * MSFPerception.TargetVisibility(target, map, config);
+                }
+                state.Book.Sample(target.thingIDNumber, originIndex, cell, now,
+                    float.IsFinite(rate) ? Mathf.Max(0f, rate) : 0f,
+                    float.IsFinite(config.DetectionDecayPerSecond) ? Mathf.Max(0f, config.DetectionDecayPerSecond) : 0f,
+                    maxAge, Mathf.Clamp(config.MaxContactsPerObserver, 1, 1024));
+            }
+        }
+
+        // Experimental read-only interfaces; no combat/render consumer yet.
+        internal bool IsContactConfirmed(Pawn observer, Pawn target)
+        {
+            if (!Ready || !CanObserve(observer) || !CanIndex(target) ||
+                !observer.HostileTo(target.Faction) || pendingCells.Count != 0 ||
+                !contactBooks.TryGetValue(observer.thingIDNumber, out var state) ||
+                state.FactionId != observer.Faction.loadID) return false;
+            var origin = observer.Position;
+            int cell = Index(target.Position);
+            return registry.SourceSees(observer.thingIDNumber, origin.x, origin.z, FacingSector(observer), cell)
+                && state.Book.IsConfirmed(target.thingIDNumber, Index(origin), cell,
+                    Find.TickManager.TicksGame, Mathf.Clamp(MedievalStealthMod.Config.ContactMaxGapTicks, 1, 3600));
+        }
+
+        internal bool TryLastKnownCell(Pawn observer, int targetId, out IntVec3 position)
+        {
+            position = IntVec3.Invalid;
+            if (!Ready || !CanObserve(observer) ||
+                !contactBooks.TryGetValue(observer.thingIDNumber, out var state) ||
+                state.FactionId != observer.Faction.loadID ||
+                !state.Book.TryLastKnown(targetId, Find.TickManager.TicksGame,
+                    Mathf.Clamp(MedievalStealthMod.Config.KnowledgeMemoryTicks, 0, 60000), out int cell))
+                return false;
+            position = Cell(cell);
+            return true;
+        }
+
         private bool CanObserve(Pawn pawn)
         {
             if (pawn == null || !pawn.Spawned || pawn.Map != map || pawn.Dead ||
@@ -288,6 +404,9 @@ namespace MedievalStealth
         {
             CaptureExploration();
             registry = null;
+            pawnIndex = null;
+            nearby.Clear();
+            contactBooks.Clear();
             initialOpacity = null;
             restoreBits = null;
             explorationInitialized = explorationReady = false;
