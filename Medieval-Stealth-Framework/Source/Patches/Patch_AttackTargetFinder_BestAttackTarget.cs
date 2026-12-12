@@ -1,3 +1,5 @@
+using System;
+using System.Reflection;
 using HarmonyLib;
 using RimWorld;
 using Verse;
@@ -6,31 +8,49 @@ using Verse.AI;
 namespace MedievalStealth.Patches
 {
     /// <summary>
-    /// M0 safety gate: the standard target finder may not select a hostile Pawn that this
-    /// observer has neither detected nor seen recently. Other omniscient AI entry points
-    /// remain an explicit M0 audit item and must not be considered fixed by this patch alone.
+    /// Filters hidden Pawn candidates before vanilla target scoring/selection.
+    /// This composes with the original validator rather than clearing the
+    /// already-selected winner, so visible alternatives remain eligible.
+    /// Manual attack orders and other target-finding APIs are not covered here.
     /// </summary>
-    [HarmonyPatch(typeof(AttackTargetFinder), nameof(AttackTargetFinder.BestAttackTarget))]
+    [HarmonyPatch]
     internal static class Patch_AttackTargetFinder_BestAttackTarget
     {
-        // Retired post-selection filter; replacement must validate candidates, not clear the winner.
-        private static bool Prepare() => false;
+        private static MethodBase TargetMethod() =>
+            AccessTools.Method(typeof(AttackTargetFinder), nameof(AttackTargetFinder.BestAttackTarget),
+                new[]
+                {
+                    typeof(IAttackTargetSearcher), typeof(TargetScanFlags),
+                    typeof(Predicate<Thing>), typeof(float), typeof(float),
+                    typeof(IntVec3), typeof(float), typeof(bool), typeof(bool)
+                });
 
-        [HarmonyPriority(Priority.Low)]
-        private static void Postfix(ref IAttackTarget __result, IAttackTargetSearcher searcher)
+        private static bool Prepare() => TargetMethod() != null;
+
+        [HarmonyPriority(Priority.Last)]
+        private static void Prefix(IAttackTargetSearcher searcher, ref Predicate<Thing> validator)
         {
-            if (__result == null || !(searcher?.Thing is Pawn observer) || !observer.Spawned)
-                return;
+            var config = MedievalStealthMod.Config;
+            if (!config.Enabled || !config.ExperimentalCombatTargeting) return;
 
-            if (!(__result.Thing is Pawn target) || !target.Spawned || target.Map != observer.Map)
-                return;
+            Thing observerThing = searcher?.Thing;
+            if (observerThing == null || !observerThing.Spawned ||
+                observerThing.Map == null || observerThing.Faction == null) return;
 
-            MSFMapComponent component = MSFMapComponent.Get(observer.Map);
-            if (component == null || !component.IsActive)
-                return;
+            Map map = observerThing.Map;
+            Faction observerFaction = observerThing.Faction;
+            var component = MSFSightMapComponent.Get(map);
+            if (component == null || !component.Ready) return;
 
-            if (!component.Knows(observer, target))
-                __result = null;
+            Predicate<Thing> previous = validator;
+            validator = thing =>
+            {
+                if (previous != null && !previous(thing)) return false;
+                if (thing is Pawn target && target.Spawned && target.Map == map &&
+                    target.Faction != observerFaction)
+                    return component.IsFactionContactConfirmed(observerFaction, target);
+                return true;
+            };
         }
     }
 }
