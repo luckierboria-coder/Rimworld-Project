@@ -13,4 +13,7 @@
   <MSF_Settings_ViewRange>基础视野范围：{0} 格</MSF_Settings_ViewRange>
   <MSF_Gizmo_Sneak>潜行</MSF_Gizmo_Sneak>
   <MSF_Gizmo_SneakDesc>降低移动速度，同时降低被敌人视觉发现的概率。</MSF_Gizmo_SneakDesc>
+  <MFSF_FogPreview>实验性战术迷雾预览</MFSF_FogPreview>
+  <MFSF_FogPreviewDesc>仅显示迷雾覆盖层，尚未隐藏敌方单位、建筑实时变化或限制指令，不是完整战争迷雾模式。</MFSF_FogPreviewDesc>
+  <MFSF_KnownFogAlpha>已探索区域迷雾透明度：{0}/255</MFSF_KnownFogAlpha>
 </LanguageData>
