@@ -28,3 +28,11 @@ dotnet build Medieval-Stealth-Framework/Source/MedievalStealth.csproj -c Release
 ```
 
 Existing .NET 10 / RimRef CI; exact local references via `-p:RimWorldReferenceDir=ABSOLUTE_PATH`. Read the root roadmap before making changes.
+
+## Approved stealth scope and live contact update (2026-12-12)
+
+Root roadmap section 13 freezes the user's approved stealth rules: configurable normal/sneak movement and environmental visibility, three awareness states, event-based sound and attack exposure, default lightweight raid-group policy plus an extensible autonomous NPC decision interface. These mechanics and their final settings UI are not implemented yet.
+
+New FactionContactIndex maintains a reverse index of sampled positive confirmations by faction and target, with witness replacement, faction transfer and removal. ContactBook provides expiring confirmation leases separately from immutable last-known coordinates. MSFSightMapComponent validates actual current observer/target geometry when querying a lease: range, facing and current cached mask, or vanilla LOS when the mask is stale or opacity changes are pending. This removes the old requirement that both Pawns remain on their exact sampled cells and the global veto for any pending opacity event. The index is not itself authorization. Last-known coordinates still update only at sampling, not on read.
+
+Standalone test run 48923739662 passed; latest game compile run 48923759905 was requested. No rendering/selection or AI consumer is enabled. Live LOS fallback needs profiling, sample gaps can miss brief losses of sight, dense witnesses/nearby candidates need further budget work, and actual game rendering and save compatibility remain untested. Next: player presentation query integration after these boundaries are checked, then the frozen stealth state and NPC policy interfaces.
