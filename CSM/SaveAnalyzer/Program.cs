@@ -903,6 +903,14 @@ internal static class Program
             Console.WriteLine("Method bodies: " + result.MethodRecordCount);
             Console.WriteLine("Scribe call-site candidates: " + result.ScribeCallCount);
             Console.WriteLine("DefDatabase call-site candidates: " + result.DefDatabaseCallCount);
+            Console.WriteLine("Lifecycle roots: " + result.CallGraphRootCount);
+            Console.WriteLine("Reachable call-graph methods: " + result.CallGraphNodeCount);
+            Console.WriteLine("Call-graph edges: " + result.CallGraphEdgeCount);
+            Console.WriteLine("Call-graph issues: " + result.CallGraphIssueCount);
+            Console.WriteLine("Call graph truncated: " + result.CallGraphTruncated);
+            Console.WriteLine("Call graph JSONL: " + result.CallGraphPath);
+            Console.WriteLine("Call graph issues JSONL: " + result.CallGraphIssuesPath);
+            Console.WriteLine("Call graph SHA-256: " + (result.CallGraphSha256 ?? "unavailable"));
             Console.WriteLine("Methods JSONL: " + result.MethodsPath);
             Console.WriteLine("Manifest: " + result.ManifestPath);
             Console.WriteLine("API catalog methods loaded: " + result.ApiCatalogMethodCount);
