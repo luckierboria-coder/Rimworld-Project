@@ -33,6 +33,11 @@ namespace MedievalStealth
                 ref Settings.Enabled,
                 "MSF_Settings_EnabledDesc".Translate());
 
+            listing.CheckboxLabeled(
+                "MSF_Settings_ShowDetectionMeters".Translate(),
+                ref Settings.ShowDetectionMeters,
+                "MSF_Settings_ShowDetectionMetersDesc".Translate());
+
             listing.Gap();
             listing.Label("MSF_Settings_SneakSpeed".Translate(Mathf.RoundToInt(Settings.SneakSpeedFactor * 100f)));
             Settings.SneakSpeedFactor = listing.Slider(Settings.SneakSpeedFactor, 0.35f, 0.9f);
