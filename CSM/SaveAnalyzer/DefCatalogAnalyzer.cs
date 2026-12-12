@@ -57,6 +57,8 @@ internal sealed record DefCatalogInspectionResult(
     int ActiveAssemblyDllFileCount,
     int AssemblyCatalogMatchedDllCount,
     int AssemblyCatalogUnmatchedDllCount,
+    int AssemblyCatalogExpectedAssemblyCount,
+    int AssemblyCatalogExpectedAssembliesMissingFromRootCount,
     int AssemblyCatalogCount,
     bool AssemblyCatalogComplete,
     string IndexArchivePath,
@@ -698,6 +700,8 @@ internal static partial class DefCatalogAnalyzer
             activeAssemblyDllFileCount = modCoverage.ActiveAssemblyDllFileCount,
             assemblyCatalogMatchedDllCount = modCoverage.AssemblyCatalogMatchedDllCount,
             assemblyCatalogUnmatchedDllCount = modCoverage.AssemblyCatalogUnmatchedDllCount,
+            assemblyCatalogExpectedAssemblyCount = modCoverage.AssemblyCatalogExpectedAssemblyCount,
+            assemblyCatalogExpectedAssembliesMissingFromRootCount = modCoverage.AssemblyCatalogExpectedAssembliesMissingFromRootCount,
             assemblyCatalogCount = modCoverage.AssemblyCatalogCount,
             assemblyCatalogComplete = modCoverage.AssemblyCatalogComplete,
             assemblyCatalogSha256 = modCoverage.AssemblyCatalogSha256,
@@ -779,6 +783,8 @@ internal static partial class DefCatalogAnalyzer
         markdown.AppendLine("- Active Mod assembly DLL files: " + modCoverage.ActiveAssemblyDllFileCount);
         markdown.AppendLine("- Assembly DLLs matched to supplied catalogs: " + modCoverage.AssemblyCatalogMatchedDllCount);
         markdown.AppendLine("- Assembly DLLs not matched to supplied catalogs: " + modCoverage.AssemblyCatalogUnmatchedDllCount);
+        markdown.AppendLine("- Catalog-declared Mod assemblies: " + modCoverage.AssemblyCatalogExpectedAssemblyCount);
+        markdown.AppendLine("- Catalog-declared assemblies absent from supplied Mod roots: " + modCoverage.AssemblyCatalogExpectedAssembliesMissingFromRootCount);
         markdown.AppendLine("- Assembly catalogs supplied/verified: " + modCoverage.AssemblyCatalogCount + " / " + modCoverage.AssemblyCatalogComplete);
         markdown.AppendLine();
         markdown.AppendLine("## Output files");
@@ -822,6 +828,8 @@ internal static partial class DefCatalogAnalyzer
             modCoverage.PackageRecordCount, modCoverage.DuplicatePackageIdCount,
             modCoverage.ActivePackagesWithoutDefSourcesCount, modCoverage.ActiveAssemblyDllFileCount,
             modCoverage.AssemblyCatalogMatchedDllCount, modCoverage.AssemblyCatalogUnmatchedDllCount,
+            modCoverage.AssemblyCatalogExpectedAssemblyCount,
+            modCoverage.AssemblyCatalogExpectedAssembliesMissingFromRootCount,
             modCoverage.AssemblyCatalogCount, modCoverage.AssemblyCatalogComplete,
             fullIndexPath, definitionsPath, patchOperationsPath,
             patchSimulation.EffectiveDefinitionsPath, patchSimulation.EffectiveDefinitionsXmlPath,
