@@ -666,7 +666,7 @@ The existing bounded-memory limitation recorded in the current checkpoint remain
 - No PatchOperations are applied in C.1. A unique DefName match remains a candidate; runtime Scribe, BackCompatibility and DefDatabase behavior are not executed.
 - Synthetic fixture covers unique candidate, duplicate DefName ambiguity, missing DefName, package/load-order mapping, v1.7 vs v1.6 loadFolders selection, fail-closed missing version group, and PatchOperationFindMod display-name inventory. GitHub Actions run `48917435685` passed .NET build, synthetic tests, Linux portable publish/self-test, Windows portable publish/self-test and all three artifact uploads. Artifacts: `CSM-SaveAnalyzer-net10` (346,814 bytes), `CSM-SaveAnalyzer-linux-x64-portable` (33,140,678 bytes), `CSM-SaveAnalyzer-win-x64-portable` (33,204,544 bytes).
 
-## M1.6-C.2.2 — PatchOperation control-flow and Mod identity semantics (implementation committed; Linux build/tests passed; Windows validation pending)
+## M1.6-C.2.2 — PatchOperation control-flow and Mod identity semantics (implemented; Linux and Windows CI passed)
 
 - Added recursive static handling for `PatchOperationSequence`: executes child operations in order and stops at the first failed or unsupported child.
 - Added `PatchOperationConditional`: evaluates its XPath against the current aggregate Def XML and executes only the selected `match` or `nomatch` branch.
@@ -677,4 +677,16 @@ The existing bounded-memory limitation recorded in the current checkpoint remain
 - Added a fail-closed gate for incomplete Def source catalogs: if an active Def XML source is unreadable or the source catalog is incomplete, no PatchOperations are simulated and every later operation is recorded as skipped. A synthetic malformed-Def-source fixture verifies this behavior.
 - Sequence failures after earlier child mutations are now distinguished from known no-op failures; the output preserves partial before/after hashes and child effects, and emits `patch-operation-failed-after-partial-effects`. A fixture verifies short-circuiting before the next child.
 - Extended the synthetic fixture to cover Sequence order and child traces, Conditional match/nomatch, Test, active/inactive FindMod and unknown expansion-name fail-closed behavior.
-- GitHub Actions run `48939682310`: .NET build, synthetic self-tests, Linux portable publish and Linux executable self-tests passed. Windows validation is pending.
+- GitHub Actions run `48939682310` passed .NET build, synthetic self-tests, Linux portable publish/self-tests and Windows portable publish/self-tests.
+
+## M1.6-C.3 — Post-patch Def candidate resolution (implementation committed; CI pending)
+
+- Added `*.postpatch-def-references.jsonl` while preserving the original pre-patch `*.def-references.jsonl`.
+- Correlates the complete archived Scribe Def-reference candidate stream against the effective aggregate Def XML from static patch simulation.
+- Scans discovered inactive Mod roots for only the DefNames present in the save candidate stream; excludes abstract Def declarations from candidate resolution.
+- Adds post-patch classifications for unique, duplicate/ambiguous, missing, inactive-source-only, removed/replaced-by-patch and field-type-hint mismatch candidates.
+- Records pre-patch status, post-patch match/type-hint counts, source provenance, patch history, inactive-source candidates, catalog-completeness flags and `patchAffected`.
+- Does not promote a single match to unique when the active source catalog or patch simulation is incomplete. Unknown patch effects remain unresolved.
+- Inactive-source scope is explicitly `supplied-mod-roots-only`; no match cannot prove absence from an unsupplied Mod root.
+- Manifest and Markdown summary now include post-patch output hash/count and candidate classifications. Console output lists the additional report path and counts.
+- Synthetic tests cover a patch-modified unique candidate, duplicate active Defs, missing Def, inactive-only Def, and incomplete post-patch catalog behavior. Cross-platform CI for this increment is pending.
