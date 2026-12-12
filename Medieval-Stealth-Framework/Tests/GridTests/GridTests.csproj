@@ -8,5 +8,6 @@
   <ItemGroup>
     <Compile Include="../../Source/Core/FactionVisibilityGrid.cs" Link="FactionVisibilityGrid.cs" />
     <Compile Include="../../Source/Core/SightMaskBuilder.cs" Link="SightMaskBuilder.cs" />
+    <Compile Include="../../Source/Core/MapSightRegistry.cs" Link="MapSightRegistry.cs" />
   </ItemGroup>
 </Project>
