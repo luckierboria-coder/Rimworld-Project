@@ -51,6 +51,14 @@ internal sealed record DefCatalogInspectionResult(
     int MissingPostPatchCandidateCount,
     int InactiveSourceCandidateCount,
     int PatchAffectedCandidateCount,
+    int ModCoveragePackageRecordCount,
+    int DuplicateDiscoveredPackageIdCount,
+    int ActivePackagesWithoutDefSourcesCount,
+    int ActiveAssemblyDllFileCount,
+    int AssemblyCatalogMatchedDllCount,
+    int AssemblyCatalogUnmatchedDllCount,
+    int AssemblyCatalogCount,
+    bool AssemblyCatalogComplete,
     string IndexArchivePath,
     string DefinitionsPath,
     string PatchOperationsPath,
@@ -59,6 +67,7 @@ internal sealed record DefCatalogInspectionResult(
     string PatchEffectsPath,
     string ResolutionsPath,
     string PostPatchResolutionsPath,
+    string ModCoveragePath,
     string IssuesPath,
     string ManifestPath,
     string MarkdownPath);
@@ -119,7 +128,8 @@ internal static partial class DefCatalogAnalyzer
         string indexArchiveSha256,
         bool indexArchiveVerified,
         int expectedCandidateCount,
-        string outputPrefix)
+        string outputPrefix,
+        IReadOnlyList<string>? assemblyCatalogPaths = null)
     {
         if (!indexArchiveVerified)
             throw new InvalidDataException("The Scribe index archive was not verified; Def correlation cannot proceed.");
@@ -287,6 +297,9 @@ internal static partial class DefCatalogAnalyzer
             }
         }
 
+        var modCoverage = AnalyzeModCoverage(
+            discoveredRoots, embeddedModIds, activeModIds, activeContentFolders,
+            assemblyCatalogPaths ?? [], prefix, issues);
         var patchSimulation = SimulatePatchOperations(activeContentFolders, discoveredRoots, sourceCatalogComplete, prefix);
         issues.AddRange(patchSimulation.Issues);
 
@@ -624,6 +637,7 @@ internal static partial class DefCatalogAnalyzer
         var patchesEvidence = Evidence(patchOperationsPath);
         var resolutionsEvidence = Evidence(resolutionsPath);
         var postPatchResolutionsEvidence = Evidence(postPatchResolutionsPath);
+        var modCoverageEvidence = Evidence(modCoverage.Path);
         var issuesEvidence = Evidence(issuesPath);
         var effectiveDefinitionsEvidence = Evidence(patchSimulation.EffectiveDefinitionsPath);
         var effectiveDefinitionsXmlEvidence = Evidence(patchSimulation.EffectiveDefinitionsXmlPath);
@@ -678,6 +692,15 @@ internal static partial class DefCatalogAnalyzer
             missingPostPatchCandidateCount,
             inactiveSourceCandidateCount,
             patchAffectedCandidateCount,
+            modCoveragePackageRecordCount = modCoverage.PackageRecordCount,
+            duplicateDiscoveredPackageIdCount = modCoverage.DuplicatePackageIdCount,
+            activePackagesWithoutDefSourcesCount = modCoverage.ActivePackagesWithoutDefSourcesCount,
+            activeAssemblyDllFileCount = modCoverage.ActiveAssemblyDllFileCount,
+            assemblyCatalogMatchedDllCount = modCoverage.AssemblyCatalogMatchedDllCount,
+            assemblyCatalogUnmatchedDllCount = modCoverage.AssemblyCatalogUnmatchedDllCount,
+            assemblyCatalogCount = modCoverage.AssemblyCatalogCount,
+            assemblyCatalogComplete = modCoverage.AssemblyCatalogComplete,
+            assemblyCatalogSha256 = modCoverage.AssemblyCatalogSha256,
             inactiveSourceCatalogComplete,
             inactiveSourceScope = "supplied-mod-roots-only",
             records = new
@@ -689,6 +712,7 @@ internal static partial class DefCatalogAnalyzer
                 patchEffects = new { fileName = Path.GetFileName(patchSimulation.PatchEffectsPath), bytes = patchEffectsEvidence.Bytes, sha256 = patchEffectsEvidence.Sha256, recordCount = patchSimulation.AppliedCount + patchSimulation.FailedCount + patchSimulation.UnsupportedCount + patchSimulation.SkippedCount },
                 defReferences = new { fileName = Path.GetFileName(resolutionsPath), bytes = resolutionsEvidence.Bytes, sha256 = resolutionsEvidence.Sha256, recordCount = candidateCount },
                 postPatchDefReferences = new { fileName = Path.GetFileName(postPatchResolutionsPath), bytes = postPatchResolutionsEvidence.Bytes, sha256 = postPatchResolutionsEvidence.Sha256, recordCount = candidateCount },
+                modCoverage = new { fileName = Path.GetFileName(modCoverage.Path), bytes = modCoverageEvidence.Bytes, sha256 = modCoverageEvidence.Sha256, recordCount = modCoverage.PackageRecordCount },
                 issues = new { fileName = Path.GetFileName(issuesPath), bytes = issuesEvidence.Bytes, sha256 = issuesEvidence.Sha256, recordCount = issues.Count }
             },
             evidenceLimitations = new[]
@@ -701,6 +725,8 @@ internal static partial class DefCatalogAnalyzer
                 "An incomplete active Def source catalog blocks patch simulation. A sequence that fails after earlier child mutations retains the known partial effects and is not classified as a no-op.",
                 "PatchOperationFindMod condition values are Mod display names, not PackageIds. Unmapped names that may represent DLC expansion labels are not inferred.",
                 "Post-patch candidate classifications use the static effective XML candidate set and inactive Mod source scan; they do not prove runtime DefDatabase resolution.",
+                "Mod assembly coverage is a hash-based comparison against the supplied, manifest-verified assembly catalogs. No DLL is loaded or executed; absence of a catalog match does not prove that an assembly is required or missing.",
+                "Inactive-source and package coverage are limited to the supplied Mod roots; they cannot establish completeness for unsupplied installation directories.",
                 "Field-name hints and serialized scalar values are candidates only; they do not prove that a field is a Def reference or that Scribe resolved it.",
                 "BackCompatibility, code-generated Defs, Harmony changes, runtime registration and actual DefDatabase lookup are not executed or verified."
             }
@@ -746,7 +772,14 @@ internal static partial class DefCatalogAnalyzer
         markdown.AppendLine("- Missing post-patch candidates: " + missingPostPatchCandidateCount);
         markdown.AppendLine("- Inactive-source-only candidates: " + inactiveSourceCandidateCount);
         markdown.AppendLine("- Patch-affected candidates: " + patchAffectedCandidateCount);
-        markdown.AppendLine("- Inactive source catalog complete: " + inactiveSourceCatalogComplete);
+        markdown.AppendLine("- Inactive source catalog complete for supplied Mod roots: " + inactiveSourceCatalogComplete);
+        markdown.AppendLine("- Mod coverage package records: " + modCoverage.PackageRecordCount);
+        markdown.AppendLine("- Duplicate discovered PackageIds: " + modCoverage.DuplicatePackageIdCount);
+        markdown.AppendLine("- Active packages without selected Def XML sources: " + modCoverage.ActivePackagesWithoutDefSourcesCount);
+        markdown.AppendLine("- Active Mod assembly DLL files: " + modCoverage.ActiveAssemblyDllFileCount);
+        markdown.AppendLine("- Assembly DLLs matched to supplied catalogs: " + modCoverage.AssemblyCatalogMatchedDllCount);
+        markdown.AppendLine("- Assembly DLLs not matched to supplied catalogs: " + modCoverage.AssemblyCatalogUnmatchedDllCount);
+        markdown.AppendLine("- Assembly catalogs supplied/verified: " + modCoverage.AssemblyCatalogCount + " / " + modCoverage.AssemblyCatalogComplete);
         markdown.AppendLine();
         markdown.AppendLine("## Output files");
         markdown.AppendLine("- Definitions: " + Path.GetFileName(definitionsPath));
@@ -756,6 +789,7 @@ internal static partial class DefCatalogAnalyzer
         markdown.AppendLine("- Patch effects: " + Path.GetFileName(patchSimulation.PatchEffectsPath));
         markdown.AppendLine("- Pre-patch save candidate correlations: " + Path.GetFileName(resolutionsPath));
         markdown.AppendLine("- Post-patch save candidate correlations: " + Path.GetFileName(postPatchResolutionsPath));
+        markdown.AppendLine("- Mod/Def/assembly coverage: " + Path.GetFileName(modCoverage.Path));
         markdown.AppendLine("- Issues: " + Path.GetFileName(issuesPath));
         markdown.AppendLine();
         markdown.AppendLine("## Evidence limits");
@@ -785,10 +819,14 @@ internal static partial class DefCatalogAnalyzer
             duplicateCandidateCount, missingCandidateCount, typeHintMismatchCount,
             uniquePostPatchCandidateCount, duplicatePostPatchCandidateCount,
             missingPostPatchCandidateCount, inactiveSourceCandidateCount, patchAffectedCandidateCount,
+            modCoverage.PackageRecordCount, modCoverage.DuplicatePackageIdCount,
+            modCoverage.ActivePackagesWithoutDefSourcesCount, modCoverage.ActiveAssemblyDllFileCount,
+            modCoverage.AssemblyCatalogMatchedDllCount, modCoverage.AssemblyCatalogUnmatchedDllCount,
+            modCoverage.AssemblyCatalogCount, modCoverage.AssemblyCatalogComplete,
             fullIndexPath, definitionsPath, patchOperationsPath,
             patchSimulation.EffectiveDefinitionsPath, patchSimulation.EffectiveDefinitionsXmlPath,
             patchSimulation.PatchEffectsPath, resolutionsPath, postPatchResolutionsPath,
-            issuesPath, manifestPath, markdownPath);
+            modCoverage.Path, issuesPath, manifestPath, markdownPath);
     }
 
     public static void SelfTest(string tempDirectory)
