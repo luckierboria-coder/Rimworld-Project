@@ -48,6 +48,13 @@ namespace MedievalStealth
                 component.SetRouteName(routeId, nameBuffer);
             y += 34f;
 
+            if (route.NodeCount < 2)
+            {
+                Widgets.Label(new Rect(0f, y, inRect.width, 28f),
+                    "MFSF_PatrolRouteNeedTwoNodes".Translate(route.NodeCount));
+                y += 30f;
+            }
+
             float buttonWidth = 112f;
             float gap = 6f;
             if (Widgets.ButtonText(new Rect(0f, y, buttonWidth, 28f),
