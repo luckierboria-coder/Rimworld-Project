@@ -19,6 +19,10 @@ namespace MedievalStealth
                 yield return Toils_Goto.GotoCell(TargetIndex.B, PathEndMode.OnCell);
                 yield return Observe();
             }
+            var finish = ToilMaker.MakeToil("MFSF_SearchFinish");
+            finish.defaultCompleteMode = ToilCompleteMode.Instant;
+            finish.initAction = () => MSFSightMapComponent.Get(pawn.Map)?.FinishLostContactSearch(pawn, job.count);
+            yield return finish;
         }
 
         private Toil Observe()
@@ -33,10 +37,5 @@ namespace MedievalStealth
             return toil;
         }
 
-        public override void Cleanup(JobCondition condition)
-        {
-            MSFSightMapComponent.Get(pawn.Map)?.FinishLostContactSearch(pawn, job.count);
-            base.Cleanup(condition);
-        }
     }
 }
