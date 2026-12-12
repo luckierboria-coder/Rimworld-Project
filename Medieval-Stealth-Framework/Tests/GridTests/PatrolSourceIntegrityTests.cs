@@ -43,6 +43,9 @@ internal static class PatrolSourceIntegrityTests
         string mapComponent = Read(root, "Medieval-Stealth-Framework/Source/Core/MSFPatrolMapComponent.cs");
         string route = Read(root, "Medieval-Stealth-Framework/Source/Core/MSFPatrolRoute.cs");
         string defOf = Read(root, "Medieval-Stealth-Framework/Source/Core/MSFDefOf.cs");
+        string assignment = Read(root, "Medieval-Stealth-Framework/Source/Core/MSFPatrolAssignment.cs");
+        string designator = Read(root, "Medieval-Stealth-Framework/Source/Work/Designator_MSFPatrolNode.cs");
+        string editor = Read(root, "Medieval-Stealth-Framework/Source/Work/Dialog_MSFPatrolRouteEditor.cs");
         string gizmos = Read(root, "Medieval-Stealth-Framework/Source/Patches/Patch_Pawn_GetGizmos.cs");
 
         Require(workGiver.Contains("class WorkGiver_Patrol : WorkGiver"),
@@ -62,6 +65,16 @@ internal static class PatrolSourceIntegrityTests
             "Coordinate routes, assignments and traversal state must be map-saved and executable.");
         Require(!defOf.Contains("MFSF_PatrolMarker"),
             "DefOf must not retain the obsolete physical marker.");
+        Require(assignment.Contains("List<int> routeIds") &&
+            assignment.Contains("draftedMode") && assignment.Contains("Scribe_Collections.Look"),
+            "Per-Pawn multi-route assignment and drafted mode must be persisted.");
+        Require(designator.Contains("InsertNode") && designator.Contains("DrawPreviewLine"),
+            "Coordinate Designator must support insertion and cursor preview.");
+        Require(editor.Contains("SplitRouteAt") && editor.Contains("SetNodeDwell") &&
+            editor.Contains("SetRoutePriority"),
+            "Route editor must expose split, per-node dwell and priority controls.");
+        Require(mapComponent.Contains("for (int priority = 4; priority >= 0; priority--)"),
+            "Route selection must evaluate high-priority tiers first.");
         Require(gizmos.Contains("StartDraftedPatrol") &&
             gizmos.Contains("StopDraftedPatrol"),
             "Drafted patrol must be exposed through the Pawn command UI.");
@@ -102,7 +115,7 @@ internal static class PatrolSourceIntegrityTests
         string chinese = Read(root, "Medieval-Stealth-Framework/1.7/Languages/ChineseSimplified/Keyed/MSF.xml");
         string[] requiredKeys = {
             "MFSF_RouteDefaultName", "MFSF_PatrolManage", "MFSF_PatrolRouteAddNode",
-            "MFSF_PatrolSplitAfter", "MFSF_DraftedPatrol", "MFSF_PatrolRouteNeedTwoNodes"
+            "MFSF_PatrolSplitAfter", "MFSF_DraftedPatrol", "MFSF_PatrolRouteNeedTwoNodes", "MFSF_PatrolNeedSecondNode"
         };
         foreach (string key in requiredKeys)
         {
