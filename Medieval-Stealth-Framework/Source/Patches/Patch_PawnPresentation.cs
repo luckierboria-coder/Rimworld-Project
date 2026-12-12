@@ -75,6 +75,28 @@ namespace MedievalStealth.Patches
     }
 
     [HarmonyPatch]
+    internal static class Patch_HostilePawnMouseSelection
+    {
+        private static MethodBase TargetMethod() =>
+            AccessTools.Method(typeof(Selector), "SelectableObjectsUnderMouse");
+        private static bool Prepare() =>
+            TargetMethod() is MethodInfo method && method.ReturnType == typeof(IEnumerable<object>);
+
+        private static void Postfix(ref IEnumerable<object> __result)
+        {
+            if (PawnPresentationPolicy.Enabled && __result != null)
+                __result = VisibleCandidates(__result);
+        }
+
+        private static IEnumerable<object> VisibleCandidates(IEnumerable<object> candidates)
+        {
+            foreach (var candidate in candidates)
+                if (candidate is not Pawn pawn || PawnPresentationPolicy.Allows(pawn))
+                    yield return candidate;
+        }
+    }
+
+    [HarmonyPatch]
     internal static class Patch_HostilePawnSelection
     {
         private static MethodBase TargetMethod() => AccessTools.Method(typeof(Selector), "SelectInternal");
