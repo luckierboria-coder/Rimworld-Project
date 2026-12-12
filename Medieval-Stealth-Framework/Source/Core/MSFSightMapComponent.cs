@@ -34,7 +34,7 @@ namespace MedievalStealth
             visible = explored = false;
             if (!Ready || faction == null || !InBounds(cell)) return false;
             int index = Index(cell);
-            var grid = registry.GridFor(faction.loadID);
+            if (!registry.TryGetGrid(faction.loadID, out var grid)) return true;
             visible = grid.IsVisible(index);
             explored = grid.IsExplored(index);
             return true;
