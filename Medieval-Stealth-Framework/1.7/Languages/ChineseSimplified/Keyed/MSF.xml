@@ -24,4 +24,7 @@
   <MFSF_FogScopeSettlement>其他据点地图</MFSF_FogScopeSettlement>
   <MFSF_FogScopeQuest>任务及遭遇地图</MFSF_FogScopeQuest>
   <MFSF_FogScopeOther>其他地图</MFSF_FogScopeOther>
+  <MFSF_ShareVisionWithAllies>与盟友共享视野</MFSF_ShareVisionWithAllies>
+  <MFSF_ShareVisionWithAlliesDesc>盟友观察者共享当前已确认的目标；中立阵营不共享。</MFSF_ShareVisionWithAlliesDesc>
+  <MFSF_FactionSharingRefresh>盟友关系刷新间隔：{0} tick</MFSF_FactionSharingRefresh>
 </LanguageData>
