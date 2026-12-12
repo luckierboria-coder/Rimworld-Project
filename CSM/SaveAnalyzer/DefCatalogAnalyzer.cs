@@ -26,6 +26,15 @@ internal sealed record DefCatalogInspectionResult(
     bool SourceCatalogComplete,
     bool PatchInventoryComplete,
     bool PatchEffectsApplied,
+    bool PatchEffectsSimulated,
+    bool PatchSimulationComplete,
+    int AppliedPatchOperationCount,
+    int FailedPatchOperationCount,
+    int UnsupportedPatchOperationCount,
+    int SkippedPatchOperationCount,
+    int EffectiveDefDefinitionCount,
+    int EffectiveUniqueDefNameCount,
+    int EffectiveDuplicateDefNameGroupCount,
     int DefFileCount,
     int DefDefinitionCount,
     int UniqueDefNameCount,
@@ -40,12 +49,15 @@ internal sealed record DefCatalogInspectionResult(
     string IndexArchivePath,
     string DefinitionsPath,
     string PatchOperationsPath,
+    string EffectiveDefinitionsPath,
+    string EffectiveDefinitionsXmlPath,
+    string PatchEffectsPath,
     string ResolutionsPath,
     string IssuesPath,
     string ManifestPath,
     string MarkdownPath);
 
-internal static class DefCatalogAnalyzer
+internal static partial class DefCatalogAnalyzer
 {
     private sealed record ModRoot(string PackageId, string? ModName, string Path, string AboutSha256);
     private sealed record ContentFolder(string RelativePath, string FullPath);
@@ -152,6 +164,7 @@ internal static class DefCatalogAnalyzer
         var patchFileCount = 0;
         var patchOperationCount = 0;
         var activeSeen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var activeContentFolders = new List<(ModRoot Root, ContentFolder Folder, int PackageOrder)>();
 
         using (var definitionsWriter = new StreamWriter(definitionsPath, false, new UTF8Encoding(false)))
         using (var patchesWriter = new StreamWriter(patchOperationsPath, false, new UTF8Encoding(false)))
@@ -194,6 +207,7 @@ internal static class DefCatalogAnalyzer
                 var contentFolders = ResolveContentFolders(root, gameVersion, issues, ref sourceCatalogComplete);
                 foreach (var folder in contentFolders)
                 {
+                    activeContentFolders.Add((root, folder, packageOrder));
                     var defsDirectory = Path.Combine(folder.FullPath, "Defs");
                     if (Directory.Exists(defsDirectory))
                     {
@@ -251,6 +265,9 @@ internal static class DefCatalogAnalyzer
                 }
             }
         }
+
+        var patchSimulation = SimulatePatchOperations(activeContentFolders, prefix);
+        issues.AddRange(patchSimulation.Issues);
 
         var duplicateDefNameGroupCount = definitionsByName.Values.Count(items => items.Count > 1);
         var uniqueDefNameCount = definitionsByName.Count;
