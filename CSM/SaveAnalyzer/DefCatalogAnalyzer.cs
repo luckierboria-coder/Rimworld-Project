@@ -397,6 +397,9 @@ internal static partial class DefCatalogAnalyzer
         var patchesEvidence = Evidence(patchOperationsPath);
         var resolutionsEvidence = Evidence(resolutionsPath);
         var issuesEvidence = Evidence(issuesPath);
+        var effectiveDefinitionsEvidence = Evidence(patchSimulation.EffectiveDefinitionsPath);
+        var effectiveDefinitionsXmlEvidence = Evidence(patchSimulation.EffectiveDefinitionsXmlPath);
+        var patchEffectsEvidence = Evidence(patchSimulation.PatchEffectsPath);
         var manifest = new
         {
             schemaVersion = 1,
@@ -421,6 +424,15 @@ internal static partial class DefCatalogAnalyzer
             sourceCatalogComplete,
             patchInventoryComplete,
             patchEffectsApplied = false,
+            patchEffectsSimulated = patchSimulation.SimulatedAny,
+            patchSimulationComplete = patchSimulation.Complete,
+            appliedPatchOperationCount = patchSimulation.AppliedCount,
+            failedPatchOperationCount = patchSimulation.FailedCount,
+            unsupportedPatchOperationCount = patchSimulation.UnsupportedCount,
+            skippedPatchOperationCount = patchSimulation.SkippedCount,
+            effectiveDefDefinitionCount = patchSimulation.EffectiveDefinitionCount,
+            effectiveUniqueDefNameCount = patchSimulation.EffectiveUniqueDefNameCount,
+            effectiveDuplicateDefNameGroupCount = patchSimulation.EffectiveDuplicateDefNameGroupCount,
             effectiveDefDatabaseVerified = false,
             defFileCount,
             defDefinitionCount = definitionCount,
@@ -437,6 +449,9 @@ internal static partial class DefCatalogAnalyzer
             {
                 definitions = new { fileName = Path.GetFileName(definitionsPath), bytes = definitionsEvidence.Bytes, sha256 = definitionsEvidence.Sha256, recordCount = definitionCount },
                 patchOperations = new { fileName = Path.GetFileName(patchOperationsPath), bytes = patchesEvidence.Bytes, sha256 = patchesEvidence.Sha256, recordCount = patchOperationCount },
+                effectiveDefinitions = new { fileName = Path.GetFileName(patchSimulation.EffectiveDefinitionsPath), bytes = effectiveDefinitionsEvidence.Bytes, sha256 = effectiveDefinitionsEvidence.Sha256, recordCount = patchSimulation.EffectiveDefinitionCount },
+                effectiveDefinitionsXml = new { fileName = Path.GetFileName(patchSimulation.EffectiveDefinitionsXmlPath), bytes = effectiveDefinitionsXmlEvidence.Bytes, sha256 = effectiveDefinitionsXmlEvidence.Sha256 },
+                patchEffects = new { fileName = Path.GetFileName(patchSimulation.PatchEffectsPath), bytes = patchEffectsEvidence.Bytes, sha256 = patchEffectsEvidence.Sha256, recordCount = patchSimulation.AppliedCount + patchSimulation.FailedCount + patchSimulation.UnsupportedCount + patchSimulation.SkippedCount },
                 defReferences = new { fileName = Path.GetFileName(resolutionsPath), bytes = resolutionsEvidence.Bytes, sha256 = resolutionsEvidence.Sha256, recordCount = candidateCount },
                 issues = new { fileName = Path.GetFileName(issuesPath), bytes = issuesEvidence.Bytes, sha256 = issuesEvidence.Sha256, recordCount = issues.Count }
             },
@@ -445,7 +460,10 @@ internal static partial class DefCatalogAnalyzer
                 "The source catalog contains direct XML Def declarations from the supplied active Mod roots; it is not the runtime DefDatabase.",
                 "ModsConfig load order is preserved and compared with the save's embedded meta/modIds list. Missing or ambiguous package roots make the source catalog incomplete.",
                 "loadFolders.xml content is selected only when an explicit game version is supplied; version-folder selection is not guessed.",
-                "PatchOperation XML is inventoried but not applied in this increment. Any patch file means post-patch effects remain unknown.",
+                "The safe C.2.1 PatchOperation subset is simulated against an in-memory aggregate Def XML document; source files are never modified and this is not game-runtime patch execution.",
+                "Unsupported conditional, sequence, FindMod, AddModExtension, MayRequire and custom patch operations are preserved as unresolved. Simulation stops after an unsupported operation because its possible effects could invalidate later results.",
+                "A failed supported operation is recorded as a known no-op; a complete simulation flag is false when unsupported or unreadable effects remain.",
+                "PatchOperationFindMod condition values are Mod display names, not PackageIds. DLC expansion labels are not inferred in C.2.1.",
                 "Field-name hints and serialized scalar values are candidates only; they do not prove that a field is a Def reference or that Scribe resolved it.",
                 "BackCompatibility, code-generated Defs, Harmony changes, runtime registration and actual DefDatabase lookup are not executed or verified."
             }
