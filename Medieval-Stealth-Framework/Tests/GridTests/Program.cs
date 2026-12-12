@@ -103,3 +103,27 @@ Require(restoredGrid.IsExplored(62), "Invalid snapshot must not destroy memory")
 Console.WriteLine("MFSF exploration snapshot: round-trip, merge, partial restore and invalid input checks passed.");
 
 PerceptionTests.Run();
+
+var chunkQueue = new FogChunkQueue(33, 35, 16);
+Require(chunkQueue.Count == 9, "Partial edge chunks");
+chunkQueue.MarkCell(0);
+chunkQueue.MarkCell(15);
+chunkQueue.MarkCell(16);
+chunkQueue.MarkCell(34 * 33 + 32);
+Require(chunkQueue.Pending == 3, "Deduplication");
+Require(chunkQueue.TryTake(out int chunk) && chunk == 0, "FIFO first");
+chunkQueue.MarkCell(0);
+Require(chunkQueue.TryTake(out chunk) && chunk == 1, "FIFO next");
+Require(chunkQueue.TryTake(out chunk) && chunk == 8, "Edge chunk");
+chunkQueue.Bounds(chunk, out int cx, out int cz, out int cw, out int ch);
+Require(cx == 32 && cz == 32 && cw == 1 && ch == 3, "Clipped edge bounds");
+Require(chunkQueue.TryTake(out chunk) && chunk == 0, "Requeue after consume");
+Require(!chunkQueue.TryTake(out _), "Empty queue");
+chunkQueue.MarkAll();
+chunkQueue.MarkAll();
+Require(chunkQueue.Pending == 9, "Whole-map initialization coalesces");
+Require(FogChunkQueue.Alpha(true, false, false, 150) == 0, "Vanilla fog preserved");
+Require(FogChunkQueue.Alpha(false, true, true, 150) == 0, "Visible");
+Require(FogChunkQueue.Alpha(false, false, true, 150) == 150, "Explored");
+Require(FogChunkQueue.Alpha(false, false, false, 150) == 255, "Unknown");
+Console.WriteLine("MFSF fog chunk queue: edge bounds, FIFO, deduplication and visibility states passed.");
