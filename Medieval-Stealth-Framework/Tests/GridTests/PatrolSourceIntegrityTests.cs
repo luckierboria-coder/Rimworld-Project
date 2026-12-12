@@ -49,6 +49,7 @@ internal static class PatrolSourceIntegrityTests
         string gizmos = Read(root, "Medieval-Stealth-Framework/Source/Patches/Patch_Pawn_GetGizmos.cs");
         string settings = Read(root, "Medieval-Stealth-Framework/Source/Mod/MedievalStealthSettings.cs");
         string targetPatch = Read(root, "Medieval-Stealth-Framework/Source/Patches/Patch_AttackTargetFinder_BestAttackTarget.cs");
+        string manualTargetPatch = Read(root, "Medieval-Stealth-Framework/Source/Patches/Patch_TargetingParameters_CanTarget.cs");
 
         Require(workGiver.Contains("class WorkGiver_Patrol : WorkGiver"),
             "Patrol WorkGiver must use the non-scanning WorkGiver base.");
@@ -96,6 +97,10 @@ internal static class PatrolSourceIntegrityTests
             targetPatch.Contains("IsFactionContactConfirmed") &&
             !targetPatch.Contains("__result = null"),
             "Combat concealment must filter candidates before vanilla scoring and preserve other validators.");
+        Require(manualTargetPatch.Contains("FloatMenuMakerMap.makingFor") &&
+            manualTargetPatch.Contains("IsHostileAttackQuery") &&
+            manualTargetPatch.Contains("IsFactionContactConfirmed"),
+            "Manual drafted attack target queries must be filtered without changing rescue/arrest targeting.");
 
         string[] forbidden = {
             "MFSF_PatrolMarker",
