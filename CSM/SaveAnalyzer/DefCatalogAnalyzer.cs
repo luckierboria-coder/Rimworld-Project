@@ -651,7 +651,7 @@ internal static partial class DefCatalogAnalyzer
         if (!effectiveXml.Contains("<MarketValue>12</MarketValue>", StringComparison.Ordinal) ||
             !effectiveXml.Contains("<label>patched</label>", StringComparison.Ordinal) ||
             !effectiveXml.Contains("<description>inserted</description>", StringComparison.Ordinal) ||
-            !effectiveXml.Contains("ParentName=\\"CSMBase\\"", StringComparison.Ordinal) ||
+            !effectiveXml.Contains("ParentName=\"CSMBase\"", StringComparison.Ordinal) ||
             effectiveXml.Contains("<obsolete>", StringComparison.Ordinal) ||
             effectStatuses.Count != 6 || effectStatuses.Count(status => status == "applied-static-simulation") != 5 ||
             effectStatuses.Count(status => status == "unsupported-patch-operation") != 1)
