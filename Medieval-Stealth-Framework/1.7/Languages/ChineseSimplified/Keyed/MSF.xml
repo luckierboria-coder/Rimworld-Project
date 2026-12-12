@@ -39,4 +39,33 @@
   <MFSF_PatrolReport>正在沿分配的路线巡逻。</MFSF_PatrolReport>
   <MFSF_WorkPatrolDesc>在已放置的巡逻点之间执行常规巡逻。</MFSF_WorkPatrolDesc>
   <MFSF_RouteDefaultName>路线 {0}</MFSF_RouteDefaultName>
+  <MFSF_RouteDefaultName>路线 {0}</MFSF_RouteDefaultName>
+  <MFSF_PatrolManage>巡逻路线</MFSF_PatrolManage>
+  <MFSF_PatrolManageDesc>为该殖民者分配和编辑坐标巡逻路线。</MFSF_PatrolManageDesc>
+  <MFSF_PatrolRouteCreate>新建并分配路线</MFSF_PatrolRouteCreate>
+  <MFSF_PatrolAssign>将该 Pawn 分配到此路线</MFSF_PatrolAssign>
+  <MFSF_PatrolUnassign>将该 Pawn 从路线中移除</MFSF_PatrolUnassign>
+  <MFSF_PatrolRouteEdit>编辑路线及节点</MFSF_PatrolRouteEdit>
+  <MFSF_PatrolRouteAddNode>添加路线节点</MFSF_PatrolRouteAddNode>
+  <MFSF_PatrolRouteAddNodeDesc>按顺序点击可站立的地图格子。不会创建任何地图实体。</MFSF_PatrolRouteAddNodeDesc>
+  <MFSF_PatrolCellNotStandable>请选择可站立的格子。</MFSF_PatrolCellNotStandable>
+  <MFSF_PatrolNodeDuplicate>该格子已经存在于路线中。</MFSF_PatrolNodeDuplicate>
+  <MFSF_PatrolNodeAddFailed>无法添加巡逻节点。</MFSF_PatrolNodeAddFailed>
+  <MFSF_PatrolEditorTitle>巡逻路线：{0}</MFSF_PatrolEditorTitle>
+  <MFSF_PatrolRouteName>路线名称</MFSF_PatrolRouteName>
+  <MFSF_PatrolSaveName>保存名称</MFSF_PatrolSaveName>
+  <MFSF_PatrolUndoNode>撤销最后节点</MFSF_PatrolUndoNode>
+  <MFSF_PatrolRouteMode>模式：{0}</MFSF_PatrolRouteMode>
+  <MFSF_PatrolModeLoop>循环</MFSF_PatrolModeLoop>
+  <MFSF_PatrolModePingPong>往返</MFSF_PatrolModePingPong>
+  <MFSF_PatrolRoutePriority>路线优先级：{0}</MFSF_PatrolRoutePriority>
+  <MFSF_PatrolRouteColor>颜色：{0}</MFSF_PatrolRouteColor>
+  <MFSF_PatrolRouteDefaultDwell>默认停留：{0} tick</MFSF_PatrolRouteDefaultDwell>
+  <MFSF_PatrolInheritGlobal>使用全局默认值</MFSF_PatrolInheritGlobal>
+  <MFSF_PatrolDeleteRoute>删除路线</MFSF_PatrolDeleteRoute>
+  <MFSF_PatrolNodeRow>节点 {0}：（{1}，{2}）</MFSF_PatrolNodeRow>
+  <MFSF_PatrolInsertAfter>在此后插入</MFSF_PatrolInsertAfter>
+  <MFSF_PatrolNodeDwell>停留：{0}</MFSF_PatrolNodeDwell>
+  <MFSF_PatrolInherit>继承</MFSF_PatrolInherit>
+  <MFSF_PatrolRemoveNode>删除</MFSF_PatrolRemoveNode>
 </LanguageData>
