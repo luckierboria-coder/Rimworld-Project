@@ -9,7 +9,7 @@ namespace MedievalStealth
     {
         private readonly MSFPatrolMapComponent component;
         private readonly int routeId;
-        private readonly Vector2 scrollPosition;
+        private Vector2 scrollPosition;
         private string nameBuffer;
 
         private static readonly int[] DwellOptions = { -1, 0, 60, 180, 300, 600 };
@@ -92,8 +92,7 @@ namespace MedievalStealth
             float rowHeight = 38f;
             Rect viewRect = new Rect(0f, 0f, outRect.width - 18f,
                 Mathf.Max(outRect.height, route.NodeCount * rowHeight));
-            Vector2 scroll = scrollPosition;
-            Widgets.BeginScrollView(outRect, ref scroll, viewRect);
+            Widgets.BeginScrollView(outRect, ref scrollPosition, viewRect);
             for (int i = 0; i < route.NodeCount; i++)
             {
                 float rowY = i * rowHeight;
