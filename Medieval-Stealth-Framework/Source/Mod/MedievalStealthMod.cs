@@ -47,6 +47,11 @@ namespace MedievalStealth
             listing.Label("MSF_Settings_ViewRange".Translate(Settings.ViewRange.ToString("0")));
             Settings.ViewRange = listing.Slider(Settings.ViewRange, 8f, 40f);
 
+            listing.Gap();
+            listing.CheckboxLabeled("MFSF_FogPreview".Translate(), ref Settings.ExperimentalFogOverlay,
+                "MFSF_FogPreviewDesc".Translate());
+            listing.Label("MFSF_KnownFogAlpha".Translate(Settings.KnownFogAlpha));
+            Settings.KnownFogAlpha = Mathf.RoundToInt(listing.Slider(Settings.KnownFogAlpha, 0f, 255f));
             listing.End();
         }
     }
