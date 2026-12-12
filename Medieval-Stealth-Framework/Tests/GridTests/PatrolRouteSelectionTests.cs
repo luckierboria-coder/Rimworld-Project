@@ -54,6 +54,25 @@ internal static class PatrolRouteSelectionTests
         Require(PatrolRouteTraversalPolicy.TryNextIndex(3, 0, -1,
             MSFPatrolLoopMode.PingPong, out next, out direction) &&
             next == 1 && direction == 1, "Ping-pong reverses at the beginning.");
-        Console.WriteLine("MFSF patrol selection/traversal: priority, current-route retention, nearest-node entry, deterministic ties, unreachable filtering, Loop and PingPong passed.");
+
+        bool[] pingPongReachable = { true, false, false, false };
+        Require(PatrolRouteTraversalPolicy.TryNextReachableIndex(4, 1, 1,
+            MSFPatrolLoopMode.PingPong, index => pingPongReachable[index],
+            out next, out direction) && next == 0 && direction == -1,
+            "Ping-pong must traverse the full out-and-back route when skipping blocked nodes.");
+
+        bool[] loopReachable = { false, false, true };
+        Require(PatrolRouteTraversalPolicy.TryNextReachableIndex(3, 0, 1,
+            MSFPatrolLoopMode.Loop, index => loopReachable[index],
+            out next, out direction) && next == 2 && direction == 1,
+            "Loop must skip blocked nodes and reach a later node.");
+
+        bool[] onlyCurrentReachable = { false, true, false };
+        Require(!PatrolRouteTraversalPolicy.TryNextReachableIndex(3, 1, 1,
+            MSFPatrolLoopMode.PingPong, index => onlyCurrentReachable[index],
+            out next, out direction),
+            "Traversal must stop rather than idle-loop on the current node when all other nodes are blocked.");
+
+        Console.WriteLine("MFSF patrol selection/traversal: priority, current-route retention, nearest-node entry, deterministic ties, unreachable filtering, Loop, PingPong and bounded blocked-node skipping passed.");
     }
 }
