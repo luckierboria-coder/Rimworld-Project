@@ -30,6 +30,7 @@ internal static partial class DefCatalogAnalyzer
         IReadOnlyList<ModRoot> discoveredRoots,
         IReadOnlyList<string> embeddedModIds,
         IReadOnlyList<string> activeModIds,
+        bool loadOrderMatchesConfig,
         IReadOnlyList<(ModRoot Root, ContentFolder Folder, int PackageOrder)> activeContentFolders,
         IReadOnlyList<string> assemblyCatalogPaths,
         string outputPrefix,
@@ -119,6 +120,8 @@ internal static partial class DefCatalogAnalyzer
                 StringComparer.OrdinalIgnoreCase);
         var activeSet = new HashSet<string>(activeModIds, StringComparer.OrdinalIgnoreCase);
         var saveSet = new HashSet<string>(embeddedModIds, StringComparer.OrdinalIgnoreCase);
+        var duplicateSaveSet = new HashSet<string>(FindDuplicates(embeddedModIds), StringComparer.OrdinalIgnoreCase);
+        var duplicateConfigSet = new HashSet<string>(FindDuplicates(activeModIds), StringComparer.OrdinalIgnoreCase);
         var packageIds = activeModIds.Concat(discoveredRoots.Select(root => root.PackageId))
             .Where(packageId => !string.IsNullOrWhiteSpace(packageId))
             .Distinct(StringComparer.OrdinalIgnoreCase)
@@ -282,8 +285,13 @@ internal static partial class DefCatalogAnalyzer
                     active = isActive,
                     packageOrder = isActive ? activeModIds.ToList().FindIndex(id =>
                         id.Equals(packageId, StringComparison.OrdinalIgnoreCase)) : (int?)null,
+                    saveEmbeddedOrder = saveSet.Contains(packageId) ? embeddedModIds.ToList().FindIndex(id =>
+                        id.Equals(packageId, StringComparison.OrdinalIgnoreCase)) : (int?)null,
                     presentInSaveEmbeddedList = saveSet.Contains(packageId),
                     presentInModsConfig = isActive,
+                    duplicateInSaveEmbeddedList = duplicateSaveSet.Contains(packageId),
+                    duplicateInModsConfig = duplicateConfigSet.Contains(packageId),
+                    loadOrderMatchesConfig,
                     rootStatus,
                     rootMatchCount = rootCandidates.Count,
                     duplicatePackageId = rootCandidates.Count > 1,
