@@ -334,3 +334,18 @@ Outputs:
 A unique name match is not a verified DefDatabase lookup. The save values are still scalar/field-name candidates; the analyzer does not execute Scribe, apply PatchOperations, run BackCompatibility or validate runtime DefDatabase registration. Patch effects are deliberately left unknown until M1.6-C.2.
 
 For `PatchOperationFindMod`, the `<mods>` values are Mod display names rather than PackageIds. C.1 therefore records both the `packageId` and the About `<name>`, and stores FindMod conditions as `ConditionModNames`; it does not mislabel them as PackageIds or apply the condition. DLC expansion labels and custom patch classes remain for C.2/C.3 review. The operation semantics reference used for the next increment is the [RimWorld 1.7 XML patching guide](https://github.com/Kon-on/rimworld-modding-skill/blob/master/references/04-xml-patching.md), tested by that guide against 1.7.4981; exact 1.7.4985 assemblies are still required for final target-build verification.
+
+### M1.6-C.2 — Static PatchOperation simulation
+
+`inspect-defs` now emits an in-memory effective Def XML candidate set and `*.patch-effects.jsonl`. It never writes to source Mod files and never executes game code.
+
+The safe static subset currently includes:
+
+- Node operations: `PatchOperationAdd`, `Replace`, `Remove`, `Insert`, `SetName`.
+- Attribute operations: `AttributeAdd`, `AttributeSet`, `AttributeRemove`.
+- Control operations: `Sequence` (ordered, stops at first failed/unsupported child), `Conditional` (XPath `match`/`nomatch`), and `Test`.
+- `FindMod` compares values in `<mods><li>…</li></mods>` against Mod **display names** from supplied Mod roots, not PackageIds. A known installed but inactive Mod selects `nomatch`. If a name is not mapped to a supplied Mod root, the result remains unsupported/unresolved because it may be a DLC expansion label or otherwise unavailable identity. DLC labels are not guessed.
+
+Each top-level patch effect records package/load order, source file hash, operation class, XPath, status, affected DefNames, before/after hashes and nested child effects. An unsupported or unreadable effect blocks later operations in the aggregate simulation; later operations are recorded as skipped rather than applied against potentially incorrect state. `MayRequire`/`MayRequireAnyOf`, `AddModExtension`, custom operation classes and other unimplemented semantics remain unresolved. The output is a static candidate, not proof of runtime PatchOperation or DefDatabase behavior.
+
+The synthetic Def catalog fixture covers sequence order and child tracing, Conditional match and nomatch branches, Test, FindMod active and known-inactive Mod branches, and fail-closed handling of an unmapped expansion label. Linux synthetic tests passed in GitHub Actions run `48939089411`; Windows validation is pending.
