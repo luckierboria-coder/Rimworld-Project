@@ -13,4 +13,7 @@
   <MSF_Settings_ViewRange>Base view range: {0} cells</MSF_Settings_ViewRange>
   <MSF_Gizmo_Sneak>Sneak</MSF_Gizmo_Sneak>
   <MSF_Gizmo_SneakDesc>Move more slowly and become harder to detect visually.</MSF_Gizmo_SneakDesc>
+  <MFSF_FogPreview>Experimental tactical fog preview</MFSF_FogPreview>
+  <MFSF_FogPreviewDesc>Visual overlay only. Enemy objects, live building changes and orders are not hidden yet. Not a complete fog-of-war mode.</MFSF_FogPreviewDesc>
+  <MFSF_KnownFogAlpha>Explored-area fog opacity: {0}/255</MFSF_KnownFogAlpha>
 </LanguageData>
