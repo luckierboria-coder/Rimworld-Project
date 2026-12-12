@@ -47,6 +47,8 @@ internal static class PatrolSourceIntegrityTests
         string designator = Read(root, "Medieval-Stealth-Framework/Source/Work/Designator_MSFPatrolNode.cs");
         string editor = Read(root, "Medieval-Stealth-Framework/Source/Work/Dialog_MSFPatrolRouteEditor.cs");
         string gizmos = Read(root, "Medieval-Stealth-Framework/Source/Patches/Patch_Pawn_GetGizmos.cs");
+        string settings = Read(root, "Medieval-Stealth-Framework/Source/Mod/MedievalStealthSettings.cs");
+        string targetPatch = Read(root, "Medieval-Stealth-Framework/Source/Patches/Patch_AttackTargetFinder_BestAttackTarget.cs");
 
         Require(workGiver.Contains("class WorkGiver_Patrol : WorkGiver"),
             "Patrol WorkGiver must use the non-scanning WorkGiver base.");
@@ -78,6 +80,14 @@ internal static class PatrolSourceIntegrityTests
         Require(gizmos.Contains("StartDraftedPatrol") &&
             gizmos.Contains("StopDraftedPatrol"),
             "Drafted patrol must be exposed through the Pawn command UI.");
+        Require(settings.Contains("ExperimentalCombatTargeting = false") &&
+            settings.Contains("experimentalCombatTargeting"),
+            "Combat targeting must remain opt-in and save-backed.");
+        Require(targetPatch.Contains("validator = thing =>") &&
+            targetPatch.Contains("previous(thing)") &&
+            targetPatch.Contains("IsFactionContactConfirmed") &&
+            !targetPatch.Contains("__result = null"),
+            "Combat concealment must filter candidates before vanilla scoring and preserve other validators.");
 
         string[] forbidden = {
             "MFSF_PatrolMarker",
@@ -115,7 +125,7 @@ internal static class PatrolSourceIntegrityTests
         string chinese = Read(root, "Medieval-Stealth-Framework/1.7/Languages/ChineseSimplified/Keyed/MSF.xml");
         string[] requiredKeys = {
             "MFSF_RouteDefaultName", "MFSF_PatrolManage", "MFSF_PatrolRouteAddNode",
-            "MFSF_PatrolSplitAfter", "MFSF_DraftedPatrol", "MFSF_PatrolRouteNeedTwoNodes", "MFSF_PatrolNeedSecondNode"
+            "MFSF_PatrolSplitAfter", "MFSF_DraftedPatrol", "MFSF_PatrolRouteNeedTwoNodes", "MFSF_PatrolNeedSecondNode", "MFSF_CombatTargeting", "MFSF_CombatTargetingDesc"
         };
         foreach (string key in requiredKeys)
         {
