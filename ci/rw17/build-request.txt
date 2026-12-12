@@ -1,3 +1,3 @@
-# MFSF tactical fog render preview.
+# MFSF live faction contacts integration.
 Medieval-Stealth-Framework/Source/MedievalStealth.csproj
-# build-request-revision: 20906c6ddf385bf9ccb0f11f286b6bd7af561ec2
+# build-request-revision: ec7b5378076003001d2c9c994b1a83a90d755f69
