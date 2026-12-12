@@ -2,7 +2,7 @@ using System.Collections.Generic;
 
 namespace MedievalStealth
 {
-    internal enum MSFPatrolLoopMode : byte
+    public enum MSFPatrolLoopMode : byte
     {
         Loop,
         PingPong
