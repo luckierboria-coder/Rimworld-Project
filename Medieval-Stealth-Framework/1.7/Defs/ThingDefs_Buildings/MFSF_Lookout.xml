@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <!-- Prototype visual uses a vanilla stool texture pending original art. -->
+  <ThingDef ParentName="BuildingBase">
+    <defName>MFSF_LookoutPost</defName>
+    <label>lookout post</label>
+    <description>A staffed reconnaissance post. The guard observes nearby terrain and accumulates contacts without extending weapon line of sight.</description>
+    <thingClass>Building</thingClass>
+    <graphicData>
+      <texPath>Things/Building/Furniture/Stool</texPath>
+      <graphicClass>Graphic_Single</graphicClass>
+      <drawSize>(1,1)</drawSize>
+    </graphicData>
+    <size>(1,1)</size>
+    <rotatable>false</rotatable>
+    <tickerType>Normal</tickerType>
+    <passability>Standable</passability>
+    <fillPercent>0.15</fillPercent>
+    <designationCategory>Security</designationCategory>
+    <statBases>
+      <MaxHitPoints>120</MaxHitPoints>
+      <WorkToBuild>800</WorkToBuild>
+      <Flammability>1</Flammability>
+      <Mass>8</Mass>
+    </statBases>
+    <costList>
+      <WoodLog>45</WoodLog>
+    </costList>
+    <comps>
+      <li Class="MedievalStealth.CompProperties_MSFLookout" />
+    </comps>
+  </ThingDef>
+</Defs>

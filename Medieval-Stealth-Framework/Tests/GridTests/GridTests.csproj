@@ -17,6 +17,7 @@
     <Compile Include="../../Source/Core/NoisePolicy.cs" Link="NoisePolicy.cs" />
     <Compile Include="../../Source/Core/LostContactSearchPolicy.cs" Link="LostContactSearchPolicy.cs" />
     <Compile Include="../../Source/Core/RaidNoticePolicy.cs" Link="RaidNoticePolicy.cs" />
+    <Compile Include="../../Source/Core/LookoutStaffingPolicy.cs" Link="LookoutStaffingPolicy.cs" />
     <Compile Include="../../Source/Core/FogChunkQueue.cs" Link="FogChunkQueue.cs" />
     <Compile Include="../../Source/Core/FactionContactIndex.cs" Link="FactionContactIndex.cs" />
       <Compile Include="../../Source/Core/FogMapScopePolicy.cs" Link="FogMapScopePolicy.cs" />

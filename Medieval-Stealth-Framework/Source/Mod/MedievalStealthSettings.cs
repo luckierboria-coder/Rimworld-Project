@@ -50,6 +50,11 @@ namespace MedievalStealth
         public bool ExperimentalCombatTargeting = false;
         public bool ExperimentalLostContactSearch = false;
         public bool ExperimentalDelayedRaidNotice = false;
+        public bool ExperimentalLookout = false;
+        public int LookoutRadius = 40;
+        public float LookoutEfficiency = 1.5f;
+        public bool LookoutPenetrateWalls = true;
+        public int LookoutShiftTicks = 2500;
         public bool RaidNoticePause = true;
         public bool RaidNoticeShowFaction = true;
         public bool RaidNoticeOriginalText = false;
@@ -146,6 +151,11 @@ namespace MedievalStealth
             Scribe_Values.Look(ref ExperimentalCombatTargeting, "experimentalCombatTargeting", false);
             Scribe_Values.Look(ref ExperimentalLostContactSearch, "experimentalLostContactSearch", false);
             Scribe_Values.Look(ref ExperimentalDelayedRaidNotice, "experimentalDelayedRaidNotice", false);
+            Scribe_Values.Look(ref ExperimentalLookout, "experimentalLookout", false);
+            Scribe_Values.Look(ref LookoutRadius, "lookoutRadius", 40);
+            Scribe_Values.Look(ref LookoutEfficiency, "lookoutEfficiency", 1.5f);
+            Scribe_Values.Look(ref LookoutPenetrateWalls, "lookoutPenetrateWalls", true);
+            Scribe_Values.Look(ref LookoutShiftTicks, "lookoutShiftTicks", 2500);
             Scribe_Values.Look(ref RaidNoticePause, "raidNoticePause", true);
             Scribe_Values.Look(ref RaidNoticeShowFaction, "raidNoticeShowFaction", true);
             Scribe_Values.Look(ref RaidNoticeOriginalText, "raidNoticeOriginalText", false);

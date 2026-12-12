@@ -150,6 +150,14 @@ internal static class PatrolSourceIntegrityTests
             sightComponent.Contains("FacilitySees(facility, target)") &&
             sightComponent.Contains("pawnIndex.QueryBounded(origin.x, origin.z, state.Radius, 256"),
             "Facilities must use hard opacity, shared detection rates, bounded local candidates and live contact checks.");
+        string lookout = Read(root, "Medieval-Stealth-Framework/Source/Facilities/CompLookout.cs");
+        string lookoutJob = Read(root, "Medieval-Stealth-Framework/Source/Work/JobDriver_ManLookout.cs");
+        Require(lookout.Contains("JobDefOf.Goto") && lookout.Contains("RegisterSensingFacility") &&
+            lookout.Contains("WithdrawFacility") && lookout.Contains("Scribe_References.Look(ref guard") &&
+            lookoutJob.Contains("pawn.Reserve(") && lookoutJob.Contains("Toils_Goto.GotoCell") &&
+            !lookout.Contains("TryStartCastOn") && !lookout.Contains("TryCastShot") &&
+            !lookout.Contains("GenSight.LineOfSight"),
+            "Lookout staffing must use vanilla order, reservation and shared sight; no weapon LOS bypass.");
         string movementPatch = Read(root, "Medieval-Stealth-Framework/Source/Patches/Patch_Pawn_TicksPerMove.cs");
         Require(movementPatch.Contains("typeof(bool)") && movementPatch.Contains("typeof(float)") &&
             movementPatch.Contains("SneakMovementPolicy.Apply") && !movementPatch.Contains("Prepare() => false"),
@@ -217,6 +225,7 @@ internal static class PatrolSourceIntegrityTests
         requiredKeys = requiredKeys.Concat(new[] { "MFSF_ExperimentalMeleeContact", "MFSF_ExperimentalMeleeContactDesc", "MFSF_MeleeContactRadius", "MFSF_MeleeContactTicks", "MFSF_NoiseExplosionRadius", "MFSF_NoiseDoorRadius" }).ToArray();
         requiredKeys = requiredKeys.Concat(new[] { "MFSF_ExperimentalLostContactSearch", "MFSF_ExperimentalLostContactSearchDesc", "MFSF_LostContactSearchTicks", "MFSF_LostContactCooldownTicks", "MFSF_LostContactSearchRadius", "MFSF_LostContactDwellTicks", "MFSF_LostContactSearchReport" }).ToArray();
         requiredKeys = requiredKeys.Concat(new[] { "MFSF_ExperimentalDelayedRaidNotice", "MFSF_ExperimentalDelayedRaidNoticeDesc", "MFSF_RaidNoticePause", "MFSF_RaidNoticeShowFaction", "MFSF_RaidNoticeOriginalText", "MFSF_RaidNoticeOriginalTextDesc", "MFSF_RaidNoticeIntervalTicks", "MFSF_RaidNoticeRetentionTicks", "MFSF_RaidDiscoveredLabel", "MFSF_RaidDiscoveredText", "MFSF_RaidDiscoveredFaction" }).ToArray();
+        requiredKeys = requiredKeys.Concat(new[] { "MFSF_ExperimentalLookout", "MFSF_ExperimentalLookoutDesc", "MFSF_LookoutRadius", "MFSF_LookoutEfficiency", "MFSF_LookoutPenetrateWalls", "MFSF_LookoutShiftTicks", "MFSF_ManLookout", "MFSF_ManLookoutDesc", "MFSF_LookoutAssignFailed", "MFSF_ReleaseLookout", "MFSF_ReleaseLookoutDesc", "MFSF_LookoutNoGuard", "MFSF_LookoutDisabled", "MFSF_LookoutActive", "MFSF_LookoutPending" }).ToArray();
         foreach (string key in requiredKeys)
         {
             Require(english.Contains("<" + key + ">"), "Missing English localization: " + key);

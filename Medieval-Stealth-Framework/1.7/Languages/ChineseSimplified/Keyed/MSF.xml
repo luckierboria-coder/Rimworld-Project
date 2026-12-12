@@ -140,4 +140,19 @@
   <MFSF_RaidDiscoveredLabel>发现敌袭</MFSF_RaidDiscoveredLabel>
   <MFSF_RaidDiscoveredText>你的阵营或共享视野的盟友已确认敌袭单位。</MFSF_RaidDiscoveredText>
   <MFSF_RaidDiscoveredFaction>你的阵营或共享视野的盟友已确认来自{0}的敌袭单位。</MFSF_RaidDiscoveredFaction>
+  <MFSF_ExperimentalLookout>实验性瞭望哨</MFSF_ExperimentalLookout>
+  <MFSF_ExperimentalLookoutDesc>具备能力的指定驻守者到达哨位后提供侦察视野。征召守卫使用原版战斗。建筑使用临时贴图，不改变射程或攻击视线。</MFSF_ExperimentalLookoutDesc>
+  <MFSF_LookoutRadius>瞭望哨视野半径：{0}</MFSF_LookoutRadius>
+  <MFSF_LookoutEfficiency>瞭望哨发现倍率：{0}</MFSF_LookoutEfficiency>
+  <MFSF_LookoutPenetrateWalls>瞭望哨穿透普通墙体及屋顶</MFSF_LookoutPenetrateWalls>
+  <MFSF_LookoutShiftTicks>未征召驻守时长（tick）：{0}</MFSF_LookoutShiftTicks>
+  <MFSF_ManLookout>驻守瞭望哨</MFSF_ManLookout>
+  <MFSF_ManLookoutDesc>指定一名驻守者。征召守卫前往哨位后保留原版战斗行为。</MFSF_ManLookoutDesc>
+  <MFSF_LookoutAssignFailed>无法指派该单位驻守瞭望哨。</MFSF_LookoutAssignFailed>
+  <MFSF_ReleaseLookout>解除驻守</MFSF_ReleaseLookout>
+  <MFSF_ReleaseLookoutDesc>停止该哨位的额外侦察。征召守卫保留原版指令。</MFSF_ReleaseLookoutDesc>
+  <MFSF_LookoutNoGuard>无可用驻守者</MFSF_LookoutNoGuard>
+  <MFSF_LookoutDisabled>瞭望哨侦察已关闭</MFSF_LookoutDisabled>
+  <MFSF_LookoutActive>正在驻守：{0}</MFSF_LookoutActive>
+  <MFSF_LookoutPending>已指派，尚未驻守：{0}</MFSF_LookoutPending>
 </LanguageData>

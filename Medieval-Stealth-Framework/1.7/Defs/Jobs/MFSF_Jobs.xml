@@ -12,4 +12,10 @@
     <reportString>MFSF_LostContactSearchReport</reportString>
     <casualInterruptible>true</casualInterruptible>
   </JobDef>
+  <JobDef>
+    <defName>MFSF_ManLookout</defName>
+    <driverClass>MedievalStealth.JobDriver_ManLookout</driverClass>
+    <reportString>manning a lookout post.</reportString>
+    <casualInterruptible>true</casualInterruptible>
+  </JobDef>
 </Defs>

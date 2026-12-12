@@ -122,6 +122,12 @@ namespace MedievalStealth
                 "MFSF_RaidNoticeOriginalTextDesc".Translate());
             IntegerSlider(listing, "MFSF_RaidNoticeIntervalTicks", ref Settings.RaidNoticeIntervalTicks, 0, 60000);
             IntegerSlider(listing, "MFSF_RaidNoticeRetentionTicks", ref Settings.RaidNoticeRetentionTicks, 6000, 6000000);
+            listing.CheckboxLabeled("MFSF_ExperimentalLookout".Translate(), ref Settings.ExperimentalLookout,
+                "MFSF_ExperimentalLookoutDesc".Translate());
+            IntegerSlider(listing, "MFSF_LookoutRadius", ref Settings.LookoutRadius, 1, 128);
+            VisibilitySlider(listing, "MFSF_LookoutEfficiency", ref Settings.LookoutEfficiency, 0f, 10f);
+            listing.CheckboxLabeled("MFSF_LookoutPenetrateWalls".Translate(), ref Settings.LookoutPenetrateWalls);
+            IntegerSlider(listing, "MFSF_LookoutShiftTicks", ref Settings.LookoutShiftTicks, 60, 60000);
             listing.Label("MFSF_FogMapScope".Translate());
             listing.CheckboxLabeled("MFSF_FogScopeHome".Translate(), ref Settings.FogScopePlayerHome);
             listing.CheckboxLabeled("MFSF_FogScopeHostile".Translate(), ref Settings.FogScopeHostileSettlements);

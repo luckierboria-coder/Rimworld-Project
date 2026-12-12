@@ -140,4 +140,19 @@
   <MFSF_RaidDiscoveredLabel>Hostile raid discovered</MFSF_RaidDiscoveredLabel>
   <MFSF_RaidDiscoveredText>A hostile raider has been confirmed by your faction or a vision-sharing ally.</MFSF_RaidDiscoveredText>
   <MFSF_RaidDiscoveredFaction>A hostile raider from {0} has been confirmed by your faction or a vision-sharing ally.</MFSF_RaidDiscoveredFaction>
+  <MFSF_ExperimentalLookout>Experimental staffed lookout post</MFSF_ExperimentalLookout>
+  <MFSF_ExperimentalLookoutDesc>A capable assigned guard at the post supplies reconnaissance. Drafted guards use vanilla combat. Prototype building art; no shooting-range or LOS changes.</MFSF_ExperimentalLookoutDesc>
+  <MFSF_LookoutRadius>Lookout sight radius: {0}</MFSF_LookoutRadius>
+  <MFSF_LookoutEfficiency>Lookout detection multiplier: {0}</MFSF_LookoutEfficiency>
+  <MFSF_LookoutPenetrateWalls>Lookout penetrates ordinary walls and roofs</MFSF_LookoutPenetrateWalls>
+  <MFSF_LookoutShiftTicks>Undrafted watch shift (ticks): {0}</MFSF_LookoutShiftTicks>
+  <MFSF_ManLookout>Man lookout post</MFSF_ManLookout>
+  <MFSF_ManLookoutDesc>Choose one guard. Drafted guards move to the post and retain vanilla combat behavior.</MFSF_ManLookoutDesc>
+  <MFSF_LookoutAssignFailed>Cannot assign this guard to the lookout.</MFSF_LookoutAssignFailed>
+  <MFSF_ReleaseLookout>Release lookout guard</MFSF_ReleaseLookout>
+  <MFSF_ReleaseLookoutDesc>Stop this post's extra reconnaissance. Drafted guards retain their original orders.</MFSF_ReleaseLookoutDesc>
+  <MFSF_LookoutNoGuard>No available guard</MFSF_LookoutNoGuard>
+  <MFSF_LookoutDisabled>Lookout reconnaissance disabled</MFSF_LookoutDisabled>
+  <MFSF_LookoutActive>On watch: {0}</MFSF_LookoutActive>
+  <MFSF_LookoutPending>Assigned, not yet on watch: {0}</MFSF_LookoutPending>
 </LanguageData>

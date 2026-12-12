@@ -149,3 +149,5 @@ NoisePolicyTests.Run();
 LostContactSearchTests.Run();
 
 RaidNoticeTests.Run();
+
+LookoutStaffingTests.Run();
