@@ -56,6 +56,29 @@ namespace MedievalStealth
             return age >= 0 && age <= maxAge;
         }
 
+        // A recent positive confirmation is a short lease, not a target
+        // location. Live geometry must be checked by the caller. This permits
+        // continuous sight across movement without using historical coordinates.
+        internal bool HasRecentConfirmation(int targetId, int now, int maxAge)
+        {
+            if (!contacts.TryGetValue(targetId, out var c) || !c.Positive || c.Progress < 1f)
+                return false;
+            long age = (long)now - c.SampleTick;
+            return age >= 0 && age <= maxAge;
+        }
+
+        internal void CollectRecentConfirmations(int now, int maxAge, HashSet<int> output)
+        {
+            output.Clear();
+            foreach (var pair in contacts)
+            {
+                var c = pair.Value;
+                long age = (long)now - c.SampleTick;
+                if (c.Positive && c.Progress >= 1f && age >= 0 && age <= maxAge)
+                    output.Add(pair.Key);
+            }
+        }
+
         internal bool TryLastKnown(int targetId, int now, int memoryTicks, out int cell)
         {
             cell = -1;
