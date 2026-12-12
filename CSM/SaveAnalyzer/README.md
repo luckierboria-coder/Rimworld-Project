@@ -351,3 +351,16 @@ Each top-level patch effect records package/load order, source file hash, operat
 A sequence that fails after one or more earlier children have already changed the aggregate XML is reported as `failed-sequence-after-partial-effects`, with the partial before/after hashes and child trace preserved; it is not mislabeled as a no-op.
 
 The synthetic Def catalog fixture covers sequence order and child tracing, Conditional match and nomatch branches, Test, FindMod active and known-inactive Mod branches, and fail-closed handling of an unmapped expansion label. Linux build, synthetic tests, portable publish and executable self-tests passed in GitHub Actions run `48939682310`; Windows validation is pending.
+
+### M1.6-C.3 — Post-patch candidate resolution
+
+The analyzer retains the original pre-patch correlation file and additionally writes `*.postpatch-def-references.jsonl`. It correlates every record from the complete Scribe Def-reference candidate archive against:
+
+1. The effective aggregate Def XML produced by the static C.2.1–C.2.2 simulator.
+2. Candidate-matching Def declarations found in discovered inactive Mod roots.
+
+Post-patch records include the pre-patch status, post-patch match count and type-hint count, effective Def source provenance, patch history, inactive-source candidates, catalog completeness flags and a `patchAffected` indicator. Classifications distinguish unique candidates, duplicate/ambiguous matches, missing candidates, inactive-source-only candidates, candidates removed/replaced by a patch, and field-type-hint mismatches.
+
+A single effective match is not promoted to a unique result when the active source catalog or PatchOperation simulation is incomplete. Abstract Def declarations are excluded from candidate resolution, consistent with the direct source catalog. Inactive-source scanning is limited to the Mod roots supplied to `inspect-defs`; an absent match does not prove that an unsupplied Mod root lacks that Def. The output remains static evidence and does not verify runtime Scribe resolution, BackCompatibility, Harmony effects or final `DefDatabase` contents.
+
+The synthetic fixture covers a patch-modified unique candidate, duplicate active definitions, a missing candidate, an inactive-only candidate, and incomplete post-patch catalog behavior when a DLC/Mod identity remains unresolved. Cross-platform validation for this C.3 increment is pending.
