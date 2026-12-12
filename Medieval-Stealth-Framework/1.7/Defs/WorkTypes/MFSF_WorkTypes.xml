@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Defs>
   <WorkTypeDef>
-    <defName>MFSF_Patrol</defName>
+    <defName>MFSF_PatrolWorkType</defName>
     <label>MFSF_WorkPatrol</label>
     <gerundLabel>MFSF_WorkPatrolGerund</gerundLabel>
     <description>Walk a configured patrol route between patrol waypoints.</description>
