@@ -1,55 +1,490 @@
 using System.Collections.Generic;
 using RimWorld;
+using UnityEngine;
 using Verse;
 using Verse.AI;
 
 namespace MedievalStealth
 {
-    // Low-cost work patrol route cursor. Waypoints are ordinary small buildings;
-    // route order follows stable Thing IDs (creation order), no per-tick route scan.
+    /// <summary>
+    /// Owns coordinate-only patrol routes and per-Pawn route assignments.
+    /// Route edits and job selection are event-driven; this component does not
+    /// scan map Things or perform route work from MapComponentTick.
+    /// </summary>
     public sealed class MSFPatrolMapComponent : MapComponent
     {
-        private Dictionary<int, int> lastVisitedByPawn = new Dictionary<int, int>();
+        private List<MSFPatrolRoute> routes = new List<MSFPatrolRoute>();
+        private List<MSFPatrolAssignment> assignments = new List<MSFPatrolAssignment>();
+        private int nextRouteId = 1;
+
+        // Transient lookup/scratch structures; rebuilt after load.
+        private readonly Dictionary<int, MSFPatrolAssignment> assignmentByPawn =
+            new Dictionary<int, MSFPatrolAssignment>();
+        private readonly List<PatrolRouteSelectionCandidate> candidateScratch =
+            new List<PatrolRouteSelectionCandidate>();
 
         public MSFPatrolMapComponent(Map map) : base(map) { }
 
-        internal static MSFPatrolMapComponent Get(Map map) => map?.GetComponent<MSFPatrolMapComponent>();
+        internal static MSFPatrolMapComponent Get(Map map) =>
+            map?.GetComponent<MSFPatrolMapComponent>();
 
-        internal Thing NextWaypoint(Pawn pawn)
+        internal IReadOnlyList<MSFPatrolRoute> Routes => routes;
+
+        internal MSFPatrolRoute GetRoute(int routeId)
         {
-            if (pawn == null || pawn.Map != map || !pawn.Spawned || MSFDefOf.MFSF_PatrolMarker == null)
-                return null;
-            List<Thing> markers = map.listerThings.ThingsOfDef(MSFDefOf.MFSF_PatrolMarker);
-            if (markers == null || markers.Count == 0) return null;
-            int last = lastVisitedByPawn.TryGetValue(pawn.thingIDNumber, out int id) ? id : int.MinValue;
-            Thing next = null, first = null;
-            int nextId = int.MaxValue, firstId = int.MaxValue;
-            for (int i = 0; i < markers.Count; i++)
-            {
-                Thing marker = markers[i];
-                if (marker == null || !marker.Spawned || marker.Map != map ||
-                    marker.IsForbidden(pawn) || !pawn.CanReach(marker, PathEndMode.Touch, Danger.Some)) continue;
-                int markerId = marker.thingIDNumber;
-                if (markerId < firstId) { firstId = markerId; first = marker; }
-                if (markerId > last && markerId < nextId) { nextId = markerId; next = marker; }
-            }
-            return next ?? first;
+            if (routeId < 0 || routes == null) return null;
+            for (int i = 0; i < routes.Count; i++)
+                if (routes[i] != null && routes[i].id == routeId) return routes[i];
+            return null;
         }
 
-        internal void MarkVisited(Pawn pawn, Thing marker)
+        internal MSFPatrolRoute CreateRoute(string name = null)
         {
-            if (pawn == null || marker == null || pawn.Map != map || marker.Map != map ||
-                !marker.Spawned || marker.def != MSFDefOf.MFSF_PatrolMarker) return;
-            lastVisitedByPawn[pawn.thingIDNumber] = marker.thingIDNumber;
+            routes ??= new List<MSFPatrolRoute>();
+            var route = new MSFPatrolRoute(nextRouteId++) { name = name };
+            routes.Add(route);
+            return route;
+        }
+
+        internal bool DeleteRoute(int routeId)
+        {
+            var route = GetRoute(routeId);
+            if (route == null) return false;
+            routes.Remove(route);
+            for (int i = assignments.Count - 1; i >= 0; i--)
+            {
+                var assignment = assignments[i];
+                if (assignment == null) continue;
+                assignment.routeIds.Remove(routeId);
+                if (assignment.activeRouteId == routeId)
+                {
+                    assignment.activeRouteId = -1;
+                    ResetCursor(assignment);
+                }
+                if (assignment.routeIds.Count == 0)
+                {
+                    NotifyPawn(assignment.pawn);
+                    if (assignment.pawn != null)
+                        assignmentByPawn.Remove(assignment.pawn.thingIDNumber);
+                    assignments.RemoveAt(i);
+                }
+                else if (assignment.pawn != null)
+                    NotifyPawn(assignment.pawn);
+            }
+            return true;
+        }
+
+        internal bool AssignRoute(Pawn pawn, int routeId)
+        {
+            if (!EligiblePawn(pawn) || GetRoute(routeId) == null) return false;
+            var assignment = AssignmentFor(pawn, true);
+            if (assignment.routeIds.Contains(routeId)) return false;
+            assignment.routeIds.Add(routeId);
+            if (assignment.activeRouteId < 0)
+            {
+                assignment.activeRouteId = routeId;
+                ResetCursor(assignment);
+            }
+            NotifyPawn(pawn);
+            return true;
+        }
+
+        internal bool UnassignRoute(Pawn pawn, int routeId)
+        {
+            var assignment = AssignmentFor(pawn, false);
+            if (assignment == null || !assignment.routeIds.Remove(routeId)) return false;
+            if (assignment.activeRouteId == routeId)
+            {
+                assignment.activeRouteId = -1;
+                ResetCursor(assignment);
+            }
+            if (assignment.routeIds.Count == 0)
+            {
+                assignments.Remove(assignment);
+                assignmentByPawn.Remove(pawn.thingIDNumber);
+            }
+            NotifyPawn(pawn);
+            return true;
+        }
+
+        internal bool HasAssignedRoutes(Pawn pawn)
+        {
+            var assignment = AssignmentFor(pawn, false);
+            return assignment != null && assignment.routeIds.Count > 0;
+        }
+
+        internal bool AddNode(int routeId, IntVec3 cell)
+        {
+            var route = GetRoute(routeId);
+            if (route == null || !cell.InBounds(map) || !cell.Standable(map) ||
+                !route.AddNode(cell)) return false;
+            RouteEdited(routeId);
+            return true;
+        }
+
+        internal bool InsertNode(int routeId, int index, IntVec3 cell)
+        {
+            var route = GetRoute(routeId);
+            if (route == null || !cell.InBounds(map) || !cell.Standable(map) ||
+                !route.InsertNode(index, cell)) return false;
+            RouteEdited(routeId);
+            return true;
+        }
+
+        internal bool RemoveNode(int routeId, int index)
+        {
+            var route = GetRoute(routeId);
+            if (route == null || !route.RemoveNodeAt(index)) return false;
+            RouteEdited(routeId);
+            return true;
+        }
+
+        internal bool MoveNode(int routeId, int index, int delta)
+        {
+            var route = GetRoute(routeId);
+            if (route == null || !route.MoveNode(index, delta)) return false;
+            RouteEdited(routeId);
+            return true;
+        }
+
+        internal bool SetNodeDwell(int routeId, int index, int ticks)
+        {
+            var route = GetRoute(routeId);
+            if (route == null || !route.SetNodeDwellTicks(index, ticks)) return false;
+            NotifyRouteAssignments(routeId, false);
+            return true;
+        }
+
+        internal bool SetRoutePriority(int routeId, int priority)
+        {
+            var route = GetRoute(routeId);
+            if (route == null) return false;
+            priority = Mathf.Clamp(priority, 0, 4);
+            if (route.priority == priority) return false;
+            route.priority = priority;
+            NotifyRouteAssignments(routeId, false);
+            return true;
+        }
+
+        internal bool SetRouteMode(int routeId, MSFPatrolLoopMode mode)
+        {
+            var route = GetRoute(routeId);
+            if (route == null || (mode != MSFPatrolLoopMode.Loop &&
+                mode != MSFPatrolLoopMode.PingPong) || route.loopMode == mode) return false;
+            route.loopMode = mode;
+            RouteEdited(routeId);
+            return true;
+        }
+
+        internal bool SetRouteName(int routeId, string name)
+        {
+            var route = GetRoute(routeId);
+            if (route == null) return false;
+            route.name = name?.Trim();
+            return true;
+        }
+
+        internal bool SetRouteColor(int routeId, int colorIndex)
+        {
+            var route = GetRoute(routeId);
+            if (route == null) return false;
+            route.colorIndex = Mathf.Clamp(colorIndex, 0, 7);
+            return true;
+        }
+
+        internal bool SetRouteDefaultDwell(int routeId, int ticks)
+        {
+            var route = GetRoute(routeId);
+            if (route == null) return false;
+            route.defaultDwellTicks = Mathf.Clamp(ticks, -1, 3600);
+            NotifyRouteAssignments(routeId, false);
+            return true;
+        }
+
+        internal bool TrySelectPatrolNode(Pawn pawn, out int routeId, out IntVec3 cell)
+        {
+            routeId = -1;
+            cell = IntVec3.Invalid;
+            if (!EligiblePawn(pawn)) return false;
+            var assignment = AssignmentFor(pawn, false);
+            if (assignment == null || assignment.routeIds.Count == 0) return false;
+
+            candidateScratch.Clear();
+            for (int i = 0; i < assignment.routeIds.Count; i++)
+            {
+                var route = GetRoute(assignment.routeIds[i]);
+                if (route == null || route.NodeCount < 2) continue;
+                bool current = route.id == assignment.activeRouteId;
+                if (!TryCandidateForRoute(pawn, route, assignment, current,
+                    out int nodeIndex, out int direction, out IntVec3 target)) continue;
+                candidateScratch.Add(new PatrolRouteSelectionCandidate(
+                    route.id, route.priority, current,
+                    pawn.Position.DistanceToSquared(target), nodeIndex, direction,
+                    target.x, target.z));
+            }
+
+            if (!PatrolRouteSelectionPolicy.TrySelect(candidateScratch, out var selected))
+                return false;
+
+            if (assignment.activeRouteId != selected.RouteId)
+            {
+                assignment.activeRouteId = selected.RouteId;
+                ResetCursor(assignment);
+            }
+            assignment.pendingNodeIndex = selected.NodeIndex;
+            assignment.pendingDirection = selected.Direction;
+            routeId = selected.RouteId;
+            cell = new IntVec3(selected.CellX, 0, selected.CellZ);
+            return true;
+        }
+
+        internal bool IsAssignmentActive(Pawn pawn, int routeId, IntVec3 targetCell)
+        {
+            var assignment = AssignmentFor(pawn, false);
+            var route = GetRoute(routeId);
+            return assignment != null && assignment.activeRouteId == routeId &&
+                assignment.routeIds.Contains(routeId) && route != null && route.NodeCount >= 2 &&
+                assignment.pendingNodeIndex >= 0 &&
+                assignment.pendingNodeIndex < route.NodeCount &&
+                route.nodes[assignment.pendingNodeIndex] == targetCell &&
+                targetCell.InBounds(map) && targetCell.Standable(map);
+        }
+
+        internal void MarkVisited(Pawn pawn, int routeId, IntVec3 cell)
+        {
+            var assignment = AssignmentFor(pawn, false);
+            var route = GetRoute(routeId);
+            if (assignment == null || route == null || assignment.activeRouteId != routeId)
+                return;
+
+            int index = assignment.pendingNodeIndex;
+            if (index < 0 || index >= route.NodeCount || route.nodes[index] != cell)
+                index = route.IndexOf(cell);
+            if (index < 0) return;
+
+            assignment.lastVisitedNodeIndex = index;
+            if (assignment.pendingNodeIndex == index)
+                assignment.direction = assignment.pendingDirection;
+            assignment.pendingNodeIndex = -1;
+            assignment.pendingDirection = assignment.direction;
+        }
+
+        internal bool TryPrepareNextNode(Pawn pawn, int routeId, out IntVec3 cell)
+        {
+            cell = IntVec3.Invalid;
+            var assignment = AssignmentFor(pawn, false);
+            var route = GetRoute(routeId);
+            if (assignment == null || route == null || assignment.activeRouteId != routeId ||
+                route.NodeCount < 2) return false;
+
+            if (TryNextReachable(pawn, route, assignment.lastVisitedNodeIndex,
+                assignment.direction, out int nodeIndex, out int direction))
+            {
+                assignment.pendingNodeIndex = nodeIndex;
+                assignment.pendingDirection = direction;
+                cell = route.nodes[nodeIndex];
+                return true;
+            }
+            assignment.pendingNodeIndex = -1;
+            return false;
+        }
+
+        internal int DwellTicksForNode(int routeId, IntVec3 cell, int globalDefault)
+        {
+            var route = GetRoute(routeId);
+            return route == null ? Mathf.Clamp(globalDefault, 0, 3600) :
+                route.DwellTicksForNode(route.IndexOf(cell), globalDefault);
+        }
+
+        private bool TryCandidateForRoute(Pawn pawn, MSFPatrolRoute route,
+            MSFPatrolAssignment assignment, bool current, out int nodeIndex,
+            out int direction, out IntVec3 target)
+        {
+            nodeIndex = -1;
+            direction = 1;
+            target = IntVec3.Invalid;
+
+            if (current && assignment.pendingNodeIndex >= 0 &&
+                assignment.pendingNodeIndex < route.NodeCount)
+            {
+                var pending = route.nodes[assignment.pendingNodeIndex];
+                if (ReachableNode(pawn, pending))
+                {
+                    nodeIndex = assignment.pendingNodeIndex;
+                    direction = assignment.pendingDirection;
+                    target = pending;
+                    return true;
+                }
+                assignment.pendingNodeIndex = -1;
+            }
+
+            if (current && assignment.lastVisitedNodeIndex >= 0 &&
+                assignment.lastVisitedNodeIndex < route.NodeCount)
+            {
+                if (TryNextReachable(pawn, route, assignment.lastVisitedNodeIndex,
+                    assignment.direction, out nodeIndex, out direction))
+                {
+                    target = route.nodes[nodeIndex];
+                    return true;
+                }
+                return false;
+            }
+
+            return TryNearestReachable(pawn, route, out nodeIndex, out direction, out target);
+        }
+
+        private bool TryNearestReachable(Pawn pawn, MSFPatrolRoute route,
+            out int nodeIndex, out int direction, out IntVec3 target)
+        {
+            nodeIndex = -1;
+            direction = 1;
+            target = IntVec3.Invalid;
+            int bestDistance = int.MaxValue;
+            for (int i = 0; i < route.NodeCount; i++)
+            {
+                var candidate = route.nodes[i];
+                if (!ReachableNode(pawn, candidate)) continue;
+                int distance = pawn.Position.DistanceToSquared(candidate);
+                if (distance < bestDistance || (distance == bestDistance && i < nodeIndex))
+                {
+                    bestDistance = distance;
+                    nodeIndex = i;
+                    target = candidate;
+                }
+            }
+            return nodeIndex >= 0;
+        }
+
+        private bool TryNextReachable(Pawn pawn, MSFPatrolRoute route, int lastIndex,
+            int currentDirection, out int nodeIndex, out int direction)
+        {
+            nodeIndex = -1;
+            direction = currentDirection < 0 ? -1 : 1;
+            if (route.NodeCount < 2 || lastIndex < 0 || lastIndex >= route.NodeCount)
+                return false;
+
+            int cursor = lastIndex;
+            int cursorDirection = direction;
+            for (int attempt = 0; attempt < route.NodeCount; attempt++)
+            {
+                if (!route.TryNextIndex(cursor, cursorDirection,
+                    out int next, out int nextDirection)) return false;
+                cursor = next;
+                cursorDirection = nextDirection;
+                // Do not turn a route with blocked remaining nodes into an idle
+                // loop on the node the Pawn has just visited.
+                if (cursor == lastIndex) continue;
+                if (!ReachableNode(pawn, route.nodes[cursor])) continue;
+                nodeIndex = cursor;
+                direction = cursorDirection;
+                return true;
+            }
+            return false;
+        }
+
+        private bool ReachableNode(Pawn pawn, IntVec3 cell)
+        {
+            return cell.InBounds(map) && cell.Standable(map) &&
+                pawn.CanReach(cell, PathEndMode.OnCell, Danger.Some);
+        }
+
+        private void RouteEdited(int routeId)
+        {
+            NotifyRouteAssignments(routeId, true);
+        }
+
+        private void NotifyRouteAssignments(int routeId, bool resetProgress)
+        {
+            for (int i = 0; i < assignments.Count; i++)
+            {
+                var assignment = assignments[i];
+                if (assignment == null || !assignment.routeIds.Contains(routeId)) continue;
+                if (resetProgress) ResetCursor(assignment);
+                NotifyPawn(assignment.pawn);
+            }
+        }
+
+        private static void ResetCursor(MSFPatrolAssignment assignment)
+        {
+            assignment.lastVisitedNodeIndex = -1;
+            assignment.direction = 1;
+            assignment.pendingNodeIndex = -1;
+            assignment.pendingDirection = 1;
+        }
+
+        private void NotifyPawn(Pawn pawn)
+        {
+            if (pawn == null || pawn.Destroyed || !pawn.Spawned || pawn.Map != map ||
+                pawn.jobs == null) return;
+            if (pawn.CurJob != null && pawn.CurJob.def == MSFDefOf.MFSF_Patrol)
+                pawn.jobs.EndCurrentJob(JobCondition.InterruptForced);
+            else
+                pawn.jobs.CheckForJobOverride();
+        }
+
+        private bool EligiblePawn(Pawn pawn)
+        {
+            return pawn != null && pawn.Spawned && !pawn.Dead && !pawn.Downed &&
+                !pawn.Drafted && pawn.IsColonistPlayerControlled && pawn.Map == map;
+        }
+
+        private MSFPatrolAssignment AssignmentFor(Pawn pawn, bool create)
+        {
+            if (pawn == null) return null;
+            int id = pawn.thingIDNumber;
+            if (assignmentByPawn.TryGetValue(id, out var cached) && cached.pawn == pawn)
+                return cached;
+
+            for (int i = 0; i < assignments.Count; i++)
+            {
+                var assignment = assignments[i];
+                if (assignment == null || assignment.pawn != pawn) continue;
+                assignmentByPawn[id] = assignment;
+                return assignment;
+            }
+            if (!create) return null;
+
+            var created = new MSFPatrolAssignment { pawn = pawn };
+            assignments.Add(created);
+            assignmentByPawn[id] = created;
+            return created;
         }
 
         public override void ExposeData()
         {
             base.ExposeData();
-            Scribe_Collections.Look(ref lastVisitedByPawn, "MFSF_PatrolLastWaypoint",
-                LookMode.Value, LookMode.Value);
+            Scribe_Collections.Look(ref routes, "MFSF_PatrolRoutes", LookMode.Deep);
+            Scribe_Collections.Look(ref assignments, "MFSF_PatrolAssignments", LookMode.Deep);
+            Scribe_Values.Look(ref nextRouteId, "MFSF_NextPatrolRouteId", 1);
+
             if (Scribe.mode == LoadSaveMode.PostLoadInit)
-                lastVisitedByPawn ??= new Dictionary<int, int>();
+            {
+                routes ??= new List<MSFPatrolRoute>();
+                assignments ??= new List<MSFPatrolAssignment>();
+                var routeIds = new HashSet<int>();
+                routes.RemoveAll(route => route == null || route.id < 0 || !routeIds.Add(route.id));
+                int highestId = 0;
+                for (int i = 0; i < routes.Count; i++)
+                    highestId = Mathf.Max(highestId, routes[i].id);
+                nextRouteId = Mathf.Max(nextRouteId, highestId + 1);
+
+                assignmentByPawn.Clear();
+                assignments.RemoveAll(assignment => assignment == null ||
+                    assignment.pawn == null || assignment.pawn.Destroyed);
+                for (int i = 0; i < assignments.Count; i++)
+                {
+                    var assignment = assignments[i];
+                    assignment.routeIds.RemoveAll(id => !routeIds.Contains(id));
+                    if (!assignment.routeIds.Contains(assignment.activeRouteId))
+                    {
+                        assignment.activeRouteId = -1;
+                        ResetCursor(assignment);
+                    }
+                    if (assignment.routeIds.Count == 0) continue;
+                    assignmentByPawn[assignment.pawn.thingIDNumber] = assignment;
+                }
+                assignments.RemoveAll(assignment => assignment.routeIds.Count == 0);
+            }
         }
     }
 }
