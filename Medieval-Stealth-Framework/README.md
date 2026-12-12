@@ -44,3 +44,16 @@ PawnPresentationPolicy gates spawned hostile Pawns by the live-validated player 
 Patch_PawnPresentation adds optional post-native-cull model/shadow suppression, GUI overlay, label, silhouette and SelectInternal gates. The map component reconciles existing selections and clears presentation state on removal. Model culling uses the ComputeCulledThings API shape documented by the reviewed Total Fog upstream snapshot (not a verified match to the user's installed executable). No worker-thread read of the perception registry is intended. A missing optional hook may leave a presentation channel visible.
 
 The bilingual ExperimentalPawnConcealment switch defaults off and requires ExperimentalFogOverlay. This is a partial preview, not a complete information boundary: hover lists, mouse targeting menus, alerts/letters, effects, corpses/flyers, live static geometry, mod-specific renderers, bootstrap and frame-cache delays remain to be audited. No gameplay AI changes or new save types in this step. Build evidence and limitations are tracked in the root roadmap. Do not publish a playable release before in-game verification.
+
+## Corrected user-approved mechanism decisions (2026-12-12)
+
+The authoritative list is in root `开发路径.md` section 16. The corrected choice for exploration memory is **A: real-time static terrain**, not historical building snapshots. Non-player Pawns (hostile, allied, neutral and factionless wildlife) all accumulate detection; same-faction Pawns remain normally visible. Allies share confirmed contacts; neutral factions do not. Close-range valid sight can force confirmation. Fog is independently configurable by map category. Work-based patrol is the primary patrol design.
+
+Current implementation increment:
+- `FogMapScopePolicy` and five persisted category toggles (player home, hostile settlement, other settlement, quest/encounter, other map); all default on to preserve current behavior.
+- Map scope is classified through player-home status, settlement faction hostility and other map parents; out-of-scope maps stop processing and release transient state.
+- Local pawn index now includes factionless Pawns as detectable targets, while only faction-bearing, capable Pawns become observers. All non-own targets enter the same sparse ContactBook and faction contact index.
+- Ally contact sharing is cached by faction and refresh interval, with a bilingual toggle. Same faction plus currently allied factions are queried; neutral factions are excluded.
+- Configurable close-range force-confirm path uses the same current sight mask and observer visual capacity. It does not bypass wall occlusion.
+- Standalone policy tests passed in run 48927594698. A public RimRef compile first found missing `RimWorld.Planet` namespace for `Settlement`; that fix was applied and the next build was requested. See section 17 in the roadmap for the final result.
+- No game-in-session test yet. Actual map category classification, ally relation transitions, all-Pawn workload and UI concealment still require verification against the user's exact RimWorld 1.7 + MO environment.
