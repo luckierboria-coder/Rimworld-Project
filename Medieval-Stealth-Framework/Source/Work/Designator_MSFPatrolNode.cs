@@ -62,7 +62,8 @@ namespace MedievalStealth
 
         public override bool CanRemainSelected()
         {
-            return Find.CurrentMap != null &&
+            return MedievalStealthMod.Config.Enabled && MedievalStealthMod.Config.WorkPatrolEnabled &&
+                Find.CurrentMap != null &&
                 MSFPatrolMapComponent.Get(Find.CurrentMap)?.GetRoute(RouteId) != null;
         }
     }
