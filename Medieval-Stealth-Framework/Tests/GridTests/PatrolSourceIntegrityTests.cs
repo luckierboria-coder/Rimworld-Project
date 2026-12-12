@@ -1,0 +1,115 @@
+using System;
+using System.IO;
+using System.Xml.Linq;
+
+internal static class PatrolSourceIntegrityTests
+{
+    private static void Require(bool condition, string message)
+    {
+        if (!condition) throw new InvalidOperationException(message);
+    }
+
+    private static string FindRepositoryRoot()
+    {
+        var current = new DirectoryInfo(Directory.GetCurrentDirectory());
+        while (current != null)
+        {
+            if (Directory.Exists(Path.Combine(current.FullName, "Medieval-Stealth-Framework")))
+                return current.FullName;
+            current = current.Parent;
+        }
+        throw new DirectoryNotFoundException("Could not locate the repository root.");
+    }
+
+    private static string Read(string root, string relativePath)
+    {
+        string path = Path.Combine(root, relativePath.Replace('/', Path.DirectorySeparatorChar));
+        Require(File.Exists(path), "Required patrol source file is missing: " + relativePath);
+        return File.ReadAllText(path);
+    }
+
+    internal static void Run()
+    {
+        string root = FindRepositoryRoot();
+        string modRoot = Path.Combine(root, "Medieval-Stealth-Framework");
+        string defsRoot = Path.Combine(modRoot, "1.7", "Defs");
+        string languagesRoot = Path.Combine(modRoot, "1.7", "Languages");
+
+        Require(!File.Exists(Path.Combine(defsRoot, "ThingDefs_Buildings", "MFSF_PatrolMarker.xml")),
+            "Obsolete physical PatrolMarker Def must stay deleted.");
+
+        string workGiver = Read(root, "Medieval-Stealth-Framework/Source/Work/WorkGiver_Patrol.cs");
+        string jobDriver = Read(root, "Medieval-Stealth-Framework/Source/Work/JobDriver_Patrol.cs");
+        string mapComponent = Read(root, "Medieval-Stealth-Framework/Source/Core/MSFPatrolMapComponent.cs");
+        string route = Read(root, "Medieval-Stealth-Framework/Source/Core/MSFPatrolRoute.cs");
+        string defOf = Read(root, "Medieval-Stealth-Framework/Source/Core/MSFDefOf.cs");
+        string gizmos = Read(root, "Medieval-Stealth-Framework/Source/Patches/Patch_Pawn_GetGizmos.cs");
+
+        Require(workGiver.Contains("class WorkGiver_Patrol : WorkGiver"),
+            "Patrol WorkGiver must use the non-scanning WorkGiver base.");
+        Require(workGiver.Contains("NonScanJob") &&
+            !workGiver.Contains("WorkGiver_Scanner") &&
+            !workGiver.Contains("ThingRequest") &&
+            !workGiver.Contains("PotentialWorkThingsGlobal"),
+            "Patrol WorkGiver must not scan map Things.");
+        Require(jobDriver.Contains("GotoCell") && !jobDriver.Contains("GotoThing"),
+            "Patrol JobDriver must use cell targets and vanilla cell pathing.");
+        Require(route.Contains("List<IntVec3>") && !route.Contains("Building_PatrolWaypoint"),
+            "Patrol route nodes must be pure map coordinates.");
+        Require(mapComponent.Contains("Scribe_Collections.Look") &&
+            mapComponent.Contains("PatrolRouteSelectionPolicy") &&
+            mapComponent.Contains("TryPrepareNextNode"),
+            "Coordinate routes, assignments and traversal state must be map-saved and executable.");
+        Require(!defOf.Contains("MFSF_PatrolMarker"),
+            "DefOf must not retain the obsolete physical marker.");
+        Require(gizmos.Contains("StartDraftedPatrol") &&
+            gizmos.Contains("StopDraftedPatrol"),
+            "Drafted patrol must be exposed through the Pawn command UI.");
+
+        string[] forbidden = {
+            "MFSF_PatrolMarker",
+            "ThingRequest.ForDef",
+            "PotentialWorkThingsGlobal",
+            "GotoThing"
+        };
+        foreach (string file in Directory.GetFiles(Path.Combine(modRoot, "Source"), "*.cs", SearchOption.AllDirectories))
+        {
+            string source = File.ReadAllText(file);
+            foreach (string token in forbidden)
+                Require(!source.Contains(token), "Legacy patrol token '" + token + "' remains in " + file);
+        }
+        foreach (string file in Directory.GetFiles(defsRoot, "*.xml", SearchOption.AllDirectories))
+        {
+            string xml = File.ReadAllText(file);
+            foreach (string token in forbidden)
+                Require(!xml.Contains(token), "Legacy patrol token '" + token + "' remains in " + file);
+            XDocument.Load(file);
+        }
+        foreach (string file in Directory.GetFiles(languagesRoot, "*.xml", SearchOption.AllDirectories))
+            XDocument.Load(file);
+
+        string workGiverXml = Read(root, "Medieval-Stealth-Framework/1.7/Defs/WorkGivers/MFSF_WorkGivers.xml");
+        string jobXml = Read(root, "Medieval-Stealth-Framework/1.7/Defs/Jobs/MFSF_Jobs.xml");
+        string workTypeXml = Read(root, "Medieval-Stealth-Framework/1.7/Defs/WorkTypes/MFSF_WorkTypes.xml");
+        Require(workGiverXml.Contains("MedievalStealth.WorkGiver_Patrol") &&
+            workGiverXml.Contains("MFSF_PatrolWorkType"), "WorkGiverDef wiring is incomplete.");
+        Require(jobXml.Contains("MFSF_Patrol") &&
+            jobXml.Contains("MedievalStealth.JobDriver_Patrol"), "JobDef wiring is incomplete.");
+        Require(workTypeXml.Contains("MFSF_PatrolWorkType") &&
+            workTypeXml.Contains("WorkGiver_MFSFPatrol"), "WorkTypeDef wiring is incomplete.");
+
+        string english = Read(root, "Medieval-Stealth-Framework/1.7/Languages/English/Keyed/MSF.xml");
+        string chinese = Read(root, "Medieval-Stealth-Framework/1.7/Languages/ChineseSimplified/Keyed/MSF.xml");
+        string[] requiredKeys = {
+            "MFSF_RouteDefaultName", "MFSF_PatrolManage", "MFSF_PatrolRouteAddNode",
+            "MFSF_PatrolSplitAfter", "MFSF_DraftedPatrol"
+        };
+        foreach (string key in requiredKeys)
+        {
+            Require(english.Contains("<" + key + ">"), "Missing English localization: " + key);
+            Require(chinese.Contains("<" + key + ">"), "Missing Simplified Chinese localization: " + key);
+        }
+
+        Console.WriteLine("MFSF patrol source integrity: coordinate-only nodes, non-scan WorkGiver, cell-target JobDriver, no legacy marker references, Def wiring and bilingual XML passed.");
+    }
+}
