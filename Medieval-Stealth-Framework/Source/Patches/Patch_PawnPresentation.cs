@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using System.Reflection.Emit;
 using HarmonyLib;
 using RimWorld;
 using Unity.Collections;
@@ -15,35 +16,84 @@ namespace MedievalStealth.Patches
     [HarmonyPatch]
     internal static class Patch_HostilePawnCull
     {
+        // RimRef exposes the native cull element as a nonpublic type. Resolve
+        // it once and close a typed adapter; no publicizer or per-cell reflection.
+        private static Action<object, List<Thing>> apply;
+        private static int detailsIndex;
+
         private static MethodBase TargetMethod() =>
             AccessTools.Method(typeof(DynamicDrawManager), "ComputeCulledThings");
 
         private static bool Prepare()
         {
-            var method = TargetMethod();
-            if (method != null &&
-                Array.Exists(method.GetParameters(), p => p.Name == "details" &&
-                    p.ParameterType == typeof(NativeArray<DynamicDrawManager.ThingCullDetails>)) &&
-                AccessTools.Field(typeof(DynamicDrawManager), "drawThings")?.FieldType == typeof(List<Thing>))
+            try
+            {
+                var method = TargetMethod();
+                if (method == null ||
+                    AccessTools.Field(typeof(DynamicDrawManager), "drawThings")?.FieldType != typeof(List<Thing>))
+                    throw new MissingMemberException("Cull method or drawThings");
+                var parameters = method.GetParameters();
+                detailsIndex = Array.FindIndex(parameters, p => p.Name == "details" &&
+                    p.ParameterType.IsGenericType &&
+                    p.ParameterType.GetGenericTypeDefinition() == typeof(NativeArray<>));
+                if (detailsIndex < 0) throw new MissingMemberException("Native cull details");
+                var element = parameters[detailsIndex].ParameterType.GetGenericArguments()[0];
+                var factory = typeof(Patch_HostilePawnCull).GetMethod(nameof(BuildAdapter),
+                    BindingFlags.NonPublic | BindingFlags.Static).MakeGenericMethod(element);
+                apply = (Action<object, List<Thing>>)factory.Invoke(null, null);
                 return true;
-            Log.Warning("[MFSF] Optional Pawn cull adapter unavailable. Concealment preview is incomplete.");
-            return false;
+            }
+            catch (Exception error)
+            {
+                Log.Warning("[MFSF] Optional Pawn cull adapter unavailable: " + error.GetBaseException().Message);
+                return false;
+            }
         }
 
-        private static void Postfix(NativeArray<DynamicDrawManager.ThingCullDetails> details,
-            List<Thing> ___drawThings)
+        private static Action<object, List<Thing>> BuildAdapter<T>() where T : struct
         {
-            if (!PawnPresentationPolicy.Enabled || !details.IsCreated || ___drawThings == null) return;
-            int count = Math.Min(details.Length, ___drawThings.Count);
-            for (int i = 0; i < count; i++)
+            var draw = AccessTools.Field(typeof(T), "shouldDraw");
+            var shadow = AccessTools.Field(typeof(T), "shouldDrawShadow");
+            if (draw?.FieldType != typeof(bool) || shadow?.FieldType != typeof(bool))
+                throw new MissingFieldException("Native cull flags");
+            // Compile once against the runtime struct. NativeArray<T> remains
+            // typed inside the loop; only its outer wrapper is boxed by Harmony.
+            var read = new DynamicMethod("MFSF_CullFlags", typeof(bool), new[] { typeof(T) },
+                typeof(Patch_HostilePawnCull).Module, true);
+            var il = read.GetILGenerator();
+            il.Emit(OpCodes.Ldarga_S, (byte)0); il.Emit(OpCodes.Ldfld, draw);
+            il.Emit(OpCodes.Ldarga_S, (byte)0); il.Emit(OpCodes.Ldfld, shadow);
+            il.Emit(OpCodes.Or); il.Emit(OpCodes.Ret);
+            var hasDraw = (Func<T, bool>)read.CreateDelegate(typeof(Func<T, bool>));
+
+            var write = new DynamicMethod("MFSF_ClearCullFlags", typeof(T), new[] { typeof(T) },
+                typeof(Patch_HostilePawnCull).Module, true);
+            il = write.GetILGenerator();
+            il.Emit(OpCodes.Ldarga_S, (byte)0); il.Emit(OpCodes.Ldc_I4_0); il.Emit(OpCodes.Stfld, draw);
+            il.Emit(OpCodes.Ldarga_S, (byte)0); il.Emit(OpCodes.Ldc_I4_0); il.Emit(OpCodes.Stfld, shadow);
+            il.Emit(OpCodes.Ldarg_0); il.Emit(OpCodes.Ret);
+            var clearDraw = (Func<T, T>)write.CreateDelegate(typeof(Func<T, T>));
+
+            return (boxed, things) =>
             {
-                var item = details[i];
-                if ((!item.shouldDraw && !item.shouldDrawShadow) ||
-                    ___drawThings[i] is not Pawn pawn || PawnPresentationPolicy.Allows(pawn)) continue;
-                item.shouldDraw = false;
-                item.shouldDrawShadow = false;
-                details[i] = item;
-            }
+                var details = (NativeArray<T>)boxed;
+                if (!details.IsCreated || things == null) return;
+                int count = Math.Min(details.Length, things.Count);
+                for (int i = 0; i < count; i++)
+                {
+                    if (things[i] is not Pawn pawn) continue;
+                    var item = details[i];
+                    if (!hasDraw(item) || PawnPresentationPolicy.Allows(pawn)) continue;
+                    details[i] = clearDraw(item);
+                }
+            };
+        }
+
+        private static void Postfix(object[] __args, List<Thing> ___drawThings)
+        {
+            if (!PawnPresentationPolicy.Enabled || apply == null ||
+                __args == null || (uint)detailsIndex >= (uint)__args.Length) return;
+            apply(__args[detailsIndex], ___drawThings);
         }
     }
 
