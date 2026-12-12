@@ -198,6 +198,17 @@ internal static class PatrolSourceIntegrityTests
             removal.Contains("var after = Scan()") && !removal.Contains("ClearQueuedJobs") &&
             !removal.Contains("GenSpawn.Spawn") && !removal.Contains("SaveGame"),
             "Removal must preflight and confirm, disable new work, use exact owned defs and vanilla refunds, rescan and never overwrite saves.");
+        string presentationQueries = Read(root, "Medieval-Stealth-Framework/Source/Patches/Patch_PresentationQueries.cs");
+        string presentationBoundary = Read(root, "Medieval-Stealth-Framework/Source/Core/PawnPresentationPolicy.cs");
+        Require(presentationQueries.Contains("MouseoverReadoutOnGUI") &&
+            presentationQueries.Contains("TargeterOnGUI") &&
+            presentationQueries.Contains("PresentationQueryScope.Active") &&
+            presentationQueries.Contains("PresentationQueryScope.Restore(__state)") &&
+            presentationQueries.Contains("new List<Thing>(PresentationQueryScope.VisibleThings(__result))") &&
+            !presentationQueries.Contains("ThingGrid") && !presentationQueries.Contains("WorkGiver") &&
+            presentationBoundary.Contains("!component.InFogScope(MedievalStealthMod.Config)") &&
+            presentationBoundary.Contains("PresentationBoundaryPolicy.Allows"),
+            "GUI-only queries must be scoped and non-mutating; in-scope rebuilds cannot expose hidden Pawns.");
         string movementPatch = Read(root, "Medieval-Stealth-Framework/Source/Patches/Patch_Pawn_TicksPerMove.cs");
         Require(movementPatch.Contains("typeof(bool)") && movementPatch.Contains("typeof(float)") &&
             movementPatch.Contains("SneakMovementPolicy.Apply") && !movementPatch.Contains("Prepare() => false"),

@@ -37,11 +37,13 @@ namespace MedievalStealth
             if (player == null || map == null || pawn.Faction == player ||
                 pawn.IsColonistPlayerControlled) return true;
             var component = MSFSightMapComponent.Get(map);
-            if (component == null || !component.Ready) return true;
+            if (component == null || !component.InFogScope(MedievalStealthMod.Config)) return true;
 
-            // Every non-player Pawn (hostile, allied, neutral or factionless)
-            // must accumulate discovery. This gate only suppresses presentation.
-            if (pawn.Position.Fogged(map)) return false;
+            // Do not reveal unconfirmed Pawns during initial bootstrap or
+            // a settings-triggered rebuild. Out-of-scope maps remain vanilla.
+            if (!component.Ready || pawn.Position.Fogged(map))
+                return PresentationBoundaryPolicy.Allows(true, false, true, component.Ready,
+                    pawn.Position.Fogged(map), false);
             int now = Time.frameCount;
             if (frame != now || cachedMap != map || cachedGame != Current.Game)
             {
@@ -56,7 +58,7 @@ namespace MedievalStealth
                 visible = component.IsFactionContactConfirmed(player, pawn);
                 frameResults.Add(id, visible);
             }
-            return visible;
+            return PresentationBoundaryPolicy.Allows(true, false, true, true, false, visible);
         }
 
         // Selected enemies may disappear after selection. Reconcile the tiny

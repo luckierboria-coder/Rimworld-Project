@@ -536,7 +536,7 @@ namespace MedievalStealth
             }
         }
 
-        private bool InFogScope(MedievalStealthSettings config)
+        internal bool InFogScope(MedievalStealthSettings config)
         {
             if (config == null || !config.Enabled) return false;
             FogMapKind kind;

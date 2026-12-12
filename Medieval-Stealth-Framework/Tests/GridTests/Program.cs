@@ -159,3 +159,5 @@ FacilityAlarmTests.Run();
 SettingsValueTests.Run();
 
 RemovalOwnershipTests.Run();
+
+PresentationBoundaryTests.Run();

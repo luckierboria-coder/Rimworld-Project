@@ -22,6 +22,7 @@
     <Compile Include="../../Source/Core/FacilityAlarmPolicy.cs" Link="FacilityAlarmPolicy.cs" />
     <Compile Include="../../Source/Core/SettingsValuePolicy.cs" Link="SettingsValuePolicy.cs" />
     <Compile Include="../../Source/Core/RemovalOwnershipPolicy.cs" Link="RemovalOwnershipPolicy.cs" />
+    <Compile Include="../../Source/Core/PresentationBoundaryPolicy.cs" Link="PresentationBoundaryPolicy.cs" />
     <Compile Include="../../Source/Core/FogChunkQueue.cs" Link="FogChunkQueue.cs" />
     <Compile Include="../../Source/Core/FactionContactIndex.cs" Link="FactionContactIndex.cs" />
       <Compile Include="../../Source/Core/FogMapScopePolicy.cs" Link="FogMapScopePolicy.cs" />
