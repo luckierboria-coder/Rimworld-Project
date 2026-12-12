@@ -67,4 +67,5 @@
   <MFSF_PatrolNodeDwell>Dwell: {0}</MFSF_PatrolNodeDwell>
   <MFSF_PatrolInherit>Inherit</MFSF_PatrolInherit>
   <MFSF_PatrolRemoveNode>Remove</MFSF_PatrolRemoveNode>
+  <MFSF_PatrolSplitAfter>Split after</MFSF_PatrolSplitAfter>
 </LanguageData>
