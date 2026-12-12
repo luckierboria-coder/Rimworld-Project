@@ -72,4 +72,5 @@
   <MFSF_DraftedPatrolDesc>征召状态下，通过玩家明确下达的命令沿已分配路线巡逻。关闭此命令即可恢复普通征召控制。</MFSF_DraftedPatrolDesc>
   <MFSF_DraftedPatrolStartFailed>无法开始征召巡逻。请确认至少有一条已分配路线包含两个可达节点。</MFSF_DraftedPatrolStartFailed>
   <MFSF_PatrolRouteNeedTwoNodes>路线至少需要两个可达且可站立的节点才能执行巡逻。当前节点数：{0}。</MFSF_PatrolRouteNeedTwoNodes>
+  <MFSF_PatrolNeedSecondNode>至少再添加一个节点，路线才能开始巡逻。</MFSF_PatrolNeedSecondNode>
 </LanguageData>
