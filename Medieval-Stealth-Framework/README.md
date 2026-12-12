@@ -1,37 +1,19 @@
-# Medieval Stealth Framework
+# MFSF — Medieval Fog of War & Stealth Framework
 
-RimWorld 1.7 bidirectional stealth framework with a medieval-first design.
+The user-approved project baseline is the repository-root [开发路径.md](../开发路径.md), including its final approval and supplemental requirements. The existing directory, assembly name and branch remain unchanged for continuity.
 
-## Status
+Unified tactical fog, symmetric stealth and non-omniscient combat targeting; lightweight patrols, staffed wall-penetrating lookout and nutrition-powered wall-penetrating watchcrow tower with alarms. All gameplay parameters configurable, bilingual UI, existing-save addition/removal as a release gate. No complex infiltration, new skills or modern security systems. MO optional.
 
-M0 prototype scaffold. GitHub Actions compiled it successfully against the public RimRef 1.7.5028 reference. It is not yet runtime-tested, not yet verified against the user's exact RimWorld 1.7.9790 assemblies, and not yet declared compatible with a specific Medieval Overhaul release.
+The old MSF prototype is NOT a tested MFSF release. Its historical public RimRef 1.7.5028 build does not establish compatibility with exact target 1.7.9790. NNE is a design reference only.
 
-## Design constraints
+## Current work
 
-- Both sides use the same perception model.
-- NNE Stealth Framework Beta is a technical reference only; it is not a dependency.
-- Medieval Overhaul is optional; the core assembly has no MO reference.
-- No cameras, laser tripwires, hacking, SC gear or modern suppressor systems.
-- The public CI reference defaults to RimRef 1.7.5028. This does not replace validation against the user's 1.7.9790 game assemblies.
-
-Read the repository-root [开发路径.md](../开发路径.md) before changing this project.
+M0 architecture audit. `Source/Core/FactionVisibilityGrid.cs` is an independent experimental primitive for incremental coverage and exploration tracking, not integrated into game rendering or AI. Tests and current compilation are pending. Awaiting actual CAI 1.7, Total Fog, and Surveillance Shift packages for reference audits; do not claim compatibility.
 
 ## Build
-
-From the repository root:
 
 ```powershell
 dotnet build Medieval-Stealth-Framework/Source/MedievalStealth.csproj -c Release
 ```
 
-The project imports `ci/rw17/RimWorld17.props` and targets .NET 10. Local exact references can be supplied using `-p:RimWorldReferenceDir=ABSOLUTE_PATH` according to `ci/rw17/README.md`.
-
-## Current M0 scope
-
-- Player sneak toggle and movement penalty.
-- Per-Pawn observer state on each map.
-- Symmetric visual detection with light, movement, vegetation, size, facing, distance, cover and line of sight.
-- Minimal target-awareness gate in the standard attack target finder.
-- Staggered observer updates and cell-neighborhood candidate scans.
-
-Sound propagation, patrol AI, takedowns, body hiding, disguise and MO-specific content are later milestones.
+Existing .NET 10 / RimRef CI; exact local references via `-p:RimWorldReferenceDir=ABSOLUTE_PATH`. Read the root roadmap before making changes.
