@@ -77,6 +77,14 @@ internal static class PatrolSourceIntegrityTests
             "Route editor must expose split, per-node dwell and priority controls.");
         Require(mapComponent.Contains("for (int priority = 4; priority >= 0; priority--)"),
             "Route selection must evaluate high-priority tiers first.");
+        Require(mapComponent.Contains("RouteNodesEdited") &&
+            mapComponent.Contains("originalNodesByRoute") &&
+            mapComponent.Contains("PatrolRouteCursorPolicy.TryRemapLastVisited"),
+            "Route edits and load cleanup must preserve or safely remap the current traversal cursor.");
+        Require(Read(root, "Medieval-Stealth-Framework/Source/Core/PatrolRouteSelectionPolicy.cs")
+            .Contains("internal static class PatrolRouteCursorPolicy"),
+            "Pure patrol cursor remapping policy is missing.");
+
         Require(gizmos.Contains("StartDraftedPatrol") &&
             gizmos.Contains("StopDraftedPatrol"),
             "Drafted patrol must be exposed through the Pawn command UI.");

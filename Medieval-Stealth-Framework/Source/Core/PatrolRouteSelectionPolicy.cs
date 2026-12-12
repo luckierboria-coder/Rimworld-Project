@@ -65,6 +65,99 @@ namespace MedievalStealth
         }
     }
 
+    // Remap a Pawn's last-visited cursor by node identity after route edits.
+    // If that node was removed, anchor immediately before the next surviving
+    // node in the old traversal order so the next selection continues forward.
+    internal static class PatrolRouteCursorPolicy
+    {
+        internal static bool TryRemapLastVisited<T>(IReadOnlyList<T> oldNodes,
+            IReadOnlyList<T> newNodes, int lastVisitedIndex, int currentDirection,
+            MSFPatrolLoopMode mode, out int remappedIndex, out int remappedDirection)
+        {
+            remappedIndex = -1;
+            remappedDirection = currentDirection < 0 ? -1 : 1;
+            if (oldNodes == null || newNodes == null || newNodes.Count < 2 ||
+                lastVisitedIndex < -1 || lastVisitedIndex >= (oldNodes?.Count ?? 0))
+                return false;
+            if (lastVisitedIndex < 0) return true;
+
+            int preserved = IndexOf(newNodes, oldNodes[lastVisitedIndex]);
+            if (preserved >= 0)
+            {
+                remappedIndex = preserved;
+                return true;
+            }
+            if (oldNodes.Count < 2) return false;
+
+            int maxSteps = mode == MSFPatrolLoopMode.PingPong
+                ? 2 * (oldNodes.Count - 1) : oldNodes.Count;
+            int cursor = lastVisitedIndex;
+            int direction = remappedDirection;
+            for (int step = 0; step < maxSteps; step++)
+            {
+                if (!PatrolRouteTraversalPolicy.TryNextIndex(oldNodes.Count, cursor,
+                    direction, mode, out cursor, out direction))
+                    return false;
+                if (cursor == lastVisitedIndex) break;
+
+                int nextSurvivor = IndexOf(newNodes, oldNodes[cursor]);
+                if (nextSurvivor < 0) continue;
+                if (TryFindPredecessor(newNodes.Count, nextSurvivor, mode,
+                    direction, out remappedIndex, out remappedDirection))
+                    return true;
+            }
+            return false;
+        }
+
+        private static int IndexOf<T>(IReadOnlyList<T> values, T value)
+        {
+            var comparer = EqualityComparer<T>.Default;
+            for (int i = 0; i < values.Count; i++)
+                if (comparer.Equals(values[i], value)) return i;
+            return -1;
+        }
+
+        private static bool TryFindPredecessor(int count, int nextIndex,
+            MSFPatrolLoopMode mode, int expectedDirection,
+            out int previousIndex, out int previousDirection)
+        {
+            previousIndex = -1;
+            previousDirection = 1;
+            int preferred = expectedDirection < 0 ? -1 : 1;
+            int fallbackIndex = -1;
+            int fallbackDirection = 1;
+
+            for (int pass = 0; pass < 2; pass++)
+            {
+                int testDirection = pass == 0 ? preferred : -preferred;
+                for (int previous = 0; previous < count; previous++)
+                {
+                    if (!PatrolRouteTraversalPolicy.TryNextIndex(count, previous,
+                        testDirection, mode, out int candidate, out int resultDirection) ||
+                        candidate != nextIndex)
+                        continue;
+
+                    if (resultDirection == preferred)
+                    {
+                        previousIndex = previous;
+                        previousDirection = testDirection;
+                        return true;
+                    }
+                    if (fallbackIndex < 0)
+                    {
+                        fallbackIndex = previous;
+                        fallbackDirection = testDirection;
+                    }
+                }
+            }
+
+            if (fallbackIndex < 0) return false;
+            previousIndex = fallbackIndex;
+            previousDirection = fallbackDirection;
+            return true;
+        }
+    }
+
     // Pure selection policy shared by the game adapter and deterministic tests.
     // Route priority is independent of RimWorld Work tab priority.
     internal readonly struct PatrolRouteSelectionCandidate

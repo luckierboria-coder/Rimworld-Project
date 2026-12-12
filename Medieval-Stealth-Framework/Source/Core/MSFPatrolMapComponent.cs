@@ -186,6 +186,7 @@ namespace MedievalStealth
             if (source == null || splitAfterIndex < 1 ||
                 splitAfterIndex > source.NodeCount - 3) return null;
 
+            var oldNodes = new List<IntVec3>(source.nodes);
             var created = CreateRoute(source.Label + " B");
             created.priority = source.priority;
             created.loopMode = source.loopMode;
@@ -201,7 +202,7 @@ namespace MedievalStealth
             for (int i = source.NodeCount - 1; i > splitAfterIndex; i--)
                 source.RemoveNodeAt(i);
 
-            RouteEdited(routeId);
+            RouteNodesEdited(routeId, oldNodes);
             return created;
         }
 
@@ -241,8 +242,10 @@ namespace MedievalStealth
         {
             var route = GetRoute(routeId);
             if (route == null || !cell.InBounds(map) || !cell.Standable(map) ||
-                !route.AddNode(cell)) return false;
-            RouteEdited(routeId);
+                route.nodes.Contains(cell)) return false;
+            var oldNodes = new List<IntVec3>(route.nodes);
+            if (!route.AddNode(cell)) return false;
+            RouteNodesEdited(routeId, oldNodes);
             return true;
         }
 
@@ -250,24 +253,30 @@ namespace MedievalStealth
         {
             var route = GetRoute(routeId);
             if (route == null || !cell.InBounds(map) || !cell.Standable(map) ||
-                !route.InsertNode(index, cell)) return false;
-            RouteEdited(routeId);
+                route.nodes.Contains(cell)) return false;
+            var oldNodes = new List<IntVec3>(route.nodes);
+            if (!route.InsertNode(index, cell)) return false;
+            RouteNodesEdited(routeId, oldNodes);
             return true;
         }
 
         internal bool RemoveNode(int routeId, int index)
         {
             var route = GetRoute(routeId);
-            if (route == null || !route.RemoveNodeAt(index)) return false;
-            RouteEdited(routeId);
+            if (route == null || index < 0 || index >= route.NodeCount) return false;
+            var oldNodes = new List<IntVec3>(route.nodes);
+            if (!route.RemoveNodeAt(index)) return false;
+            RouteNodesEdited(routeId, oldNodes);
             return true;
         }
 
         internal bool MoveNode(int routeId, int index, int delta)
         {
             var route = GetRoute(routeId);
-            if (route == null || !route.MoveNode(index, delta)) return false;
-            RouteEdited(routeId);
+            if (route == null || index < 0 || index >= route.NodeCount) return false;
+            var oldNodes = new List<IntVec3>(route.nodes);
+            if (!route.MoveNode(index, delta)) return false;
+            RouteNodesEdited(routeId, oldNodes);
             return true;
         }
 
@@ -296,7 +305,8 @@ namespace MedievalStealth
             if (route == null || (mode != MSFPatrolLoopMode.Loop &&
                 mode != MSFPatrolLoopMode.PingPong) || route.loopMode == mode) return false;
             route.loopMode = mode;
-            RouteEdited(routeId);
+            // Keep the current node; the new traversal mode controls the next step.
+            NotifyRouteAssignments(routeId, false);
             return true;
         }
 
@@ -535,9 +545,36 @@ namespace MedievalStealth
                 pawn.CanReach(cell, PathEndMode.OnCell, Danger.Some);
         }
 
-        private void RouteEdited(int routeId)
+        private void RouteNodesEdited(int routeId, List<IntVec3> oldNodes)
         {
-            NotifyRouteAssignments(routeId, true);
+            var route = GetRoute(routeId);
+            if (route == null || oldNodes == null) return;
+
+            for (int i = 0; i < assignments.Count; i++)
+            {
+                var assignment = assignments[i];
+                if (assignment == null || !assignment.routeIds.Contains(routeId)) continue;
+
+                if (assignment.activeRouteId == routeId)
+                {
+                    if (PatrolRouteCursorPolicy.TryRemapLastVisited(oldNodes, route.nodes,
+                        assignment.lastVisitedNodeIndex, assignment.direction, route.loopMode,
+                        out int remappedIndex, out int remappedDirection))
+                    {
+                        assignment.lastVisitedNodeIndex = remappedIndex;
+                        assignment.direction = remappedDirection;
+                        assignment.pendingNodeIndex = -1;
+                        assignment.pendingDirection = remappedDirection;
+                    }
+                    else
+                        ResetCursor(assignment);
+                }
+
+                // Structural edits invalidate the current Job target. The
+                // preserved cursor makes the WorkGiver/drafted order resume
+                // at the next node in the edited route rather than restarting.
+                NotifyPawn(assignment.pawn);
+            }
         }
 
         private void NotifyRouteAssignments(int routeId, bool resetProgress)
@@ -715,17 +752,36 @@ namespace MedievalStealth
                 assignments ??= new List<MSFPatrolAssignment>();
                 var routeIds = new HashSet<int>();
                 routes.RemoveAll(route => route == null || route.id < 0 || !routeIds.Add(route.id));
+                var originalNodesByRoute = new Dictionary<int, List<IntVec3>>();
+                var duplicateRoutes = new HashSet<int>();
                 int highestId = 0;
                 for (int i = 0; i < routes.Count; i++)
                 {
                     var route = routes[i];
                     highestId = Mathf.Max(highestId, route.id);
+                    var originalNodes = new List<IntVec3>(route.nodes);
                     var seenCells = new HashSet<IntVec3>();
+                    bool changed = false;
+                    bool hadDuplicate = false;
                     for (int node = route.NodeCount - 1; node >= 0; node--)
                     {
                         IntVec3 cell = route.nodes[node];
-                        if (!cell.InBounds(map) || !cell.Standable(map) || !seenCells.Add(cell))
+                        if (!cell.InBounds(map) || !cell.Standable(map))
+                        {
+                            changed = true;
                             route.RemoveNodeAt(node);
+                        }
+                        else if (!seenCells.Add(cell))
+                        {
+                            changed = true;
+                            hadDuplicate = true;
+                            route.RemoveNodeAt(node);
+                        }
+                    }
+                    if (changed)
+                    {
+                        originalNodesByRoute[route.id] = originalNodes;
+                        if (hadDuplicate) duplicateRoutes.Add(route.id);
                     }
                 }
                 nextRouteId = Mathf.Max(nextRouteId, highestId + 1);
@@ -744,8 +800,27 @@ namespace MedievalStealth
                     }
                     if (assignment.routeIds.Count == 0) continue;
                     var activeRoute = GetRoute(assignment.activeRouteId);
-                    if (activeRoute == null || activeRoute.NodeCount < 2 ||
+                    if (activeRoute == null || activeRoute.NodeCount < 2)
+                        ResetCursor(assignment);
+                    else if (originalNodesByRoute.TryGetValue(activeRoute.id, out var originalNodes))
+                    {
+                        if (duplicateRoutes.Contains(activeRoute.id) ||
+                            !PatrolRouteCursorPolicy.TryRemapLastVisited(originalNodes,
+                                activeRoute.nodes, assignment.lastVisitedNodeIndex,
+                                assignment.direction, activeRoute.loopMode,
+                                out int remappedIndex, out int remappedDirection))
+                            ResetCursor(assignment);
+                        else
+                        {
+                            assignment.lastVisitedNodeIndex = remappedIndex;
+                            assignment.direction = remappedDirection;
+                            assignment.pendingNodeIndex = -1;
+                            assignment.pendingDirection = remappedDirection;
+                        }
+                    }
+                    else if (assignment.lastVisitedNodeIndex < -1 ||
                         assignment.lastVisitedNodeIndex >= activeRoute.NodeCount ||
+                        assignment.pendingNodeIndex < -1 ||
                         assignment.pendingNodeIndex >= activeRoute.NodeCount)
                         ResetCursor(assignment);
                     assignmentByPawn[assignment.pawn.thingIDNumber] = assignment;

@@ -55,6 +55,51 @@ internal static class PatrolRouteSelectionTests
             MSFPatrolLoopMode.PingPong, out next, out direction) &&
             next == 1 && direction == 1, "Ping-pong reverses at the beginning.");
 
+        var oldNodes = new List<int> { 10, 20, 30 };
+        var insertedBeforeCurrent = new List<int> { 10, 15, 20, 30 };
+        Require(PatrolRouteCursorPolicy.TryRemapLastVisited(oldNodes, insertedBeforeCurrent,
+            1, 1, MSFPatrolLoopMode.Loop, out int remapped, out int remappedDirection) &&
+            remapped == 2 && remappedDirection == 1,
+            "Insertion before the current node must preserve its identity.");
+        Require(PatrolRouteTraversalPolicy.TryNextIndex(insertedBeforeCurrent.Count,
+            remapped, remappedDirection, MSFPatrolLoopMode.Loop,
+            out next, out direction) && next == 3,
+            "The next node after insertion-before-current must retain route order.");
+
+        var insertedAfterCurrent = new List<int> { 10, 20, 25, 30 };
+        Require(PatrolRouteCursorPolicy.TryRemapLastVisited(oldNodes, insertedAfterCurrent,
+            1, 1, MSFPatrolLoopMode.Loop, out remapped, out remappedDirection) &&
+            remapped == 1 && PatrolRouteTraversalPolicy.TryNextIndex(insertedAfterCurrent.Count,
+                remapped, remappedDirection, MSFPatrolLoopMode.Loop,
+                out next, out direction) && next == 2,
+            "A newly inserted node after the current node must be the next patrol target.");
+
+        var removedCurrentLoop = new List<int> { 10, 30, 40 };
+        var oldLoop = new List<int> { 10, 20, 30, 40 };
+        Require(PatrolRouteCursorPolicy.TryRemapLastVisited(oldLoop, removedCurrentLoop,
+            1, 1, MSFPatrolLoopMode.Loop, out remapped, out remappedDirection) &&
+            PatrolRouteTraversalPolicy.TryNextIndex(removedCurrentLoop.Count,
+                remapped, remappedDirection, MSFPatrolLoopMode.Loop,
+                out next, out direction) && next == 1 && removedCurrentLoop[next] == 30,
+            "Removing the current node must resume at the next surviving route node.");
+
+        var removedPingPongEnd = new List<int> { 10, 20 };
+        Require(PatrolRouteCursorPolicy.TryRemapLastVisited(oldNodes, removedPingPongEnd,
+            2, 1, MSFPatrolLoopMode.PingPong, out remapped, out remappedDirection) &&
+            PatrolRouteTraversalPolicy.TryNextIndex(removedPingPongEnd.Count,
+                remapped, remappedDirection, MSFPatrolLoopMode.PingPong,
+                out next, out direction) && next == 1 && removedPingPongEnd[next] == 20,
+            "Removing the PingPong endpoint must resume at the next surviving node.");
+
+        Require(PatrolRouteCursorPolicy.TryRemapLastVisited(oldNodes,
+            new List<int> { 40, 50 }, 1, 1, MSFPatrolLoopMode.Loop,
+            out remapped, out remappedDirection) == false,
+            "A route with no surviving old nodes must request a safe nearest-node restart.");
+        Require(PatrolRouteCursorPolicy.TryRemapLastVisited(oldNodes, insertedAfterCurrent,
+            -1, 1, MSFPatrolLoopMode.Loop, out remapped, out remappedDirection) &&
+            remapped == -1,
+            "A route with no previously visited node must remain in initial-entry mode.");
+
         bool[] pingPongReachable = { true, false, false, false };
         Require(PatrolRouteTraversalPolicy.TryNextReachableIndex(4, 1, 1,
             MSFPatrolLoopMode.PingPong, index => pingPongReachable[index],
