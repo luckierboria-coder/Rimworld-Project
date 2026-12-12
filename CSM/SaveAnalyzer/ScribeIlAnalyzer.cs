@@ -482,6 +482,44 @@ internal static partial class ScribeIlAnalyzer
             lifecycle.ScribeCallCount < 2 || lifecycle.EnumConstantCount < 6)
             throw new InvalidOperationException("Scribe callsite, argument mapping or enum-value IL self-test failed.");
 
+        var foundDirectHelper = false;
+        var foundDelegateCallback = false;
+        var foundDirectHelperEdge = false;
+        var foundDelegateCallbackEdge = false;
+        foreach (var line in File.ReadLines(lifecycle.CallGraphPath))
+        {
+            using var document = JsonDocument.Parse(line);
+            var root = document.RootElement;
+            var recordType = root.GetProperty("recordType").GetString();
+            if (recordType == "node")
+            {
+                var declaringType = root.GetProperty("declaringType").GetString() ?? string.Empty;
+                if (!declaringType.Contains("SyntheticScribeFixture", StringComparison.Ordinal))
+                    continue;
+                var methodName = root.GetProperty("methodName").GetString();
+                var reachability = root.GetProperty("reachabilityStatus").GetString();
+                if (methodName == "SyntheticHelper" && reachability == "direct-call-reachable")
+                    foundDirectHelper = true;
+                if (methodName == "SyntheticCallback" && reachability == "delegate-target-candidate")
+                    foundDelegateCallback = true;
+            }
+            else if (recordType == "edge")
+            {
+                var declaringType = root.GetProperty("sourceDeclaringType").GetString() ?? string.Empty;
+                if (!declaringType.Contains("SyntheticScribeFixture", StringComparison.Ordinal) ||
+                    root.GetProperty("sourceMethodName").GetString() != "ExposeData")
+                    continue;
+                var edgeKind = root.GetProperty("edgeKind").GetString();
+                var targetName = root.GetProperty("targetMethodName").GetString();
+                if (edgeKind == "direct-call" && targetName == "SyntheticHelper")
+                    foundDirectHelperEdge = true;
+                if (edgeKind == "delegate-function-pointer-candidate" && targetName == "SyntheticCallback")
+                    foundDelegateCallbackEdge = true;
+            }
+        }
+        if (!foundDirectHelper || !foundDelegateCallback || !foundDirectHelperEdge || !foundDelegateCallbackEdge)
+            throw new InvalidOperationException("Lifecycle call-graph direct-helper or delegate-callback tracing self-test failed.");
+
         if (!string.IsNullOrWhiteSpace(apiCatalogPath))
         {
             var catalog = LoadApiCatalog(apiCatalogPath);
@@ -565,8 +603,21 @@ internal static partial class ScribeIlAnalyzer
     {
         private static int value;
 
+        private static void SyntheticHelper()
+        {
+            value++;
+        }
+
+        private static void SyntheticCallback()
+        {
+            value += 2;
+        }
+
         public static void ExposeData()
         {
+            SyntheticHelper();
+            Action callback = SyntheticCallback;
+            callback();
             SyntheticScribe_Values.Look(ref value, "synthetic-scribe-label");
             SyntheticScribe_Collections.Look(ref value, "synthetic-collection-label", SyntheticLookMode.Deep);
             SyntheticScribeState.mode = SyntheticLoadSaveMode.Inactive;
