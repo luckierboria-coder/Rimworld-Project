@@ -350,7 +350,7 @@ Each top-level patch effect records package/load order, source file hash, operat
 
 A sequence that fails after one or more earlier children have already changed the aggregate XML is reported as `failed-sequence-after-partial-effects`, with the partial before/after hashes and child trace preserved; it is not mislabeled as a no-op.
 
-The synthetic Def catalog fixture covers sequence order and child tracing, Conditional match and nomatch branches, Test, FindMod active and known-inactive Mod branches, and fail-closed handling of an unmapped expansion label. Linux build, synthetic tests, portable publish and executable self-tests passed in GitHub Actions run `48939682310`; Windows validation is pending.
+The synthetic Def catalog fixture covers sequence order and child tracing, Conditional match and nomatch branches, Test, FindMod active and known-inactive Mod branches, and fail-closed handling of an unmapped expansion label. Linux build, synthetic tests, portable publish/executable self-tests and Windows portable publish/executable self-tests passed in GitHub Actions run `48939682310`.
 
 ### M1.6-C.3 — Post-patch candidate resolution
 
