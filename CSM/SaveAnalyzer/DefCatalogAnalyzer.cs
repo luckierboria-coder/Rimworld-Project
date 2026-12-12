@@ -1006,7 +1006,7 @@ internal static partial class DefCatalogAnalyzer
             .ToList();
         var activeFixtureCoverage = coverageRows.Single(document =>
             document.RootElement.GetProperty("packageId").GetString() == "example.csm.def-fixture");
-        var activeFixtureRoot = activeFixtureCoverage.RootElement.GetProperty("roots")[0];
+        var activeFixtureRoot = activeFixtureCoverage.RootElement.GetProperty("roots")[0].Clone();
         var inactiveFixtureCoverage = coverageRows.Single(document =>
             document.RootElement.GetProperty("packageId").GetString() == "example.csm.inactive-fixture");
         var inactiveFixtureIsMarkedInactive = !inactiveFixtureCoverage.RootElement.GetProperty("active").GetBoolean();
