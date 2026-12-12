@@ -803,7 +803,7 @@ internal static partial class DefCatalogAnalyzer
         File.WriteAllText(Path.Combine(root, "About", "About.xml"),
             "<ModMetaData><name>CSM Def Fixture</name><packageId>example.csm.def-fixture</packageId></ModMetaData>");
         File.WriteAllText(Path.Combine(root, "Defs", "ThingDefs.xml"),
-            "<Defs><ThingDef><defName>Thing_Alpha</defName><label>original</label><obsolete>remove</obsolete><statBases /></ThingDef><ThingDef><defName>Thing_Duplicate</defName></ThingDef></Defs>");
+            "<Defs><ThingDef><defName>Thing_Alpha</defName><label>original</label><obsolete>remove</obsolete><statBases /></ThingDef><ThingDef><defName>Thing_Duplicate</defName></ThingDef><ThingDef><defName>Thing_ToRemove</defName></ThingDef></Defs>");
         File.WriteAllText(Path.Combine(root, "Defs", "Duplicate.xml"),
             "<Defs><ThingDef><defName>Thing_Duplicate</defName></ThingDef></Defs>");
         File.WriteAllText(Path.Combine(root, "Patches", "Patch.xml"),
@@ -812,6 +812,7 @@ internal static partial class DefCatalogAnalyzer
             <Operation Class="PatchOperationAdd"><xpath>Defs/ThingDef[defName='Thing_Alpha']/statBases</xpath><value><MarketValue>12</MarketValue></value></Operation>
             <Operation Class="PatchOperationReplace"><xpath>Defs/ThingDef[defName='Thing_Alpha']/label</xpath><value><label>patched</label></value></Operation>
             <Operation Class="PatchOperationRemove"><xpath>Defs/ThingDef[defName='Thing_Alpha']/obsolete</xpath></Operation>
+            <Operation Class="PatchOperationRemove"><xpath>Defs/ThingDef[defName='Thing_ToRemove']</xpath></Operation>
             <Operation Class="PatchOperationAttributeSet"><xpath>Defs/ThingDef[defName='Thing_Alpha']</xpath><attribute>ParentName</attribute><value>CSMBase</value></Operation>
             <Operation Class="PatchOperationInsert"><xpath>Defs/ThingDef[defName='Thing_Alpha']/label</xpath><order>Append</order><value><description>inserted</description></value></Operation>
             <Operation Class="PatchOperationFindMod"><mods><li>CSM Def Fixture</li></mods></Operation>
@@ -861,7 +862,7 @@ internal static partial class DefCatalogAnalyzer
 
         var inventory = ScribeInventoryAnalyzer.Analyze(savePath, "DEF-FIXTURE", inventoryDirectory);
         if (!inventory.IndexArchiveVerified || inventory.IndexArchivePath is null ||
-            inventory.IndexArchiveSha256 is null || inventory.DefReferenceCandidateCount != 5)
+            inventory.IndexArchiveSha256 is null || inventory.DefReferenceCandidateCount != 6)
             throw new InvalidOperationException("Synthetic Def catalog fixture did not produce a complete verified Def-reference index.");
 
         var outputPrefix = Path.Combine(tempDirectory, "def-catalog-output", "fixture");
@@ -899,11 +900,11 @@ internal static partial class DefCatalogAnalyzer
                 rootElement.GetProperty("resolutionStatus").GetString()!;
         }
         if (!result.SourceCatalogComplete || !result.SaveLoadOrderMatchesConfig ||
-            result.DefDefinitionCount != 4 || result.DuplicateDefNameGroupCount != 1 ||
-            result.MatchedActivePackageRootCount != 2 || result.PatchOperationCount != 27 ||
+            result.DefDefinitionCount != 5 || result.UniqueDefNameCount != 4 || result.DuplicateDefNameGroupCount != 1 ||
+            result.MatchedActivePackageRootCount != 2 || result.PatchOperationCount != 28 ||
             !foundFindModDisplayName || result.PatchEffectsApplied ||
             !result.PatchEffectsSimulated || result.PatchSimulationComplete ||
-            result.AppliedPatchOperationCount != 12 || result.FailedPatchOperationCount != 1 ||
+            result.AppliedPatchOperationCount != 13 || result.FailedPatchOperationCount != 1 ||
             result.UnsupportedPatchOperationCount != 1 || result.SkippedPatchOperationCount != 1 ||
             result.EffectiveDefDefinitionCount != 4 || result.EffectiveUniqueDefNameCount != 3 ||
             result.EffectiveDuplicateDefNameGroupCount != 1 ||
@@ -911,7 +912,8 @@ internal static partial class DefCatalogAnalyzer
             statuses.GetValueOrDefault("Thing_Duplicate") != "ambiguous-multiple-prepatch-definitions" ||
             statuses.GetValueOrDefault("Thing_Missing") != "not-found-in-prepatch-def-catalog" ||
             statuses.GetValueOrDefault("Thing_1_7") != "unique-name-match-type-unverified" ||
-            statuses.GetValueOrDefault("Thing_1_6") != "not-found-in-prepatch-def-catalog")
+            statuses.GetValueOrDefault("Thing_1_6") != "not-found-in-prepatch-def-catalog" ||
+            statuses.GetValueOrDefault("Thing_ToRemove") != "unique-name-match-type-unverified")
             throw new InvalidOperationException(
                 "Synthetic Def catalog assertions failed: " +
                 $"SourceCatalogComplete={result.SourceCatalogComplete}; SaveLoadOrderMatchesConfig={result.SaveLoadOrderMatchesConfig}; " +
@@ -968,8 +970,8 @@ internal static partial class DefCatalogAnalyzer
             effectiveXml.Contains("<DlcShouldRemainUnresolved>", StringComparison.Ordinal) ||
             effectiveXml.Contains("<AfterUnknownPatch>", StringComparison.Ordinal) ||
             effectiveXml.Contains("<obsolete>", StringComparison.Ordinal) ||
-            effectStatuses.Count != 15 ||
-            effectStatuses.Count(status => status == "applied-static-simulation") != 10 ||
+            effectStatuses.Count != 16 ||
+            effectStatuses.Count(status => status == "applied-static-simulation") != 11 ||
             effectStatuses.Count(status => status == "applied-static-simulation-noop") != 1 ||
             effectStatuses.Count(status => status == "applied-static-test-passed") != 1 ||
             effectStatuses.Count(status => status == "failed-sequence-after-partial-effects") != 1 ||
@@ -988,10 +990,10 @@ internal static partial class DefCatalogAnalyzer
             if (item.GetProperty("postPatchCatalogComplete").GetBoolean())
                 throw new InvalidOperationException("Post-patch candidates were marked complete despite an unresolved FindMod/DLC identity.");
         }
-        if (incompletePostPatchStatuses.Count != 5 ||
+        if (incompletePostPatchStatuses.Count != 6 ||
             result.UniquePostPatchCandidateCount != 0 ||
             result.DuplicatePostPatchCandidateCount != 1 ||
-            result.MissingPostPatchCandidateCount != 2 ||
+            result.MissingPostPatchCandidateCount != 3 ||
             result.InactiveSourceCandidateCount != 1 ||
             result.PatchAffectedCandidateCount != 1 ||
             incompletePostPatchStatuses.GetValueOrDefault("Thing_Alpha") != "candidate-match-in-incomplete-postpatch-def-catalog" ||
@@ -1045,16 +1047,17 @@ internal static partial class DefCatalogAnalyzer
         if (!completePostPatchResult.SourceCatalogComplete || !completePostPatchResult.PatchSimulationComplete ||
             completePostPatchResult.UniquePostPatchCandidateCount != 2 ||
             completePostPatchResult.DuplicatePostPatchCandidateCount != 1 ||
-            completePostPatchResult.MissingPostPatchCandidateCount != 2 ||
+            completePostPatchResult.MissingPostPatchCandidateCount != 3 ||
             completePostPatchResult.InactiveSourceCandidateCount != 1 ||
-            completePostPatchResult.PatchAffectedCandidateCount != 1 ||
+            completePostPatchResult.PatchAffectedCandidateCount != 2 ||
             alphaPatchHistoryCount == 0 ||
             inactivePackageId != "example.csm.inactive-fixture" ||
             completePostPatchStatuses.GetValueOrDefault("Thing_Alpha") != "unique-name-match-type-unverified-postpatch-candidate" ||
             completePostPatchStatuses.GetValueOrDefault("Thing_Duplicate") != "ambiguous-multiple-postpatch-definitions" ||
             completePostPatchStatuses.GetValueOrDefault("Thing_Missing") != "not-found-in-postpatch-and-inactive-source-catalog" ||
             completePostPatchStatuses.GetValueOrDefault("Thing_1_7") != "unique-name-match-type-unverified-postpatch-candidate" ||
-            completePostPatchStatuses.GetValueOrDefault("Thing_1_6") != "inactive-source-only-candidate")
+            completePostPatchStatuses.GetValueOrDefault("Thing_1_6") != "inactive-source-only-candidate" ||
+            completePostPatchStatuses.GetValueOrDefault("Thing_ToRemove") != "removed-or-replaced-by-patch")
             throw new InvalidOperationException("Complete post-patch Def resolution, patch provenance or inactive-source classification test failed.");
 
         var wrongVersionResult = Run(
