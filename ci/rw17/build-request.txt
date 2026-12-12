@@ -1,3 +1,3 @@
-# MFSF patrol optimization: priority-tier short circuit, one-node prompt, editor and assignment integrity.
+# MFSF patrol final guardrails: disable-switch job termination, designator exit and selection-tier short-circuit.
 Medieval-Stealth-Framework/Source/MedievalStealth.csproj
-# build-request-revision: 854dfd1f780b41cf327896dbdcde1c49fbc3f77b
+# build-request-revision: 575a4b21773cba13dbc7ffe9d39fdd2b153f77a2
