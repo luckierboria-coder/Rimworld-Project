@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModMetaData>
+  <name>Medieval Stealth Framework</name>
+  <author>Allen</author>
+  <packageId>allen.medievalstealthframework</packageId>
+  <supportedVersions>
+    <li>1.7</li>
+  </supportedVersions>
+  <description>Bidirectional stealth, perception and awareness for RimWorld. Designed for medieval gameplay and optional Medieval Overhaul compatibility. No hard dependency on Medieval Overhaul or NNE Stealth Framework.</description>
+</ModMetaData>

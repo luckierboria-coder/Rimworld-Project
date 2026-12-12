@@ -1,0 +1,47 @@
+using HarmonyLib;
+using UnityEngine;
+using Verse;
+
+namespace MedievalStealth
+{
+    public sealed class MedievalStealthMod : Mod
+    {
+        public const string HarmonyId = "allen.medievalstealthframework";
+
+        public static MedievalStealthMod Instance { get; private set; }
+        public MedievalStealthSettings Settings { get; }
+
+        public static MedievalStealthSettings Config =>
+            Instance != null ? Instance.Settings : new MedievalStealthSettings();
+
+        public MedievalStealthMod(ModContentPack content) : base(content)
+        {
+            Instance = this;
+            Settings = GetSettings<MedievalStealthSettings>();
+            new Harmony(HarmonyId).PatchAll();
+        }
+
+        public override string SettingsCategory() => "MSF_ModName".Translate();
+
+        public override void DoSettingsWindowContents(Rect inRect)
+        {
+            var listing = new Listing_Standard();
+            listing.Begin(inRect);
+
+            listing.CheckboxLabeled(
+                "MSF_Settings_Enabled".Translate(),
+                ref Settings.Enabled,
+                "MSF_Settings_EnabledDesc".Translate());
+
+            listing.Gap();
+            listing.Label("MSF_Settings_SneakSpeed".Translate(Mathf.RoundToInt(Settings.SneakSpeedFactor * 100f)));
+            Settings.SneakSpeedFactor = listing.Slider(Settings.SneakSpeedFactor, 0.35f, 0.9f);
+
+            listing.Gap();
+            listing.Label("MSF_Settings_ViewRange".Translate(Settings.ViewRange.ToString("0")));
+            Settings.ViewRange = listing.Slider(Settings.ViewRange, 8f, 40f);
+
+            listing.End();
+        }
+    }
+}

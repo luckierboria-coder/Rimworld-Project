@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <MSF_ModName>中世纪潜行框架</MSF_ModName>
+  <MSF_Settings_Enabled>启用潜行系统</MSF_Settings_Enabled>
+  <MSF_Settings_EnabledDesc>启用或停用潜行感知系统。</MSF_Settings_EnabledDesc>
+  <MSF_Settings_Sneak>潜行移动速度：{0}%</MSF_Settings_Sneak>
+  <MSF_Settings_ViewRange>基础视野范围：{0} 格</MSF_Settings_ViewRange>
+  <MSF_Gizmo_Sneak>潜行</MSF_Gizmo_Sneak>
+  <MSF_Gizmo_SneakDesc>降低移动速度，同时降低被敌人视觉发现的概率。</MSF_Gizmo_SneakDesc>
+</LanguageData>

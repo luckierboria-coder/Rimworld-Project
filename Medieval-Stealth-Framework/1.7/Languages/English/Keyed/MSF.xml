@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <MSF_ModName>Medieval Stealth Framework</MSF_ModName>
+  <MSF_Settings_Enabled>Enable stealth system</MSF_Settings_Enabled>
+  <MSF_Settings_EnabledDesc>Enable or disable the stealth perception system.</MSF_Settings_EnabledDesc>
+  <MSF_Settings_SneakSpeed>Sneak movement speed: {0}%</MSF_Settings_SneakSpeed>
+  <MSF_Settings_ViewRange>Base view range: {0} cells</MSF_Settings_ViewRange>
+  <MSF_Gizmo_Sneak>Sneak</MSF_Gizmo_Sneak>
+  <MSF_Gizmo_SneakDesc>Move more slowly and become harder to detect visually.</MSF_Gizmo_SneakDesc>
+</LanguageData>
