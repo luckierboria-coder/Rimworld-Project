@@ -1040,7 +1040,7 @@ internal static partial class DefCatalogAnalyzer
             document.RootElement.GetProperty("packageId").GetString() == "example.csm.inactive-fixture");
         var inactiveFixtureIsMarkedInactive = !inactiveFixtureCoverage.RootElement.GetProperty("active").GetBoolean();
         var assemblyCoverageMatches = activeFixtureRoot.GetProperty("assemblyCoverageStatus").GetString() ==
-            "assembly-files-not-matched-to-supplied-catalog";
+            "catalog-expected-assemblies-not-present-in-root";
         if (!inactiveFixtureIsMarkedInactive ||
             activeFixtureRoot.GetProperty("assemblyDllFileCount").GetInt32() != 2 ||
             activeFixtureRoot.GetProperty("assemblyCatalogMatchedDllCount").GetInt32() != 1 ||
