@@ -16,6 +16,10 @@ namespace MedievalStealth
         private MapSightRegistry registry;
         private bool[] initialOpacity;
         private int initCursor, pawnCursor, cleanupCursor, auditCursor;
+        private string savedExploration;
+        private byte[] restoreBits;
+        private int explorationCursor;
+        private bool explorationInitialized, explorationReady;
         private readonly List<Pawn> registered = new List<Pawn>();
         private readonly Dictionary<int, int> slots = new Dictionary<int, int>();
         private readonly Queue<int> pendingCells = new Queue<int>();
@@ -24,7 +28,7 @@ namespace MedievalStealth
         public MSFSightMapComponent(Map map) : base(map) { }
 
         internal static MSFSightMapComponent Get(Map map) => map?.GetComponent<MSFSightMapComponent>();
-        internal bool Ready => registry != null && MedievalStealthMod.Config.Enabled;
+        internal bool Ready => registry != null && explorationReady && MedievalStealthMod.Config.Enabled;
         internal int RegisteredPawnCount => registered.Count;
         internal long MaskBuildCount => registry?.MaskBuildCount ?? 0;
 
@@ -74,6 +78,70 @@ namespace MedievalStealth
             if (facility != null) registry?.Remove(facility.thingIDNumber);
         }
 
+        public override void ExposeData()
+        {
+            base.ExposeData();
+            if (Scribe.mode == LoadSaveMode.Saving) CaptureExploration();
+            Scribe_Values.Look(ref savedExploration, "MFSF_exploration_v1", null);
+        }
+
+        private void CaptureExploration()
+        {
+            if (!explorationReady || registry == null || Faction.OfPlayer == null ||
+                !registry.TryGetGrid(Faction.OfPlayer.loadID, out var grid)) return;
+            savedExploration = map.Size.x + "x" + map.Size.z + ":" +
+                Convert.ToBase64String(grid.ExportExploration());
+        }
+
+        private void RestoreExplorationSlice(int budget, bool seedVanilla)
+        {
+            if (explorationReady || Faction.OfPlayer == null) return;
+            var grid = registry.GridFor(Faction.OfPlayer.loadID);
+            if (!explorationInitialized)
+            {
+                explorationInitialized = true;
+                string prefix = map.Size.x + "x" + map.Size.z + ":";
+                if (!string.IsNullOrEmpty(savedExploration))
+                {
+                    try
+                    {
+                        int encodedLength = ((grid.ExplorationByteCount + 2) / 3) * 4;
+                        if (!savedExploration.StartsWith(prefix, StringComparison.Ordinal) ||
+                            savedExploration.Length != prefix.Length + encodedLength)
+                            throw new FormatException("Dimensions or length mismatch.");
+                        restoreBits = Convert.FromBase64String(savedExploration.Substring(prefix.Length));
+                        if (restoreBits.Length != grid.ExplorationByteCount)
+                            throw new FormatException("Bitset size mismatch.");
+                    }
+                    catch (FormatException)
+                    {
+                        restoreBits = null;
+                        Log.Warning("[MFSF] Exploration snapshot could not be restored; using configured initialization.");
+                    }
+                }
+                if (restoreBits == null && !seedVanilla)
+                {
+                    explorationReady = true;
+                    return;
+                }
+            }
+
+            int count = Math.Min(budget, grid.CellCount - explorationCursor);
+            if (restoreBits != null)
+                grid.ImportExplorationRange(restoreBits, explorationCursor, count);
+            else
+            {
+                for (int i = explorationCursor, end = explorationCursor + count; i < end; i++)
+                    if (!Cell(i).Fogged(map)) grid.MarkExplored(i);
+            }
+            explorationCursor += count;
+            if (explorationCursor >= grid.CellCount)
+            {
+                explorationReady = true;
+                restoreBits = null;
+            }
+        }
+
         public override void MapComponentTick()
         {
             var config = MedievalStealthMod.Config;
@@ -86,6 +154,13 @@ namespace MedievalStealth
             {
                 InitializeSlice(Mathf.Clamp(config.OpacityInitCellsPerTick, 32, 4096));
                 if (registry == null) return;
+            }
+
+            if (!explorationReady)
+            {
+                RestoreExplorationSlice(Mathf.Clamp(config.OpacityInitCellsPerTick, 32, 4096),
+                    config.PreserveVanillaExploration);
+                if (!explorationReady) return;
             }
 
             int opacityBudget = Mathf.Clamp(config.OpacityChangesPerTick, 1, 512);
@@ -211,8 +286,12 @@ namespace MedievalStealth
 
         private void ResetTransient()
         {
+            CaptureExploration();
             registry = null;
             initialOpacity = null;
+            restoreBits = null;
+            explorationInitialized = explorationReady = false;
+            explorationCursor = 0;
             initCursor = pawnCursor = cleanupCursor = auditCursor = 0;
             registered.Clear();
             slots.Clear();
