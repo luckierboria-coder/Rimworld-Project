@@ -73,3 +73,5 @@ for (int step = 0; step < 3000; step++)
 Console.WriteLine("MFSF visibility grid: deterministic and differential checks passed.");
 
 SightMaskTests.Run();
+
+MapSightRegistryTests.Run();
