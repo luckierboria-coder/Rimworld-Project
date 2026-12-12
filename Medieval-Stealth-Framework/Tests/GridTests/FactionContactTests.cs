@@ -28,6 +28,13 @@ internal static class FactionContactTests
         index.Remove(2);
         Require(index.ContactCount == 0 && index.ObserverCount == 0, "Withdraw all witnesses");
 
+        var closeBook = new ContactBook();
+        Require(closeBook.ForceConfirm(77, 3, 4, 500, 10), "Force close-range confirmation");
+        Require(closeBook.HasRecentConfirmation(77, 500, 30), "Forced contact is immediately confirmed");
+        Require(closeBook.TryLastKnown(77, 500, 30, out int forcedCell) && forcedCell == 4,
+            "Forced contact records the observed cell");
+        Require(!closeBook.ForceConfirm(78, 3, 5, 500, 1), "Contact capacity respected");
+
         var book = new ContactBook();
         var confirmed = new HashSet<int>();
         book.Sample(9, 1, 2, 100, 1, 1, 120, 10);
