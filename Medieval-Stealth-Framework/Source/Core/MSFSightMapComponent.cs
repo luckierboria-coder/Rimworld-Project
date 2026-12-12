@@ -33,7 +33,7 @@ namespace MedievalStealth
         public MSFSightMapComponent(Map map) : base(map) { }
 
         internal static MSFSightMapComponent Get(Map map) => map?.GetComponent<MSFSightMapComponent>();
-        internal bool Ready => registry != null && explorationReady && MedievalStealthMod.Config.Enabled;
+        internal bool Ready => registry != null && explorationReady && InFogScope(MedievalStealthMod.Config.Enabled ? MedievalStealthMod.Config : null);
         internal int RegisteredPawnCount => registered.Count;
         internal long MaskBuildCount => registry?.MaskBuildCount ?? 0;
 
@@ -183,7 +183,7 @@ namespace MedievalStealth
         public override void MapComponentTick()
         {
             var config = MedievalStealthMod.Config;
-            if (!config.Enabled)
+            if (!config.Enabled || !InFogScope(config))
             {
                 if (registry != null || initialOpacity != null) ResetTransient();
                 return;
@@ -260,6 +260,28 @@ namespace MedievalStealth
                     cleanupCursor++;
                 }
             }
+        }
+
+        private bool InFogScope(MedievalStealthSettings config)
+        {
+            if (config == null || !config.Enabled) return false;
+            FogMapKind kind;
+            if (map.IsPlayerHome) kind = FogMapKind.PlayerHome;
+            else if (map.Parent is Settlement settlement)
+            {
+                var player = Faction.OfPlayer;
+                kind = player != null && settlement.Faction != null &&
+                    player.HostileTo(settlement.Faction)
+                    ? FogMapKind.HostileSettlement : FogMapKind.OtherSettlement;
+            }
+            else if (map.Parent != null) kind = FogMapKind.QuestOrEncounter;
+            else kind = FogMapKind.Other;
+            return FogMapScopePolicy.IsEnabled(kind,
+                config.FogScopePlayerHome,
+                config.FogScopeHostileSettlements,
+                config.FogScopeOtherSettlements,
+                config.FogScopeQuestOrEncounter,
+                config.FogScopeOtherMaps);
         }
 
         private void InitializeSlice(int budget)
