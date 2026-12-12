@@ -11,7 +11,7 @@ namespace MedievalStealth
         private readonly int[] coverage;
         private readonly bool[] explored;
         private readonly bool[] dirtyFlags;
-        private readonly List<int> dirty = new List<int>();
+        private readonly Queue<int> dirty = new Queue<int>();
         private readonly Dictionary<int, int[]> sources = new Dictionary<int, int[]>();
 
         internal FactionVisibilityGrid(int width, int height)
@@ -79,11 +79,11 @@ namespace MedievalStealth
         {
             if (dirtyFlags[cell]) return;
             dirtyFlags[cell] = true;
-            dirty.Add(cell);
+            dirty.Enqueue(cell);
         }
 
         // Budgeted consumption for a later renderer; reused destination owned by caller.
-        // Pop from the end to avoid shifting remaining entries. Order is unspecified.
+        // FIFO prevents frequently changing cells from starving older dirty cells.
         internal int DrainDirty(List<int> destination, int budget)
         {
             if (destination == null) throw new ArgumentNullException(nameof(destination));
@@ -91,10 +91,8 @@ namespace MedievalStealth
             int n = Math.Min(budget, dirty.Count);
             for (int i = 0; i < n; i++)
             {
-                int last = dirty.Count - 1;
-                int cell = dirty[last];
+                int cell = dirty.Dequeue();
                 destination.Add(cell);
-                dirty.RemoveAt(last);
                 dirtyFlags[cell] = false;
             }
             return n;
