@@ -493,6 +493,27 @@ namespace MedievalStealth
             }
         }
 
+        public override void MapComponentOnGUI()
+        {
+            base.MapComponentOnGUI();
+            if (Find.CurrentMap != map || Event.current == null ||
+                Event.current.type != EventType.Repaint || focusRouteIds.Count == 0)
+                return;
+
+            for (int i = 0; i < routes.Count; i++)
+            {
+                var route = routes[i];
+                if (route == null || !focusRouteIds.Contains(route.id)) continue;
+                for (int node = 0; node < route.NodeCount; node++)
+                {
+                    IntVec3 cell = route.nodes[node];
+                    if (!cell.InBounds(map)) continue;
+                    GenMapUI.DrawText(new Vector2(cell.x + 0.5f, cell.z + 0.5f),
+                        (node + 1).ToString(), route.Color);
+                }
+            }
+        }
+
         private void DrawRoute(MSFPatrolRoute route)
         {
             Material material = RouteLineMaterial(route);
@@ -551,7 +572,17 @@ namespace MedievalStealth
                 routes.RemoveAll(route => route == null || route.id < 0 || !routeIds.Add(route.id));
                 int highestId = 0;
                 for (int i = 0; i < routes.Count; i++)
-                    highestId = Mathf.Max(highestId, routes[i].id);
+                {
+                    var route = routes[i];
+                    highestId = Mathf.Max(highestId, route.id);
+                    var seenCells = new HashSet<IntVec3>();
+                    for (int node = route.NodeCount - 1; node >= 0; node--)
+                    {
+                        IntVec3 cell = route.nodes[node];
+                        if (!cell.InBounds(map) || !cell.Standable(map) || !seenCells.Add(cell))
+                            route.RemoveNodeAt(node);
+                    }
+                }
                 nextRouteId = Mathf.Max(nextRouteId, highestId + 1);
 
                 assignmentByPawn.Clear();
@@ -567,6 +598,11 @@ namespace MedievalStealth
                         ResetCursor(assignment);
                     }
                     if (assignment.routeIds.Count == 0) continue;
+                    var activeRoute = GetRoute(assignment.activeRouteId);
+                    if (activeRoute == null || activeRoute.NodeCount < 2 ||
+                        assignment.lastVisitedNodeIndex >= activeRoute.NodeCount ||
+                        assignment.pendingNodeIndex >= activeRoute.NodeCount)
+                        ResetCursor(assignment);
                     assignmentByPawn[assignment.pawn.thingIDNumber] = assignment;
                 }
                 assignments.RemoveAll(assignment => assignment.routeIds.Count == 0);
