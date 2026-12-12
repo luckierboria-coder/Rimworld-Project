@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace MedievalStealth
@@ -35,6 +36,34 @@ namespace MedievalStealth
             return true;
         }
     }
+
+        internal static bool TryNextReachableIndex(int count, int currentIndex,
+            int currentDirection, MSFPatrolLoopMode mode, Func<int, bool> isReachable,
+            out int nextIndex, out int nextDirection)
+        {
+            nextIndex = -1;
+            nextDirection = currentDirection < 0 ? -1 : 1;
+            if (isReachable == null || count < 2 || currentIndex < 0 || currentIndex >= count)
+                return false;
+
+            // PingPong needs a full out-and-back traversal to examine every node.
+            int maxSteps = mode == MSFPatrolLoopMode.PingPong
+                ? 2 * (count - 1) : count;
+            int cursor = currentIndex;
+            int direction = nextDirection;
+            for (int step = 0; step < maxSteps; step++)
+            {
+                if (!TryNextIndex(count, cursor, direction, mode,
+                    out int candidate, out int candidateDirection)) return false;
+                cursor = candidate;
+                direction = candidateDirection;
+                if (cursor == currentIndex || !isReachable(cursor)) continue;
+                nextIndex = cursor;
+                nextDirection = direction;
+                return true;
+            }
+            return false;
+        }
 
     // Pure selection policy shared by the game adapter and deterministic tests.
     // Route priority is independent of RimWorld Work tab priority.
