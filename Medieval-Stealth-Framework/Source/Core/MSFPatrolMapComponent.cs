@@ -22,6 +22,8 @@ namespace MedievalStealth
             new Dictionary<int, MSFPatrolAssignment>();
         private readonly List<PatrolRouteSelectionCandidate> candidateScratch =
             new List<PatrolRouteSelectionCandidate>();
+        private readonly HashSet<int> focusRouteIds = new HashSet<int>();
+        private static readonly Dictionary<int, Material> RouteLineMaterials = new Dictionary<int, Material>();
 
         public MSFPatrolMapComponent(Map map) : base(map) { }
 
@@ -111,6 +113,16 @@ namespace MedievalStealth
         {
             var assignment = AssignmentFor(pawn, false);
             return assignment != null && assignment.routeIds.Count > 0;
+        }
+
+        internal bool IsAssignedToRoute(Pawn pawn, int routeId)
+        {
+            return AssignmentFor(pawn, false)?.routeIds.Contains(routeId) == true;
+        }
+
+        internal IReadOnlyList<int> AssignedRouteIds(Pawn pawn)
+        {
+            return AssignmentFor(pawn, false)?.routeIds;
         }
 
         internal bool AddNode(int routeId, IntVec3 cell)
@@ -448,6 +460,80 @@ namespace MedievalStealth
             assignments.Add(created);
             assignmentByPawn[id] = created;
             return created;
+        }
+
+        public override void MapComponentUpdate()
+        {
+            if (Find.CurrentMap != map || routes == null || routes.Count == 0) return;
+            focusRouteIds.Clear();
+
+            var designator = Find.DesignatorManager?.SelectedDesignator as Designator_MSFPatrolNode;
+            if (designator != null) focusRouteIds.Add(designator.RouteId);
+
+            var selected = Find.Selector?.SelectedObjects;
+            if (selected != null)
+            {
+                foreach (object item in selected)
+                {
+                    if (!(item is Pawn pawn) || pawn.Map != map) continue;
+                    var assigned = AssignedRouteIds(pawn);
+                    if (assigned == null) continue;
+                    for (int i = 0; i < assigned.Count; i++)
+                        focusRouteIds.Add(assigned[i]);
+                }
+            }
+
+            if (focusRouteIds.Count == 0) return;
+            for (int i = 0; i < routes.Count; i++)
+            {
+                var route = routes[i];
+                if (route == null || !focusRouteIds.Contains(route.id) || route.NodeCount == 0)
+                    continue;
+                DrawRoute(route);
+            }
+        }
+
+        private void DrawRoute(MSFPatrolRoute route)
+        {
+            Material material = RouteLineMaterial(route);
+            for (int i = 0; i < route.NodeCount; i++)
+            {
+                IntVec3 cell = route.nodes[i];
+                if (!cell.InBounds(map)) continue;
+                Vector3 center = cell.ToVector3ShiftedWithAltitude(AltitudeLayer.MetaOverlays);
+                const float half = 0.22f;
+                GenDraw.DrawLineBetween(center + new Vector3(-half, 0f, -half),
+                    center + new Vector3(half, 0f, half), material, 0.12f);
+                GenDraw.DrawLineBetween(center + new Vector3(-half, 0f, half),
+                    center + new Vector3(half, 0f, -half), material, 0.12f);
+
+                if (i + 1 < route.NodeCount && route.nodes[i + 1].InBounds(map))
+                {
+                    Vector3 next = route.nodes[i + 1].ToVector3ShiftedWithAltitude(AltitudeLayer.MetaOverlays);
+                    GenDraw.DrawLineBetween(center, next, material, 0.18f);
+                }
+            }
+            if (route.loopMode == MSFPatrolLoopMode.Loop && route.NodeCount > 2)
+            {
+                IntVec3 first = route.nodes[0];
+                IntVec3 last = route.nodes[route.NodeCount - 1];
+                if (first.InBounds(map) && last.InBounds(map))
+                    GenDraw.DrawLineBetween(last.ToVector3ShiftedWithAltitude(AltitudeLayer.MetaOverlays),
+                        first.ToVector3ShiftedWithAltitude(AltitudeLayer.MetaOverlays), material, 0.18f);
+            }
+        }
+
+        private static Material RouteLineMaterial(MSFPatrolRoute route)
+        {
+            int key = route.colorIndex;
+            if (!RouteLineMaterials.TryGetValue(key, out var material))
+            {
+                Color color = route.Color;
+                material = SolidColorMaterials.SimpleSolidColorMaterial(
+                    new Color(color.r, color.g, color.b, 0.72f));
+                RouteLineMaterials.Add(key, material);
+            }
+            return material;
         }
 
         public override void ExposeData()
