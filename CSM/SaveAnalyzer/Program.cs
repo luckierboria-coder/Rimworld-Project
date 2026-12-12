@@ -1124,6 +1124,7 @@ internal static class Program
                 try
                 {
                     var report = InspectAssembly(file, includeAllTypes: true, includeSemanticMembers: includeSemanticMembers);
+                    var packageId = FindOwningPackageId(file, root);
                     var identity = report.AssemblyName + "|" + report.AssemblyVersion + "|" + report.Culture;
                     identities.Add(identity);
                     if (!identityPaths.TryGetValue(identity, out var paths))
@@ -1132,7 +1133,7 @@ internal static class Program
 
                     assemblies.WriteLine(JsonSerializer.Serialize(new
                     {
-                        relativePath = relative, report.FileName, report.SizeBytes, report.Sha256,
+                        relativePath = relative, PackageId = packageId, report.FileName, report.SizeBytes, report.Sha256,
                         report.AssemblyName, report.AssemblyVersion, report.Culture, report.ModuleVersionId,
                         report.AssemblyReferences, typeDefinitionCount = report.Types.Count
                     }));
@@ -1142,7 +1143,7 @@ internal static class Program
                     {
                         types.WriteLine(JsonSerializer.Serialize(new
                         {
-                            sourceAssembly = new { relativePath = relative, report.AssemblyName,
+                            sourceAssembly = new { relativePath = relative, PackageId = packageId, report.AssemblyName,
                                 report.AssemblyVersion, report.Sha256, report.ModuleVersionId },
                             type
                         }));
@@ -1249,6 +1250,47 @@ internal static class Program
         if (inspected == 0) throw new BadImageFormatException("No managed assemblies were inspected. See " + issuesPath);
         return new AssemblySetInspectionResult(inspected, typeCount, duplicateCount, issueCount,
             manifestPath, assembliesPath, typesPath);
+    }
+
+    private static string? FindOwningPackageId(string assemblyPath, string scanRoot)
+    {
+        var fullRoot = Path.GetFullPath(scanRoot)
+            .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        var directory = Path.GetDirectoryName(Path.GetFullPath(assemblyPath));
+        while (!string.IsNullOrWhiteSpace(directory))
+        {
+            var aboutPath = Path.Combine(directory, "About", "About.xml");
+            if (File.Exists(aboutPath))
+            {
+                try
+                {
+                    var settings = new XmlReaderSettings
+                    {
+                        DtdProcessing = DtdProcessing.Prohibit,
+                        XmlResolver = null,
+                        IgnoreComments = true,
+                        IgnoreWhitespace = true,
+                        MaxCharactersInDocument = 16 * 1024 * 1024
+                    };
+                    using var reader = XmlReader.Create(aboutPath, settings);
+                    var document = XDocument.Load(reader, LoadOptions.None);
+                    var packageId = document.Descendants()
+                        .FirstOrDefault(element => element.Name.LocalName.Equals("packageId", StringComparison.OrdinalIgnoreCase))
+                        ?.Value.Trim();
+                    return string.IsNullOrWhiteSpace(packageId) ? null : packageId;
+                }
+                catch
+                {
+                    return null;
+                }
+            }
+
+            if (directory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+                .Equals(fullRoot, StringComparison.OrdinalIgnoreCase))
+                break;
+            directory = Path.GetDirectoryName(directory);
+        }
+        return null;
     }
 
     private static List<AssemblyEnumConstantAudit> ReadAssemblyEnumConstants(
