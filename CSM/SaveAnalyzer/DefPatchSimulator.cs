@@ -249,7 +249,20 @@ internal static partial class DefCatalogAnalyzer
                             childEffects = resultChildEffectsForOutput,
                             effectEvidence = "static-xml-simulation-not-runtime-patch-execution"
                         }));
-                        if (!resultIsKnownNoOp(status) && status.StartsWith("failed-", StringComparison.Ordinal))
+                        if (status == "failed-sequence-after-partial-effects")
+                        {
+                            issues.Add(new
+                            {
+                                status = "patch-operation-failed-after-partial-effects",
+                                packageId = content.Root.PackageId,
+                                sourceFile = relativeFile,
+                                operationIndex,
+                                operationClass,
+                                xpath,
+                                reason
+                            });
+                        }
+                        else if (!resultIsKnownNoOp(status) && status.StartsWith("failed-", StringComparison.Ordinal))
                         {
                             issues.Add(new
                             {
@@ -388,10 +401,20 @@ internal static partial class DefCatalogAnalyzer
                             matched, affected.OrderBy(value => value, StringComparer.Ordinal).ToList(),
                             HashText(before), HashText(Snapshot(definitionsDocument.Root!.Elements())), childEffects);
                     if (!childResult.Applied)
-                        return new PatchApplicationResult(true, false, "failed-sequence-child",
-                            childResult.Reason ?? "A nested sequence operation failed; later sequence items were not executed.",
+                    {
+                        var beforeHash = HashText(before);
+                        var afterHash = HashText(Snapshot(definitionsDocument.Root!.Elements()));
+                        var status = beforeHash.Equals(afterHash, StringComparison.Ordinal)
+                            ? "failed-sequence-child"
+                            : "failed-sequence-after-partial-effects";
+                        var reason = childResult.Reason ??
+                            "A nested sequence operation failed; later sequence items were not executed.";
+                        if (status == "failed-sequence-after-partial-effects")
+                            reason += " Earlier sequence items changed the aggregate Def XML and those known changes remain in the simulation.";
+                        return new PatchApplicationResult(true, false, status, reason,
                             matched, affected.OrderBy(value => value, StringComparer.Ordinal).ToList(),
-                            HashText(before), HashText(Snapshot(definitionsDocument.Root!.Elements())), childEffects);
+                            beforeHash, afterHash, childEffects);
+                    }
                 }
                 return new PatchApplicationResult(true, true, "applied-static-simulation", null,
                     matched, affected.OrderBy(value => value, StringComparer.Ordinal).ToList(),
