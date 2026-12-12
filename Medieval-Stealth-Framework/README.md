@@ -4,7 +4,7 @@ RimWorld 1.7 bidirectional stealth framework with a medieval-first design.
 
 ## Status
 
-M0 prototype scaffold. Not yet runtime-tested and not yet declared compatible with a specific Medieval Overhaul release.
+M0 prototype scaffold. GitHub Actions compiled it successfully against the public RimRef 1.7.5028 reference. It is not yet runtime-tested, not yet verified against the user's exact RimWorld 1.7.9790 assemblies, and not yet declared compatible with a specific Medieval Overhaul release.
 
 ## Design constraints
 
