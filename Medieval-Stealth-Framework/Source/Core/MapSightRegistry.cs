@@ -52,19 +52,38 @@ namespace MedievalStealth
 
         // ID must be unique across Pawn and building sources on this map.
         // Unchanged, non-invalidated sources do not scan or allocate.
-        internal void Upsert(int sourceId, int factionId, int x, int z, int radius, bool penetrateWalls)
+        internal void Upsert(int sourceId, int factionId, int x, int z, int radius, bool penetrateWalls, int facingSector = -1, int halfAngle = 180, int nearRadius = 0)
         {
             if ((uint)x >= (uint)width || (uint)z >= (uint)height)
                 throw new ArgumentOutOfRangeException("Origin");
             if (radius < 0 || radius > SightMaskBuilder.MaxRadius)
                 throw new ArgumentOutOfRangeException(nameof(radius));
 
+            if (facingSector < -1 || facingSector >= 16 || halfAngle < 0 || halfAngle > 180 || nearRadius < 0 || nearRadius > SightMaskBuilder.MaxRadius)
+                throw new ArgumentOutOfRangeException("Sight direction");
+
             if (sources.TryGetValue(sourceId, out var old) &&
                 old.FactionId == factionId && old.X == x && old.Z == z &&
-                old.Radius == radius && old.Penetrates == penetrateWalls && old.DirtyNode == null)
+                old.Radius == radius && old.Penetrates == penetrateWalls && old.Facing == facingSector && old.HalfAngle == halfAngle && old.NearRadius == nearRadius && old.DirtyNode == null)
                 return;
 
             scanner.Build(x, z, radius, opaque, penetrateWalls, scratch);
+            if (facingSector >= 0 && halfAngle < 180)
+            {
+                double direction = facingSector * (Math.PI / 8);
+                double fx = Math.Sin(direction), fz = Math.Cos(direction);
+                double cosine = Math.Cos(halfAngle * (Math.PI / 180));
+                int kept = 0, near2 = nearRadius * nearRadius;
+                for (int i = 0; i < scratch.Count; i++)
+                {
+                    int cell = scratch[i];
+                    int dx = cell % width - x, dz = cell / width - z;
+                    int d2 = dx * dx + dz * dz;
+                    if (d2 <= near2 || dx * fx + dz * fz + 1e-9 >= cosine * Math.Sqrt(d2))
+                        scratch[kept++] = cell;
+                }
+                if (kept < scratch.Count) scratch.RemoveRange(kept, scratch.Count - kept);
+            }
             MaskBuildCount++;
             var grid = GridFor(factionId);
             // Use the existing scratch list without allocating a second temporary mask.
@@ -76,11 +95,22 @@ namespace MedievalStealth
                 Unqueue(old);
                 old.FactionId = factionId;
                 old.X = x; old.Z = z; old.Radius = radius; old.Penetrates = penetrateWalls;
+                old.Facing = facingSector; old.HalfAngle = halfAngle; old.NearRadius = nearRadius;
             }
             else
             {
-                sources.Add(sourceId, new Source(factionId, x, z, radius, penetrateWalls));
+                sources.Add(sourceId, new Source(factionId, x, z, radius, penetrateWalls) { Facing = facingSector, HalfAngle = halfAngle, NearRadius = nearRadius });
             }
+        }
+
+        // Reject stale origin/facing or opacity-invalidated masks for detection.
+        // The renderer may still use budgeted faction coverage until refreshed.
+        internal bool SourceSees(int sourceId, int x, int z, int facingSector, int cell)
+        {
+            return sources.TryGetValue(sourceId, out var source) &&
+                source.X == x && source.Z == z && source.Facing == facingSector &&
+                source.DirtyNode == null &&
+                TryGetGrid(source.FactionId, out var grid) && grid.SourceContains(sourceId, cell);
         }
 
         internal void Remove(int sourceId)
@@ -125,7 +155,7 @@ namespace MedievalStealth
             {
                 int id = dirty.First.Value;
                 var source = sources[id];
-                Upsert(id, source.FactionId, source.X, source.Z, source.Radius, source.Penetrates);
+                Upsert(id, source.FactionId, source.X, source.Z, source.Radius, source.Penetrates, source.Facing, source.HalfAngle, source.NearRadius);
                 done++;
             }
             return done;
@@ -140,7 +170,7 @@ namespace MedievalStealth
 
         private sealed class Source
         {
-            internal int FactionId, X, Z, Radius;
+            internal int FactionId, X, Z, Radius, Facing, HalfAngle, NearRadius;
             internal bool Penetrates;
             internal LinkedListNode<int> DirtyNode;
             internal Source(int factionId, int x, int z, int radius, bool penetrates)
