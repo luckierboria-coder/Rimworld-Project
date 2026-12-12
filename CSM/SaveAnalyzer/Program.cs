@@ -2178,6 +2178,9 @@ internal static class Program
                 var assemblySetDirectory = Path.Combine(temp, "assembly-set-input");
                 var assemblySetNested = Path.Combine(assemblySetDirectory, "nested");
                 Directory.CreateDirectory(assemblySetNested);
+                Directory.CreateDirectory(Path.Combine(assemblySetDirectory, "About"));
+                File.WriteAllText(Path.Combine(assemblySetDirectory, "About", "About.xml"),
+                    "<ModMetaData><name>Assembly Set Fixture</name><packageId>example.csm.assembly-set-fixture</packageId></ModMetaData>");
                 File.Copy(ownAssemblyPath, Path.Combine(assemblySetDirectory, "first.dll"));
                 File.Copy(ownAssemblyPath, Path.Combine(assemblySetNested, "duplicate-copy.dll"));
                 File.WriteAllText(Path.Combine(assemblySetDirectory, "not-managed.dll"), "not a managed PE");
@@ -2188,6 +2191,14 @@ internal static class Program
                     !File.Exists(assemblySet.ManifestPath) || !File.Exists(assemblySet.AssembliesPath) ||
                     !File.Exists(assemblySet.TypesPath))
                     throw new InvalidOperationException("Multi-assembly catalog inventory/duplicate/error handling test failed.");
+                var assemblySetPackageIdFound = File.ReadLines(assemblySet.AssembliesPath).Any(line =>
+                {
+                    using var document = JsonDocument.Parse(line);
+                    return document.RootElement.TryGetProperty("PackageId", out var packageId) &&
+                        packageId.GetString() == "example.csm.assembly-set-fixture";
+                });
+                if (!assemblySetPackageIdFound)
+                    throw new InvalidOperationException("Assembly-set catalog did not infer the owning Mod PackageId from the nearest About.xml.");
                 var catalogHasEnumConstants = false;
                 var catalogHasMethodParameters = false;
                 foreach (var catalogLine in File.ReadLines(assemblySet.TypesPath))
