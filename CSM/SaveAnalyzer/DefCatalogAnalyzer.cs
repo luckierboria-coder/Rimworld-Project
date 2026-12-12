@@ -625,8 +625,13 @@ internal static partial class DefCatalogAnalyzer
         }
         if (!result.SourceCatalogComplete || !result.SaveLoadOrderMatchesConfig ||
             result.DefDefinitionCount != 4 || result.DuplicateDefNameGroupCount != 1 ||
-            result.MatchedActivePackageRootCount != 2 || result.PatchOperationCount != 3 ||
+            result.MatchedActivePackageRootCount != 2 || result.PatchOperationCount != 7 ||
             !foundFindModDisplayName || result.PatchEffectsApplied ||
+            !result.PatchEffectsSimulated || result.PatchSimulationComplete ||
+            result.AppliedPatchOperationCount != 5 || result.FailedPatchOperationCount != 0 ||
+            result.UnsupportedPatchOperationCount != 1 || result.SkippedPatchOperationCount != 0 ||
+            result.EffectiveDefDefinitionCount != 4 || result.EffectiveUniqueDefNameCount != 3 ||
+            result.EffectiveDuplicateDefNameGroupCount != 1 ||
             statuses.GetValueOrDefault("Thing_Alpha") != "unique-name-match-type-unverified" ||
             statuses.GetValueOrDefault("Thing_Duplicate") != "ambiguous-multiple-prepatch-definitions" ||
             statuses.GetValueOrDefault("Thing_Missing") != "not-found-in-prepatch-def-catalog" ||
