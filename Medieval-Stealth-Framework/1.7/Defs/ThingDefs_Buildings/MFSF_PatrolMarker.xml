@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <ThingDef ParentName="BuildingBase">
+    <defName>MFSF_PatrolMarker</defName>
+    <label>patrol waypoint</label>
+    <description>A waypoint used by colonists assigned to Patrol work.</description>
+    <thingClass>Verse.Building</thingClass>
+    <category>Building</category>
+    <drawerType>MapMeshAndRealTime</drawerType>
+    <graphicData>
+      <texPath>Things/Building/Misc/TorchLamp</texPath>
+      <graphicClass>Graphic_Single</graphicClass>
+      <drawSize>(1,1)</drawSize>
+    </graphicData>
+    <size>(1,1)</size>
+    <altitudeLayer>BuildingOnTop</altitudeLayer>
+    <passability>PassThroughOnly</passability>
+    <fillPercent>0.01</fillPercent>
+    <rotatable>false</rotatable>
+    <selectable>true</selectable>
+    <designationCategory>Misc</designationCategory>
+    <costList>
+      <WoodLog>3</WoodLog>
+    </costList>
+    <statBases>
+      <MaxHitPoints>30</MaxHitPoints>
+      <WorkToBuild>100</WorkToBuild>
+    </statBases>
+    <building>
+      <isEdifice>false</isEdifice>
+    </building>
+  </ThingDef>
+</Defs>
