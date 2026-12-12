@@ -500,28 +500,10 @@ namespace MedievalStealth
         private bool TryNextReachable(Pawn pawn, MSFPatrolRoute route, int lastIndex,
             int currentDirection, out int nodeIndex, out int direction)
         {
-            nodeIndex = -1;
-            direction = currentDirection < 0 ? -1 : 1;
-            if (route.NodeCount < 2 || lastIndex < 0 || lastIndex >= route.NodeCount)
-                return false;
-
-            int cursor = lastIndex;
-            int cursorDirection = direction;
-            for (int attempt = 0; attempt < route.NodeCount; attempt++)
-            {
-                if (!route.TryNextIndex(cursor, cursorDirection,
-                    out int next, out int nextDirection)) return false;
-                cursor = next;
-                cursorDirection = nextDirection;
-                // Do not turn a route with blocked remaining nodes into an idle
-                // loop on the node the Pawn has just visited.
-                if (cursor == lastIndex) continue;
-                if (!ReachableNode(pawn, route.nodes[cursor])) continue;
-                nodeIndex = cursor;
-                direction = cursorDirection;
-                return true;
-            }
-            return false;
+            return PatrolRouteTraversalPolicy.TryNextReachableIndex(
+                route.NodeCount, lastIndex, currentDirection, route.loopMode,
+                index => ReachableNode(pawn, route.nodes[index]),
+                out nodeIndex, out direction);
         }
 
         private bool ReachableNode(Pawn pawn, IntVec3 cell)
