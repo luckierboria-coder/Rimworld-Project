@@ -679,7 +679,7 @@ The existing bounded-memory limitation recorded in the current checkpoint remain
 - Extended the synthetic fixture to cover Sequence order and child traces, Conditional match/nomatch, Test, active/inactive FindMod and unknown expansion-name fail-closed behavior.
 - GitHub Actions run `48939682310` passed .NET build, synthetic self-tests, Linux portable publish/self-tests and Windows portable publish/self-tests.
 
-## M1.6-C.3 — Post-patch Def candidate resolution (implementation committed; CI pending)
+## M1.6-C.3 — Post-patch Def candidate resolution (implemented; Linux/Windows CI passed)
 
 - Added `*.postpatch-def-references.jsonl` while preserving the original pre-patch `*.def-references.jsonl`.
 - Correlates the complete archived Scribe Def-reference candidate stream against the effective aggregate Def XML from static patch simulation.
@@ -691,4 +691,4 @@ The existing bounded-memory limitation recorded in the current checkpoint remain
 
 - Extended the MayRequire safety guard to scan the entire nested PatchOperation subtree, including XML nodes inside `<value>`; a synthetic direct self-test verifies such a value is left unapplied and marked unsupported.
 - Manifest and Markdown summary now include post-patch output hash/count and candidate classifications. Console output lists the additional report path and counts.
-- Synthetic tests cover a patch-modified unique candidate, duplicate active Defs, missing Def, inactive-only Def, and incomplete post-patch catalog behavior. Cross-platform CI for this increment is pending.
+- Synthetic tests cover a patch-modified unique candidate, duplicate active Defs, missing Def, inactive-only Def, and incomplete post-patch catalog behavior. GitHub Actions run `48941273524` passed .NET build, synthetic self-tests, Linux portable publish/self-tests and Windows portable publish/self-tests.
