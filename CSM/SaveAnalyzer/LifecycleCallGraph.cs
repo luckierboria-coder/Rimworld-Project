@@ -27,6 +27,9 @@ internal static partial class ScribeIlAnalyzer
         string EdgeKind,
         string? TargetDisplay,
         string? TargetSignature,
+        List<string> TargetParameterTypes,
+        List<string> TargetParameterNames,
+        int TargetGenericParameterCount,
         string TargetResolutionStatus,
         int? TargetMethodToken,
         string? TargetDeclaringType,
@@ -125,6 +128,7 @@ internal static partial class ScribeIlAnalyzer
         }
 
         var edges = new Dictionary<(int SourceToken, int Offset), LifecycleCallGraphEdge>();
+        var unreadableMethods = new HashSet<int>();
         var issues = new List<object>();
         var truncated = false;
         string? truncationReason = null;
@@ -163,7 +167,9 @@ internal static partial class ScribeIlAnalyzer
                             opcode,
                             "unresolved-indirect-call",
                             null,
-                            null,
+                            [],
+                            [],
+                            0,
                             "unresolved-indirect-call-signature",
                             null,
                             null,
@@ -308,6 +314,9 @@ internal static partial class ScribeIlAnalyzer
                         edgeKind,
                         target?.Display ?? instruction.TokenTarget,
                         target?.Signature ?? instruction.TokenSignature,
+                        target?.ParameterTypes ?? [],
+                        target?.ParameterNames ?? [],
+                        target?.GenericParameterCount ?? 0,
                         target?.ResolutionStatus ?? "unresolved-method-token",
                         targetToken,
                         target?.DeclaringType,
@@ -321,7 +330,7 @@ internal static partial class ScribeIlAnalyzer
                         target is null || !TrySplitTarget(target.Display, out var owner, out var name)
                             ? null : ClassifyMethod(owner, name),
                         !isDelegateTarget && opcode is "call" or "callvirt" or "newobj" or "jmp",
-                        opcode != "callvirt");
+                        opcode is not ("callvirt" or "ldvirtftn"));
                     edges[(source.MetadataToken, instruction.Offset)] = edge;
 
                     if (edges.Count >= maximumEdges)
@@ -347,6 +356,7 @@ internal static partial class ScribeIlAnalyzer
             }
             catch (Exception ex)
             {
+                unreadableMethods.Add(source.MetadataToken);
                 issues.Add(new
                 {
                     status = "call-graph-method-body-unreadable",
@@ -391,7 +401,11 @@ internal static partial class ScribeIlAnalyzer
                         _ => "delegate-target-candidate"
                     },
                     reachabilityDepth = bestDepth.GetValueOrDefault(token),
-                    methodBodyStatus = method.RelativeVirtualAddress == 0 ? "no-managed-method-body" : "managed-method-body-present",
+                    methodBodyStatus = method.RelativeVirtualAddress == 0
+                        ? "no-managed-method-body"
+                        : unreadableMethods.Contains(method.MetadataToken)
+                            ? "method-body-unreadable"
+                            : "managed-method-body-present",
                     evidenceStatus = "static-il-reachability-candidate-not-runtime-confirmed"
                 }));
             }
@@ -423,6 +437,9 @@ internal static partial class ScribeIlAnalyzer
                     edgeKind = edge.EdgeKind,
                     target = edge.TargetDisplay,
                     targetSignature = edge.TargetSignature,
+                    targetParameterTypes = edge.TargetParameterTypes,
+                    targetParameterNames = edge.TargetParameterNames,
+                    targetGenericParameterCount = edge.TargetGenericParameterCount,
                     targetResolutionStatus = edge.TargetResolutionStatus,
                     targetMethodToken = edge.TargetMethodToken,
                     targetDeclaringType = edge.TargetDeclaringType,
