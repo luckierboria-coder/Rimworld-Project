@@ -107,10 +107,18 @@ namespace MedievalStealth
         // The renderer may still use budgeted faction coverage until refreshed.
         internal bool SourceSees(int sourceId, int x, int z, int facingSector, int cell)
         {
-            return sources.TryGetValue(sourceId, out var source) &&
-                source.X == x && source.Z == z && source.Facing == facingSector &&
-                source.DirtyNode == null &&
-                TryGetGrid(source.FactionId, out var grid) && grid.SourceContains(sourceId, cell);
+            return TrySourceSees(sourceId, x, z, facingSector, cell, out bool visible) && visible;
+        }
+
+        // Distinguish a valid negative mask from a missing/stale mask.
+        internal bool TrySourceSees(int sourceId, int x, int z, int facingSector, int cell, out bool visible)
+        {
+            visible = false;
+            if (!sources.TryGetValue(sourceId, out var source) ||
+                source.X != x || source.Z != z || source.Facing != facingSector ||
+                source.DirtyNode != null || !TryGetGrid(source.FactionId, out var grid)) return false;
+            visible = grid.SourceContains(sourceId, cell);
+            return true;
         }
 
         internal void Remove(int sourceId)
