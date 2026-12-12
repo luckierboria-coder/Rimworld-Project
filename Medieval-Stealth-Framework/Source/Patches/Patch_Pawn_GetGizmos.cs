@@ -8,6 +8,9 @@ namespace MedievalStealth.Patches
     [HarmonyPatch(typeof(Pawn), nameof(Pawn.GetGizmos))]
     internal static class Patch_Pawn_GetGizmos
     {
+        // The retired prototype must not expose a sneak toggle before detection is integrated.
+        private static bool Prepare() => false;
+
         private static IEnumerable<Gizmo> Postfix(IEnumerable<Gizmo> values, Pawn __instance)
         {
             foreach (Gizmo gizmo in values)
