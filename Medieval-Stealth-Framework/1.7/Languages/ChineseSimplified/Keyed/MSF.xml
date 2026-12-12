@@ -68,4 +68,7 @@
   <MFSF_PatrolInherit>继承</MFSF_PatrolInherit>
   <MFSF_PatrolRemoveNode>删除</MFSF_PatrolRemoveNode>
   <MFSF_PatrolSplitAfter>在此处分割路线</MFSF_PatrolSplitAfter>
+  <MFSF_DraftedPatrol>征召巡逻</MFSF_DraftedPatrol>
+  <MFSF_DraftedPatrolDesc>征召状态下，通过玩家明确下达的命令沿已分配路线巡逻。关闭此命令即可恢复普通征召控制。</MFSF_DraftedPatrolDesc>
+  <MFSF_DraftedPatrolStartFailed>无法开始征召巡逻。请确认至少有一条已分配路线包含两个可达节点。</MFSF_DraftedPatrolStartFailed>
 </LanguageData>
