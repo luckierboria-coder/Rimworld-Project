@@ -971,6 +971,8 @@ internal static class Program
             Console.WriteLine("Active Mod assembly DLL files: " + result.ActiveAssemblyDllFileCount);
             Console.WriteLine("Assembly DLLs matched to supplied catalogs: " + result.AssemblyCatalogMatchedDllCount);
             Console.WriteLine("Assembly DLLs not matched to supplied catalogs: " + result.AssemblyCatalogUnmatchedDllCount);
+            Console.WriteLine("Catalog-declared Mod assemblies: " + result.AssemblyCatalogExpectedAssemblyCount);
+            Console.WriteLine("Catalog-declared assemblies absent from supplied Mod roots: " + result.AssemblyCatalogExpectedAssembliesMissingFromRootCount);
             Console.WriteLine("Assembly catalogs supplied/verified: " + result.AssemblyCatalogCount + " / " + result.AssemblyCatalogComplete);
             Console.WriteLine("Source catalog complete: " + result.SourceCatalogComplete);
             Console.WriteLine("Patch inventory complete: " + result.PatchInventoryComplete);
