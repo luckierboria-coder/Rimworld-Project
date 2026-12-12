@@ -1,41 +1,39 @@
-using System.Collections.Generic;
 using RimWorld;
 using Verse;
 using Verse.AI;
 
 namespace MedievalStealth
 {
-    // Work tab is the primary patrol controller. Only one next waypoint is
-    // offered per Pawn; the scanner does not enumerate the whole map per tick.
-    public sealed class WorkGiver_Patrol : WorkGiver_Scanner
+    /// <summary>
+    /// Non-scan patrol work: only Pawns with explicit route assignments are
+    /// considered. No ThingRequest, map-wide Thing scan or waypoint building.
+    /// </summary>
+    public sealed class WorkGiver_Patrol : WorkGiver
     {
-        public override ThingRequest PotentialWorkThingRequest =>
-            ThingRequest.ForDef(MSFDefOf.MFSF_PatrolMarker);
-
-        public override IEnumerable<Thing> PotentialWorkThingsGlobal(Pawn pawn)
+        public override bool ShouldSkip(Pawn pawn, bool forced = false)
         {
             if (!MedievalStealthMod.Config.Enabled ||
                 !MedievalStealthMod.Config.WorkPatrolEnabled ||
                 pawn == null || pawn.Dead || pawn.Downed || pawn.Drafted ||
                 !pawn.IsColonistPlayerControlled || pawn.Map == null)
-                yield break;
+                return true;
+            return MSFPatrolMapComponent.Get(pawn.Map)?.HasAssignedRoutes(pawn) != true;
+        }
+
+        public override Job NonScanJob(Pawn pawn)
+        {
+            if (ShouldSkip(pawn)) return null;
             var component = MSFPatrolMapComponent.Get(pawn.Map);
-            Thing waypoint = component?.NextWaypoint(pawn);
-            if (waypoint != null) yield return waypoint;
-        }
+            if (component == null ||
+                !component.TrySelectPatrolNode(pawn, out int routeId, out IntVec3 cell))
+                return null;
 
-        public override bool HasJobOnThing(Pawn pawn, Thing t, bool forced = false)
-        {
-            if (!MedievalStealthMod.Config.Enabled || !MedievalStealthMod.Config.WorkPatrolEnabled ||
-                pawn == null || !pawn.IsColonistPlayerControlled || pawn.Drafted ||
-                t == null || !t.Spawned || t.Map != pawn.Map || t.IsForbidden(pawn))
-                return false;
-            return pawn.CanReach(t, PathEndMode.Touch, Danger.Some);
-        }
-
-        public override Job JobOnThing(Pawn pawn, Thing t, bool forced = false)
-        {
-            return new Job(MSFDefOf.MFSF_Patrol, t);
+            Job job = JobMaker.MakeJob(MSFDefOf.MFSF_Patrol, cell);
+            job.count = routeId;
+            job.expiryInterval = 2500;
+            job.checkOverrideOnExpire = true;
+            job.locomotionUrgency = LocomotionUrgency.Walk;
+            return job;
         }
     }
 }
