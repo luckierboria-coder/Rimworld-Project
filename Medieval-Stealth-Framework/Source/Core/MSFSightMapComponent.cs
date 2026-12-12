@@ -87,6 +87,7 @@ namespace MedievalStealth
 
         public override void MapComponentUpdate()
         {
+            PawnPresentationPolicy.ReconcileSelection(map);
             var config = MedievalStealthMod.Config;
             if (!Ready || !config.ExperimentalFogOverlay)
             {
@@ -105,6 +106,7 @@ namespace MedievalStealth
         public override void MapRemoved()
         {
             ReleaseFogRenderer();
+            PawnPresentationPolicy.Clear();
             base.MapRemoved();
         }
 
