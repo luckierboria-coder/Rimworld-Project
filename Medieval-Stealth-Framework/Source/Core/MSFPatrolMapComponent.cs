@@ -138,8 +138,10 @@ namespace MedievalStealth
 
             Job job = JobMaker.MakeJob(MSFDefOf.MFSF_Patrol, cell);
             job.count = routeId;
-            job.expiryInterval = 2500;
-            job.checkOverrideOnExpire = true;
+            // This is an explicit drafted order, not a Work job; do not let
+            // Work priority expiry replace it while the Pawn remains drafted.
+            job.expiryInterval = -1;
+            job.checkOverrideOnExpire = false;
             job.locomotionUrgency = LocomotionUrgency.Walk;
             if (pawn.jobs.TryTakeOrderedJob(job, JobTag.Misc)) return true;
 
