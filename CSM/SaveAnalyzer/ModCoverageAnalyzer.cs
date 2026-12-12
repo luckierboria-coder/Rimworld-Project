@@ -153,7 +153,7 @@ internal static partial class DefCatalogAnalyzer
 
                 foreach (var root in rootCandidates)
                 {
-                    var selectedFolders = isActive
+                    List<(ModRoot Root, ContentFolder Folder, int PackageOrder)> selectedFolders = isActive
                         ? activeContentFolders.Where(item =>
                             item.Root.PackageId.Equals(packageId, StringComparison.OrdinalIgnoreCase) &&
                             item.Root.Path.Equals(root.Path, StringComparison.OrdinalIgnoreCase))
@@ -189,8 +189,11 @@ internal static partial class DefCatalogAnalyzer
                         try
                         {
                             var sha256 = HashFile(assemblyFile);
-                            var catalogMatches = catalogHashes.TryGetValue(sha256, out var entries)
-                                ? entries : [];
+                            List<ModAssemblyCatalogEntry> catalogMatches;
+                            if (catalogHashes.TryGetValue(sha256, out var entries))
+                                catalogMatches = entries;
+                            else
+                                catalogMatches = [];
                             if (assemblyCatalogPaths.Count > 0)
                             {
                                 if (catalogMatches.Count > 0)
