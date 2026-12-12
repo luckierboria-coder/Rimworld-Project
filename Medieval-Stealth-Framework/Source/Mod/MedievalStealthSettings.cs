@@ -28,6 +28,7 @@ namespace MedievalStealth
         public int SightCleanupPerTick = 4;
         public int ViewHalfAngle = 100;
         public int CloseSightRadius = 2;
+        public bool ForceCloseDetection = true;
         public int ContactMaxGapTicks = 180;
         public int ContactCandidatesPerUpdate = 32;
         public int MaxContactsPerObserver = 128;
@@ -72,6 +73,7 @@ namespace MedievalStealth
             Scribe_Values.Look(ref SightCleanupPerTick, "sightCleanupPerTick", 4);
             Scribe_Values.Look(ref ViewHalfAngle, "viewHalfAngle", 100);
             Scribe_Values.Look(ref CloseSightRadius, "closeSightRadius", 2);
+            Scribe_Values.Look(ref ForceCloseDetection, "forceCloseDetection", true);
             Scribe_Values.Look(ref ContactMaxGapTicks, "contactMaxGapTicks", 180);
             Scribe_Values.Look(ref ContactCandidatesPerUpdate, "contactCandidatesPerUpdate", 32);
             Scribe_Values.Look(ref MaxContactsPerObserver, "maxContactsPerObserver", 128);
