@@ -93,5 +93,5 @@ The approved Surveillance Shift-inspired architecture is now implemented as a pu
 - Loop/PingPong traversal, route split, insert/remove/reorder, route and node dwell, color, rename and priority controls are present.
 - Work patrol is non-scan and uses vanilla cell pathing. Drafted patrol is an explicit player-ordered job using the same route and JobDriver.
 - The route overlay is selection-scoped, uses cached materials and shows node indices; the Designator draws a cursor preview line.
-- Tests: run 48938152781 passed, including route selection, Loop/PingPong, unreachable-node skipping, legacy-marker absence, Def wiring, XML parsing and bilingual keys. Build run 48936736368 passed for drafted/split/preview; latest full build run 48938229661 is currently running.
+- Tests: run 48938746629 passed, including route selection, Loop/PingPong, unreachable-node skipping, legacy-marker absence, Def wiring, XML parsing, bilingual keys, assignment persistence structure and editor source integrity. Build run 48936736368 passed for drafted/split/preview; latest full build run 48938806989 completed successfully.
 - No in-game verification or installable package yet. The exact user's RimWorld 1.7.9790 + Medieval Overhaul environment still needs Def loading, Work tab, pathing, drafted control, save/load, overlay and performance testing.
