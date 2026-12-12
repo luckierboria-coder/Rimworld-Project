@@ -39,7 +39,6 @@
   <MFSF_PatrolReport>正在沿分配的路线巡逻。</MFSF_PatrolReport>
   <MFSF_WorkPatrolDesc>在已放置的巡逻点之间执行常规巡逻。</MFSF_WorkPatrolDesc>
   <MFSF_RouteDefaultName>路线 {0}</MFSF_RouteDefaultName>
-  <MFSF_RouteDefaultName>路线 {0}</MFSF_RouteDefaultName>
   <MFSF_PatrolManage>巡逻路线</MFSF_PatrolManage>
   <MFSF_PatrolManageDesc>为该殖民者分配和编辑坐标巡逻路线。</MFSF_PatrolManageDesc>
   <MFSF_PatrolRouteCreate>新建并分配路线</MFSF_PatrolRouteCreate>
