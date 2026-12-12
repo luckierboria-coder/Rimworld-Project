@@ -682,7 +682,12 @@ internal static partial class DefCatalogAnalyzer
             .ToList();
         var sequenceHasThreeChildEffects = effectDocuments.Any(document =>
             document.RootElement.GetProperty("operationClass").GetString() == "PatchOperationSequence" &&
+            document.RootElement.GetProperty("status").GetString() == "applied-static-simulation" &&
             document.RootElement.GetProperty("childEffects").GetArrayLength() == 3);
+        var failedSequenceStoppedAtSecondChild = effectDocuments.Any(document =>
+            document.RootElement.GetProperty("operationClass").GetString() == "PatchOperationSequence" &&
+            document.RootElement.GetProperty("status").GetString() == "failed-sequence-after-partial-effects" &&
+            document.RootElement.GetProperty("childEffects").GetArrayLength() == 2);
         foreach (var document in effectDocuments)
             document.Dispose();
 
@@ -719,7 +724,7 @@ internal static partial class DefCatalogAnalyzer
             effectStatuses.Count(status => status == "failed-sequence-after-partial-effects") != 1 ||
             effectStatuses.Count(status => status == "unsupported-findmod-unresolved-display-name") != 1 ||
             effectStatuses.Count(status => status == "skipped-after-unsupported-or-unreadable-patch-effect") != 1 ||
-            !sequenceHasThreeChildEffects)
+            !sequenceHasThreeChildEffects || !failedSequenceStoppedAtSecondChild)
             throw new InvalidOperationException("Synthetic PatchOperation safe subset, nested Sequence/Conditional/FindMod/Test semantics or fail-closed DLC identity behavior test failed.");
 
         var wrongVersionResult = Run(
