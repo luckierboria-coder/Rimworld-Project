@@ -16,4 +16,6 @@
   <MFSF_FogPreview>Experimental tactical fog preview</MFSF_FogPreview>
   <MFSF_FogPreviewDesc>Visual overlay only. Enemy objects, live building changes and orders are not hidden yet. Not a complete fog-of-war mode.</MFSF_FogPreviewDesc>
   <MFSF_KnownFogAlpha>Explored-area fog opacity: {0}/255</MFSF_KnownFogAlpha>
+  <MFSF_PawnConcealment>Experimental hostile Pawn concealment</MFSF_PawnConcealment>
+  <MFSF_PawnConcealmentDesc>Requires the fog preview. Hides unconfirmed hostile Pawn models and selected UI elements. Notifications, targeting and other information channels are not fully filtered; use for testing only.</MFSF_PawnConcealmentDesc>
 </LanguageData>
