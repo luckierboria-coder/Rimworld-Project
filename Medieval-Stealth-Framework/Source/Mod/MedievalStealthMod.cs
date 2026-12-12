@@ -68,6 +68,10 @@ namespace MedievalStealth
 
             listing.Gap();
             listing.CheckboxLabeled("MFSF_ExperimentalAttackExposure".Translate(), ref Settings.ExperimentalAttackExposure);
+            listing.CheckboxLabeled("MFSF_ExperimentalMeleeContact".Translate(), ref Settings.ExperimentalMeleeContact,
+                "MFSF_ExperimentalMeleeContactDesc".Translate());
+            IntegerSlider(listing, "MFSF_MeleeContactRadius", ref Settings.MeleeContactRadius, 1, 8);
+            IntegerSlider(listing, "MFSF_MeleeContactTicks", ref Settings.MeleeContactTicks, 1, 6000);
             listing.CheckboxLabeled("MFSF_ExperimentalHearing".Translate(), ref Settings.ExperimentalHearing,
                 "MFSF_ExperimentalHearingDesc".Translate());
             VisibilitySlider(listing, "MFSF_AttackExposureMultiplier", ref Settings.AttackExposureMultiplier, 1f, 20f);
@@ -76,6 +80,8 @@ namespace MedievalStealth
             IntegerSlider(listing, "MFSF_NoiseBowRadius", ref Settings.NoiseBowRadius, 0, 128);
             IntegerSlider(listing, "MFSF_NoiseCrossbowRadius", ref Settings.NoiseCrossbowRadius, 0, 128);
             IntegerSlider(listing, "MFSF_NoiseFirearmRadius", ref Settings.NoiseFirearmRadius, 0, 128);
+            IntegerSlider(listing, "MFSF_NoiseExplosionRadius", ref Settings.NoiseExplosionRadius, 0, 128);
+            IntegerSlider(listing, "MFSF_NoiseDoorRadius", ref Settings.NoiseDoorRadius, 0, 128);
             IntegerSlider(listing, "MFSF_NoiseUnknownRangedRadius", ref Settings.NoiseUnknownRangedRadius, 0, 128);
             IntegerSlider(listing, "MFSF_NoiseFootstepRadius", ref Settings.NoiseFootstepRadius, 0, 128);
             IntegerSlider(listing, "MFSF_NoiseSneakFootstepRadius", ref Settings.NoiseSneakFootstepRadius, 0, 128);

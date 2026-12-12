@@ -49,6 +49,14 @@ namespace MedievalStealth
             return (long)dx * dx + (long)dz * dz <= range * range;
         }
 
+        internal static bool AllowsMeleeContact(int dx, int dz, int radius, bool hostile,
+            bool sameMap, bool observerCapable, bool actualDamage, bool unobstructed)
+        {
+            if (!hostile || !sameMap || !observerCapable || !actualDamage || !unobstructed) return false;
+            radius = Math.Clamp(radius, 1, 8);
+            return (long)dx * dx + (long)dz * dz <= (long)radius * radius;
+        }
+
         public static float Exposure(float visibility, bool active, float multiplier)
         {
             if (!active) return visibility;

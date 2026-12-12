@@ -97,7 +97,7 @@
   <MFSF_NpcSneakDecisionTicks>NPC decision interval (ticks): {0}</MFSF_NpcSneakDecisionTicks>
   <MFSF_ExperimentalAttackExposure>Experimental attack exposure</MFSF_ExperimentalAttackExposure>
   <MFSF_ExperimentalHearing>Experimental sound hints</MFSF_ExperimentalHearing>
-  <MFSF_ExperimentalHearingDesc>Successful melee/projectile attacks and sampled footsteps generate approximate sound locations. No visual confirmation or search job yet.</MFSF_ExperimentalHearingDesc>
+  <MFSF_ExperimentalHearingDesc>Successful melee/projectile attacks, explosions, door openings and sampled footsteps generate approximate sound locations. No visual confirmation or search job yet.</MFSF_ExperimentalHearingDesc>
   <MFSF_AttackExposureMultiplier>Attack visibility multiplier: {0}</MFSF_AttackExposureMultiplier>
   <MFSF_AttackExposureTicks>Attack exposure duration (ticks): {0}</MFSF_AttackExposureTicks>
   <MFSF_NoiseMeleeRadius>Melee noise radius: {0}</MFSF_NoiseMeleeRadius>
@@ -116,4 +116,10 @@
   <MFSF_NoiseBowOverrides>Bow weapon defNames (comma separated)</MFSF_NoiseBowOverrides>
   <MFSF_NoiseCrossbowOverrides>Crossbow weapon defNames (comma separated)</MFSF_NoiseCrossbowOverrides>
   <MFSF_NoiseFirearmOverrides>Firearm weapon defNames (comma separated)</MFSF_NoiseFirearmOverrides>
+  <MFSF_ExperimentalMeleeContact>Experimental direct melee contact</MFSF_ExperimentalMeleeContact>
+  <MFSF_ExperimentalMeleeContactDesc>Actual melee damage can confirm the attacker for its capable victim, with a short close-range facing exception. No remote tracking or through-wall targeting.</MFSF_ExperimentalMeleeContactDesc>
+  <MFSF_MeleeContactRadius>Direct melee contact radius: {0}</MFSF_MeleeContactRadius>
+  <MFSF_MeleeContactTicks>Melee contact facing exception (ticks): {0}</MFSF_MeleeContactTicks>
+  <MFSF_NoiseExplosionRadius>Explosion noise radius: {0}</MFSF_NoiseExplosionRadius>
+  <MFSF_NoiseDoorRadius>Door opening noise radius: {0}</MFSF_NoiseDoorRadius>
 </LanguageData>

@@ -14,6 +14,14 @@ namespace MedievalStealth.Patches
             return method != null && !method.IsAbstract && method.ReturnType == typeof(bool) ? method : null;
         }
 
+        // Thread-local nested scope: only actual damage to this melee verb's
+        // intended victim by its caster qualifies. Ranged/explosion damage does not.
+        [ThreadStatic] internal static MeleeScope CurrentMelee;
+        internal sealed class MeleeScope
+        {
+            internal Pawn Attacker, Victim;
+        }
+
         internal static void Record(Verb verb, bool melee)
         {
             var config = MedievalStealthMod.Config;
@@ -53,9 +61,24 @@ namespace MedievalStealth.Patches
             Log.Warning("[MFSF] Melee TryCastShot hook unavailable; melee attack noise disabled.");
             return false;
         }
+        private static void Prefix(Verb __instance, out AttackNoiseHook.MeleeScope __state)
+        {
+            __state = AttackNoiseHook.CurrentMelee;
+            var config = MedievalStealthMod.Config;
+            AttackNoiseHook.CurrentMelee = config.Enabled && config.ExperimentalMeleeContact &&
+                __instance.CasterPawn is Pawn attacker && __instance.CurrentTarget.Thing is Pawn victim
+                ? new AttackNoiseHook.MeleeScope { Attacker = attacker, Victim = victim } : null;
+        }
+
         private static void Postfix(Verb __instance, bool __result)
         {
             if (__result) AttackNoiseHook.Record(__instance, true);
+        }
+
+        private static Exception Finalizer(Exception __exception, AttackNoiseHook.MeleeScope __state)
+        {
+            AttackNoiseHook.CurrentMelee = __state;
+            return __exception;
         }
     }
 }

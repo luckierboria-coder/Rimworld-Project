@@ -45,6 +45,39 @@ namespace MedievalStealth
             if (Ready) noise.Attack(pawn, kind, MedievalStealthMod.Config, Find.TickManager.TicksGame);
         }
 
+        internal void RecordEnvironmentalNoise(IntVec3 cell, NoiseKind kind)
+        {
+            if (Ready) noise.Environmental(cell, kind, MedievalStealthMod.Config, Find.TickManager.TicksGame);
+        }
+
+        internal void RecordMeleeContact(Pawn victim, Pawn attacker)
+        {
+            var config = MedievalStealthMod.Config;
+            if (!Ready || !config.ExperimentalMeleeContact || !CanObserve(victim) ||
+                !CanBeDetected(attacker) || victim == attacker || !victim.HostileTo(attacker)) return;
+            int dx = attacker.Position.x - victim.Position.x, dz = attacker.Position.z - victim.Position.z;
+            int radius = Mathf.Clamp(config.MeleeContactRadius, 1, 8);
+            if (!NoisePolicy.AllowsMeleeContact(dx, dz, radius, true, true, true, true, true) ||
+                !GenSight.LineOfSight(victim.Position, attacker.Position, map)) return;
+            int id = victim.thingIDNumber, faction = victim.Faction.loadID;
+            int now = Find.TickManager.TicksGame;
+            if (!contactBooks.TryGetValue(id, out var state) || state.FactionId != faction)
+            {
+                factionContacts.Remove(id);
+                contactBooks[id] = state = new ObserverContacts { FactionId = faction };
+            }
+            if (!state.Book.ForceConfirm(attacker.thingIDNumber, Index(victim.Position),
+                Index(attacker.Position), now, Mathf.Clamp(config.MaxContactsPerObserver, 1, 1024))) return;
+            state.MeleeAttackerId = attacker.thingIDNumber;
+            state.MeleeContactExpiry = NoisePolicy.Expiry(now, config.MeleeContactTicks);
+            if (!slots.ContainsKey(id))
+            {
+                slots.Add(id, registered.Count);
+                registered.Add(victim);
+            }
+            PublishContacts(id, faction, state, now, Mathf.Clamp(config.ContactMaxGapTicks, 1, 3600));
+        }
+
         // Only an approximate historical sound cell; never a Pawn or confirmation.
         internal bool TryGetHeardCell(Pawn listener, out IntVec3 cell)
         {
@@ -437,6 +470,7 @@ namespace MedievalStealth
             internal readonly ContactBook Book = new ContactBook();
             internal readonly HashSet<int> Confirmed = new HashSet<int>();
             internal int FactionId, NextCandidate, LastSample = -1;
+            internal int MeleeAttackerId = -1, MeleeContactExpiry;
         }
 
         private void UpdateContacts(Pawn observer, int radius, int sector, MedievalStealthSettings config)
@@ -530,7 +564,15 @@ namespace MedievalStealth
             var config = MedievalStealthMod.Config;
             if (!state.Book.HasRecentConfirmation(target.thingIDNumber, Find.TickManager.TicksGame,
                 Mathf.Clamp(config.ContactMaxGapTicks, 1, 3600))) return false;
-            return LiveGeometryAllows(observer, target, config);
+            if (LiveGeometryAllows(observer, target, config)) return true;
+            // Direct contact permits a brief facing exception, not tracking
+            // an attacker after it leaves close range or goes behind cover.
+            if (!config.ExperimentalMeleeContact || state.MeleeAttackerId != target.thingIDNumber ||
+                !NoisePolicy.IsLive(Find.TickManager.TicksGame, state.MeleeContactExpiry)) return false;
+            int dx = target.Position.x - observer.Position.x, dz = target.Position.z - observer.Position.z;
+            int radius = Mathf.Clamp(config.MeleeContactRadius, 1, 8);
+            return (long)dx * dx + (long)dz * dz <= (long)radius * radius &&
+                GenSight.LineOfSight(observer.Position, target.Position, map);
         }
 
         // Only sampled, recently confirmed witnesses are considered. A faction

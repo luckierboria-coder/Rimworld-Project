@@ -97,7 +97,7 @@
   <MFSF_NpcSneakDecisionTicks>NPC 决策间隔（tick）：{0}</MFSF_NpcSneakDecisionTicks>
   <MFSF_ExperimentalAttackExposure>实验性攻击暴露</MFSF_ExperimentalAttackExposure>
   <MFSF_ExperimentalHearing>实验性听觉情报</MFSF_ExperimentalHearing>
-  <MFSF_ExperimentalHearingDesc>成功出手和采样脚步产生近似声音位置。不会直接确认目标，尚未接入搜索任务。</MFSF_ExperimentalHearingDesc>
+  <MFSF_ExperimentalHearingDesc>成功出手、爆炸、开门和采样脚步产生近似声音位置。不会直接确认目标，尚未接入搜索任务。</MFSF_ExperimentalHearingDesc>
   <MFSF_AttackExposureMultiplier>攻击可见度倍率：{0}</MFSF_AttackExposureMultiplier>
   <MFSF_AttackExposureTicks>攻击暴露持续时间（tick）：{0}</MFSF_AttackExposureTicks>
   <MFSF_NoiseMeleeRadius>近战声音半径：{0}</MFSF_NoiseMeleeRadius>
@@ -116,4 +116,10 @@
   <MFSF_NoiseBowOverrides>弓武器 defName（逗号分隔）</MFSF_NoiseBowOverrides>
   <MFSF_NoiseCrossbowOverrides>弩武器 defName（逗号分隔）</MFSF_NoiseCrossbowOverrides>
   <MFSF_NoiseFirearmOverrides>枪械武器 defName（逗号分隔）</MFSF_NoiseFirearmOverrides>
+  <MFSF_ExperimentalMeleeContact>实验性近战直接发现</MFSF_ExperimentalMeleeContact>
+  <MFSF_ExperimentalMeleeContactDesc>实际近战伤害可使具备感知能力的受击者确认攻击者，短时近距离不受朝向限制。不允许远程追踪或穿墙攻击。</MFSF_ExperimentalMeleeContactDesc>
+  <MFSF_MeleeContactRadius>近战直接发现半径：{0}</MFSF_MeleeContactRadius>
+  <MFSF_MeleeContactTicks>近战发现朝向例外（tick）：{0}</MFSF_MeleeContactTicks>
+  <MFSF_NoiseExplosionRadius>爆炸声音半径：{0}</MFSF_NoiseExplosionRadius>
+  <MFSF_NoiseDoorRadius>开门声音半径：{0}</MFSF_NoiseDoorRadius>
 </LanguageData>

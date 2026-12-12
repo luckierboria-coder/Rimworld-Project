@@ -53,6 +53,9 @@ namespace MedievalStealth
         public float NpcSneakRaidProbability = 0.25f;
         public int NpcSneakDecisionTicks = 120;
         public bool ExperimentalAttackExposure = false;
+        public bool ExperimentalMeleeContact = false;
+        public int MeleeContactRadius = 2;
+        public int MeleeContactTicks = 120;
         public bool ExperimentalHearing = false;
         public float AttackExposureMultiplier = 2f;
         public int AttackExposureTicks = 180;
@@ -135,6 +138,9 @@ namespace MedievalStealth
             Scribe_Values.Look(ref NpcSneakRaidProbability, "npcSneakRaidProbability", 0.25f);
             Scribe_Values.Look(ref NpcSneakDecisionTicks, "npcSneakDecisionTicks", 120);
             Scribe_Values.Look(ref ExperimentalAttackExposure, "experimentalAttackExposure", false);
+            Scribe_Values.Look(ref ExperimentalMeleeContact, "experimentalMeleeContact", false);
+            Scribe_Values.Look(ref MeleeContactRadius, "meleeContactRadius", 2);
+            Scribe_Values.Look(ref MeleeContactTicks, "meleeContactTicks", 120);
             Scribe_Values.Look(ref ExperimentalHearing, "experimentalHearing", false);
             Scribe_Values.Look(ref AttackExposureMultiplier, "attackExposureMultiplier", 2f);
             Scribe_Values.Look(ref AttackExposureTicks, "attackExposureTicks", 180);

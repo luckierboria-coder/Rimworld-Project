@@ -33,6 +33,11 @@ internal static class NoisePolicyTests
         Check(output.Count == 8, "Candidate examination cap");
         index.QueryBounded(5, 5, 10, 100, output);
         Check(output.Count == 50, "All local candidates when within budget");
+        Check(NoisePolicy.AllowsMeleeContact(1, 1, 2, true, true, true, true, true), "Actual close melee");
+        Check(!NoisePolicy.AllowsMeleeContact(3, 0, 2, true, true, true, true, true), "No remote contact");
+        Check(!NoisePolicy.AllowsMeleeContact(1, 0, 2, true, true, true, false, true), "No damage no contact");
+        Check(!NoisePolicy.AllowsMeleeContact(1, 0, 2, true, true, true, true, false), "No through-wall contact");
+        Check(!NoisePolicy.AllowsMeleeContact(1, 0, 2, true, true, false, true, true), "Incapable victim");
         Console.WriteLine("MFSF noise policy: classification, hearing, approximate hints, expiry, exposure and local budget passed.");
     }
 }

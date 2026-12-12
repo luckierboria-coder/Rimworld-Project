@@ -63,6 +63,12 @@ namespace MedievalStealth
             steps[id] = state;
         }
 
+        internal void Environmental(IntVec3 cell, NoiseKind kind, MedievalStealthSettings config, int now)
+        {
+            // An environmental sound is anonymous; door ownership is not the actor.
+            Emit(cell, -1, -1, Radius(kind, config), now, config);
+        }
+
         internal void Emit(IntVec3 cell, int faction, int sourceId, int radius, int now, MedievalStealthSettings config)
         {
             if (!config.ExperimentalHearing || radius <= 0 || !cell.InBounds(map)) return;
