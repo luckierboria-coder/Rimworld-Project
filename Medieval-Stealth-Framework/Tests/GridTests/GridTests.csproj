@@ -15,5 +15,7 @@
     <Compile Include="../../Source/Core/FactionContactIndex.cs" Link="FactionContactIndex.cs" />
       <Compile Include="../../Source/Core/FogMapScopePolicy.cs" Link="FogMapScopePolicy.cs" />
       <Compile Include="../../Source/Core/FactionSharingPolicy.cs" Link="FactionSharingPolicy.cs" />
+    <Compile Include="../../Source/Core/PatrolRouteSelectionPolicy.cs" Link="PatrolRouteSelectionPolicy.cs" />
+    <Compile Include="PatrolRouteSelectionTests.cs" Link="PatrolRouteSelectionTests.cs" />
   </ItemGroup>
 </Project>
