@@ -4,12 +4,6 @@ using Verse;
 
 namespace MedievalStealth
 {
-    public enum MSFPatrolLoopMode : byte
-    {
-        Loop,
-        PingPong
-    }
-
     /// <summary>
     /// A patrol route is ordered map coordinates only. It never owns or creates
     /// Thing, Building, Designation or terrain objects to represent its nodes.
@@ -152,27 +146,8 @@ namespace MedievalStealth
         public bool TryNextIndex(int currentIndex, int currentDirection,
             out int nextIndex, out int nextDirection)
         {
-            nextIndex = -1;
-            nextDirection = currentDirection < 0 ? -1 : 1;
-            int count = NodeCount;
-            if (count < 2 || currentIndex < 0 || currentIndex >= count) return false;
-
-            if (loopMode == MSFPatrolLoopMode.Loop)
-            {
-                nextDirection = 1;
-                nextIndex = (currentIndex + 1) % count;
-                return true;
-            }
-
-            int candidate = currentIndex + nextDirection;
-            if (candidate < 0 || candidate >= count)
-            {
-                nextDirection = -nextDirection;
-                candidate = currentIndex + nextDirection;
-            }
-            if (candidate < 0 || candidate >= count) return false;
-            nextIndex = candidate;
-            return true;
+            return PatrolRouteTraversalPolicy.TryNextIndex(NodeCount, currentIndex,
+                currentDirection, loopMode, out nextIndex, out nextDirection);
         }
     }
 }
