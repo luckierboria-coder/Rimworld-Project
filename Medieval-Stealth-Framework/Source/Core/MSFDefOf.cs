@@ -8,6 +8,7 @@ namespace MedievalStealth
     {
 #pragma warning disable CS0649 // Populated by RimWorld DefOf initialization.
         public static JobDef MFSF_Patrol;
+        public static JobDef MFSF_LostContactSearch;
         public static WorkTypeDef MFSF_PatrolWorkType;
 
 #pragma warning restore CS0649

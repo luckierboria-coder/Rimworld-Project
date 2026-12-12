@@ -4,6 +4,8 @@ using RimWorld;
 using RimWorld.Planet;
 using UnityEngine;
 using Verse;
+using Verse.AI;
+using Verse.AI.Group;
 
 namespace MedievalStealth
 {
@@ -68,6 +70,8 @@ namespace MedievalStealth
             }
             if (!state.Book.ForceConfirm(attacker.thingIDNumber, Index(victim.Position),
                 Index(attacker.Position), now, Mathf.Clamp(config.MaxContactsPerObserver, 1, 1024))) return;
+            if (config.ExperimentalLostContactSearch)
+                state.Search.Observe(attacker.thingIDNumber, Index(attacker.Position), now);
             state.MeleeAttackerId = attacker.thingIDNumber;
             state.MeleeContactExpiry = NoisePolicy.Expiry(now, config.MeleeContactTicks);
             if (!slots.ContainsKey(id))
@@ -471,6 +475,7 @@ namespace MedievalStealth
             internal readonly HashSet<int> Confirmed = new HashSet<int>();
             internal int FactionId, NextCandidate, LastSample = -1;
             internal int MeleeAttackerId = -1, MeleeContactExpiry;
+            internal readonly LostContactSearchMemory Search = new LostContactSearchMemory();
         }
 
         private void UpdateContacts(Pawn observer, int radius, int sector, MedievalStealthSettings config)
@@ -538,11 +543,17 @@ namespace MedievalStealth
                 if (forceCloseDetection)
                     state.Book.ForceConfirm(target.thingIDNumber, originIndex, cell, now,
                         Mathf.Clamp(config.MaxContactsPerObserver, 1, 1024));
-                if (watchNpcContact && (rate > 0f || forceCloseDetection) &&
+                if ((watchNpcContact || config.ExperimentalLostContactSearch) &&
+                    (rate > 0f || forceCloseDetection) &&
                     observer.HostileTo(target) && IsContactConfirmed(observer, target))
                 {
-                    npcSneak.MarkContact(observer);
-                    watchNpcContact = false;
+                    if (config.ExperimentalLostContactSearch)
+                        state.Search.Observe(target.thingIDNumber, cell, now);
+                    if (watchNpcContact)
+                    {
+                        npcSneak.MarkContact(observer);
+                        watchNpcContact = false;
+                    }
                 }
             }
             PublishContacts(id, faction, state, now, maxAge);
@@ -625,6 +636,90 @@ namespace MedievalStealth
                 registry.TrySourceSees(observer.thingIDNumber, origin.x, origin.z, sector,
                     Index(position), out bool visible)) return visible;
             return GenSight.LineOfSight(origin, position, map);
+        }
+
+        private bool EligibleLostContactSearch(Pawn pawn)
+        {
+            var config = MedievalStealthMod.Config;
+            if (!Ready || !config.ExperimentalLostContactSearch || !config.ExperimentalCombatTargeting ||
+                !CanObserve(pawn) || !pawn.RaceProps.Humanlike || pawn.Drafted || pawn.InMentalState ||
+                Faction.OfPlayer == null || pawn.Faction == Faction.OfPlayer ||
+                !pawn.Faction.HostileTo(Faction.OfPlayer) || pawn.stances?.curStance is Stance_Busy)
+                return false;
+            var lord = pawn.GetLord();
+            return lord != null && lord.LordJob is LordJob_AssaultColony &&
+                lord.CurLordToil is LordToil_AssaultColony;
+        }
+
+        private bool TrySearchState(Pawn pawn, out ObserverContacts state)
+        {
+            state = null;
+            return EligibleLostContactSearch(pawn) &&
+                contactBooks.TryGetValue(pawn.thingIDNumber, out state) &&
+                state.FactionId == pawn.Faction.loadID;
+        }
+
+        private bool HasRecentSearchContact(ObserverContacts state, int now, MedievalStealthSettings config) =>
+            state.Search.TargetId >= 0 && state.Book.HasRecentConfirmation(state.Search.TargetId, now,
+                Mathf.Clamp(config.ContactMaxGapTicks, 1, 3600));
+
+        private bool SearchCellReachable(Pawn pawn, IntVec3 cell) =>
+            InBounds(cell) && cell.Standable(map) && pawn.CanReach(cell, PathEndMode.OnCell, Danger.Some);
+
+        internal bool TryGiveLostContactSearch(Pawn pawn, out Job job)
+        {
+            job = null;
+            if (!TrySearchState(pawn, out var state) || MSFDefOf.MFSF_LostContactSearch == null) return false;
+            var config = MedievalStealthMod.Config;
+            int now = Find.TickManager.TicksGame;
+            int soundCell = -1, soundStamp = -1;
+            if (config.ExperimentalHearing && noise.TrySearchHint(pawn, now, out var sound, out soundStamp))
+                soundCell = Index(sound);
+            if (!state.Search.TryClaim(now, HasRecentSearchContact(state, now, config),
+                config.KnowledgeMemoryTicks, config.LostContactCooldownTicks, config.LostContactSearchTicks,
+                soundCell, soundStamp, out int cell, out int token)) return false;
+
+            IntVec3 center = Cell(cell);
+            IntVec3 first = IntVec3.Invalid, second = IntVec3.Invalid;
+            if (SearchCellReachable(pawn, center)) first = center;
+            int radius = Mathf.Clamp(config.LostContactSearchRadius, 1, 8);
+            // Maximum five reachability checks; no full-area scans or target lookup.
+            for (int i = 0; i < 4 && !second.IsValid; i++)
+            {
+                int direction = (i + (pawn.thingIDNumber & 3)) & 3;
+                IntVec3 candidate = center + new IntVec3(
+                    direction == 0 ? radius : direction == 2 ? -radius : 0, 0,
+                    direction == 1 ? radius : direction == 3 ? -radius : 0);
+                if (!SearchCellReachable(pawn, candidate)) continue;
+                if (!first.IsValid) first = candidate;
+                else if (candidate != first) second = candidate;
+            }
+            if (!first.IsValid)
+            {
+                state.Search.Finish(token);
+                return false;
+            }
+            job = JobMaker.MakeJob(MSFDefOf.MFSF_LostContactSearch, first);
+            if (second.IsValid) job.targetB = second;
+            job.count = token;
+            job.expiryInterval = Mathf.Clamp(config.LostContactSearchTicks, 1, 60000);
+            job.checkOverrideOnExpire = true;
+            job.locomotionUrgency = LocomotionUrgency.Walk;
+            return true;
+        }
+
+        internal bool IsLostContactSearchActive(Pawn pawn, int token)
+        {
+            if (!TrySearchState(pawn, out var state)) return false;
+            int now = Find.TickManager.TicksGame;
+            return state.Search.Active(token, now) &&
+                !HasRecentSearchContact(state, now, MedievalStealthMod.Config);
+        }
+
+        internal void FinishLostContactSearch(Pawn pawn, int token)
+        {
+            if (pawn != null && contactBooks.TryGetValue(pawn.thingIDNumber, out var state))
+                state.Search.Finish(token);
         }
 
         internal bool TryLastKnownCell(Pawn observer, int targetId, out IntVec3 position)

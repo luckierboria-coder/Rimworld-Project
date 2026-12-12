@@ -15,6 +15,7 @@
     <Compile Include="../../Source/Core/SneakMovementPolicy.cs" Link="SneakMovementPolicy.cs" />
     <Compile Include="../../Source/Core/NpcSneakPolicy.cs" Link="NpcSneakPolicy.cs" />
     <Compile Include="../../Source/Core/NoisePolicy.cs" Link="NoisePolicy.cs" />
+    <Compile Include="../../Source/Core/LostContactSearchPolicy.cs" Link="LostContactSearchPolicy.cs" />
     <Compile Include="../../Source/Core/FogChunkQueue.cs" Link="FogChunkQueue.cs" />
     <Compile Include="../../Source/Core/FactionContactIndex.cs" Link="FactionContactIndex.cs" />
       <Compile Include="../../Source/Core/FogMapScopePolicy.cs" Link="FogMapScopePolicy.cs" />

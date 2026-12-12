@@ -125,6 +125,14 @@ internal static class PatrolSourceIntegrityTests
             sightComponent.Contains("MeleeContactExpiry") &&
             sightComponent.Contains("GenSight.LineOfSight(observer.Position, target.Position, map)"),
             "Environmental events and actual melee contacts must retain scoped and bounded behavior.");
+        string searchPatch = Read(root, "Medieval-Stealth-Framework/Source/Patches/Patch_LostContactSearch.cs");
+        string searchDriver = Read(root, "Medieval-Stealth-Framework/Source/Work/JobDriver_LostContactSearch.cs");
+        Require(searchPatch.Contains("__result != null") && searchPatch.Contains("JobGiver_AIFightEnemy") &&
+            searchDriver.Contains("GotoCell") && searchDriver.Contains("IsLostContactSearchActive") &&
+            !searchDriver.Contains("GotoThing") && sightComponent.Contains("state.Search.TryClaim") &&
+            sightComponent.Contains("!config.ExperimentalCombatTargeting") &&
+            sightComponent.Contains("i < 4 && !second.IsValid"),
+            "Search must be a bounded cell-only fallback that does not replace successful vanilla jobs.");
         string movementPatch = Read(root, "Medieval-Stealth-Framework/Source/Patches/Patch_Pawn_TicksPerMove.cs");
         Require(movementPatch.Contains("typeof(bool)") && movementPatch.Contains("typeof(float)") &&
             movementPatch.Contains("SneakMovementPolicy.Apply") && !movementPatch.Contains("Prepare() => false"),
@@ -190,6 +198,7 @@ internal static class PatrolSourceIntegrityTests
         requiredKeys = requiredKeys.Concat(new[] { "MFSF_NpcSneakEnabled", "MFSF_NpcSneakEnabledDesc", "MFSF_NpcSneakRaidProbability", "MFSF_NpcSneakDecisionTicks" }).ToArray();
         requiredKeys = requiredKeys.Concat(new[] { "MFSF_ExperimentalAttackExposure", "MFSF_ExperimentalHearing", "MFSF_ExperimentalHearingDesc", "MFSF_AttackExposureMultiplier", "MFSF_AttackExposureTicks", "MFSF_NoiseMeleeRadius", "MFSF_NoiseBowRadius", "MFSF_NoiseCrossbowRadius", "MFSF_NoiseFirearmRadius", "MFSF_NoiseUnknownRangedRadius", "MFSF_NoiseFootstepRadius", "MFSF_NoiseSneakFootstepRadius", "MFSF_NoiseFootstepInterval", "MFSF_NoiseMemoryTicks", "MFSF_NoiseUncertaintyCells", "MFSF_NoiseQueueCapacity", "MFSF_NoiseEventsPerTick", "MFSF_NoiseListenersPerEvent", "MFSF_NoiseBowOverrides", "MFSF_NoiseCrossbowOverrides", "MFSF_NoiseFirearmOverrides" }).ToArray();
         requiredKeys = requiredKeys.Concat(new[] { "MFSF_ExperimentalMeleeContact", "MFSF_ExperimentalMeleeContactDesc", "MFSF_MeleeContactRadius", "MFSF_MeleeContactTicks", "MFSF_NoiseExplosionRadius", "MFSF_NoiseDoorRadius" }).ToArray();
+        requiredKeys = requiredKeys.Concat(new[] { "MFSF_ExperimentalLostContactSearch", "MFSF_ExperimentalLostContactSearchDesc", "MFSF_LostContactSearchTicks", "MFSF_LostContactCooldownTicks", "MFSF_LostContactSearchRadius", "MFSF_LostContactDwellTicks", "MFSF_LostContactSearchReport" }).ToArray();
         foreach (string key in requiredKeys)
         {
             Require(english.Contains("<" + key + ">"), "Missing English localization: " + key);

@@ -122,4 +122,11 @@
   <MFSF_MeleeContactTicks>Melee contact facing exception (ticks): {0}</MFSF_MeleeContactTicks>
   <MFSF_NoiseExplosionRadius>Explosion noise radius: {0}</MFSF_NoiseExplosionRadius>
   <MFSF_NoiseDoorRadius>Door opening noise radius: {0}</MFSF_NoiseDoorRadius>
+  <MFSF_ExperimentalLostContactSearch>Experimental lost-contact search</MFSF_ExperimentalLostContactSearch>
+  <MFSF_ExperimentalLostContactSearchDesc>Requires combat target filtering. Eligible hostile vanilla assault Pawns may search a sampled last-known or approximate sound cell only if the fight job giver returns no job. Ends on contact, timeout or ineligibility.</MFSF_ExperimentalLostContactSearchDesc>
+  <MFSF_LostContactSearchTicks>Search time limit (ticks): {0}</MFSF_LostContactSearchTicks>
+  <MFSF_LostContactCooldownTicks>Search cooldown (ticks): {0}</MFSF_LostContactCooldownTicks>
+  <MFSF_LostContactSearchRadius>Search offset radius: {0}</MFSF_LostContactSearchRadius>
+  <MFSF_LostContactDwellTicks>Observation dwell (ticks): {0}</MFSF_LostContactDwellTicks>
+  <MFSF_LostContactSearchReport>Searching a last-known position.</MFSF_LostContactSearchReport>
 </LanguageData>

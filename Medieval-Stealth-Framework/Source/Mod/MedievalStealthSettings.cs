@@ -48,6 +48,11 @@ namespace MedievalStealth
         public bool ExperimentalFogOverlay = false;
         public bool ExperimentalPawnConcealment = false;
         public bool ExperimentalCombatTargeting = false;
+        public bool ExperimentalLostContactSearch = false;
+        public int LostContactSearchTicks = 300;
+        public int LostContactCooldownTicks = 600;
+        public int LostContactSearchRadius = 3;
+        public int LostContactDwellTicks = 30;
         public bool ExperimentalSneak = false;
         public bool ExperimentalNpcSneak = false;
         public float NpcSneakRaidProbability = 0.25f;
@@ -133,6 +138,11 @@ namespace MedievalStealth
             Scribe_Values.Look(ref ExperimentalFogOverlay, "experimentalFogOverlay", false);
             Scribe_Values.Look(ref ExperimentalPawnConcealment, "experimentalPawnConcealment", false);
             Scribe_Values.Look(ref ExperimentalCombatTargeting, "experimentalCombatTargeting", false);
+            Scribe_Values.Look(ref ExperimentalLostContactSearch, "experimentalLostContactSearch", false);
+            Scribe_Values.Look(ref LostContactSearchTicks, "lostContactSearchTicks", 300);
+            Scribe_Values.Look(ref LostContactCooldownTicks, "lostContactCooldownTicks", 600);
+            Scribe_Values.Look(ref LostContactSearchRadius, "lostContactSearchRadius", 3);
+            Scribe_Values.Look(ref LostContactDwellTicks, "lostContactDwellTicks", 30);
             Scribe_Values.Look(ref ExperimentalSneak, "experimentalSneak", false);
             Scribe_Values.Look(ref ExperimentalNpcSneak, "experimentalNpcSneak", false);
             Scribe_Values.Look(ref NpcSneakRaidProbability, "npcSneakRaidProbability", 0.25f);

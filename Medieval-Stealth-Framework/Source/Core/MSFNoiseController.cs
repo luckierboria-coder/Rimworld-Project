@@ -110,6 +110,15 @@ namespace MedievalStealth
             }
         }
 
+        internal bool TrySearchHint(Pawn listener, int now, out IntVec3 cell, out int stamp)
+        {
+            cell = IntVec3.Invalid; stamp = -1;
+            if (listener == null || !hints.TryGet(listener.thingIDNumber, now, out var hint)) return false;
+            cell = new IntVec3(hint.X, 0, hint.Z);
+            stamp = hint.ExpiryTick;
+            return true;
+        }
+
         internal bool TryHint(Pawn listener, int now, out IntVec3 cell)
         {
             cell = IntVec3.Invalid;

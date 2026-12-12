@@ -108,6 +108,12 @@ namespace MedievalStealth
                 "MFSF_PawnConcealmentDesc".Translate());
             listing.CheckboxLabeled("MFSF_CombatTargeting".Translate(), ref Settings.ExperimentalCombatTargeting,
                 "MFSF_CombatTargetingDesc".Translate());
+            listing.CheckboxLabeled("MFSF_ExperimentalLostContactSearch".Translate(), ref Settings.ExperimentalLostContactSearch,
+                "MFSF_ExperimentalLostContactSearchDesc".Translate());
+            IntegerSlider(listing, "MFSF_LostContactSearchTicks", ref Settings.LostContactSearchTicks, 1, 60000);
+            IntegerSlider(listing, "MFSF_LostContactCooldownTicks", ref Settings.LostContactCooldownTicks, 1, 60000);
+            IntegerSlider(listing, "MFSF_LostContactSearchRadius", ref Settings.LostContactSearchRadius, 1, 8);
+            IntegerSlider(listing, "MFSF_LostContactDwellTicks", ref Settings.LostContactDwellTicks, 1, 600);
             listing.Label("MFSF_FogMapScope".Translate());
             listing.CheckboxLabeled("MFSF_FogScopeHome".Translate(), ref Settings.FogScopePlayerHome);
             listing.CheckboxLabeled("MFSF_FogScopeHostile".Translate(), ref Settings.FogScopeHostileSettlements);

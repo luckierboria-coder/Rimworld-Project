@@ -145,3 +145,5 @@ SneakMovementTests.Run();
 NpcSneakPolicyTests.Run();
 
 NoisePolicyTests.Run();
+
+LostContactSearchTests.Run();

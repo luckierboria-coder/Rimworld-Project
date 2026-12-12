@@ -122,4 +122,11 @@
   <MFSF_MeleeContactTicks>近战发现朝向例外（tick）：{0}</MFSF_MeleeContactTicks>
   <MFSF_NoiseExplosionRadius>爆炸声音半径：{0}</MFSF_NoiseExplosionRadius>
   <MFSF_NoiseDoorRadius>开门声音半径：{0}</MFSF_NoiseDoorRadius>
+  <MFSF_ExperimentalLostContactSearch>实验性失联搜索</MFSF_ExperimentalLostContactSearch>
+  <MFSF_ExperimentalLostContactSearchDesc>需开启战斗目标过滤。符合条件的原版敌对突袭 Pawn，仅在原版战斗 JobGiver 未返回任务时，可搜索已采样的最后已知位置或近似声音位置。重新发现、超时或不符合条件时结束。</MFSF_ExperimentalLostContactSearchDesc>
+  <MFSF_LostContactSearchTicks>搜索总时限（tick）：{0}</MFSF_LostContactSearchTicks>
+  <MFSF_LostContactCooldownTicks>搜索冷却（tick）：{0}</MFSF_LostContactCooldownTicks>
+  <MFSF_LostContactSearchRadius>搜索偏移半径：{0}</MFSF_LostContactSearchRadius>
+  <MFSF_LostContactDwellTicks>观察停留（tick）：{0}</MFSF_LostContactDwellTicks>
+  <MFSF_LostContactSearchReport>正在搜索最后已知位置。</MFSF_LostContactSearchReport>
 </LanguageData>

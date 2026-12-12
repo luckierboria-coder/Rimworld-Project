@@ -6,4 +6,10 @@
     <reportString>MFSF_PatrolReport</reportString>
     <casualInterruptible>true</casualInterruptible>
   </JobDef>
+  <JobDef>
+    <defName>MFSF_LostContactSearch</defName>
+    <driverClass>MedievalStealth.JobDriver_LostContactSearch</driverClass>
+    <reportString>MFSF_LostContactSearchReport</reportString>
+    <casualInterruptible>true</casualInterruptible>
+  </JobDef>
 </Defs>
