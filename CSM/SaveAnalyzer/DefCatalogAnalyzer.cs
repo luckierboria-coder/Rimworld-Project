@@ -1012,14 +1012,14 @@ internal static partial class DefCatalogAnalyzer
         var inactiveFixtureIsMarkedInactive = !inactiveFixtureCoverage.RootElement.GetProperty("active").GetBoolean();
         var assemblyCoverageMatches = activeFixtureRoot.GetProperty("assemblyCoverageStatus").GetString() ==
             "assembly-files-not-matched-to-supplied-catalog";
-        foreach (var document in coverageRows)
-            document.Dispose();
         if (!inactiveFixtureIsMarkedInactive ||
             activeFixtureRoot.GetProperty("assemblyDllFileCount").GetInt32() != 2 ||
             activeFixtureRoot.GetProperty("assemblyCatalogMatchedDllCount").GetInt32() != 1 ||
             activeFixtureRoot.GetProperty("assemblyCatalogUnmatchedDllCount").GetInt32() != 1 ||
             !assemblyCoverageMatches)
             throw new InvalidOperationException("Mod coverage did not distinguish active/inactive packages or hash-match DLLs to a verified assembly catalog.");
+        foreach (var document in coverageRows)
+            document.Dispose();
 
         var effectiveXml = File.ReadAllText(result.EffectiveDefinitionsXmlPath);
         var effectDocuments = File.ReadLines(result.PatchEffectsPath)
