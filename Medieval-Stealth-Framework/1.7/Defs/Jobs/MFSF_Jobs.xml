@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <JobDef>
+    <defName>MFSF_Patrol</defName>
+    <driverClass>MedievalStealth.JobDriver_Patrol</driverClass>
+    <reportString>Patrolling to TargetA.</reportString>
+    <casualInterruptible>true</casualInterruptible>
+  </JobDef>
+</Defs>
