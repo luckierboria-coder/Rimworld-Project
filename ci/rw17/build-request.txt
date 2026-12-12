@@ -1,3 +1,3 @@
-# MFSF hostile Pawn concealment and presentation thread guard.
+# MFSF hostile Pawn presentation and mouse-selection preview.
 Medieval-Stealth-Framework/Source/MedievalStealth.csproj
-# build-request-revision: 0bd617b682d5eb04ec5ca8c1464e9d8fe1c214d3
+# build-request-revision: 4fd9398ad59bb6ace7640c793fb02df0826d907b
