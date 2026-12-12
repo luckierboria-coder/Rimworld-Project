@@ -32,12 +32,11 @@
   <MFSF_CloseSightRadius>Guaranteed close-detection radius: {0} cells</MFSF_CloseSightRadius>
   <MFSF_WorkPatrol>Patrol</MFSF_WorkPatrol>
   <MFSF_WorkPatrolEnabled>Enable Work-based patrol</MFSF_WorkPatrolEnabled>
-  <MFSF_WorkPatrolEnabledDesc>Colonists assigned to the Patrol work type visit placed patrol waypoints. Patrol is interruptible by higher-priority work.</MFSF_WorkPatrolEnabledDesc>
+  <MFSF_WorkPatrolEnabledDesc>Colonists assigned to Patrol work follow their assigned coordinate routes. Patrol yields to higher-priority work.</MFSF_WorkPatrolEnabledDesc>
   <MFSF_PatrolDwellTicks>Patrol waypoint dwell: {0} ticks</MFSF_PatrolDwellTicks>
   <MFSF_WorkPatrolGerund>patrolling</MFSF_WorkPatrolGerund>
   <MFSF_WorkPatrolGiver>Patrol route</MFSF_WorkPatrolGiver>
-  <MFSF_PatrolReport>Patrolling to waypoint.</MFSF_PatrolReport>
-  <MFSF_PatrolMarker>Patrol waypoint</MFSF_PatrolMarker>
-  <MFSF_PatrolMarkerDesc>A waypoint visited by colonists assigned to Patrol work. Waypoint order follows marker creation order.</MFSF_PatrolMarkerDesc>
+  <MFSF_PatrolReport>Patrolling along the assigned route.</MFSF_PatrolReport>
   <MFSF_WorkPatrolDesc>Perform routine patrols between placed waypoints.</MFSF_WorkPatrolDesc>
+  <MFSF_RouteDefaultName>Route {0}</MFSF_RouteDefaultName>
 </LanguageData>
