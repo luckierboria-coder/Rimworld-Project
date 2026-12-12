@@ -2,7 +2,7 @@
 <Defs>
   <WorkGiverDef>
     <defName>WorkGiver_MFSFPatrol</defName>
-    <label>patrol route</label>
+    <label>MFSF_WorkPatrolGiver</label>
     <giverClass>MedievalStealth.WorkGiver_Patrol</giverClass>
     <workType>MFSF_Patrol</workType>
     <priorityInType>0</priorityInType>
