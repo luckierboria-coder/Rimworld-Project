@@ -8,7 +8,13 @@ The old MSF prototype is NOT a tested MFSF release. Its historical public RimRef
 
 ## Current work
 
-M0 architecture audit. `Source/Core/FactionVisibilityGrid.cs` is an independent experimental primitive for incremental coverage and exploration tracking, not integrated into game rendering or AI. Tests and current compilation are pending. Awaiting actual CAI 1.7, Total Fog, and Surveillance Shift packages for reference audits; do not claim compatibility.
+M0 architecture / M1-M2 foundational implementation, not yet connected to RimWorld runtime. Reference archives were received and reviewed (see `docs/M0-reference-audit.md`).
+
+- `FactionVisibilityGrid.cs`: incremental per-faction coverage, exploration flags and FIFO dirty cells.
+- `SightMaskBuilder.cs`: independent integer-slope symmetric shadowcasting and clipped penetrating disk. No background threads or per-cell game LOS calls.
+- `MapSightRegistry.cs`: source lifecycle, per-faction coverage, unchanged-source no-op, local opacity invalidation and bounded FIFO refresh. Pure data, single main thread. Runtime event adapters and movement budgets are not implemented; ordinary sight geometry still needs directional filtering, actual 1.7 wall/door/roof semantics and target detection.
+- Standalone grid/sight-mask tests passed in run 48920549079; assembly build using public RimRef passed in run 48920586418. Latest registry tests and assembly build have been requested, results tracked in the root roadmap.
+- None of these results constitute an in-game benchmark or save compatibility test. No test installation package at this stage.
 
 ## Build
 
