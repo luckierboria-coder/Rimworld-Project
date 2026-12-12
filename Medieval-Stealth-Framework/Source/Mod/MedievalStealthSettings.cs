@@ -16,6 +16,16 @@ namespace MedievalStealth
         public float StationaryVisibilityFactor = 0.55f;
         public float PlantConcealmentWeight = 0.75f;
         public float CoverWeight = 0.75f;
+        // Approved MFSF factors. Legacy prototype fields are retained separately to avoid double application.
+        public float NormalMovingVisibility = 1f;
+        public float NormalStationaryVisibility = 0.60f;
+        public float SneakMovingVisibility = 0.40f;
+        public float SneakStationaryVisibility = 0.25f;
+        public float PlantVisibilityFloor = 0.35f;
+        public float CoverVisibilityFloor = 0.50f;
+        public float MinimumTargetVisibility = 0.05f;
+        public float BodySizeVisibilityMin = 0.30f;
+        public float BodySizeVisibilityMax = 2f;
         public int UpdateIntervalTicks = 30;
         public int KnowledgeMemoryTicks = 180;
         // Experimental map adapter budgets; final defaults require profiling.
@@ -65,6 +75,15 @@ namespace MedievalStealth
             Scribe_Values.Look(ref StationaryVisibilityFactor, "stationaryVisibilityFactor", 0.55f);
             Scribe_Values.Look(ref PlantConcealmentWeight, "plantConcealmentWeight", 0.75f);
             Scribe_Values.Look(ref CoverWeight, "coverWeight", 0.75f);
+            Scribe_Values.Look(ref NormalMovingVisibility, "normalMovingVisibility", 1f);
+            Scribe_Values.Look(ref NormalStationaryVisibility, "normalStationaryVisibility", 0.60f);
+            Scribe_Values.Look(ref SneakMovingVisibility, "sneakMovingVisibility", 0.40f);
+            Scribe_Values.Look(ref SneakStationaryVisibility, "sneakStationaryVisibility", 0.25f);
+            Scribe_Values.Look(ref PlantVisibilityFloor, "plantVisibilityFloor", 0.35f);
+            Scribe_Values.Look(ref CoverVisibilityFloor, "coverVisibilityFloor", 0.50f);
+            Scribe_Values.Look(ref MinimumTargetVisibility, "minimumTargetVisibility", 0.05f);
+            Scribe_Values.Look(ref BodySizeVisibilityMin, "bodySizeVisibilityMin", 0.30f);
+            Scribe_Values.Look(ref BodySizeVisibilityMax, "bodySizeVisibilityMax", 2f);
             Scribe_Values.Look(ref UpdateIntervalTicks, "updateIntervalTicks", 30);
             Scribe_Values.Look(ref KnowledgeMemoryTicks, "knowledgeMemoryTicks", 180);
             Scribe_Values.Look(ref PreserveVanillaExploration, "preserveVanillaExploration", true);

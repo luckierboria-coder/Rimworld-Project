@@ -447,13 +447,21 @@ namespace MedievalStealth
                     float distance = (target.Position - origin).LengthHorizontal;
                     float geometry = distance <= config.CloseSightRadius
                         ? 0.9f : Mathf.Max(0f, 1f - distance / Mathf.Max(1f, radius));
-                    float cover = 1f - Mathf.Clamp01(CoverUtility.CalculateOverallBlockChance(target, origin, map)
-                        * Mathf.Clamp01(config.CoverWeight));
+                    float coverChance = CoverUtility.CalculateOverallBlockChance(target, origin, map);
+                    Plant plant = target.Position.GetPlant(map);
+                    float plantCoverage = plant == null ? 0f : plant.def.fillPercent * plant.Growth;
+                    float visibility = StealthVisibilityPolicy.Evaluate(
+                        MSFGameComponent.IsSneaking(target), target.pather != null && target.pather.MovingNow,
+                        config.NormalMovingVisibility, config.NormalStationaryVisibility,
+                        config.SneakMovingVisibility, config.SneakStationaryVisibility,
+                        map.glowGrid.GroundGlowAt(target.Position), config.DarknessVisibilityFloor,
+                        plantCoverage, config.PlantVisibilityFloor, coverChance, config.CoverVisibilityFloor,
+                        target.BodySize, config.BodySizeVisibilityMin, config.BodySizeVisibilityMax,
+                        config.MinimumTargetVisibility);
                     float sight = Mathf.Clamp01(observer.health.capacities.GetLevel(PawnCapacityDefOf.Sight));
                     forceCloseDetection = config.ForceCloseDetection &&
                         distance <= Mathf.Clamp(config.CloseSightRadius, 0, radius) && sight > 0.01f;
-                    rate = Mathf.Max(0f, config.BaseDetectionRate) * geometry * cover * sight
-                        * MSFPerception.TargetVisibility(target, map, config);
+                    rate = Mathf.Max(0f, config.BaseDetectionRate) * geometry * sight * visibility;
                 }
                 state.Book.Sample(target.thingIDNumber, originIndex, cell, now,
                     float.IsFinite(rate) ? Mathf.Max(0f, rate) : 0f,

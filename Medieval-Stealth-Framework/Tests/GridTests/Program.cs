@@ -137,3 +137,5 @@ FactionSharingPolicyTests.Run();
 PatrolRouteSelectionTests.Run();
 
 PatrolSourceIntegrityTests.Run();
+
+StealthVisibilityTests.Run();
