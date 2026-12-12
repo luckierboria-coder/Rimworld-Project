@@ -167,6 +167,7 @@ internal static partial class ScribeIlAnalyzer
                             opcode,
                             "unresolved-indirect-call",
                             null,
+                            null,
                             [],
                             [],
                             0,
