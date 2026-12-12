@@ -1,0 +1,43 @@
+name: MFSF Alpha 1 package
+on:
+  push:
+    branches:
+      - feature/medieval-stealth-framework-1.7
+    paths:
+      - 'Medieval-Stealth-Framework/**'
+      - '.github/workflows/mfsf-alpha-package.yml'
+      - 'ci/rw17/RimWorld17.props'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-rw17-dotnet
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run standalone regression suite
+        shell: pwsh
+        run: |
+          dotnet run --project Medieval-Stealth-Framework/Tests/GridTests/GridTests.csproj -c Release
+          if ($LASTEXITCODE -ne 0) { throw 'Regression suite failed' }
+      - name: Compile Alpha against public references
+        shell: pwsh
+        run: |
+          dotnet build Medieval-Stealth-Framework/Source/MedievalStealth.csproj -c Release -f net10.0 -o "$env:RUNNER_TEMP/mfsf-alpha-build"
+          if ($LASTEXITCODE -ne 0) { throw 'Alpha build failed' }
+      - name: Validate and create install ZIP
+        shell: pwsh
+        run: |
+          python Medieval-Stealth-Framework/Tools/package_alpha.py --source Medieval-Stealth-Framework --assembly "$env:RUNNER_TEMP/mfsf-alpha-build/MedievalStealth.dll" --output "$env:RUNNER_TEMP/mfsf-alpha-package" --commit "$env:GITHUB_SHA" --run-id "$env:GITHUB_RUN_ID"
+          if ($LASTEXITCODE -ne 0) { throw 'Package validation failed' }
+      - name: Upload installable package
+        uses: actions/upload-artifact@v4
+        with:
+          name: MFSF-Alpha1-RW17
+          path: ${{ runner.temp }}/mfsf-alpha-package/
+          if-no-files-found: error
+          retention-days: 30
