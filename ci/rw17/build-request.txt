@@ -1,3 +1,3 @@
-# MFSF candidate-level AI targeting and drafted right-click attack menu filtering.
+# MFSF candidate-level AI targeting plus drafted right-click and direct Verb targeter filtering.
 Medieval-Stealth-Framework/Source/MedievalStealth.csproj
-# build-request-revision: ebc2315e4f58b42aec84b0e9c95c1438c59124cc
+# build-request-revision: bd170536a1fc6920e17ba39a84864c1b82aea2c0
