@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 
@@ -39,7 +38,6 @@ internal static partial class DefCatalogAnalyzer
         var catalogHashes = new Dictionary<string, List<ModAssemblyCatalogEntry>>(StringComparer.OrdinalIgnoreCase);
         var catalogHashesSeen = new List<string>();
         var assemblyCatalogComplete = assemblyCatalogPaths.Count > 0;
-        var assemblyCatalogRecordCount = 0;
 
         foreach (var suppliedCatalogPath in assemblyCatalogPaths)
         {
@@ -57,13 +55,13 @@ internal static partial class DefCatalogAnalyzer
 
                 var actualSha256 = HashFile(catalogPath);
                 var actualBytes = new FileInfo(catalogPath).Length;
-                int expectedBytes;
+                long expectedBytes;
                 int expectedRecords;
                 string expectedSha256;
                 using (var manifestDocument = JsonDocument.Parse(File.ReadAllText(manifestPath, Encoding.UTF8)))
                 {
                     var assemblyEvidence = manifestDocument.RootElement.GetProperty("records").GetProperty("assemblies");
-                    expectedBytes = assemblyEvidence.GetProperty("bytes").GetInt32();
+                    expectedBytes = assemblyEvidence.GetProperty("bytes").GetInt64();
                     expectedRecords = assemblyEvidence.GetProperty("recordCount").GetInt32();
                     expectedSha256 = assemblyEvidence.GetProperty("sha256").GetString() ?? string.Empty;
                 }
@@ -99,7 +97,6 @@ internal static partial class DefCatalogAnalyzer
                 }
                 if (rowsRead != expectedRecords)
                     throw new InvalidDataException("Assembly catalog record count does not match its manifest.");
-                assemblyCatalogRecordCount += rowsRead;
                 catalogHashesSeen.Add(actualSha256);
             }
             catch (Exception ex)
