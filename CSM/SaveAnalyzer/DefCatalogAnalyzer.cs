@@ -976,6 +976,85 @@ internal static partial class DefCatalogAnalyzer
             !sequenceHasThreeChildEffects || !failedSequenceStoppedAtSecondChild)
             throw new InvalidOperationException("Synthetic PatchOperation safe subset, nested Sequence/Conditional/FindMod/Test semantics or fail-closed DLC identity behavior test failed.");
 
+        var incompletePostPatchStatuses = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var line in File.ReadLines(result.PostPatchResolutionsPath))
+        {
+            using var document = JsonDocument.Parse(line);
+            var item = document.RootElement;
+            incompletePostPatchStatuses[item.GetProperty("defName").GetString()!] =
+                item.GetProperty("postPatchResolutionStatus").GetString()!;
+            if (item.GetProperty("postPatchCatalogComplete").GetBoolean())
+                throw new InvalidOperationException("Post-patch candidates were marked complete despite an unresolved FindMod/DLC identity.");
+        }
+        if (incompletePostPatchStatuses.Count != 5 ||
+            result.UniquePostPatchCandidateCount != 0 ||
+            result.DuplicatePostPatchCandidateCount != 1 ||
+            result.MissingPostPatchCandidateCount != 2 ||
+            result.InactiveSourceCandidateCount != 1 ||
+            result.PatchAffectedCandidateCount != 1 ||
+            incompletePostPatchStatuses.GetValueOrDefault("Thing_Alpha") != "candidate-match-in-incomplete-postpatch-def-catalog" ||
+            incompletePostPatchStatuses.GetValueOrDefault("Thing_1_6") != "inactive-source-candidate-catalog-incomplete")
+            throw new InvalidOperationException("Incomplete post-patch catalog did not preserve uncertainty and inactive-source candidates.");
+
+        var completeRoot = Path.Combine(tempDirectory, "def-catalog-complete-patch-fixture");
+        Directory.CreateDirectory(Path.Combine(completeRoot, "About"));
+        Directory.CreateDirectory(Path.Combine(completeRoot, "Defs"));
+        Directory.CreateDirectory(Path.Combine(completeRoot, "Patches"));
+        File.Copy(Path.Combine(root, "About", "About.xml"), Path.Combine(completeRoot, "About", "About.xml"));
+        File.Copy(Path.Combine(root, "Defs", "ThingDefs.xml"), Path.Combine(completeRoot, "Defs", "ThingDefs.xml"));
+        File.Copy(Path.Combine(root, "Defs", "Duplicate.xml"), Path.Combine(completeRoot, "Defs", "Duplicate.xml"));
+        var completePatchLines = File.ReadLines(Path.Combine(root, "Patches", "Patch.xml"))
+            .Where(line => !line.Contains("<li>Biotech</li>", StringComparison.Ordinal) &&
+                           !line.Contains("<AfterUnknownPatch>", StringComparison.Ordinal))
+            .ToList();
+        File.WriteAllLines(Path.Combine(completeRoot, "Patches", "Patch.xml"), completePatchLines);
+
+        var completePostPatchResult = Run(
+            HashFile(savePath),
+            "SYNTHETIC-MODSCONFIG-SHA256",
+            ["example.csm.def-fixture", "example.csm.versioned-fixture"],
+            ["example.csm.def-fixture", "example.csm.versioned-fixture"],
+            [completeRoot, versionedRoot, inactiveRoot],
+            gameVersion: "1.7.4985",
+            inventory.IndexArchivePath,
+            inventory.IndexArchiveSha256,
+            inventory.IndexArchiveVerified,
+            inventory.DefReferenceCandidateCount,
+            Path.Combine(tempDirectory, "def-catalog-output", "postpatch-complete"));
+        var completePostPatchStatuses = new Dictionary<string, string>(StringComparer.Ordinal);
+        var alphaPatchHistoryCount = 0;
+        var inactivePackageId = string.Empty;
+        foreach (var line in File.ReadLines(completePostPatchResult.PostPatchResolutionsPath))
+        {
+            using var document = JsonDocument.Parse(line);
+            var item = document.RootElement;
+            var name = item.GetProperty("defName").GetString()!;
+            completePostPatchStatuses[name] = item.GetProperty("postPatchResolutionStatus").GetString()!;
+            if (name == "Thing_Alpha")
+            {
+                if (!item.GetProperty("patchAffected").GetBoolean())
+                    throw new InvalidOperationException("Patch-modified Thing_Alpha was not marked patch-affected.");
+                alphaPatchHistoryCount = item.GetProperty("postPatchMatches")[0]
+                    .GetProperty("patchHistory").GetArrayLength();
+            }
+            if (name == "Thing_1_6")
+                inactivePackageId = item.GetProperty("inactiveSourceMatches")[0].GetProperty("packageId").GetString() ?? string.Empty;
+        }
+        if (!completePostPatchResult.SourceCatalogComplete || !completePostPatchResult.PatchSimulationComplete ||
+            completePostPatchResult.UniquePostPatchCandidateCount != 2 ||
+            completePostPatchResult.DuplicatePostPatchCandidateCount != 1 ||
+            completePostPatchResult.MissingPostPatchCandidateCount != 2 ||
+            completePostPatchResult.InactiveSourceCandidateCount != 1 ||
+            completePostPatchResult.PatchAffectedCandidateCount != 1 ||
+            alphaPatchHistoryCount == 0 ||
+            inactivePackageId != "example.csm.inactive-fixture" ||
+            completePostPatchStatuses.GetValueOrDefault("Thing_Alpha") != "unique-name-match-type-unverified-postpatch-candidate" ||
+            completePostPatchStatuses.GetValueOrDefault("Thing_Duplicate") != "ambiguous-multiple-postpatch-definitions" ||
+            completePostPatchStatuses.GetValueOrDefault("Thing_Missing") != "not-found-in-postpatch-and-inactive-source-catalog" ||
+            completePostPatchStatuses.GetValueOrDefault("Thing_1_7") != "unique-name-match-type-unverified-postpatch-candidate" ||
+            completePostPatchStatuses.GetValueOrDefault("Thing_1_6") != "inactive-source-only-candidate")
+            throw new InvalidOperationException("Complete post-patch Def resolution, patch provenance or inactive-source classification test failed.");
+
         var wrongVersionResult = Run(
             HashFile(savePath),
             "SYNTHETIC-MODSCONFIG-SHA256",
