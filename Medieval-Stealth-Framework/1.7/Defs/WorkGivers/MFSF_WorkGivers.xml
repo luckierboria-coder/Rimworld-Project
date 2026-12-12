@@ -4,7 +4,7 @@
     <defName>WorkGiver_MFSFPatrol</defName>
     <label>MFSF_WorkPatrolGiver</label>
     <giverClass>MedievalStealth.WorkGiver_Patrol</giverClass>
-    <workType>MFSF_Patrol</workType>
+    <workType>MFSF_PatrolWorkType</workType>
     <priorityInType>0</priorityInType>
   </WorkGiverDef>
 </Defs>
