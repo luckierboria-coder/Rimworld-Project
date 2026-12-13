@@ -1,0 +1,12 @@
+<ModMetaData>
+  <name>WD - Medieval Overhaul Production Expansion</name>
+  <author>Allen</author>
+  <packageId>Allen.WDMO.ProductionExpansion</packageId>
+  <supportedVersions><li>1.7</li></supportedVersions>
+  <modDependencies>
+    <li><packageId>TSA.WorldDominationExperimental</packageId><displayName>World Domination 2.0</displayName></li>
+    <li><packageId>DankPyon.Medieval.Overhaul</packageId><displayName>Medieval Overhaul</displayName></li>
+  </modDependencies>
+  <loadAfter><li>TSA.WorldDominationExperimental</li><li>DankPyon.Medieval.Overhaul</li></loadAfter>
+  <description>M0 v0.1.0: expands ranch product choices, adds a medieval workshop and two low-tech fertility upgrades. Uses WD's existing production and upgrade systems. Requires WD Medieval Mode and a medieval WTL world for a medieval-only playthrough. No assemblies, no per-tick hooks.</description>
+</ModMetaData>
