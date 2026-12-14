@@ -1,5 +1,5 @@
 # MedievalVehicle — Real Draft Animals 1.7 (MVRDA)
-Status: M0 legacy IL audit complete; M1 preliminary scoped role policy committed, 2026-12-14. No new DLL, build, or runtime compatibility claim. Scope independent of MFSF.
+Status: M0 legacy IL audit complete; M1.2 pending request index implemented (uncompiled), 2026-12-14. No new DLL, build, or runtime compatibility claim. Scope independent of MFSF.
 ## User requirements
 - Joint compatibility patch for RimWorld 1.7, current Vehicle Framework, current installed RX97 Medieval Vehicle: Cammel; keep separate from upstream mods. Chinese/English.
 - Selecting a draft animal only schedules work; colonist must physically reach it, rope/lead it to the cart and perform a timed hitch job. No remote instant attachment. Interrupted jobs must not complete the attachment.
@@ -16,7 +16,7 @@ Status: M0 legacy IL audit complete; M1 preliminary scoped role policy committed
 - Rendering: independent four-direction hitch anchors, cart overlay/masks/occupancy alignment, no pawn position teleport for visuals. Preserve existing cleaned textures for local inspection; verify licensing before distribution. No third-party assets, binaries, decompiled game/mod code, or private files in public repository.
 ## Milestones
 M0 recover archive + source baseline + RX97 inventory + IL audit (legacy audit complete; see AUDIT-v0.1.7.md); full VF/RW1.7 API and build references verification pending.
-M1 physical roping/hitch job and reservation state machine; no instant attach. Started: Source/DraftRolePolicy.cs is a pure, cart-scoped eligibility policy, not a registered patch. Next: verify vanilla 1.7 rope toils and reservation interfaces, implement pending requests and job lifecycle; do not ship incomplete runtime hooks.
+M1 physical roping/hitch job and reservation state machine; no instant attach. Started: Source/DraftRolePolicy.cs is a pure, cart-scoped eligibility policy, not a registered patch. M1.2: Source/DraftHitchRequests.cs implements map-local indexed pending requests, uniqueness and save reconstruction; uncompiled, not connected to UI/jobs. Next: WorkGiver/reservations and native roping job; no incomplete runtime release.
 M2 containment/ownership, movement gate, emergency release, saving/loading, native need tick audit.
 M3 RX97 definition compatibility and four-direction rendering.
 M4 VF caravan departure, travel, return, needs and loss handling.
@@ -26,3 +26,9 @@ Select animal remotely: remains at origin until handler leads it; blocked/interr
 
 ## 2026-12-14 development decision
 User approved proceeding by reverse engineering the old version and requested simple mechanics and low overhead. The 80-method IL audit confirms old 30-tick global map/caravan repair scans, per-comp reattachment and manual holder ticking; do not reproduce them. Prefer event-based VF lifecycle and only small targeted periodic need checks if needed. No artificial fuel, no unlimited nutrition/rest. See AUDIT-v0.1.7.md. Initial source predicates commit c2474db54b43a28a728edaa4aa73a821870f60b1; audit commit 1fc8edfeaa74cab343ec89a208d6c4b407027163. Runtime implementation incomplete and uncompiled.
+
+## 2026-12-14 M1.2 progress checkpoint
+- Code commit e44612a65389b1fb273d158e87b1d70f322d44d8: DraftHitchRequests.cs. Map-local request index, exact generation token, unique animal/slot, persistent reference-only requests; no tick loop, no Pawn transfer. Two pending slots per cart; cart cancellation API for later departure/destruction hooks. Structural dedup on reload; validate actual map and role when used.
+- VF develop SHA unchanged as source baseline. Inspected JobDriver_RopeAnimalToVehicle.cs (marked Incomplete) and confirmed Toils_Rope.GotoRopeAttachmentInteractionCell, Toils_Rope.RopePawn, roping.RopedByPawn, DropRope and GotoCell pattern. Reuse primitives, not obsolete driver. Verified RX97 defNames from the supplied archive.
+- Located 2026-12-08 Assembly-CSharp(1).dll and Waylith(1).dll in Library, raw-byte materialization denied; exact current game assembly signatures still not independently verified. Existing ci/rw17 props targets net10.0 / RimRef 1.7.5028; actual installed VF assembly not obtained.
+- Validation: source review only; no compile, test or runtime registration. M1.2 request storage implemented, not complete until WorkGiver and reservations integrated. Next M1.3: construct physical job path, reserve animal/cart/cell, require real arrival and timed hitch, drop only the job animal on interruption, validate token at completion; VF transfer adapter pending ownership/automatic boarding audit. Do not treat any M1 code as installable.
