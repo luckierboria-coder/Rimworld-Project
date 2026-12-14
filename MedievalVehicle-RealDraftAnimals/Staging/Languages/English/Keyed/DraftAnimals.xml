@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <MVRDA_Left>Left</MVRDA_Left>
+  <MVRDA_Right>Right</MVRDA_Right>
+  <MVRDA_PendingHitch>{0}: Hitch {1} (pending)</MVRDA_PendingHitch>
+  <MVRDA_PendingUnhitch>{0}: Unhitch {1} (pending)</MVRDA_PendingUnhitch>
+  <MVRDA_CancelDesc>Cancel this pending request. A completed hitch is not affected.</MVRDA_CancelDesc>
+  <MVRDA_Select>{0}: Select draft animal</MVRDA_Select>
+  <MVRDA_Unhitch>{0}: Unhitch {1}</MVRDA_Unhitch>
+  <MVRDA_SelectDesc>Choose a draft animal. A handler must lead it to the cart and fit the harness.</MVRDA_SelectDesc>
+  <MVRDA_UnhitchDesc>Request a handler to remove the harness at the cart.</MVRDA_UnhitchDesc>
+  <MVRDA_StopFirst>Stop the cart first.</MVRDA_StopFirst>
+  <MVRDA_NoCandidates>No eligible unassigned draft animals.</MVRDA_NoCandidates>
+  <MVRDA_RequestRejected>The draft animal request is no longer valid.</MVRDA_RequestRejected>
+  <MVRDA_CaravanRequiresHitchedAnimals>Both draft animals must be properly hitched and able to pull before departure.</MVRDA_CaravanRequiresHitchedAnimals>
+</LanguageData>
