@@ -23,3 +23,31 @@
 ## 后续物理整合
 
 建议把本仓库扩展为 Game-Projects（待实际重命名或新仓库建立），再按游戏归类。现阶段不移动 RimWorld 目录，避免破坏大量分支、历史链接和构建路径。Starfield 跨仓库迁移需保留历史、许可证、CI、引用及测试，并核验迁移目标后再处理原路径。未经授权的第三方代码、反编译结果、原版程序集及资产不得进入公共仓库；历史 archive 分支及产物须另行做内容和许可证审计，不因名称推断是否可公开。
+
+---
+
+# Game project index
+
+This index is navigation/classification only; it does not establish completion, compilation or release. Current repository, paths, branches and CI remain unchanged.
+
+## RimWorld
+
+| Category | Entry points (directories visible on main) |
+| --- | --- |
+| Performance and diagnostics | [RimMT](RimMT/), [RimMT S5.2](RimMT-S5.2-NoResult-Diagnostics/), [RimMT S5.3](RimMT-S5.3-Composite-Optimizer/), [CommonSense Performance](CommonSense-Performance-1.6/), [Pawn Idle Diagnostics](Pawn-Idle-Diagnostics-1.5/), [FPS RimThreaded](FPS-RimThreaded-1.5-Backport/) |
+| Medieval, world and saves | [CSM](CSM/), [MFSF development path](开发路径.md), [MedievalVehicle RealDraftAnimals](MedievalVehicle-RealDraftAnimals/), [DBH Animal Portable Water](DBH-Animal-Portable-Water/), [MOOWC](MOOWC/), [WD MO Production Expansion](WD-MO-ProductionExpansion/), [Faction Territories](Faction-Territories-1.5-Backport/) |
+| Gameplay, compatibility and ports | Animal-Apparel-Framework, AnimalGear, PUAH, GUCC, LTS series, MO/Coinage series, WTL, Smart Medicine, Combat Stands, Smarter Raider AI, etc.; retain original directories |
+| Art and shared tools | [RVTS](RVTS/), [.agents](.agents/), [ci](ci/), [ReferenceSets](ReferenceSets/) |
+| Artifacts | [BuildArtifacts](BuildArtifacts/), [dist-artifacts](dist-artifacts/); historical artifacts are not current source or valid test evidence |
+
+Observed development branches (not guaranteed to be latest approved versions): feature/medieval-stealth-framework-1.7, feature/csm-m1-save-analyzer, feature/rimmt-v0.4-path-job-burst, medieval-real-draft-animals-v01, hd-spike-optimizer, feature/wd2-fow-visuals. Verify branch, handoff documents, actual source, latest commit and build before continuing. Do not infer absence from main alone.
+
+## Starfield
+
+- [Starfield Transmog Framework](https://github.com/luckierboria-coder/General-Projects/tree/main/Starfield-Transmog-Framework): game category, retained in original general repository with existing workflow. Not migrated; do not duplicate implementation.
+- [Fleet Carrier Command](https://github.com/luckierboria-coder/General-Projects/tree/feature/starfield-fleet-carrier-command-m0/FleetCarrierCommand): General-Projects branch feature/starfield-fleet-carrier-command-m0; P0 source probes, M0 design and docs verified; no dedicated CI, compilation or game validation. Do not recreate after searching main only.
+- Verify other game projects in actual repositories/branches before registering them; chat plans do not establish repository implementation.
+
+## Future physical consolidation
+
+Propose expanding this repository into Game-Projects (rename or creation pending), then classify by game. Do not move RimWorld directories now because many branches, historical links and build paths depend on them. Starfield migration must preserve history, licenses, CI, references and tests; validate target before retiring old paths. Unauthorized third-party code, decompilation results, original assemblies and assets must not enter public repositories. Audit contents/licenses of archive branches and artifacts separately; names do not establish publication rights.
