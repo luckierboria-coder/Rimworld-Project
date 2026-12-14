@@ -32,3 +32,51 @@
 
 ### A03a — 地图指示与伤害飘字（可选实验开关）
 先开启迷雾和单位隐藏，再分别开启伤害飘字、地图指示过滤。比较已确认/未确认 Pawn、玩家殖民者、普通格子标记、世界地图提示及切换地图；检查实际战斗伤害、弹道、爆炸、声音、信件与任务导航不变。使用运行时接口诊断确认适配绑定；单独记录信件跳转/第三方提示仍可能泄漏的位置，不能视为全覆盖。
+
+### A13 — 盟友共享与调度预算
+- 两个盟友与己方覆盖重叠，直接盟友可共享地形及目标情报，中立和间接盟友不可。结盟、解盟、关闭共享后比较实时权限、分块画面与已探索记忆。检查关闭渲染时探索仍被记录、保存/重载仍保留记忆。初次覆盖导入与分块渲染可能滞后。
+- 分别测试普通Pawn、设施、遮挡重建三类预算；同档改变预算进行A/B。密集单位、门开关、移动和大视野条件下，记录发现时间、确认过期、失联及P95/P99。不得为了通过测试自动延长接触租约。
+- 在设置窗口末尾检查“设置一致性检查”。提示仅供诊断，不自动打开依赖或改变数值。采样间隔不小于确认有效间隔、基础发现速率为0、全部地图范围关闭、乌鸦塔补给类别全关或消耗为0时，应显示相应提示。
+
+---
+
+# Alpha 1 installation and test guide (English)
+
+Version: 0.1.0-alpha.1. Intended runtime: RimWorld 1.7.9790 + Medieval Overhaul; public compile references: RimRef 1.7.5028 / Harmony 3.0.0-rc.2. **Experimental testing only; do not use your sole primary save.**
+
+## Install
+1. Back up saves and ModsConfig.xml; close the game. Start with an independent test save or a new colony.
+2. GitHub Actions MFSF Alpha 1 package artifact MFSF-Alpha1-RW17 is the outer download. It contains MFSF-Alpha1-RW17-<commit>.zip and SHA256SUMS.txt. Use PowerShell Get-FileHash -Algorithm SHA256 to verify the inner ZIP.
+3. Extract the inner ZIP and place Medieval-Stealth-Framework directly in RimWorld/Mods/ without an extra nested directory. Verify About/About.xml, LoadFolders.xml and 1.7/Assemblies/MedievalStealth.dll.
+4. Enable in RimSort or the game after required runtime frameworks. If using a separate Harmony provider, use a version compatible with the actual 1.7 runtime; do not copy build-reference DLLs or old Harmony into the mod. MO is not a mandatory dependency.
+5. First test loading with the MFSF master switch off. Check main-menu errors, Def loading and in-game settings. Save settings and enable features individually, not every experiment together. Core and work patrol default on; other experiments default off. Settings can be reset.
+
+## Test matrix
+| ID | Enabled features | Acceptance observations |
+|---|---|---|
+| A01 | Installed, master switch off | New and backed-up saves enter a map; no persistent errors; ordinary work/combat and native fog unaffected |
+| A02 | Master on, other experiments off | Map initialization, save/load; exploration persists, ordinary work continues |
+| A03 | Tactical fog, Pawn concealment | Map scopes, allies, hostile/neutral/wildlife; no flashes on lost contact, loading or settings refresh; walls and roofs |
+| A04 | Sneak, NPC sneak, attack exposure, hearing individually | Draft transitions, speed, lighting/plants/cover, sound separate from visual confirmation; independent close-force detection A/B, disable first if problematic |
+| A05 | Combat targeting, existing attack guard, limited search individually | Legal alternatives, native jobs continue, no live position tracking after lost contact, reacquisition, no repeated cancellation or idle |
+| A06 | Delayed raid notice | No notice before discovery, notice on discovery, unrecognized letters use native handling; no entity tracking |
+| A07 | Patrol | No physical markers; creation/edit/multiple routes/priority/Loop/PingPong; drafted and work modes, edit interruption, save/load |
+| A08 | Lookout | 3×3 footprint/drawing, center-cell staffing, drafted attacks use native LOS, per-post automatic staffing, shifts/interruption/withdrawal/incapacity/demolition; nine-cell pathing, cover and Pawn draw layers |
+| A09 | Watchcrow | MO foods, actual nutrition, hauling reservations, refill interruption, depletion/recovery, demolition, save/load |
+| A10 | Facility reconnaissance and alarms | Penetrates ordinary walls/roofs, natural rock/thick roofs block; confirmation progress, group coalescing, cooldown; no shooting through walls |
+| A11 | Intended features | Same-save A/B per docs/M7-performance-test.md; P95/P99/max, TPS, GC, job cancellation and idle |
+| A12 | Safe removal | Backed-up test save only: follow SAFE-REMOVAL.md, clean up, save separately, exit, remove, reload; independent direct removal test, restore backup on failure |
+
+## Report
+Record exact game version, source_commit in MFSF BUILD-MANIFEST.json, complete ModsConfig.xml, Player.log, reproduction steps and screenshots if relevant. In later integration-audit candidates, use the General settings runtime integration report button and include [MFSF] runtime integration audit. "not observed" means a binding was not observed, not necessarily that every optional interface failed. Prioritize startup/load errors, Pawn idle, repeated job interruption, attacks against invisible enemies, leaked information and severe performance spikes. Output the performance report manually in Rendering and Performance Budget settings. Stop using a test save and restore its backup if an unrecoverable save problem appears. Runtime usability must be demonstrated by these tests, not CI compilation alone.
+
+## Known limitations
+The current transparent PNGs are unapproved placeholders (3×3 lookout, 1×1 watchcrow), with final textures handled by a separate Skill. Default costs doubled to 90/150 wood; explicit existing custom costs are not overwritten (disable overrides or reset settings for defaults). Old b7e6372f baseline used stool placeholders. Before updating a test save, dismantle old 1×1 lookouts and unfinished blueprints/frames, then save separately to avoid expanded footprints overlapping nearby buildings. Draw layers, center-cell staffing and nine-cell footprint require runtime verification; work-priority staffing is not a seamless handoff. Hover, target previews, native letters and rendering reflection hooks require runtime validation. Combat effects, floating text, sounds, other events and third-party UI are not completely covered. Existing AI job restrictions target identifiable native autonomous NPC attacks only; other jobs/animals/third-party AI are not guaranteed. Static terrain/buildings remain live state, without historical snapshots. Safe-removal preflight covers accessible known objects only, not guaranteed lossless direct removal; no real MO performance measurements. Alpha is not a stable release.
+
+### A03a — Target markers and floating damage text (optional experiments)
+Enable fog and Pawn concealment, then damage text and target marker filters separately. Compare confirmed/unconfirmed Pawns, player colonists, ordinary cell markers, world-map hints and map switching. Check that damage, projectiles, explosions, sounds, letters and quest navigation remain unchanged. Use the runtime integration audit to verify adapter binding; separately record letter jumps/third-party hints that can still expose positions. Do not treat these as complete coverage.
+
+### A13 — Allied sharing and scheduling budgets
+- Test two overlapping allies and own coverage: direct allies share terrain and target intelligence, not neutral or indirect allies. Compare live authorization, chunked visuals and explored memory after alliance formation, revocation and disabling sharing. Verify exploration recording with rendering off and preservation on save/reload. Initial coverage import and chunk rendering can lag.
+- Test normal Pawn, facility and dirty-mask rebuild lanes separately; A/B budgets with the same save. Record discovery time, confirmation expiry, lost contact and P95/P99 with dense units, door changes, movement and large sight ranges. Do not automatically extend contact leases to pass the test.
+- Check Settings consistency checks at the end of the settings window. These are advisory only; they do not automatically enable dependencies or alter values. Warnings should appear when sample interval is not less than the contact max gap, base detection rate is zero, all map scopes are off, or watchcrow food categories are all disabled or consumption is zero.
