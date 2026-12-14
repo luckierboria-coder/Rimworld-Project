@@ -235,6 +235,15 @@ internal static class PatrolSourceIntegrityTests
             damageText.Contains("return __exception;") &&
             !damageText.Contains("ref DamageInfo") && !damageText.Contains("ref DamageWorker.DamageResult"),
             "Hidden damage text must be opt-in, nested and exception-safe, preserving damage calculation.");
+        string localIndex = Read(root, "Medieval-Stealth-Framework/Source/Core/LocalPawnIndex.cs");
+        Require(localIndex.Contains("QueryRotating") && localIndex.Contains("examined < maxExamined") &&
+            localIndex.Contains("visitedBuckets < limit") && localIndex.Contains("output.Count < maxResults") &&
+            sightComponent.Contains("ref state.CandidateCursor, nearby") &&
+            sightComponent.Contains("ref state.CandidateCursor, facilityNearby") &&
+            sightComponent.Contains("Mathf.Clamp(config.PawnCandidatesPerCheck, 1, 1024)") &&
+            !sightComponent.Contains("pawnIndex.Query(origin.x, origin.z, radius, nearby)") &&
+            !sightComponent.Contains("state.NextCandidate"),
+            "Persistent contact samples must bound index traversal and resume without discarded candidates.");
         string markers = Read(root, "Medieval-Stealth-Framework/Source/Patches/Patch_HiddenTargetMarkers.cs");
         Require(settings.Contains("ExperimentalHiddenTargetMarkers = false") &&
             markers.Contains("pawn.Map != Find.CurrentMap") &&
@@ -381,6 +390,7 @@ internal static class PatrolSourceIntegrityTests
             "Manual runtime diagnostics must observe owned bindings/Defs without modifying patches.");
         requiredKeys = requiredKeys.Concat(new[] { "MFSF_HiddenDamageText", "MFSF_HiddenDamageTextDesc" }).ToArray();
         requiredKeys = requiredKeys.Concat(new[] { "MFSF_HiddenTargetMarkers", "MFSF_HiddenTargetMarkersDesc" }).ToArray();
+        requiredKeys = requiredKeys.Concat(new[] { "MFSF_PawnIndexCandidates" }).ToArray();
         foreach (string key in requiredKeys)
         {
             Require(english.Contains("<" + key + ">"), "Missing English localization: " + key);

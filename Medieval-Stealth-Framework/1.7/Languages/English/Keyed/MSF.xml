@@ -248,4 +248,5 @@
   <MFSF_HiddenDamageTextDesc>Requires fog and Pawn concealment. Filters attributable synchronous text near a hidden damaged Pawn; does not change damage or other combat effects.</MFSF_HiddenDamageTextDesc>
   <MFSF_HiddenTargetMarkers>Hide unconfirmed Pawn target markers (experimental)</MFSF_HiddenTargetMarkers>
   <MFSF_HiddenTargetMarkersDesc>Requires fog and Pawn concealment. Filters supported vanilla highlight drawing explicitly attached to hidden living Pawns on the current map; preserves letters, quest targets, cell markers and camera navigation.</MFSF_HiddenTargetMarkersDesc>
+  <MFSF_PawnIndexCandidates>Pawn spatial index entries per sample: {0}</MFSF_PawnIndexCandidates>
 </LanguageData>

@@ -248,4 +248,5 @@
   <MFSF_HiddenDamageTextDesc>需开启迷雾和单位隐藏，仅过滤可归属隐藏受伤单位的同步飘字；不改变伤害结算或其他战斗效果。</MFSF_HiddenDamageTextDesc>
   <MFSF_HiddenTargetMarkers>隐藏未确认单位的地图指示（实验）</MFSF_HiddenTargetMarkers>
   <MFSF_HiddenTargetMarkersDesc>需开启战争迷雾及单位隐藏。仅过滤当前地图明确关联隐藏活体 Pawn 的受支持原版高亮/指示绘制，不删除信件、任务目标、普通格子标记或相机导航。</MFSF_HiddenTargetMarkersDesc>
+  <MFSF_PawnIndexCandidates>单 Pawn 采样空间索引检查上限：{0}</MFSF_PawnIndexCandidates>
 </LanguageData>

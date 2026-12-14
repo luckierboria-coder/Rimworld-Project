@@ -111,6 +111,73 @@ namespace MedievalStealth
             }
         }
 
+        // One cursor per persistent observer. Absolute bucket coordinates survive
+        // small origin/radius changes; no retained candidate list or Pawn reference.
+        internal struct QueryCursor
+        {
+            internal bool Initialized;
+            internal int BucketX, BucketZ, Slot;
+        }
+
+        // Unlike a truncated scan from bucket zero, this advances through dense
+        // buckets between samples. Bound both examined entries and visited
+        // buckets, and stop at the pair budget rather than discarding a tail.
+        // Swap-removal can change slots between calls; the next sweep revisits
+        // them. This is eventual coverage for a stable index, not a snapshot.
+        internal int QueryRotating(int x, int z, int radius, int maxExamined,
+            int maxBuckets, int maxResults, ref QueryCursor cursor, List<T> output,
+            out int visitedBuckets)
+        {
+            output.Clear();
+            visitedBuckets = 0;
+            if ((uint)x >= (uint)width || (uint)z >= (uint)height ||
+                radius < 0 || radius > 512 || maxExamined <= 0 ||
+                maxBuckets <= 0 || maxResults <= 0) return 0;
+
+            int minX = Math.Max(0, x - radius) / size;
+            int maxX = Math.Min(width - 1, x + radius) / size;
+            int minZ = Math.Max(0, z - radius) / size;
+            int maxZ = Math.Min(height - 1, z + radius) / size;
+            if (!cursor.Initialized || cursor.BucketX < minX || cursor.BucketX > maxX ||
+                cursor.BucketZ < minZ || cursor.BucketZ > maxZ)
+            {
+                cursor.Initialized = true;
+                cursor.BucketX = minX;
+                cursor.BucketZ = minZ;
+                cursor.Slot = 0;
+            }
+
+            int limit = Math.Min(maxBuckets, (maxX - minX + 1) * (maxZ - minZ + 1));
+            long r2 = (long)radius * radius;
+            int examined = 0;
+            while (visitedBuckets < limit && examined < maxExamined && output.Count < maxResults)
+            {
+                visitedBuckets++;
+                if (buckets.TryGetValue(cursor.BucketZ * columns + cursor.BucketX, out var bucket))
+                {
+                    // A moved/removed entry may shrink this bucket. Advance if
+                    // the saved offset is now past its end.
+                    cursor.Slot = Math.Max(0, cursor.Slot);
+                    while (cursor.Slot < bucket.Count && examined < maxExamined &&
+                        output.Count < maxResults)
+                    {
+                        var e = bucket[cursor.Slot++];
+                        examined++;
+                        long dx = e.X - (long)x, dz = e.Z - (long)z;
+                        if (dx * dx + dz * dz <= r2) output.Add(e.Item);
+                    }
+                    if (cursor.Slot < bucket.Count) break;
+                }
+                cursor.Slot = 0;
+                if (++cursor.BucketX > maxX)
+                {
+                    cursor.BucketX = minX;
+                    if (++cursor.BucketZ > maxZ) cursor.BucketZ = minZ;
+                }
+            }
+            return examined;
+        }
+
         private sealed class Entry
         {
             internal int X, Z, Key, Slot;

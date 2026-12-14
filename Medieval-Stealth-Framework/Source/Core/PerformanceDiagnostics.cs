@@ -16,7 +16,9 @@ namespace MedievalStealth
     {
         PawnChecks, PawnCandidatesReturned, PawnPairsExamined, FacilityChecks,
         FacilityCandidatesReturned, FacilityPairsExamined, MaskBuilds, DirtyMasksRefreshed,
-        AttackChecks, AttackJobsEnded, SearchJobsCreated, Count
+        AttackChecks, AttackJobsEnded, SearchJobsCreated,
+        PawnIndexEntriesExamined, PawnIndexBucketsVisited,
+        FacilityIndexEntriesExamined, FacilityIndexBucketsVisited, Count
     }
 
     // Fixed-size histogram, exact mean/max, percentile upper bounds.

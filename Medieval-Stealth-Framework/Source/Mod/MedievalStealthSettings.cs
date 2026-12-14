@@ -134,6 +134,7 @@ namespace MedievalStealth
         public bool PerformanceDiagnosticsEnabled = false;
         public int FacilityChecksPerTick = 2;
         public int FacilityCandidatesPerCheck = 256;
+        public int PawnCandidatesPerCheck = 256;
 
         // Keep the ModSettings instance alive: Scribe and existing consumers
         // reference it. Defaults have one authoritative source: field initializers.
@@ -266,6 +267,7 @@ namespace MedievalStealth
             PerformanceDiagnosticsEnabled = defaults.PerformanceDiagnosticsEnabled;
             FacilityChecksPerTick = defaults.FacilityChecksPerTick;
             FacilityCandidatesPerCheck = defaults.FacilityCandidatesPerCheck;
+            PawnCandidatesPerCheck = defaults.PawnCandidatesPerCheck;
             Normalize();
         }
 
@@ -353,6 +355,7 @@ namespace MedievalStealth
             WatchcrowMaterialCount = System.Math.Clamp(WatchcrowMaterialCount, 1, 10000);
             FacilityChecksPerTick = System.Math.Clamp(FacilityChecksPerTick, 1, 32);
             FacilityCandidatesPerCheck = System.Math.Clamp(FacilityCandidatesPerCheck, 1, 1024);
+            PawnCandidatesPerCheck = System.Math.Clamp(PawnCandidatesPerCheck, 1, 1024);
             BodySizeVisibilityMax = System.Math.Max(BodySizeVisibilityMin, BodySizeVisibilityMax);
             WatchcrowRefillThreshold = System.Math.Min(WatchcrowCapacity, WatchcrowRefillThreshold);
             NoiseBowOverrides ??= "";
@@ -538,6 +541,7 @@ namespace MedievalStealth
             Scribe_Values.Look(ref PerformanceDiagnosticsEnabled, "performanceDiagnosticsEnabled", false);
             Scribe_Values.Look(ref FacilityChecksPerTick, "facilityChecksPerTick", 2);
             Scribe_Values.Look(ref FacilityCandidatesPerCheck, "facilityCandidatesPerCheck", 256);
+            Scribe_Values.Look(ref PawnCandidatesPerCheck, "pawnCandidatesPerCheck", 256);
             if (Scribe.mode == LoadSaveMode.PostLoadInit) Normalize();
         }
     }

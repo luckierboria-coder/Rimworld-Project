@@ -268,6 +268,7 @@ namespace MedievalStealth
             IntegerSlider(listing, "MFSF_SightPawnBudget", ref Settings.SightPawnChecksPerTick, 1, 64);
             IntegerSlider(listing, "MFSF_SightCleanupBudget", ref Settings.SightCleanupPerTick, 1, 64);
             IntegerSlider(listing, "MFSF_ContactCandidates", ref Settings.ContactCandidatesPerUpdate, 1, 256);
+            IntegerSlider(listing, "MFSF_PawnIndexCandidates", ref Settings.PawnCandidatesPerCheck, 1, 1024);
             IntegerSlider(listing, "MFSF_MaxContacts", ref Settings.MaxContactsPerObserver, 1, 1024);
             IntegerSlider(listing, "MFSF_FogDirtyBudget", ref Settings.FogDirtyCellsPerFrame, 1, 8192);
             IntegerSlider(listing, "MFSF_FogChunkBudget", ref Settings.FogChunksPerFrame, 1, 32);

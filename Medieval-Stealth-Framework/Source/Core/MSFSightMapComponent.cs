@@ -167,7 +167,8 @@ namespace MedievalStealth
         {
             internal Thing Source;
             internal Func<bool> Operational;
-            internal int FactionId, Radius, LastSample = -1, NextCandidate;
+            internal int FactionId, Radius, LastSample = -1;
+            internal LocalPawnIndex<Pawn>.QueryCursor CandidateCursor;
             internal bool Penetrates;
             internal float Efficiency;
             internal bool AlarmEnabled;
@@ -273,15 +274,17 @@ namespace MedievalStealth
                 int maxContacts = Mathf.Clamp(config.MaxContactsPerObserver, 1, 1024);
                 state.Book.Prune(now, Mathf.Clamp(config.KnowledgeMemoryTicks, 0, 60000), maxAge);
                 var origin = source.Position;
-                pawnIndex.QueryBounded(origin.x, origin.z, state.Radius,
-                    Mathf.Clamp(config.FacilityCandidatesPerCheck, 1, 1024), facilityNearby);
-                int pairBudget = Math.Min(facilityNearby.Count, Mathf.Clamp(config.ContactCandidatesPerUpdate, 1, 256));
+                int examined = pawnIndex.QueryRotating(origin.x, origin.z, state.Radius,
+                    Mathf.Clamp(config.FacilityCandidatesPerCheck, 1, 1024), 128,
+                    Mathf.Clamp(config.ContactCandidatesPerUpdate, 1, 256),
+                    ref state.CandidateCursor, facilityNearby, out int bucketVisits);
+                diagnostics.Add(PerfCounter.FacilityIndexEntriesExamined, examined);
+                diagnostics.Add(PerfCounter.FacilityIndexBucketsVisited, bucketVisits);
                 diagnostics.Add(PerfCounter.FacilityCandidatesReturned, facilityNearby.Count);
-                diagnostics.Add(PerfCounter.FacilityPairsExamined, pairBudget);
-                for (int j = 0; j < pairBudget; j++)
+                diagnostics.Add(PerfCounter.FacilityPairsExamined, facilityNearby.Count);
+                for (int j = 0; j < facilityNearby.Count; j++)
                 {
-                    if (state.NextCandidate >= facilityNearby.Count) state.NextCandidate = 0;
-                    var target = facilityNearby[state.NextCandidate++];
+                    var target = facilityNearby[j];
                     if (!CanBeDetected(target) || target.Faction == source.Faction) continue;
                     float rate = 0f;
                     if (FacilitySees(state, target))
@@ -713,7 +716,8 @@ namespace MedievalStealth
         {
             internal readonly ContactBook Book = new ContactBook();
             internal readonly HashSet<int> Confirmed = new HashSet<int>();
-            internal int FactionId, NextCandidate, LastSample = -1;
+            internal int FactionId, LastSample = -1;
+            internal LocalPawnIndex<Pawn>.QueryCursor CandidateCursor;
             internal int MeleeAttackerId = -1, MeleeContactExpiry;
             internal readonly LostContactSearchMemory Search = new LostContactSearchMemory();
             internal CombatContactLease AttackLease;
@@ -798,7 +802,12 @@ namespace MedievalStealth
 
             var origin = observer.Position;
             int originIndex = Index(origin);
-            pawnIndex.Query(origin.x, origin.z, radius, nearby);
+            int examined = pawnIndex.QueryRotating(origin.x, origin.z, radius,
+                Mathf.Clamp(config.PawnCandidatesPerCheck, 1, 1024), 128,
+                Mathf.Clamp(config.ContactCandidatesPerUpdate, 1, 256),
+                ref state.CandidateCursor, nearby, out int bucketVisits);
+            diagnostics.Add(PerfCounter.PawnIndexEntriesExamined, examined);
+            diagnostics.Add(PerfCounter.PawnIndexBucketsVisited, bucketVisits);
             diagnostics.Add(PerfCounter.PawnCandidatesReturned, nearby.Count);
             if (nearby.Count == 0)
             {
@@ -806,12 +815,10 @@ namespace MedievalStealth
                 return;
             }
             bool watchNpcContact = npcSneak.WantsContact(observer, config);
-            int pairBudget = Math.Min(nearby.Count, Mathf.Clamp(config.ContactCandidatesPerUpdate, 1, 256));
-            diagnostics.Add(PerfCounter.PawnPairsExamined, pairBudget);
-            for (int i = 0; i < pairBudget; i++)
+            diagnostics.Add(PerfCounter.PawnPairsExamined, nearby.Count);
+            for (int i = 0; i < nearby.Count; i++)
             {
-                if (state.NextCandidate >= nearby.Count) state.NextCandidate = 0;
-                var target = nearby[state.NextCandidate++];
+                var target = nearby[i];
                 if (!CanBeDetected(target) || target == observer || target.Faction == observer.Faction) continue;
                 int cell = Index(target.Position);
                 float rate = 0f;
