@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../../ci/rw17/RimWorld17.props" />
+  <PropertyGroup>
+    <AssemblyName>MedievalVehicle.RealDraftAnimals</AssemblyName>
+    <RootNamespace>MedievalVehicleDraftAnimals</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <Deterministic>true</Deterministic>
+    <DebugType>embedded</DebugType>
+    <Version>0.2.0-alpha</Version>
+    <VehicleFrameworkReferenceDir Condition="'$(VehicleFrameworkReferenceDir)' == ''">$(MVRDA_VF_REFS)</VehicleFrameworkReferenceDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="Vehicles" HintPath="$(VehicleFrameworkReferenceDir)/Vehicles.dll" Private="false" />
+    <Reference Include="CoreLib" HintPath="$(VehicleFrameworkReferenceDir)/CoreLib.dll" Private="false" />
+    <Reference Include="SmashTools" HintPath="$(VehicleFrameworkReferenceDir)/SmashTools.dll" Private="false" />
+    <Reference Include="SmashTools.PathFinder" HintPath="$(VehicleFrameworkReferenceDir)/SmashTools.PathFinder.dll" Private="false" />
+    <Reference Include="AnimationKit" HintPath="$(VehicleFrameworkReferenceDir)/AnimationKit.dll" Private="false" />
+    <Reference Include="UpdateLogTool" HintPath="$(VehicleFrameworkReferenceDir)/UpdateLogTool.dll" Private="false" />
+  </ItemGroup>
+  <Target Name="RequireVehicleFramework" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="'$(VehicleFrameworkReferenceDir)' == '' Or !Exists('$(VehicleFrameworkReferenceDir)/Vehicles.dll')" Text="Supply actual VF 1.7 Assemblies via VehicleFrameworkReferenceDir or MVRDA_VF_REFS. No mock assemblies." />
+    <Error Condition="!Exists('$(VehicleFrameworkReferenceDir)/CoreLib.dll') Or !Exists('$(VehicleFrameworkReferenceDir)/SmashTools.dll')" Text="Incomplete VF reference directory." />
+  </Target>
+</Project>
