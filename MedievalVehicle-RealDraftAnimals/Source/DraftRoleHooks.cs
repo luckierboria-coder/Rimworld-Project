@@ -20,6 +20,22 @@ internal static class DraftRoleHooks
         AccessTools.Method(typeof(VehiclePawn), nameof(VehiclePawn.TryAddPawn),
             new[] { typeof(Pawn), typeof(VehicleRoleHandler) });
 
+    internal static MethodInfo ImplicitBoardingTarget() =>
+        AccessTools.Method(typeof(VehiclePawn), nameof(VehiclePawn.TryAddPawn),
+            new[] { typeof(Pawn) });
+
+    // VF routes animals through the cargo fast path in this overload, before
+    // checking roles. Never move a hitched animal to cargo implicitly.
+    internal static bool ImplicitBoardingPrefix(VehiclePawn __instance, Pawn __0,
+        ref bool __result)
+    {
+        if (__0?.ParentHolder is not VehicleRoleHandler source ||
+            !DraftRolePolicy.IsDraftRole(source)) return true;
+        __result = ReferenceEquals(source.vehicle, __instance) &&
+            DraftRoleTransfer.IsHeldBy(source, __0);
+        return false;
+    }
+
     // Already hitched animals may operate their own role. A loose animal
     // must never be selected as an ordinary driver by VF auto boarding.
     // The static CanOperateRole(Pawn, HandlingType) overload is untouched.
