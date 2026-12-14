@@ -1,6 +1,6 @@
 # M3.T — 基于 RX97 原图的贴图重制
 
-状态：美术交由专业绘图 Skill。用户于 2026-12-14 明确拒绝首张东向预览，因不符合 RX97 原版风格。不得使用该预览或旧 clean 图；玩法主线独立继续。
+状态：美术交由专业绘图 Skill。用户于 2026-12-14 明确拒绝首张东向预览，因不符合 RX97 原版风格。不得使用该预览；旧 clean 图不得作为正式重制的来源或验收成果。2026-12-14 用户后续批准仅在玩法测试包中临时复用 v0.1.7 的14张旧去牲畜贴图和遮罩，原像素不改、不公开上传；正式美术规格不变。玩法主线独立继续。
 ## 必需来源与依赖
 - 以 RX97 Medieval Vehicle: Cammel 原压缩包 3040815967.zip 为美术基础，SHA256 5d87bc13e08f546547976d3ea11a71730ca4690a1da8dfff6d528d7437e47c79，作者 RangelX97，packageId RX97.Medieval.Cart.Cammel。运行时补丁依赖 RX97、SmashPhil.VehicleFramework（代码另依赖 Harmony），RX97 后加载。无独立重建车辆 Def 或替换原 Mod。未确立权限前不公开第三方衍生美术。
 - 源路径 Textures/Things/RX97_HorseCart/RX97_HorseCart*.png、Textures/Things/RX97_YackCart/RX97_YackCart*.png。原货物层位于 RX97_HorseCartLayer 与 RX97_YackCartLayer。不得以旧 clean 图或联系表放大为源。
@@ -20,7 +20,7 @@
 ---
 
 # M3.T — RX97 source-derived texture remake
-Status: art work deferred to a specialist drawing skill. User explicitly rejected the first generated east-view preview on 2026-12-14 for failing to match RX97 original style. Do not use that preview or the old clean art. Main gameplay development continues independently.
+Status: art work deferred to a specialist drawing skill. User explicitly rejected the first generated east-view preview on 2026-12-14 for failing to match RX97 original style. Do not use that preview; old clean art must not be the source or acceptance deliverable for the formal remake. On 2026-12-14 the user subsequently approved temporary reuse of the 14 v0.1.7 animal-free sprites and masks in gameplay test packages only, unchanged pixels and no public upload; formal artwork requirements remain unchanged. Main gameplay development continues independently.
 ## Mandatory source and dependencies
 - Use original RX97 Medieval Vehicle: Cammel archive 3040815967.zip, SHA256 5d87bc13e08f546547976d3ea11a71730ca4690a1da8dfff6d528d7437e47c79, author RangelX97, packageId RX97.Medieval.Cart.Cammel, as the artwork base. Runtime patch requires RX97 and SmashPhil.VehicleFramework (plus Harmony for our code), loads after RX97. No stand-alone recreated vehicle defs or replacement of original mod. Do not publish third-party derived artwork until permissions established.
 - Source paths: Textures/Things/RX97_HorseCart/RX97_HorseCart*.png and Textures/Things/RX97_YackCart/RX97_YackCart*.png. Original cargo layer files under RX97_HorseCartLayer and RX97_YackCartLayer. No legacy clean graphics or contact-sheet upscaling as source.
