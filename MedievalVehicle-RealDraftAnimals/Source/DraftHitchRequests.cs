@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using RimWorld;
 using Verse;
+using Verse.AI.Group;
 using Vehicles;
 
 namespace MedievalVehicleDraftAnimals;
@@ -101,6 +102,7 @@ public sealed class DraftHitchRequests : MapComponent
     {
         request = null;
         VehiclePawn cart = role.vehicle;
+        if (cart.GetLord()?.LordJob is LordJob_FormAndSendVehicles) return false;
         string key = role.role.key;
         if (byAnimal.TryGetValue(animal, out DraftHitchRequest existing))
         {
@@ -160,7 +162,8 @@ public sealed class DraftHitchRequests : MapComponent
     internal bool IsLive(DraftHitchRequest request)
     {
         if (request?.Cart == null || request.Animal == null ||
-            request.Cart.Map != map)
+            request.Cart.Map != map ||
+            request.Cart.GetLord()?.LordJob is LordJob_FormAndSendVehicles)
             return false;
         VehicleRoleHandler role = request.Cart.GetHandler(request.RoleKey);
         return request.Unhitch
