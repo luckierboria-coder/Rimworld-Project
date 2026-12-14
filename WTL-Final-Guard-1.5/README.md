@@ -1,3 +1,22 @@
+# World Tech Level — 最终兜底（RimWorld 1.5）
+
+World Tech Level 兼容补丁，不替换 WTL、不另建科技数据库；复用其 MinRequiredTechLevel、阵营排除、override、替代品与过滤开关。
+
+## 保护点
+- PawnGenerator.GeneratePawn 后置保护，含后置 PawnKind 替换。
+- 生成及装备生成后最终清理 Pawn。
+- GenSpawn.Spawn 前立即清理非玩家 Pawn，捕获生成后其他 Mod 追加装备或植入体。
+- 武器、服装、库存/持有物：有 WTL 替代品则替换，否则移除。
+- 义肢/植入：按关联 ThingDef 科技等级移除超科技人工 Hediff。
+- 特性及异种基因：按 WTL 科技分类最终复查。
+- ThingSetMaker 结果：战利品/奖励/一般物品集最终过滤。
+- 商队库存生成器：惰性结果封装过滤超过阵营 WTL 限制的注入物品。
+- 后置 Quest 和 Incident 门槛。
+
+事件驱动，不每 Tick 扫描 Pawn 或地图。用于堵住 WTL 原过滤后其他 Mod 注入高科技内容，例如袭击者生成后追加仿生腿、枪械、护甲或库存。只在生成出口执行检查。
+
+---
+
 # World Tech Level - Final Guard (RimWorld 1.5)
 
 Compatibility patch for **World Tech Level**. It does not replace WTL and does not maintain a second tech-level database; it reuses WTL's own calculated `MinRequiredTechLevel`, faction exclusions, overrides, alternatives and filter switches.
