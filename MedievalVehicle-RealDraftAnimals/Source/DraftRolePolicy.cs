@@ -1,0 +1,63 @@
+using RimWorld;
+using Verse;
+using Vehicles;
+
+namespace MedievalVehicleDraftAnimals;
+
+/// <summary>
+/// Narrow role policy for the RX97 horse/yak carts. No Harmony registration,
+/// ticking, allocation, ownership change, or teleportation in this module.
+/// Pending jobs must independently reserve both animal and cart/slot.
+/// </summary>
+internal static class DraftRolePolicy
+{
+    internal const string LeftRoleKey = "MVRDA_DraftAnimalLeft";
+    internal const string RightRoleKey = "MVRDA_DraftAnimalRight";
+    internal const float MinimumBodySize = 1f;
+
+    internal static bool IsTargetCart(VehiclePawn vehicle)
+    {
+        if (vehicle?.def == null) return false;
+        string name = vehicle.def.defName;
+        return name == "RX97_HorseCart" || name == "RX97_YackCart";
+    }
+
+    internal static bool IsDraftRole(VehicleRoleHandler handler)
+    {
+        if (handler == null || !IsTargetCart(handler.vehicle) || handler.role == null)
+            return false;
+        string key = handler.role.key;
+        return (key == LeftRoleKey || key == RightRoleKey)
+            && (handler.role.HandlingTypes & HandlingType.Movement) != 0;
+    }
+
+    // May be used for both a candidate and an already contained animal.
+    // Do not require Spawned or a human Manipulation capacity here.
+    internal static bool IsOperational(VehicleRoleHandler handler, Pawn animal)
+    {
+        if (!IsDraftRole(handler) || animal == null || animal.Destroyed ||
+            animal.Dead || animal.Downed || animal.InMentalState ||
+            !animal.RaceProps.Animal || animal.BodySize < MinimumBodySize)
+            return false;
+
+        if (handler.vehicle.Faction == null ||
+            animal.Faction != handler.vehicle.Faction)
+            return false;
+
+        return animal.health != null &&
+            animal.health.capacities.CapableOf(PawnCapacityDefOf.Moving) &&
+            animal.health.capacities.CapableOf(PawnCapacityDefOf.Consciousness);
+    }
+
+    // Only for explicit hitch requests / handler jobs. No scanning or side effects.
+    // Recheck reservations, physical arrival, current request and roping
+    // lifecycle at job completion before calling any VF containment API.
+    internal static bool IsMapCandidate(VehicleRoleHandler handler, Pawn animal)
+    {
+        if (!IsOperational(handler, animal)) return false;
+        VehiclePawn vehicle = handler.vehicle;
+        return vehicle.Spawned && animal.Spawned && vehicle.Map == animal.Map &&
+            handler.AreSlotsAvailable &&
+            AnimalPenUtility.NeedsToBeManagedByRope(animal);
+    }
+}
