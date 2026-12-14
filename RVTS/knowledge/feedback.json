@@ -42,6 +42,18 @@
       "status": "superseded",
       "rule": "Stop procedural drawing engine; reuse upstream.",
       "user_feedback_summary": "Procedural approach rejected; adopt existing GitHub skill."
+    },
+    {
+      "id": "FB-007",
+      "scope": "two MFSF tower drafts",
+      "status": "rejected",
+      "user_feedback_summary": "Both towers rejected; user selected preferred third-party tower reference."
+    },
+    {
+      "id": "FB-008",
+      "scope": "new MFSF tower reference transfer",
+      "status": "rejected",
+      "user_feedback_summary": "New draft still rejected."
     }
   ],
   "rules": [
@@ -68,6 +80,12 @@
       "scope": "all",
       "state": "active",
       "instruction": "Require actual visual reference input; no text-only replay represented as training."
+    },
+    {
+      "id": "negative_examples",
+      "scope": "all",
+      "state": "active",
+      "instruction": "Consult private negative index and scoped feedback during review. Never feed rejected artwork as a positive exemplar; preserve partial approvals."
     }
   ]
 }

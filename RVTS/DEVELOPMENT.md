@@ -58,6 +58,10 @@
 - Lookout 的 size=(2,2)、drawSize=(6,6)、drawOffset=(0,0,1)、CutoutComplex；工业塔 size=(4,4)、drawSize=(6,12)、drawOffset=(0,0,4)，含同画布前景栏杆层，由 DynamicDrawPhaseAt 绘于 Pawn 上方。参考坐标与 MFSF 不可直接互换；保留实际 3×3 占地，绘制尺寸与前景遮挡另行验证。
 - 下一轮用 Surveillance Shift 作为同类结构与平台投影参考，用户首选 Medieval Tower 作为美术语言参考；不将 Surveillance Shift 自动画风升格为用户认可基准。未生成新图、未复制源图入库、未修改 MFSF。
 
+## A4 反例登记及下一轮验证
+- 按用户要求，将已识别的九张历史否决样本 N01–N09 登记为反例；私有提交 6313205930fb893c9f355cd639978ad8ca23a60f 保存实际低分辨率索引、原图 SHA-256、反馈关联和失败范围。九张原图另在会话 ZIP 打包，完整二进制未上传 GitHub。N04 仅几何连接否决，保留材质初步认可；T01/T02 不作全局否决或正样本。
+- 用户批准再试一张 MFSF 塔。新试验明确区分：Surveillance Shift 同类结构与平行平台轴线；用户首选 Medieval Tower 的明暗色块及轮廓；MO 木材语言。保持 3×3 占地及开放式驻守平台概念，不自动修改 Def。新图为诊断草稿，真实参考图条件输入仍未独立核验，尚无美术验收。
+
 ---
 
 # Development status — 2026-12-14
@@ -119,3 +123,7 @@ Record commit/run evidence for each phase. Do not infer that a successful instal
 - Original timber Lookout uses tintable grayscale wood, brown lashings, longitudinal planks, crossed legs and a rope ladder. Wooden form does not establish user-approved art style. Industrial Watchtower has nearly parallel platform edges, clearly visible deck surface, front railing and lower supports; use as structure and projection reference, not industrial material.
 - Lookout size=(2,2), drawSize=(6,6), drawOffset=(0,0,1), CutoutComplex; industrial tower size=(4,4), drawSize=(6,12), drawOffset=(0,0,4), with a same-canvas foreground railing layer drawn above pawns by DynamicDrawPhaseAt. Reference coordinates are not directly interchangeable with MFSF; preserve the actual 3×3 footprint and validate draw dimensions and foreground occlusion separately.
 - Next trial uses Surveillance Shift for same-form structure and platform projection, and the user's preferred Medieval Tower for artistic language; do not automatically promote Surveillance Shift art to a user-approved baseline. No new generation, source-image copying into the library, or MFSF changes.
+
+## A4 negative enrollment and next diagnostic
+- Per user request, enroll nine identified historical rejected samples N01–N09 as negatives. Private commit 6313205930fb893c9f355cd639978ad8ca23a60f stores an actual low-resolution visual index, original SHA-256 values, feedback mappings and failure scope. The nine full-resolution files are separately archived in the conversation ZIP; their complete binaries are not uploaded to GitHub. N04 fails joint geometry only, preserving tentative material feedback. T01/T02 are neither global negatives nor positives.
+- User authorized one more MFSF tower trial. Separate Surveillance Shift same-form structure and parallel platform axes, preferred Medieval Tower tonal blocks and outlines, and MO wooden material language. Preserve the 3×3 footprint and open sentry platform concept without automatically modifying Defs. This is a diagnostic draft; actual reference-image conditioning remains independently unverified and art approval is pending.
