@@ -36,6 +36,7 @@ internal static class DraftGizmoHooks
         if (!target) yield break;
         var requests = cart.Map.GetComponent<DraftHitchRequests>();
         if (requests == null) yield break;
+        requests.PruneDetachedForCart(cart);
 
         foreach (string key in new[] { DraftRolePolicy.LeftRoleKey, DraftRolePolicy.RightRoleKey })
         {
