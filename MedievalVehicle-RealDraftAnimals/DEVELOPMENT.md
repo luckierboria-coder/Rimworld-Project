@@ -1,5 +1,5 @@
 # MedievalVehicle — Real Draft Animals 1.7 (MVRDA)
-Status: M0 audit; M1–M2 source drafts; M3.1/M3.2 offline XML pass, M3.3 source draft; M3.4 dependency metadata and compile-only CI committed. Art rejected/deferred. Compile result pending inspection, no active hooks or installable mod.
+Status: M3.4 compile integration; upstream VF 1.7.2563 references downloaded successfully; first compile failed with one API error, corrected and retry triggered. M1–M3 source drafts; M4 pending. Art rejected/deferred. No installable mod.
 ## User requirements
 - Joint compatibility patch for RimWorld 1.7, current Vehicle Framework, current installed RX97 Medieval Vehicle: Cammel; keep separate from upstream mods. Chinese/English.
 - Selecting a draft animal only schedules work; colonist must physically reach it, rope/lead it to the cart and perform a timed hitch job. No remote instant attachment. Interrupted jobs must not complete the attachment.
@@ -111,3 +111,6 @@ User rejected generated east-view sample for poor quality and mismatch with orig
 - Next: inspect first compile run, fix actual compiler errors and recompile. Add scoped registration and test fixture, world mechanics, then runtime verification. No assembly fingerprint whitelist or version lock in runtime planned; pinned reference artifact is a reproducible build input only.
 
 - First MVRDA compile-only workflow actually started: run 49197962325, job 151348416319, head 53a9ba9451234b91ed74f8c20b92b434ea6c862b. Last observed status in_progress, checkout successful, SDK setup running; upstream reference download and compilation have NOT yet executed. Inspect this run and its logs first on resumption; do not rerun blindly or report successful compilation.
+
+## M3.4B — first actual compile diagnosis
+- Run 49197962325/job 151348416319: checkout, SDK installation, upstream VF artifact download, and NuGet restore all succeeded. Compiler reported exactly one error (0 warnings): JobDriver_HitchDraftAnimalBase.cs:76 CS1593, RW1.7 JobDriver.AddFinishAction requires Action<JobCondition>. Changed job-level callback to `_ =>` (toil-level callback remains unchanged), commit 056aa9fbf0a9047939040d793d83805ce4db0ef8. Retry via source push. No compile success yet. Actual selected runner SDK was 11.0.100 although 10.0.405 installed; target remains net10.0. Prefer deterministic SDK selection for subsequent CI. No runtime patch activated.
