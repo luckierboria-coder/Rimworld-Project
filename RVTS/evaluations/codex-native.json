@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "route": "codex_native_imagegen",
-  "status": "C0_repository_integration_implemented_C1_runtime_pending",
+  "status": "C0_repository_integration_ci_passed_C1_environment_blocked",
   "paidFallbackAuthorized": false,
   "modelTrainingAuthorized": false,
   "phases": [
@@ -11,7 +11,7 @@
     },
     {
       "id": "C1",
-      "status": "synthetic_evaluator_ci_passed_actual_codex_run_pending",
+      "status": "synthetic_evaluator_ci_passed_actual_native_edit_environment_blocked",
       "requires": [
         "native view_image",
         "native image_gen edit",
@@ -49,5 +49,37 @@
     "conclusion": "success",
     "syntheticTests": 1,
     "actualGeneratorInvoked": false
+  },
+  "latestAttempt": {
+    "date": "2026-12-14",
+    "baselineCommit": "75b058009f18c6a27f3c5c5bd680fdf840235067",
+    "environment": "chat_isolated_command_container_and_github_connector",
+    "status": "blocked",
+    "node": "v22.16.0",
+    "npm": "10.9.2",
+    "git": "2.47.3",
+    "bootstrap": {
+      "attempted": true,
+      "scriptBlob": "dce7faabdb75af60ae93892331620b54636281d5",
+      "lockBlob": "278f1663174cde8922d53b34a5312fca43cc0ed7",
+      "exitCode": 1,
+      "gitExitCode": 128,
+      "error": "Could not resolve host: github.com"
+    },
+    "nativeImageGenExposed": false,
+    "codexViewImageExposed": false,
+    "codexExecutableFound": false,
+    "prepareExecuted": false,
+    "checkExecuted": false,
+    "sourceSha256": null,
+    "outputSha256": null,
+    "scores": null,
+    "aspectOK": null,
+    "pixelGatePassed": null,
+    "nativeEditCalls": 0,
+    "visualReviewCompleted": false,
+    "privateRepoAccessed": false,
+    "paidFallbackUsed": false,
+    "programmaticOutputSubstituteUsed": false
   }
 }

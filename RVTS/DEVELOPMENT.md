@@ -72,6 +72,13 @@
 
 - 实际验证：公开工程提交 ac19e90851b4a92312d315e2e1c82b3411f2a3c1，RVTS CI run 49223852610 已成功。原 MCP 冒烟及新增 1 项合成诊断单元测试通过，覆盖正确局部编辑、未修改图、无关内容、画幅变化、缩放、禁止覆盖和源哈希篡改；不是实际 Codex 调用。私有结构图提交 18706a8366f5744f2c0ca7c8867d01d49c086375。C1 实际运行仍未进行。
 
+## C1 实际运行尝试：环境阻塞 — 2026-12-14
+- 接手基线 main `75b058009f18c6a27f3c5c5bd680fdf840235067`；已读取指定管理文档、项目 Skill、官方 imagegen Skill、探针及阶段状态。复核历史 CI run 49223852610 / job 151431438243 成功；其中合成评价测试明确不是生图测试。
+- 本次执行的是当前聊天的隔离命令容器及 GitHub Connector，并非已确认具备原生图像工具的 Codex Work 会话。工具清单未暴露原生 image_gen 或 Codex view_image；容器可以读取 PNG，但无法证明向原生生成器传图，也未发现可执行 codex 命令。没有启动其他生成后端。
+- 实际命令：`node RVTS/scripts/bootstrap.mjs`。从 GitHub 获取现有脚本及锁文件，临时复制后 git hash-object 分别匹配 dce7faabdb75af60ae93892331620b54636281d5、278f1663174cde8922d53b34a5312fca43cc0ed7。Node v22.16.0、npm 10.9.2、Git 2.47.3；上游克隆失败：`Could not resolve host: github.com`（git 退出 128，Node 退出 1）。未完成 pinned runtime 安装，未执行 prepare/check；没有真实源图/结果图、图像哈希、像素分数或人工对比。
+- C1 = 环境阻塞，未通过、未判定模型编辑质量失败。实际原生调用次数 0，像素门槛未评估；C0 既有 CI 成绩不变。未使用程序化替代结果、付费 API、其他生成器，未访问私有仓库或改动反例/正样本、MFSF 及其他项目。
+- 下一步：在同时提供联网 Git/npm、Codex view_image 与原生 image_gen 编辑的云端会话中复用原脚本完成 bootstrap、prepare、真实局部编辑和 check，保留真实调用证据并进行视觉对比。C1 通过且用户批准前不启动 C2。
+
 ---
 
 # Development status — 2026-12-14
@@ -147,3 +154,10 @@ Record commit/run evidence for each phase. Do not infer that a successful instal
 - C0 repository integration and C1 diagnostic scripts are implemented. This chat's GitHub connector has no interface for starting an actual Codex session. Real native invocation, private synchronization test, image conditioning and art quality remain unverified; do not count CI unit tests as Codex generation. Next execute the C1 instruction in CODEX.md in a Codex session exposing native image tools; do not resume whole-tower generation before a pass.
 
 - Verified evidence: public integration commit ac19e90851b4a92312d315e2e1c82b3411f2a3c1; RVTS CI run 49223852610 succeeded. Existing MCP smoke and one new synthetic diagnostic unit test passed, covering correct local edit, unchanged image, unrelated content, wrong aspect, resize, no overwrite and source hash tampering; this was not an actual Codex invocation. Private structural-image commit 18706a8366f5744f2c0ca7c8867d01d49c086375. Actual C1 execution remains pending.
+
+## C1 actual execution attempt: environment blocked — 2026-12-14
+- Handoff baseline main `75b058009f18c6a27f3c5c5bd680fdf840235067`; reviewed the specified management documents, project Skills, official imagegen Skill, probe and phase status. Rechecked historical CI run 49223852610 / job 151431438243 as successful; its synthetic evaluator test is explicitly not an image-generation test.
+- This attempt used the current chat's isolated command container and GitHub connector, not a confirmed Codex Work session with native image tools. The available tool inventory exposes neither native image_gen nor Codex view_image; the container can read PNGs but cannot establish attachment to a native generator, and no executable codex command was found. No other generation backend was started.
+- Actual command: `node RVTS/scripts/bootstrap.mjs`. Retrieved the existing script and lock file from GitHub, copied them temporarily, and verified their git hash-object values against dce7faabdb75af60ae93892331620b54636281d5 and 278f1663174cde8922d53b34a5312fca43cc0ed7 respectively. Node v22.16.0, npm 10.9.2, Git 2.47.3; upstream clone failed: `Could not resolve host: github.com` (git exit 128, Node exit 1). Pinned runtime installation did not finish; prepare/check were not run. No actual source/result image, image hashes, pixel scores or visual comparison exist for this attempt.
+- C1 = environment blocked, not passed; model edit quality was not tested or judged to have failed. Actual native calls: 0; pixel gate not evaluated. Prior C0 CI results remain unchanged. No programmatic substitute result, paid API or other generator was used. No private repository access or changes to negatives/positives, MFSF or other projects.
+- Next: in a cloud session with networked Git/npm, Codex view_image and native image_gen editing, reuse the existing scripts to finish bootstrap, prepare, actual local editing and check; retain real call evidence and compare visually. Do not begin C2 until C1 passes and the user approves.
