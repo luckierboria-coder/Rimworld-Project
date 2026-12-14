@@ -13,6 +13,7 @@ namespace MedievalVehicleDraftAnimals;
 public sealed class WorkGiver_HitchDraftAnimal : WorkGiver_Scanner
 {
     internal const string JobDefName = "MVRDA_HitchDraftAnimal";
+    internal const string UnhitchJobDefName = "MVRDA_UnhitchDraftAnimal";
 
     public override PathEndMode PathEndMode => PathEndMode.Touch;
 
@@ -28,22 +29,25 @@ public sealed class WorkGiver_HitchDraftAnimal : WorkGiver_Scanner
 
     public override bool HasJobOnThing(Pawn pawn, Thing t, bool forced = false)
     {
-        return DefDatabase<JobDef>.GetNamedSilentFail(JobDefName) != null &&
-            TryFind(pawn, t as VehiclePawn, forced, out _, out _);
+        return TryFind(pawn, t as VehiclePawn, forced, out _, out _);
     }
 
     public override Job JobOnThing(Pawn pawn, Thing t, bool forced = false)
     {
-        JobDef def = DefDatabase<JobDef>.GetNamedSilentFail(JobDefName);
-        if (def == null || !TryFind(pawn, t as VehiclePawn, forced,
+        if (!TryFind(pawn, t as VehiclePawn, forced,
             out DraftHitchRequest request, out IntVec3 cell))
             return null;
+        JobDef def = DefFor(request);
+        if (def == null) return null;
         Job job = JobMaker.MakeJob(def, request.Animal, request.Cart, cell);
         // Unique generation token, not a stack count. Old interrupted jobs
         // cannot complete a subsequently cancelled/recreated request.
         job.count = request.Id;
         return job;
     }
+
+    private static JobDef DefFor(DraftHitchRequest request) =>
+        DefDatabase<JobDef>.GetNamedSilentFail(request.Unhitch ? UnhitchJobDefName : JobDefName);
 
     private static bool TryFind(Pawn pawn, VehiclePawn cart, bool forced,
         out DraftHitchRequest request, out IntVec3 cell)
@@ -61,9 +65,16 @@ public sealed class WorkGiver_HitchDraftAnimal : WorkGiver_Scanner
         if (requests == null) return false;
         foreach (DraftHitchRequest candidate in requests.ForCart(cart))
         {
-            if (!requests.IsLive(candidate)) continue;
+            if (!requests.IsLive(candidate) || DefFor(candidate) == null) continue;
             Pawn animal = candidate.Animal;
-            if (animal.roping == null || animal.IsForbidden(pawn) ||
+            if (candidate.Unhitch)
+            {
+                // The animal remains in the cart holder until work completes.
+                // Reserve the cart and the interaction cell, never path to or
+                // reserve a despawned animal as if it were a map target.
+                if (pawn.roping.IsRopingOthers) continue;
+            }
+            else if (animal.roping == null || animal.IsForbidden(pawn) ||
                 !CanLeadOnly(pawn, animal) ||
                 (animal.roping.RopedByPawn != null && animal.roping.RopedByPawn != pawn) ||
                 !pawn.CanReserve(animal, ignoreOtherReservations: forced) ||
@@ -77,7 +88,8 @@ public sealed class WorkGiver_HitchDraftAnimal : WorkGiver_Scanner
                     !approach.WalkableBy(pawn.Map, animal) ||
                     !pawn.CanReserve(approach, ignoreOtherReservations: forced) ||
                     !pawn.CanReach(approach, PathEndMode.OnCell, Danger.Some) ||
-                    !animal.CanReach(approach, PathEndMode.OnCell, Danger.Some))
+                    (!candidate.Unhitch &&
+                     !animal.CanReach(approach, PathEndMode.OnCell, Danger.Some)))
                     continue;
                 request = candidate;
                 cell = approach;
