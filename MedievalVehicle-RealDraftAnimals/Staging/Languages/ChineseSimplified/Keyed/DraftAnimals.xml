@@ -13,4 +13,5 @@
   <MVRDA_NoCandidates>没有符合条件且未分配的役畜。</MVRDA_NoCandidates>
   <MVRDA_RequestRejected>役畜工作申请已失效。</MVRDA_RequestRejected>
   <MVRDA_CaravanRequiresHitchedAnimals>出发前必须为两头合格且能够牵引的役畜完成上挽。</MVRDA_CaravanRequiresHitchedAnimals>
+  <MVRDA_DisembarkPassengers>让驾乘人员下车</MVRDA_DisembarkPassengers>
 </LanguageData>
