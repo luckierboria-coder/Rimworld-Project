@@ -28,19 +28,47 @@ internal static class DraftCaravanFormationHooks
                 typeof(PlanetTile).MakeByRefType(), typeof(PlanetTile).MakeByRefType()
             });
 
-    // Before VF creates a lord, require a real team and a valid explicitly
-    // assigned driver. VF subtracts ALL seat assignments from its remaining
-    // operator count; already-hitched roles can hide a missing driver.
-    // Do not let that count substitute for per-role validation.
-    internal static bool StartPrefix(List<VehiclePawn> __0, ref List<Pawn> __1)
+    // Preflight the selected roster before native packing/reforming changes
+    // ownership. VF uses this private validation from both normal and reform
+    // paths. Debug instant formation has its own separate entry point.
+    internal static MethodInfo PreflightTarget() =>
+        AccessTools.DeclaredMethod(typeof(CaravanFormation), "CheckForErrors", Type.EmptyTypes);
+
+    internal static bool PreflightPrefix(ref bool __result)
     {
-        if (__0 == null || __1 == null) return true;
-        bool containsDraftCart = false;
-        foreach (VehiclePawn cart in __0)
+        FormationInfo formation = CaravanFormation.formation;
+        if (formation == null ||
+            ValidateSelection(formation.vehicles, formation.pawns)) return true;
+        __result = false;
+        return false;
+    }
+
+    internal static MethodInfo DebugInstantTarget() =>
+        AccessTools.DeclaredMethod(typeof(Dialog_FormCaravan), "DebugTryFormCaravanInstantly", Type.EmptyTypes);
+
+    [HarmonyPriority(Priority.First)]
+    internal static bool DebugInstantPrefix(Dialog_FormCaravan __instance)
+    {
+        // Use the actual current selection, not potentially stale global
+        // FormationInfo data. Leave ordinary developer instant send intact.
+        var vehicles = new List<VehiclePawn>();
+        var pawns = new List<Pawn>();
+        foreach (TransferableOneWay transferable in __instance.transferables)
+        {
+            if (transferable.CountToTransfer <= 0) continue;
+            foreach (Thing thing in transferable.things)
+                if (thing is VehiclePawn vehicle) vehicles.Add(vehicle);
+                else if (thing is Pawn pawn) pawns.Add(pawn);
+        }
+        return ValidateSelection(vehicles, pawns);
+    }
+
+    private static bool ValidateSelection(List<VehiclePawn> vehicles, List<Pawn> pawns)
+    {
+        foreach (VehiclePawn cart in vehicles)
         {
             if (!DraftRolePolicy.IsTargetCart(cart)) continue;
-            containsDraftCart = true;
-            if (!cart.Spawned || !TeamReady(cart) || !DriverAssigned(cart, __1))
+            if (!cart.Spawned || !TeamReady(cart) || !DriverAssigned(cart, pawns))
                 return Reject();
             var requests = cart.Map.GetComponent<DraftHitchRequests>();
             if (requests != null)
@@ -51,12 +79,20 @@ internal static class DraftCaravanFormationHooks
 
         // Do not allow selection of an attached animal as an independent
         // traveller when its vehicle is not selected.
-        foreach (Pawn pawn in __1)
+        foreach (Pawn pawn in pawns)
             if (pawn?.ParentHolder is VehicleRoleHandler role &&
-                DraftRolePolicy.IsDraftRole(role) && !__0.Contains(role.vehicle))
+                DraftRolePolicy.IsDraftRole(role) && !vehicles.Contains(role.vehicle))
                 return Reject();
+        return true;
+    }
 
-        if (!containsDraftCart) return true;
+    // Before VF creates a lord, revalidate (the warning dialog can defer
+    // formation). Already-hitched roles must not conceal a missing driver.
+    internal static bool StartPrefix(List<VehiclePawn> __0, ref List<Pawn> __1)
+    {
+        if (__0 == null || __1 == null) return true;
+        if (!ValidateSelection(__0, __1)) return false;
+        if (!__0.Exists(DraftRolePolicy.IsTargetCart)) return true;
         // Native lord only owns independent map pawns. Keep the original
         // global seat assignments for VF; exclude held animals from the
         // working pawn list so they are not roped, gathered or boarded again.
