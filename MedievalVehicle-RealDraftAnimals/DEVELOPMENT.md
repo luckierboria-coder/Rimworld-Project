@@ -1,5 +1,5 @@
 # MedievalVehicle — Real Draft Animals 1.7 (MVRDA)
-Status: M3.4 and M4.1 compile-only PASS against RW1.7.5028/VF1.7.2563; M4.2 world rest and biological movement gates drafted, compilation pending. No startup activation, runtime test or installable mod. Art rejected/deferred.
+Status / 状态: M3.4–M4.2 compile-only PASS (RW1.7.5028/VF1.7.2563); M4.3 next. No runtime activation or installable mod. Art deferred. / M3.4–M4.2 编译通过；下一阶段 M4.3。尚未激活或游戏验证，无可安装版本，美术延期。
 ## User requirements
 - Joint compatibility patch for RimWorld 1.7, current Vehicle Framework, current installed RX97 Medieval Vehicle: Cammel; keep separate from upstream mods. Chinese/English.
 - Selecting a draft animal only schedules work; colonist must physically reach it, rope/lead it to the cart and perform a timed hitch job. No remote instant attachment. Interrupted jobs must not complete the attachment.
@@ -138,3 +138,17 @@ User rejected generated east-view sample for poor quality and mismatch with orig
 - 4d5ef8c8f3b99ac15512871f159ab5112f9a7950: DraftNeedsHooks shares held-cart detection; local movement and world owner VehicleCaravan.vehiclePather.MovingNow determine pulling. Prevent new native rest markers while moving; mark rest at normal need interval only when stopped and not already resting. No additional NeedInterval call, no duplicate world feeding. World owner lookup assumes direct VehicleCaravan parent holder; test actual parent chain. Already-active native resting window may expire after movement starts; test and refine only if needed. World feeding deliberately delegates to native caravan tracker using VF's expanded aboard-pawn roster; actual animal hunger, food consumption and starvation remain release-blocking tests.
 - 400084beaf3b8cc21514201eb0db1b88d6db59a6: held animals on both map and world use actual food zero and <=5% native rest cutoff plus physical ability. Eligibility reads need levels only, avoiding movement/rest state recursion. Test recovery and potential stop/start oscillation near exhaustion before release; no complex stamina model added. 178ef2bd7b411ccbfecd9be626060c7a588342e8: installer now 19 explicit bindings, still dormant. No separate world ticking/feeding, no artificial nutrition.
 - Next M4.3: inspect latest build, audit ownership/map-world-map transitions and special formation paths; test lifecycle and actual needs, including no rest while travelling, night stop/resume, food consumed from real stock, empty stock/starvation, recovery and mixed caravans, no recursion with native NightResting, no DBH claims. No runtime execution yet. Art deferred; do not package any rejected art or install compile-only DLL. 
+
+## M4.2 编译验证与仓库规范接手 / Build verification and repository handoff (2026-12-14)
+
+**中文**
+- CI 49199875644 / job 151354685754：实际日志 Build succeeded，0 warnings，0 errors。验证范围仅为 M4.2 源码编译，未执行 Harmony 或游戏测试。
+- 已读取根 AGENTS.md、GAME-PROJECTS.md 及 General-Projects/PROJECT-MANAGEMENT.md v1.1。核对历史分支 medieval-real-draft-animals-v01（23f927edc1927255bb378ced337c9e88e54712cf，2026-09-01，1.5 私有容器架构）。当前唯一开发主线仍为 Rimworld-Project/main/MedievalVehicle-RealDraftAnimals；不合并旧分支，不改变共享 CI。
+- 本文件旧历史章节主要为英文，完整双语迁移尚未完成；自本检查点起新增内容中英同步，逐步补齐旧文档，不能把本条双语视为全文已翻译。
+- 下一步 M4.3：审计实际所有权转换及特殊远行路径；保持 VF 原生容器，不重复注册或计时。美术仍交专门 Skill，无新贴图任务。
+
+**English**
+- CI 49199875644 / job 151354685754: actual log Build succeeded, 0 warnings, 0 errors. Verification covers M4.2 compilation only, not Harmony execution or gameplay.
+- Read root AGENTS.md, GAME-PROJECTS.md and General-Projects/PROJECT-MANAGEMENT.md v1.1. Checked historical branch medieval-real-draft-animals-v01 (23f927edc1927255bb378ced337c9e88e54712cf, 2026-09-01, 1.5 private holder architecture). Sole active development location remains Rimworld-Project/main/MedievalVehicle-RealDraftAnimals; do not merge old branch or alter shared CI.
+- Historical sections of this file are predominantly English; full bilingual migration remains incomplete. From this checkpoint new entries are synchronized in both languages, with gradual backfill of old documentation; this entry is not evidence of full translation.
+- Next M4.3: audit actual ownership transitions and special caravan paths; preserve native VF holder without duplicated registration/ticking. Art remains delegated to specialist skill; no new drawing task.
