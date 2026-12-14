@@ -1,0 +1,94 @@
+using System;
+using System.Collections.Generic;
+using RimWorld;
+using Verse;
+using Vehicles;
+
+namespace MedievalVehicleDraftAnimals;
+
+/// <summary>Selected cart UI only. Enumerate animals only after explicit menu click.</summary>
+internal static class DraftGizmoHooks
+{
+    internal static IEnumerable<Gizmo> GetGizmosPostfix(IEnumerable<Gizmo> __result, VehiclePawn __instance)
+    {
+        foreach (Gizmo gizmo in __result)
+            yield return gizmo;
+
+        VehiclePawn cart = __instance;
+        if (!DraftRolePolicy.IsTargetCart(cart) || !cart.Spawned || cart.Faction != Faction.OfPlayer)
+            yield break;
+        var requests = cart.Map.GetComponent<DraftHitchRequests>();
+        if (requests == null) yield break;
+
+        foreach (string key in new[] { DraftRolePolicy.LeftRoleKey, DraftRolePolicy.RightRoleKey })
+        {
+            VehicleRoleHandler role = cart.GetHandler(key);
+            if (!DraftRolePolicy.IsDraftRole(role)) continue;
+            string slot = (key == DraftRolePolicy.LeftRoleKey ? "MVRDA_Left" : "MVRDA_Right").Translate().ToString();
+            DraftHitchRequest pending = null;
+            foreach (DraftHitchRequest entry in requests.ForCart(cart))
+                if (entry.RoleKey == key) { pending = entry; break; }
+            if (pending != null)
+            {
+                DraftHitchRequest captured = pending;
+                yield return new Command_Action
+                {
+                    defaultLabel = (pending.Unhitch ? "MVRDA_PendingUnhitch" : "MVRDA_PendingHitch")
+                        .Translate(slot, pending.Animal?.LabelShortCap.ToString() ?? "?"),
+                    defaultDesc = "MVRDA_CancelDesc".Translate(),
+                    icon = TexCommand.ClearPrioritizedWork,
+                    action = () => requests.Cancel(cart, captured.Animal, captured.Id)
+                };
+                continue;
+            }
+
+            Pawn occupant = role.thingOwner.Count == 1 ? role.thingOwner[0] : null;
+            var command = new Command_Action
+            {
+                defaultLabel = occupant == null ? "MVRDA_Select".Translate(slot) :
+                    "MVRDA_Unhitch".Translate(slot, occupant.LabelShortCap),
+                defaultDesc = occupant == null ? "MVRDA_SelectDesc".Translate() :
+                    "MVRDA_UnhitchDesc".Translate(),
+                action = occupant == null ? (Action)(() => OpenAnimalMenu(cart, key)) :
+                    () => RequestUnhitch(cart, key, occupant)
+            };
+            if (cart.vehiclePather.Moving) command.Disable("MVRDA_StopFirst".Translate());
+            yield return command;
+        }
+    }
+
+    private static void OpenAnimalMenu(VehiclePawn cart, string key)
+    {
+        if (!cart.Spawned || cart.Faction != Faction.OfPlayer || cart.vehiclePather.Moving) return;
+        var requests = cart.Map.GetComponent<DraftHitchRequests>();
+        VehicleRoleHandler role = cart.GetHandler(key);
+        if (requests == null || !DraftRolePolicy.IsDraftRole(role)) return;
+        var options = new List<FloatMenuOption>();
+        foreach (Pawn candidate in cart.Map.mapPawns.AllPawnsSpawned)
+        {
+            if (!DraftRolePolicy.IsMapCandidate(role, candidate) || requests.HasLiveRequest(candidate))
+                continue;
+            Pawn animal = candidate;
+            options.Add(new FloatMenuOption(animal.LabelShortCap, () =>
+            {
+                if (!cart.Spawned || cart.Faction != Faction.OfPlayer || cart.vehiclePather.Moving ||
+                    cart.Map.GetComponent<DraftHitchRequests>() != requests ||
+                    !requests.TryRequest(cart.GetHandler(key), animal, out _))
+                    Reject();
+            }));
+        }
+        if (options.Count == 0)
+            options.Add(new FloatMenuOption("MVRDA_NoCandidates".Translate(), null));
+        Find.WindowStack.Add(new FloatMenu(options));
+    }
+
+    internal static void RequestUnhitch(VehiclePawn cart, string key, Pawn animal)
+    {
+        if (!cart.Spawned || cart.Faction != Faction.OfPlayer || cart.vehiclePather.Moving ||
+            !cart.Map.GetComponent<DraftHitchRequests>().TryRequestUnhitch(cart.GetHandler(key), animal, out _))
+            Reject();
+    }
+
+    private static void Reject() =>
+        Messages.Message("MVRDA_RequestRejected".Translate(), MessageTypeDefOf.RejectInput, false);
+}
