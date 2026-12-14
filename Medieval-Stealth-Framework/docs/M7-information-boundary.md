@@ -16,7 +16,8 @@ Use existing project adapters and public RimRef APIs; verify exact game hooks in
 | Combat target candidates | AttackTargetFinder validator | Actual vanilla and modded combat selection |
 | Manual attack | TargetingParameters filter | Attack, rescue, arrest, trade, nonattack abilities |
 | Existing chase / attack Job | Optional sampled autonomous humanlike NPC AttackMelee / AttackStatic lease guard | Runtime job interruption, reacquisition, forced orders, drafted pursuit and other job types |
-| Motes, flecks, projectiles, floating damage text, sounds | Not covered | Distinguish visible evidence from hidden-Pawn identity; no simulation suppression |
+| Floating damage text | Opt-in synchronous TakeDamage scope + optional exact MoteMaker.ThrowText adapter; hidden victim, same map, local radius | Verify runtime binding and attribution; delayed/asynchronous or alternative text paths not covered |
+| Other motes, flecks, projectiles, sounds | Not covered | Distinguish visible evidence from hidden-Pawn identity; no simulation suppression |
 | Map alerts, letters, look targets, event popups | Identifiable raid letter and facility alerts only | Other native and third-party channels |
 | Static terrain, buildings, corpse/items | Live vanilla state; no historical snapshot | Frozen design does not promise hidden-world snapshots |
 

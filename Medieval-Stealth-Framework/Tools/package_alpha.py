@@ -81,17 +81,35 @@ def validate_sprite(data, rel):
             finished = True
             break
         pos = end
-    require(finished and header == (256, 256, 8, 6, 0, 0, 0) and idat,
-            f"Expected 256x256 non-interlaced RGBA sprite: {rel}")
+    require(finished and header is not None and header[0] == header[1] and
+            header[0] in (256, 512, 1024) and header[2:] == (8, 6, 0, 0, 0) and idat,
+            f"Expected square 256/512/1024 non-interlaced RGBA sprite: {rel}")
+    width, height = header[:2]
     raw = zlib.decompress(b"".join(idat))
-    stride = 256 * 4 + 1
-    require(len(raw) == 256 * stride, f"Invalid PNG pixel payload: {rel}")
-    # The checked-in generator uses PNG filter 0. Check actual transparent
-    # and opaque pixels as well as the alpha channel, not just the header.
-    require(all(raw[y * stride] == 0 for y in range(256)),
-            f"Expected generator's unfiltered scanlines: {rel}")
-    alpha = [raw[y * stride + 1 + x * 4 + 3] for y in range(256) for x in range(256)]
-    require(0 in alpha and 255 in alpha, f"Sprite must have transparent and opaque pixels: {rel}")
+    stride = width * 4 + 1
+    require(len(raw) == height * stride, f"Invalid PNG pixel payload: {rel}")
+    # Accept standard PNG row filters from the external texture workflow.
+    # Only alpha is reconstructed; each predictor uses the same channel.
+    def paeth(a, b, c):
+        p = a + b - c
+        pa, pb, pc = abs(p - a), abs(p - b), abs(p - c)
+        return a if pa <= pb and pa <= pc else b if pb <= pc else c
+    previous = bytearray(width)
+    transparent = opaque = False
+    for y in range(height):
+        mode = raw[y * stride]
+        require(0 <= mode <= 4, f"Invalid PNG row filter: {rel}")
+        row = bytearray(width)
+        for x in range(width):
+            a = row[x - 1] if x else 0
+            b = previous[x]
+            c = previous[x - 1] if x else 0
+            predictor = (0, a, b, (a + b) // 2, paeth(a, b, c))[mode]
+            row[x] = (raw[y * stride + 1 + x * 4 + 3] + predictor) & 255
+            transparent |= row[x] == 0
+            opaque |= row[x] == 255
+        previous = row
+    require(transparent and opaque, f"Sprite must have transparent and opaque pixels: {rel}")
 
 def validate(files):
     roots = {p: ET.fromstring(b) for p, b in files.items() if p.endswith(".xml")}

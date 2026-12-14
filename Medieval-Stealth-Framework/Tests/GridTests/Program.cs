@@ -165,3 +165,5 @@ PresentationBoundaryTests.Run();
 CombatContactLeaseTests.Run();
 
 PerformanceDiagnosticsTests.Run();
+
+DamageTextPolicyTests.Run();

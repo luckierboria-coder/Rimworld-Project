@@ -244,4 +244,6 @@
   <MFSF_PerfReport>将性能报告输出至游戏日志</MFSF_PerfReport>
   <MFSF_RuntimeAudit>输出运行时接口诊断</MFSF_RuntimeAudit>
   <MFSF_RuntimeAuditDesc>手动输出当前程序集版本、MFSF Harmony 补丁绑定与自有 Def 是否存在；不修改游戏状态，不执行持续扫描。</MFSF_RuntimeAuditDesc>
+  <MFSF_HiddenDamageText>隐藏未确认单位的伤害飘字（实验）</MFSF_HiddenDamageText>
+  <MFSF_HiddenDamageTextDesc>需开启迷雾和单位隐藏，仅过滤可归属隐藏受伤单位的同步飘字；不改变伤害结算或其他战斗效果。</MFSF_HiddenDamageTextDesc>
 </LanguageData>

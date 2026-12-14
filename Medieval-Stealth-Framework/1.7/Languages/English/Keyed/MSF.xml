@@ -244,4 +244,6 @@
   <MFSF_PerfReport>Write performance report to game log</MFSF_PerfReport>
   <MFSF_RuntimeAudit>Write runtime integration audit</MFSF_RuntimeAudit>
   <MFSF_RuntimeAuditDesc>Manually log runtime assembly versions, MFSF Harmony bindings and owned Def presence; no state changes or periodic scans.</MFSF_RuntimeAuditDesc>
+  <MFSF_HiddenDamageText>Hide unconfirmed Pawn damage text (experimental)</MFSF_HiddenDamageText>
+  <MFSF_HiddenDamageTextDesc>Requires fog and Pawn concealment. Filters attributable synchronous text near a hidden damaged Pawn; does not change damage or other combat effects.</MFSF_HiddenDamageTextDesc>
 </LanguageData>

@@ -224,6 +224,17 @@ internal static class PatrolSourceIntegrityTests
             removal.Contains("var after = Scan()") && !removal.Contains("ClearQueuedJobs") &&
             !removal.Contains("GenSpawn.Spawn") && !removal.Contains("SaveGame"),
             "Removal must preflight and confirm, disable new work, use exact owned defs and vanilla refunds, rescan and never overwrite saves.");
+        string damageText = Read(root, "Medieval-Stealth-Framework/Source/Patches/Patch_HiddenDamageText.cs");
+        Require(settings.Contains("ExperimentalHiddenDamageText = false") &&
+            damageText.Contains("current = default;") &&
+            damageText.Contains("PawnPresentationPolicy.Allows(pawn)") &&
+            damageText.Contains("DamageTextScope.Restore(__state)") &&
+            damageText.Contains("method.ReturnType != typeof(void)") &&
+            damageText.Contains("method.Name != \"ThrowText\"") &&
+            damageText.Contains("private static void Prefix(Thing __instance") &&
+            damageText.Contains("return __exception;") &&
+            !damageText.Contains("ref DamageInfo") && !damageText.Contains("ref DamageWorker.DamageResult"),
+            "Hidden damage text must be opt-in, nested and exception-safe, preserving damage calculation.");
         string presentationQueries = Read(root, "Medieval-Stealth-Framework/Source/Patches/Patch_PresentationQueries.cs");
         string presentationBoundary = Read(root, "Medieval-Stealth-Framework/Source/Core/PawnPresentationPolicy.cs");
         Require(presentationQueries.Contains("MouseoverReadoutOnGUI") &&
@@ -355,6 +366,7 @@ internal static class PatrolSourceIntegrityTests
             !runtimeAudit.Contains("Unpatch") && !runtimeAudit.Contains("PatchAll()") &&
             settingsUi.Contains("MSFRuntimeAudit.WriteReport()"),
             "Manual runtime diagnostics must observe owned bindings/Defs without modifying patches.");
+        requiredKeys = requiredKeys.Concat(new[] { "MFSF_HiddenDamageText", "MFSF_HiddenDamageTextDesc" }).ToArray();
         foreach (string key in requiredKeys)
         {
             Require(english.Contains("<" + key + ">"), "Missing English localization: " + key);

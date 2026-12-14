@@ -1,4 +1,6 @@
-# MFSF facility art candidate / 设施美术候选
+# MFSF facility art / 设施美术
+
+**Current shipped sprites are rejected placeholders, not final artwork.** User requires a separate texture Skill; no further generation in this development chat. New lookout: stone body, wooden upper level, 3x3. New crow tower: ground-level crow house, vertical post and horizontal perch, 1x1. Exact vanilla/MO sprite projection and line treatment. The package validator accepts standard RGBA PNG row filters at 256/512/1024 square, non-interlaced. Cost balance unchanged pending separate material decision.
 - Original procedural vector artwork, 256x256 RGBA PNG with transparent padding; no borrowed game or MO texture.
 - LookoutPost: open timber platform, parapets and central south stair opening. User explicitly requested 3x3; size and drawSize are both (3,3), standable, nonrotatable, single guard on center cell. Vanilla combat LOS unchanged. Same DefName; 90 WoodLog (doubled from 45), HP120, work800, radius40 and efficiency1.5 defaults unchanged pending balance and runtime tests.
 - WatchcrowTower: 1x1 covered timber perch with food trough and decorative crow silhouette; no actual animal Pawn. Existing nutrition/hauling unchanged; 150 WoodLog default (doubled from 75). Existing explicit custom costs are preserved.
