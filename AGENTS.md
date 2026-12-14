@@ -10,6 +10,12 @@
 
 任何子项目创建或编辑 RimWorld 贴图/精灵图之前，阅读 RVTS/AGENTS.md 并使用仓库 Skill `.agents/skills/rimworld-art-studio/SKILL.md`。上游工具 Skill：`.agents/skills/rimworld-texture-art/SKILL.md`。不要将 RVTS 指令用于无关的纯代码工作。不得发布游戏/Mod 参考图片或用户私有输入。其他项目专属指令仍适用。
 
+
+## 共用反编译环境（REA）
+
+本仓库涉及合法逆向工程、反编译或程序集分析的任务，可优先复用 [REA 共用环境](https://github.com/luckierboria-coder/Private-Project/blob/main/REA/AGENTS.md)，无需重复搭建。执行前检查 [REA 当前进度与验证状态](https://github.com/luckierboria-coder/Private-Project/blob/main/REA/PROGRESS.md)，按目标选择 REA + ILSpy 或 REA + Ghidra；无访问权限或工具不可用时说明限制。遵守统一管理准则第 9 节：仅分析获授权目标，受限第三方反编译成果留在授权私有研究范围，不进入公开仓库，不访问无关公司资料。
+
+
 ---
 
 # Cross-repository management entry
@@ -23,3 +29,7 @@ Read [GAME-PROJECTS.md](GAME-PROJECTS.md) for game classification and current lo
 ## Shared RimWorld art workflow
 
 For RimWorld texture/sprite creation or editing in any subproject, read RVTS/AGENTS.md and use the repository skill `.agents/skills/rimworld-art-studio/SKILL.md`. Upstream tool skill: `.agents/skills/rimworld-texture-art/SKILL.md`. Do not apply RVTS instructions to unrelated code-only work. Do not publish game/mod reference images or private user inputs. Other project-specific instructions remain applicable.
+
+## Shared decompilation environment (REA)
+
+For lawful reverse engineering, decompilation or assembly analysis in this repository, preferentially reuse the [shared REA environment](https://github.com/luckierboria-coder/Private-Project/blob/main/REA/AGENTS.md) instead of duplicating setup. Check [current REA progress and verification status](https://github.com/luckierboria-coder/Private-Project/blob/main/REA/PROGRESS.md) before execution; select REA + ILSpy or REA + Ghidra as appropriate, and report access or runtime limitations. Follow section 9 of the canonical management standard: analyze authorized targets only, keep restricted third-party decompilation outputs within authorized private research scope and out of public repositories, and do not access unrelated company materials.
