@@ -1,0 +1,46 @@
+name: Build DBH Animal Portable Water 1.7
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'DBH-Animal-Portable-Water/**'
+      - '.github/workflows/build-dbh-animal-portable-water.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Fetch DBH 1.7 reference from upstream
+        shell: pwsh
+        run: |
+          $ref = Join-Path $env:RUNNER_TEMP 'BadHygiene.dll'
+          Invoke-WebRequest 'https://raw.githubusercontent.com/Dubwise56/Dubs-Bad-Hygiene/96ec4b51efaf9ef4baa98aa832a8078be09d3f45/1.7/Assemblies/BadHygiene.dll' -OutFile $ref
+          Get-FileHash $ref -Algorithm SHA256
+          "DBH_REFERENCE=$ref" >> $env:GITHUB_ENV
+      - name: Compile
+        shell: pwsh
+        run: dotnet build DBH-Animal-Portable-Water/Source/DBHAnimalPortableWater.csproj -c Release "-p:DBHDll=$env:DBH_REFERENCE"
+      - name: Package patch only
+        shell: pwsh
+        run: |
+          $root = 'DBH-Animal-Portable-Water'
+          $dll = "$root/Assemblies/DBHAnimalPortableWater.dll"
+          if (!(Test-Path $dll)) { throw "Missing patch DLL: $dll" }
+          $stage = 'build/DBH-Animal-Portable-Water'
+          New-Item -ItemType Directory -Path "$stage/Assemblies" -Force | Out-Null
+          Copy-Item "$root/About" "$stage/About" -Recurse
+          Copy-Item "$root/README.md" "$stage/README.md"
+          Copy-Item $dll "$stage/Assemblies/DBHAnimalPortableWater.dll"
+          Get-FileHash $dll -Algorithm SHA256
+          Compress-Archive -Path $stage -DestinationPath 'build/DBH-Animal-Portable-Water.zip' -Force
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DBH-Animal-Portable-Water-1.7
+          path: build/DBH-Animal-Portable-Water.zip
+          if-no-files-found: error
