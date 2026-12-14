@@ -1,8 +1,11 @@
-name: MVRDA RW1.7 compile-only
+name: MVRDA RW1.7 compile and gameplay test candidate
 on:
   push:
     paths:
       - 'MedievalVehicle-RealDraftAnimals/Source/**'
+      - 'MedievalVehicle-RealDraftAnimals/Staging/**'
+      - 'MedievalVehicle-RealDraftAnimals/Tests/**'
+      - 'MedievalVehicle-RealDraftAnimals/Tools/package_runtime_test.py'
       - '.github/workflows/build-mvrda-rw17.yml'
   workflow_dispatch:
 permissions:
@@ -47,4 +50,22 @@ jobs:
         with:
           name: mvrda-compile-only-NOT-INSTALLABLE
           path: ${{ runner.temp }}/mvrda-compile/MedievalVehicle.RealDraftAnimals.dll
+          if-no-files-found: error
+      - name: Compile explicit runtime test assembly
+        shell: pwsh
+        run: |
+          $out = Join-Path $env:RUNNER_TEMP 'mvrda-runtime-test'
+          dotnet build MedievalVehicle-RealDraftAnimals/Source/MVRDA.csproj -c Release -t:Rebuild -p:MvrdaRuntimeTest=true -o $out
+          if ($LASTEXITCODE -ne 0) { throw 'MVRDA runtime test compilation failed' }
+          if (!(Test-Path "$out/MedievalVehicle.RealDraftAnimals.dll")) { throw 'Runtime test compiler output missing' }
+          if (@(Get-ChildItem $out -Filter *.dll).Count -ne 1) { throw 'Unexpected runtime dependency copies' }
+      - name: Assemble gameplay test candidate without artwork
+        shell: pwsh
+        run: |
+          python MedievalVehicle-RealDraftAnimals/Tools/package_runtime_test.py "$env:RUNNER_TEMP/mvrda-runtime-test/MedievalVehicle.RealDraftAnimals.dll" "$env:RUNNER_TEMP/mvrda-test-package"
+          if ($LASTEXITCODE -ne 0) { throw 'MVRDA test packaging failed' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MVRDA-0.2.0-alpha-GAMEPLAY-TEST-UNVALIDATED
+          path: ${{ runner.temp }}/mvrda-test-package/MVRDA-0.2.0-alpha-GAMEPLAY-TEST.zip
           if-no-files-found: error
