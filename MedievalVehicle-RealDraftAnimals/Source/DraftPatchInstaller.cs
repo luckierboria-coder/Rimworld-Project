@@ -1,0 +1,86 @@
+using System;
+using System.Reflection;
+using HarmonyLib;
+using RimWorld;
+using Verse;
+using Vehicles;
+using Vehicles.World;
+
+namespace MedievalVehicleDraftAnimals;
+
+/// <summary>
+/// Single explicit integration entry point for the future completed mod.
+/// Not called automatically: the world path and runtime acceptance tests
+/// remain incomplete. Do not add PatchAll or ship this draft as a mod.
+/// </summary>
+internal static class DraftPatchInstaller
+{
+    internal const string HarmonyId = "Allen.MedievalVehicle.RealDraftAnimals";
+    private static bool installed;
+
+    internal static void Install()
+    {
+        if (installed) return;
+        var harmony = new Harmony(HarmonyId);
+
+        // Validate method resolution before mutating any upstream method.
+        // These are API requirements, not assembly hash/version restrictions.
+        var bindings = new[]
+        {
+            Bind(DraftRoleHooks.EligibilityTarget(), typeof(DraftRoleHooks), nameof(DraftRoleHooks.EligibilityPrefix), Kind.Prefix),
+            Bind(DraftRoleHooks.BoardingTarget(), typeof(DraftRoleHooks), nameof(DraftRoleHooks.BoardingPrefix), Kind.Prefix),
+            Bind(DraftAssignmentHooks.AutoAssignTarget(), typeof(DraftAssignmentHooks), nameof(DraftAssignmentHooks.AutoAssignTranspiler), Kind.Transpiler),
+            Bind(DraftAssignmentHooks.FinalizeSeatsTarget(), typeof(DraftAssignmentHooks), nameof(DraftAssignmentHooks.FinalizeSeatsPrefix), Kind.Prefix),
+            Bind(DraftAssignmentHooks.TransferPawnTarget(), typeof(DraftAssignmentHooks), nameof(DraftAssignmentHooks.TransferPawnPrefix), Kind.Prefix),
+            Bind(AccessTools.Method(typeof(VehiclePawn), nameof(VehiclePawn.GetAnyAvailableHandler), Type.EmptyTypes), typeof(DraftAssignmentHooks), nameof(DraftAssignmentHooks.GetAnyAvailableHandlerPrefix), Kind.Prefix),
+            Bind(AccessTools.Method(typeof(VehicleAssignment), nameof(VehicleAssignment.SetAssignment), new[] { typeof(AssignedSeat) }), typeof(DraftAssignmentHooks), nameof(DraftAssignmentHooks.SetAssignmentPrefix), Kind.Prefix),
+            Bind(DraftIdleHooks.TickIntervalTarget(), typeof(DraftIdleHooks), nameof(DraftIdleHooks.IdleDismountTranspiler), Kind.Transpiler),
+            Bind(DraftNeedsHooks.RareTickTarget(), typeof(DraftNeedsHooks), nameof(DraftNeedsHooks.RareTickPostfix), Kind.Postfix),
+            Bind(DraftNeedsHooks.RestIntervalTarget(), typeof(DraftNeedsHooks), nameof(DraftNeedsHooks.RestIntervalPrefix), Kind.Prefix),
+            Bind(DraftNeedsHooks.TickRestingTarget(), typeof(DraftNeedsHooks), nameof(DraftNeedsHooks.TickRestingPrefix), Kind.Prefix),
+            Bind(AccessTools.DeclaredMethod(typeof(VehiclePawn), nameof(VehiclePawn.GetGizmos), Type.EmptyTypes), typeof(DraftGizmoHooks), nameof(DraftGizmoHooks.GetGizmosPostfix), Kind.Postfix),
+            Bind(AccessTools.DeclaredMethod(typeof(VehiclePawn), "PostLoad", Type.EmptyTypes), typeof(DraftLifecycleHooks), nameof(DraftLifecycleHooks.PostLoadPrefix), Kind.Prefix),
+            Bind(AccessTools.DeclaredMethod(typeof(VehiclePawn), nameof(VehiclePawn.DeSpawn), new[] { typeof(DestroyMode) }), typeof(DraftLifecycleHooks), nameof(DraftLifecycleHooks.DeSpawnPrefix), Kind.Prefix)
+        };
+
+        try
+        {
+            foreach (var binding in bindings)
+            {
+                var method = new HarmonyMethod(binding.Hook);
+                switch (binding.Type)
+                {
+                    case Kind.Prefix:
+                        harmony.Patch(binding.Target, prefix: method);
+                        break;
+                    case Kind.Postfix:
+                        harmony.Patch(binding.Target, postfix: method);
+                        break;
+                    case Kind.Transpiler:
+                        harmony.Patch(binding.Target, transpiler: method);
+                        break;
+                }
+            }
+            installed = true;
+            Log.Message("[MVRDA] Installed " + bindings.Length + " scoped hook bindings.");
+        }
+        catch
+        {
+            // Roll back only this mod's partial registration; never remove
+            // another mod's patches. Propagate the real API/IL failure.
+            harmony.UnpatchAll(HarmonyId);
+            throw;
+        }
+    }
+
+    private enum Kind { Prefix, Postfix, Transpiler }
+
+    private static (MethodInfo Target, MethodInfo Hook, Kind Type) Bind(
+        MethodInfo target, Type owner, string hookName, Kind kind)
+    {
+        MethodInfo hook = AccessTools.DeclaredMethod(owner, hookName);
+        if (target == null || hook == null)
+            throw new MissingMethodException("[MVRDA] Could not resolve " + owner.Name + "." + hookName);
+        return (target, hook, kind);
+    }
+}
