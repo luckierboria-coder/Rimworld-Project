@@ -181,3 +181,5 @@ MaskWorkBudgetTests.Run();
 PendingOpacityTests.Run();
 
 SharedTerrainTests.Run();
+
+SettingsWarningTests.Run();

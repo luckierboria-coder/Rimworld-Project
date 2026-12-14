@@ -251,4 +251,16 @@
   <MFSF_PawnIndexCandidates>单 Pawn 采样空间索引检查上限：{0}</MFSF_PawnIndexCandidates>
   <MFSF_MaskWorkBudget>每类每Tick视野重建估算格数：{0}</MFSF_MaskWorkBudget>
   <MFSF_MaskWorkBudgetDesc>遮挡刷新、Pawn、设施各自独立预算。允许每类首个超预算的大掩码继续，防止饥饿；较低值可能增加视野更新延迟。并非毫秒上限。</MFSF_MaskWorkBudgetDesc>
+  <MFSF_SettingsWarnings>设置一致性检查（仅提示）</MFSF_SettingsWarnings>
+  <MFSF_SettingsWarningsDesc>不自动更改任何设置。即使没有提示，密集单位、遮挡积压与预算仍可能延长实际采样间隔。</MFSF_SettingsWarningsDesc>
+  <MFSF_SettingsWarningsNone>未发现所检查的设置冲突，仍需游戏内验收。</MFSF_SettingsWarningsNone>
+  <MFSF_WarnFogRequired>单位隐藏及其附属过滤需要启用战争迷雾预览。</MFSF_WarnFogRequired>
+  <MFSF_WarnConcealmentRequired>伤害飘字和地图指示过滤需要启用单位隐藏。</MFSF_WarnConcealmentRequired>
+  <MFSF_WarnSneakRequired>NPC 潜行需要启用潜行。</MFSF_WarnSneakRequired>
+  <MFSF_WarnCombatRequired>既有攻击失联限制及失联搜索需要启用战斗目标过滤。</MFSF_WarnCombatRequired>
+  <MFSF_WarnNoMapScope>全部地图范围已关闭，感知及迷雾内核不会在任何地图运行。</MFSF_WarnNoMapScope>
+  <MFSF_WarnSampleGap>采样间隔 {0} 不小于确认有效间隔 {1} Tick。轮转或延期可能导致进度重置；请检查参数，系统不会自动延长确认。</MFSF_WarnSampleGap>
+  <MFSF_WarnZeroDetection>基础发现速率为0，常规累积发现无法完成；近距或直接接触等独立机制仍可能确认。</MFSF_WarnZeroDetection>
+  <MFSF_WarnCrowFood>乌鸦塔已启用，但所有食物类别均关闭；可能无法补给。</MFSF_WarnCrowFood>
+  <MFSF_WarnCrowConsumption>乌鸦塔每日营养消耗为0，储存营养不会正常消耗。</MFSF_WarnCrowConsumption>
 </LanguageData>

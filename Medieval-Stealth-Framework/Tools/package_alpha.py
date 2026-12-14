@@ -27,6 +27,7 @@ REQUIRED = {
     "1.7/Languages/ChineseSimplified/Keyed/MSF.xml",
     "ALPHA-TEST.md", "SAFE-REMOVAL.md", "README.md",
     "docs/M7-performance-test.md", "docs/M7-information-boundary.md",
+    "docs/M7-preflight-audit.md", "docs/M7-allied-terrain.md",
 }
 
 def sha(data):
@@ -48,7 +49,8 @@ def collect(source, dll):
                 require(path.suffix.lower() in {".xml", ".png", ".dds", ".jpg", ".jpeg"}, f"Unexpected runtime file: {path}")
                 files[path.relative_to(source).as_posix()] = path.read_bytes()
     for rel in ("LoadFolders.xml", "ALPHA-TEST.md", "SAFE-REMOVAL.md",
-                "README.md", "docs/M7-performance-test.md", "docs/M7-information-boundary.md"):
+                "README.md", "docs/M7-performance-test.md", "docs/M7-information-boundary.md",
+                "docs/M7-preflight-audit.md", "docs/M7-allied-terrain.md"):
         files[rel] = (source / rel).read_bytes()
     data = dll.read_bytes()
     require(len(data) > 1024 and data.startswith(b"MZ"), "Compiled PE assembly missing or invalid")

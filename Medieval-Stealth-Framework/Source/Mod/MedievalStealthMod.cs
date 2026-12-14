@@ -276,9 +276,48 @@ namespace MedievalStealth
             IntegerSlider(listing, "MFSF_FogChunkBudget", ref Settings.FogChunksPerFrame, 1, 32);
             IntegerSlider(listing, "MFSF_FacilityChecks", ref Settings.FacilityChecksPerTick, 1, 32);
             IntegerSlider(listing, "MFSF_FacilityCandidates", ref Settings.FacilityCandidatesPerCheck, 1, 1024);
+            DrawSettingsWarnings(listing);
             settingsContentHeight = listing.CurHeight + 10f;
             listing.End();
             Widgets.EndScrollView();
+        }
+
+        private void DrawSettingsWarnings(Listing_Standard listing)
+        {
+            var warnings = SettingsWarningPolicy.Evaluate(Settings.Enabled,
+                Settings.ExperimentalFogOverlay, Settings.ExperimentalPawnConcealment,
+                Settings.ExperimentalHiddenDamageText || Settings.ExperimentalHiddenTargetMarkers,
+                Settings.ExperimentalSneak, Settings.ExperimentalNpcSneak,
+                Settings.ExperimentalCombatTargeting,
+                Settings.ExperimentalExistingAttackGuard || Settings.ExperimentalLostContactSearch,
+                Settings.FogScopePlayerHome || Settings.FogScopeHostileSettlements ||
+                    Settings.FogScopeOtherSettlements || Settings.FogScopeQuestOrEncounter || Settings.FogScopeOtherMaps,
+                Settings.UpdateIntervalTicks, Settings.ContactMaxGapTicks, Settings.BaseDetectionRate,
+                Settings.ExperimentalWatchcrow,
+                Settings.WatchcrowAllowPlants || Settings.WatchcrowAllowMeat || Settings.WatchcrowAllowMeals,
+                Settings.WatchcrowDailyNutrition);
+            Group(listing, "MFSF_SettingsWarnings");
+            listing.Label("MFSF_SettingsWarningsDesc".Translate());
+            if (warnings == SettingsWarning.None)
+                listing.Label("MFSF_SettingsWarningsNone".Translate());
+            if ((warnings & SettingsWarning.FogRequired) != 0)
+                listing.Label("MFSF_WarnFogRequired".Translate());
+            if ((warnings & SettingsWarning.ConcealmentRequired) != 0)
+                listing.Label("MFSF_WarnConcealmentRequired".Translate());
+            if ((warnings & SettingsWarning.SneakRequired) != 0)
+                listing.Label("MFSF_WarnSneakRequired".Translate());
+            if ((warnings & SettingsWarning.CombatRequired) != 0)
+                listing.Label("MFSF_WarnCombatRequired".Translate());
+            if ((warnings & SettingsWarning.NoMapScope) != 0)
+                listing.Label("MFSF_WarnNoMapScope".Translate());
+            if ((warnings & SettingsWarning.SampleGap) != 0)
+                listing.Label("MFSF_WarnSampleGap".Translate(Settings.UpdateIntervalTicks, Settings.ContactMaxGapTicks));
+            if ((warnings & SettingsWarning.ZeroDetection) != 0)
+                listing.Label("MFSF_WarnZeroDetection".Translate());
+            if ((warnings & SettingsWarning.CrowFood) != 0)
+                listing.Label("MFSF_WarnCrowFood".Translate());
+            if ((warnings & SettingsWarning.CrowConsumption) != 0)
+                listing.Label("MFSF_WarnCrowConsumption".Translate());
         }
 
         private static void IntegerSlider(Listing_Standard listing, string key, ref int value, int min, int max)

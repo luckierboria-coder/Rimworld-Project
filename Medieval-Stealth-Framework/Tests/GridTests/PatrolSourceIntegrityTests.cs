@@ -439,6 +439,7 @@ internal static class PatrolSourceIntegrityTests
         requiredKeys = requiredKeys.Concat(new[] { "MFSF_HiddenTargetMarkers", "MFSF_HiddenTargetMarkersDesc" }).ToArray();
         requiredKeys = requiredKeys.Concat(new[] { "MFSF_PawnIndexCandidates" }).ToArray();
         requiredKeys = requiredKeys.Concat(new[] { "MFSF_MaskWorkBudget", "MFSF_MaskWorkBudgetDesc" }).ToArray();
+        requiredKeys = requiredKeys.Concat(new[] { "MFSF_SettingsWarnings", "MFSF_SettingsWarningsDesc", "MFSF_SettingsWarningsNone", "MFSF_WarnFogRequired", "MFSF_WarnConcealmentRequired", "MFSF_WarnSneakRequired", "MFSF_WarnCombatRequired", "MFSF_WarnNoMapScope", "MFSF_WarnSampleGap", "MFSF_WarnZeroDetection", "MFSF_WarnCrowFood", "MFSF_WarnCrowConsumption" }).ToArray();
         foreach (string key in requiredKeys)
         {
             Require(english.Contains("<" + key + ">"), "Missing English localization: " + key);

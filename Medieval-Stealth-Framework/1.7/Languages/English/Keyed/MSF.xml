@@ -251,4 +251,16 @@
   <MFSF_PawnIndexCandidates>Pawn spatial index entries per sample: {0}</MFSF_PawnIndexCandidates>
   <MFSF_MaskWorkBudget>Estimated mask work units per lane per tick: {0}</MFSF_MaskWorkBudget>
   <MFSF_MaskWorkBudgetDesc>Independent dirty, Pawn and facility lanes. Each allows one oversized first rebuild to avoid starvation. Lower values may delay sight updates. Not a millisecond ceiling.</MFSF_MaskWorkBudgetDesc>
+  <MFSF_SettingsWarnings>Settings consistency checks (advisory)</MFSF_SettingsWarnings>
+  <MFSF_SettingsWarningsDesc>No settings are changed automatically. Even without warnings, crowds, opacity backlogs and budgets can extend actual sampling intervals.</MFSF_SettingsWarningsDesc>
+  <MFSF_SettingsWarningsNone>No checked settings conflict detected; runtime acceptance is still required.</MFSF_SettingsWarningsNone>
+  <MFSF_WarnFogRequired>Pawn concealment and its extra filters require the tactical fog overlay.</MFSF_WarnFogRequired>
+  <MFSF_WarnConcealmentRequired>Damage text and target marker filtering require Pawn concealment.</MFSF_WarnConcealmentRequired>
+  <MFSF_WarnSneakRequired>NPC sneaking requires sneaking.</MFSF_WarnSneakRequired>
+  <MFSF_WarnCombatRequired>Existing-attack contact guards and lost-contact search require combat targeting.</MFSF_WarnCombatRequired>
+  <MFSF_WarnNoMapScope>All map scopes are disabled; the perception and fog core will not run on any map.</MFSF_WarnNoMapScope>
+  <MFSF_WarnSampleGap>Sample interval {0} is not less than contact max gap {1} ticks. Rotation or deferral may reset progress; review parameters. Leases are not extended automatically.</MFSF_WarnSampleGap>
+  <MFSF_WarnZeroDetection>Base detection rate is zero: ordinary accumulated discovery cannot complete; independent mechanisms such as close or direct contact may still confirm.</MFSF_WarnZeroDetection>
+  <MFSF_WarnCrowFood>Watchcrow towers are enabled but all food categories are disabled; replenishment may be unavailable.</MFSF_WarnCrowFood>
+  <MFSF_WarnCrowConsumption>Watchcrow daily nutrition consumption is zero; stored nutrition will not be consumed normally.</MFSF_WarnCrowConsumption>
 </LanguageData>
