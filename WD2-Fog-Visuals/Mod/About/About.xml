@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModMetaData>
+  <name>WD2 Fog Visuals - 战争迷雾显示优化</name>
+  <author>Allen</author>
+  <packageId>allen.wd2.fogvisuals</packageId>
+  <supportedVersions><li>1.7</li></supportedVersions>
+  <modDependencies>
+    <li><packageId>brrainz.harmony</packageId><displayName>Harmony</displayName></li>
+    <li><packageId>TSA.WorldDominationExperimental</packageId><displayName>World Domination 2.0</displayName></li>
+  </modDependencies>
+  <loadAfter><li>brrainz.harmony</li><li>TSA.WorldDominationExperimental</li></loadAfter>
+  <description>World Domination 2.0 visual-only fog options: no fill (default), light translucent or original. Retains discovery, selection restrictions, scouts and NPC intel. / 仅修改 WD2 世界地图迷雾绘制。默认无填色，另有轻度半透明和原版模式。保留发现、侦察、选择限制及 NPC 情报。</description>
+</ModMetaData>
