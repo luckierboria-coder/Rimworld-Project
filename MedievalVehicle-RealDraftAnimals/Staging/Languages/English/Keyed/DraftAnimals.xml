@@ -13,4 +13,5 @@
   <MVRDA_NoCandidates>No eligible unassigned draft animals.</MVRDA_NoCandidates>
   <MVRDA_RequestRejected>The draft animal request is no longer valid.</MVRDA_RequestRejected>
   <MVRDA_CaravanRequiresHitchedAnimals>Both draft animals must be properly hitched and able to pull before departure.</MVRDA_CaravanRequiresHitchedAnimals>
+  <MVRDA_DisembarkPassengers>Disembark passengers</MVRDA_DisembarkPassengers>
 </LanguageData>
