@@ -1,0 +1,23 @@
+name: RVTS upstream runtime smoke
+on:
+  push:
+    paths:
+      - 'RVTS/**'
+      - '.agents/skills/rimworld-*/**'
+      - '.github/workflows/rvts-smoke.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install pinned upstream
+        run: node RVTS/scripts/bootstrap.mjs
+      - name: Verify MCP server and actual reference lookup
+        run: node RVTS/scripts/smoke.mjs
