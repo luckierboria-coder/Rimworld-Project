@@ -38,6 +38,11 @@
 - 私有 CI run 49202520051 成功：5 个归档/迁移单元测试、4 张 PNG/RGBA 哈希校验、实际私有图像预览及 4 张参考图 brief 均通过。归档单元测试使用合成测试数据；真实源包的完整核验在本地完成，未在远端 CI 重复。生成器调用=false；美术验收=false。
 - 下一步：在同时具备原始 ZIP 文件访问及授权 Git 认证的环境中完成私有语料上传与远端回读；A3-T01 可用现有原木柱/晾晒架作为实际参考，但仍须证明生成器真实附图能力。T03 增加 DeepDrill 投影参考，须先通过 T01/T02，并补充可比的高耸建筑结构。不得将 GitHub 检索成功当作图像条件输入验证。
 
+## A3-T01 首轮绘图反馈
+- 已实际生成原木框架，用户对木杆材质初步认可并要求继续。未明确验收投影、整体风格或游戏适配，不进入批准库。
+- 实测 PNG 为 1536×1024 RGBA，82.43% 像素 alpha=0，最大 alpha=254；需复核前景透明度及目标画布。已目视检查合成预览，立柱连续。
+- 实际参考附图是否传至生成器仍无独立证据；不能判定 A1 完成。T02 经用户要求继续，作为诊断性局部编辑试验，不视为 T01 全面通过。只将横梁下移约一根立柱直径，保留其余结构、材质及投影。
+
 ---
 
 # Development status — 2026-12-14
@@ -79,3 +84,8 @@ Record commit/run evidence for each phase. Do not infer that a successful instal
 - Added private verify_transfer.py: validate every original against the plan before staging, reconstruct archives and compare candidate indexes; independently verify in an authorized checkout containing the complete corpus. The private README was synchronized bilingually and documents the migration entry point.
 - Private CI run 49202520051 succeeded: five archive/migration unit tests, four PNG/RGBA hash checks, actual private image previews and a four-reference brief passed. Archive unit tests used synthetic fixtures; full verification of genuine archives was performed locally, not repeated in remote CI. Generator invoked=false; art validated=false.
 - Next: complete private corpus upload and remote readback in an environment with both original ZIP access and authorized Git authentication. A3-T01 can use the existing actual log column/drying rack references, but actual generator image attachment must still be established. T03 adds DeepDrill for projection; first pass T01/T02 and supplement comparable tall-building structure. Never equate successful GitHub retrieval with verified image conditioning.
+
+## A3-T01 initial drawing feedback
+- A log frame was actually generated. The user tentatively accepted the log material and asked to continue. Projection, overall style and game integration have not been explicitly accepted; no promotion to the approved library.
+- Measured PNG: 1536×1024 RGBA, 82.43% alpha-zero pixels, maximum alpha 254. Foreground alpha and target canvas still require review. Composite preview visually shows continuous posts.
+- Actual reference attachments reaching the generator remain independently unverified; A1 is not complete. At the user's request T02 proceeds as a diagnostic local-edit trial, not proof that T01 fully passed. Lower only the crossbeam by about one post diameter while preserving the remaining structure, material and projection.

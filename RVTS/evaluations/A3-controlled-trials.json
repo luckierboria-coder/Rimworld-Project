@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "ready_not_run",
+  "status": "T01_generated_tentative_T02_diagnostic",
   "objective": "Prove end-to-end visual reference conditioning before returning to complex tower art; isolate material, geometry and projection.",
   "referenceSource": "authorized private catalog; actual image read required",
   "preflight": [
@@ -29,7 +29,8 @@
         "Original-like tonal transitions and sparse linework",
         "Target canvas/alpha",
         "User visual judgment"
-      ]
+      ],
+      "status": "tentative_material_feedback"
     },
     {
       "id": "A3-T02",
@@ -40,7 +41,9 @@
         "Only requested change",
         "No style drift",
         "User visual judgment"
-      ]
+      ],
+      "status": "diagnostic_authorized_not_yet_generated",
+      "diagnosticScope": "Lower only crossbeam by about one post diameter. Full T01 visual approval remains a gate for formal progression."
     },
     {
       "id": "A3-T03",
