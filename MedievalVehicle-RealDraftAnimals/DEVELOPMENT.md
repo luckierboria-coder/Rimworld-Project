@@ -1,5 +1,5 @@
 # MedievalVehicle — Real Draft Animals 1.7 (MVRDA)
-状态 / Status: M5.1 测试候选已构建；用户批准临时旧贴图版已本地打包、完整性通过，M5.2 游戏验收待执行。正式美术延期。 / M5.1 test candidate built; user-approved temporary legacy-art variant packaged locally and integrity-checked, M5.2 runtime acceptance pending. Final art deferred.
+状态 / Status: M5.2 实机验收待执行；HorseCal01 经用户选定为马车绘制基线，已同步到主线 XML。暂用旧贴图，停止连接件重绘试验。 / M5.2 gameplay acceptance pending; HorseCal01 selected by user as horse-cart rendering baseline and synchronized to main XML. Retain legacy textures temporarily; stop hitch-art experiments.
 ## User requirements
 - Joint compatibility patch for RimWorld 1.7, current Vehicle Framework, current installed RX97 Medieval Vehicle: Cammel; keep separate from upstream mods. Chinese/English.
 - Selecting a draft animal only schedules work; colonist must physically reach it, rope/lead it to the cart and perform a timed hitch job. No remote instant attachment. Interrupted jobs must not complete the attachment.
@@ -248,3 +248,15 @@ User rejected generated east-view sample for poor quality and mismatch with orig
 - Provisional X,Z (Y=0; default layer 3): N left (-0.60,2.10), right (0.60,2.10); E left (1.50,0.30) layerEast=3, right (1.50,-0.80) layerEast=4; S left (0.55,-1.95), right (-0.55,-1.95); W left (-1.50,-0.80) layerWest=4, right (-1.50,0.30) layerWest=3.
 - Produced and visually inspected MVRDA-PawnRenderer-HorseCart-HorseCal01.png, 12 panels (empty/left-only/two horses × four directions). Removes prior north rear-body collision in this approximation and orders near horse above far horse. Old short shafts/yoke, individual draw size, tint and posture remain unverified in-game; no claim of actual harness alignment. Yak cart not calibrated.
 - Local candidate MVRDA-0.2.0-alpha-GAMEPLAY-TEST-LegacyArt-HorseCal01.zip, 673671 bytes, SHA256 333ca26665442ba23534654bf10b8d4ad16f2510d11f79ee1595bfeef39322c7. ZIP CRC passes; only two horse-cart pawnRenderer offset/side-layer fields and test notes changed versus legacy-art candidate. All other files byte-identical; XML identical after removal of the two renderers. DLL, 14 legacy textures, yak cart and other gameplay unchanged. No third-party art or ZIP uploaded to public Git. Formal Staging offsets retained pending user visual feedback and real game check; M5.2 gameplay tests remain unexecuted.
+
+## HorseCal01 基线冻结 / HorseCal01 baseline freeze (2026-12-14)
+
+**中文**
+- 用户明确选定 HorseCal01 为基线，停止后续连接件重绘试验。南北图直接旋转方案及两次新生成车体/连接件草稿均不采用，不将其纳入安装包或正式素材库。
+- 主线 Staging/Patches/RealDraftAnimals.xml 提交 54a9eae951087c6eefc3ec977baa0066c427303e：将 HorseCal01 的马车两个 pawnRenderer 的四向偏移和东西向 layer 同步到权威 XML。反向替换验证除这两个 renderer 块外原文件完全一致；读回确认20项 XML 操作和原牦牛车参数未变。无 C#、贴图或玩法修改。
+- 当前可用测试基线仍为 MVRDA-0.2.0-alpha-GAMEPLAY-TEST-LegacyArt-HorseCal01.zip（见上一检查点的哈希）；不重复打包，不使用被拒绝图。用户认可的是离线校准基线，并非实际游戏绘制验收。正式 RVTS 贴图暂缓，牦牛车保持原参数。下一阶段继续 M5.2 核心玩法及实机绘制测试。历史文档全文双语仍待补齐。
+
+**English**
+- User explicitly selected HorseCal01 as baseline and stopped further hitch-art redraw experiments. Reject direct rotation of north/south sprites and both generated cart/hitch drafts; do not include them in packages or the approved art library.
+- Main Staging/Patches/RealDraftAnimals.xml commit 54a9eae951087c6eefc3ec977baa0066c427303e synchronizes HorseCal01 cardinal offsets and east/west layers in the two horse-cart pawnRenderer blocks into authoritative XML. Reverse-substitution check establishes the rest of the original file is unchanged; readback confirms 20 XML operations and unchanged yak-cart parameters. No C#, texture or gameplay changes.
+- Current test baseline remains MVRDA-0.2.0-alpha-GAMEPLAY-TEST-LegacyArt-HorseCal01.zip (hash in preceding checkpoint); no duplicate packaging or rejected artwork. User acceptance applies to offline calibration baseline, not actual in-game rendering. Final RVTS art deferred, yak-cart parameters unchanged. Next resume M5.2 core gameplay and in-game render testing. Full historical bilingual backfill remains outstanding.
