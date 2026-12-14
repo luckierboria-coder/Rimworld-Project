@@ -10,6 +10,7 @@
     <Compile Include="../../Source/Core/SightMaskBuilder.cs" Link="SightMaskBuilder.cs" />
     <Compile Include="../../Source/Core/MapSightRegistry.cs" Link="MapSightRegistry.cs" />
     <Compile Include="../../Source/Core/MaskWorkBudget.cs" Link="MaskWorkBudget.cs" />
+    <Compile Include="../../Source/Core/PendingOpacityQueue.cs" Link="PendingOpacityQueue.cs" />
     <Compile Include="../../Source/Core/LocalPawnIndex.cs" Link="LocalPawnIndex.cs" />
     <Compile Include="../../Source/Core/ContactBook.cs" Link="ContactBook.cs" />
     <Compile Include="../../Source/Core/StealthVisibilityPolicy.cs" Link="StealthVisibilityPolicy.cs" />

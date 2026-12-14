@@ -24,7 +24,7 @@ namespace MedievalStealth
 
         internal string PerformanceReport(int now) => "map=" + map.uniqueID + " size=" + map.Size.x + "x" + map.Size.z +
             " sources=" + (registry?.SourceCount ?? 0) + " dirtyMasks=" + (registry?.PendingOpacityRefreshes ?? 0) +
-            " pendingCells=" + pendingCells.Count + " observers=" + contactBooks.Count + " facilities=" + facilities.Count + "\n" + diagnostics.Report(now);
+            " pendingCells=" + (pendingCells?.Count ?? 0) + " observers=" + contactBooks.Count + " facilities=" + facilities.Count + "\n" + diagnostics.Report(now);
         internal void ResetPerformance(int now) => diagnostics.Reset(now);
         internal void SetPerformanceEnabled(bool enabled, int now) => diagnostics.SetEnabled(enabled, now);
         private MSFTacticalFogRenderer fogRenderer;
@@ -42,8 +42,12 @@ namespace MedievalStealth
         private bool explorationInitialized, explorationReady;
         private readonly List<Pawn> registered = new List<Pawn>();
         private readonly Dictionary<int, int> slots = new Dictionary<int, int>();
-        private readonly Queue<int> pendingCells = new Queue<int>();
-        private readonly HashSet<int> queuedCells = new HashSet<int>();
+        private PendingOpacityQueue pendingCells;
+        private PendingOpacityQueue PendingOpacity =>
+            pendingCells ??= new PendingOpacityQueue(map.Size.x, map.Size.z);
+
+        private bool HasPendingOpacity(IntVec3 origin, int radius) =>
+            pendingCells != null && pendingCells.Overlaps(origin.x, origin.z, radius);
 
         private readonly NpcSneakController npcSneak;
         private readonly MSFNoiseController noise;
@@ -150,7 +154,7 @@ namespace MedievalStealth
             if (!MedievalStealthMod.Config.Enabled || !InBounds(cell)) return;
             if (registry == null && (initialOpacity == null || Index(cell) >= initCursor)) return;
             int index = Index(cell);
-            if (queuedCells.Add(index)) pendingCells.Enqueue(index);
+            PendingOpacity.Enqueue(index);
         }
 
         internal void WithdrawPawn(Pawn pawn)
@@ -232,7 +236,7 @@ namespace MedievalStealth
             if (state.Penetrates && (CellIsHardOpaque(origin) || CellIsHardOpaque(cell))) return false;
             // During queued geometry changes fail closed rather than exposing a
             // stale facility mask. No additional per-target raycasting.
-            return pendingCells.Count == 0 &&
+            return !HasPendingOpacity(origin, state.Radius) &&
                 registry.HasCurrentMask(state.Source.thingIDNumber, state.FactionId, origin.x, origin.z,
                     state.Radius, state.Penetrates) &&
                 registry.SourceSees(state.Source.thingIDNumber, origin.x, origin.z, -1, Index(cell));
@@ -283,6 +287,11 @@ namespace MedievalStealth
                 }
                 if (state.LastSample >= 0 && (long)now - state.LastSample < Mathf.Clamp(config.UpdateIntervalTicks, 1, 600))
                     continue;
+                if (HasPendingOpacity(source.Position, state.Radius))
+                {
+                    diagnostics.Add(PerfCounter.OpacityContactDeferrals);
+                    continue;
+                }
                 state.LastSample = now;
                 int maxAge = Mathf.Clamp(config.ContactMaxGapTicks, 1, 3600);
                 int maxContacts = Mathf.Clamp(config.MaxContactsPerObserver, 1, 1024);
@@ -639,10 +648,9 @@ namespace MedievalStealth
 
         private void DrainChangedCells(int budget)
         {
-            for (int i = 0; i < budget && pendingCells.Count > 0; i++)
+            for (int i = 0; i < budget && pendingCells != null && pendingCells.Count > 0; i++)
             {
                 int index = pendingCells.Dequeue();
-                queuedCells.Remove(index);
                 var cell = Cell(index);
                 registry.SetOpaque(cell.x, cell.z, CellIsOpaque(cell));
                 registry.SetHardOpaque(cell.x, cell.z, CellIsHardOpaque(cell));
@@ -818,6 +826,11 @@ namespace MedievalStealth
             }
             if (state.LastSample >= 0 && (long)now - state.LastSample < Mathf.Clamp(config.UpdateIntervalTicks, 1, 600))
                 return;
+            if (HasPendingOpacity(observer.Position, radius))
+            {
+                diagnostics.Add(PerfCounter.OpacityContactDeferrals);
+                return;
+            }
             using var timing = diagnostics.Measure(PerfPhase.PawnContacts);
             state.LastSample = now;
             int memory = Mathf.Clamp(config.KnowledgeMemoryTicks, 0, 60000);
@@ -1004,7 +1017,7 @@ namespace MedievalStealth
             // Pending changes elsewhere must not globally veto combat. A queue
             // backlog instead requires live LOS for this specific confirmed pair.
             int maskRadius = Mathf.CeilToInt(range);
-            if (pendingCells.Count == 0 &&
+            if (!HasPendingOpacity(origin, maskRadius) &&
                 registry.HasCurrentMask(observer.thingIDNumber, observer.Faction.loadID,
                     origin.x, origin.z, maskRadius, false, sector, halfAngle,
                     Mathf.Clamp(config.CloseSightRadius, 0, maskRadius)) &&
@@ -1175,8 +1188,7 @@ namespace MedievalStealth
             initCursor = pawnCursor = cleanupCursor = auditCursor = 0;
             registered.Clear();
             slots.Clear();
-            pendingCells.Clear();
-            queuedCells.Clear();
+            pendingCells?.Clear();
         }
     }
 }

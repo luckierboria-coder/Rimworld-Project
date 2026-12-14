@@ -177,3 +177,5 @@ WitnessHintTests.Run();
 OpacityIndexTests.Run();
 
 MaskWorkBudgetTests.Run();
+
+PendingOpacityTests.Run();

@@ -263,6 +263,15 @@ internal static class PatrolSourceIntegrityTests
             !sightComponent.Contains("return UpsertFacility(source, radius, penetrateWalls);") &&
             sightRegistry.Contains("else if (!TryUpsert") && sightRegistry.Contains("budget.TrySpend(cost)"),
             "All runtime mask builds must use independent bounded lanes and preserve deferred cursors.");
+        Require(sightComponent.Contains("PendingOpacity.Enqueue(index)") &&
+            sightComponent.Contains("pendingCells?.Clear()") &&
+            sightComponent.Contains("HasPendingOpacity(observer.Position, radius)") &&
+            sightComponent.Contains("HasPendingOpacity(source.Position, state.Radius)") &&
+            sightComponent.Contains("!HasPendingOpacity(origin, state.Radius)") &&
+            sightComponent.Contains("!HasPendingOpacity(origin, maskRadius)") &&
+            !sightComponent.Contains("pendingCells.Count == 0") &&
+            !sightComponent.Contains("queuedCells"),
+            "Pending opacity must be coalesced, local and defer samples without turning uncertain geometry into contact loss.");
         string localIndex = Read(root, "Medieval-Stealth-Framework/Source/Core/LocalPawnIndex.cs");
         Require(localIndex.Contains("QueryRotating") && localIndex.Contains("examined < maxExamined") &&
             localIndex.Contains("visitedBuckets < limit") && localIndex.Contains("output.Count < maxResults") &&
