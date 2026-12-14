@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <MVRDA_Left>左侧</MVRDA_Left>
+  <MVRDA_Right>右侧</MVRDA_Right>
+  <MVRDA_PendingHitch>{0}：上挽 {1}（等待工作）</MVRDA_PendingHitch>
+  <MVRDA_PendingUnhitch>{0}：卸挽 {1}（等待工作）</MVRDA_PendingUnhitch>
+  <MVRDA_CancelDesc>取消此工作申请，不会改变已完成的上挽状态。</MVRDA_CancelDesc>
+  <MVRDA_Select>{0}：选择役畜</MVRDA_Select>
+  <MVRDA_Unhitch>{0}：卸挽 {1}</MVRDA_Unhitch>
+  <MVRDA_SelectDesc>选择役畜后，由驯兽人员将其牵引至车辆旁并完成上挽工作。</MVRDA_SelectDesc>
+  <MVRDA_UnhitchDesc>安排驯兽人员前往车辆旁解除挽具。</MVRDA_UnhitchDesc>
+  <MVRDA_StopFirst>请先停车。</MVRDA_StopFirst>
+  <MVRDA_NoCandidates>没有符合条件且未分配的役畜。</MVRDA_NoCandidates>
+  <MVRDA_RequestRejected>役畜工作申请已失效。</MVRDA_RequestRejected>
+  <MVRDA_CaravanRequiresHitchedAnimals>出发前必须为两头合格且能够牵引的役畜完成上挽。</MVRDA_CaravanRequiresHitchedAnimals>
+</LanguageData>
