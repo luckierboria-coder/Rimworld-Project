@@ -1,5 +1,5 @@
 # M3.T — RX97 source-derived texture remake
-Status: source preparation / art pending. User decision 2026-12-14 supersedes M3.1/M3.2 legacy-clean-art reuse. Old clean textures are rejected as art inputs, not merely retouched.
+Status: art work deferred to a specialist drawing skill. User explicitly rejected the first generated east-view preview on 2026-12-14 for failing to match RX97 original style. Do not use that preview or the old clean art. Main gameplay development continues independently.
 ## Mandatory source and dependencies
 - Use original RX97 Medieval Vehicle: Cammel archive 3040815967.zip, SHA256 5d87bc13e08f546547976d3ea11a71730ca4690a1da8dfff6d528d7437e47c79, author RangelX97, packageId RX97.Medieval.Cart.Cammel, as the artwork base. Runtime patch requires RX97 and SmashPhil.VehicleFramework (plus Harmony for our code), loads after RX97. No stand-alone recreated vehicle defs or replacement of original mod. Do not publish third-party derived artwork until permissions established.
 - Source paths: Textures/Things/RX97_HorseCart/RX97_HorseCart*.png and Textures/Things/RX97_YackCart/RX97_YackCart*.png. Original cargo layer files under RX97_HorseCartLayer and RX97_YackCartLayer. No legacy clean graphics or contact-sheet upscaling as source.
