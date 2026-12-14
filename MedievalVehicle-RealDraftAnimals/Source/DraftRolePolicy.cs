@@ -51,12 +51,11 @@ internal static class DraftRolePolicy
             !animal.health.capacities.CapableOf(PawnCapacityDefOf.Consciousness))
             return false;
 
-        // Already hitched local animals cannot pull on an empty food need
-        // or while exhausted. Read existing levels only. Permit hitching an
-        // exhausted candidate, so it can be fed/rested at the stationary cart.
-        // World movement/rest gating is deferred until M4: VF MovingNow itself
-        // depends on CanMoveFinal, so avoid a premature circular rest policy.
-        if (handler.vehicle.Spawned && DraftRoleTransfer.IsHeldBy(handler, animal))
+        // Held animals cannot pull on an empty food need or while exhausted
+        // on either map. Read levels only: do not query rest/movement state,
+        // since VF MovingNow depends on CanMoveFinal and role eligibility.
+        // Permit hitching an exhausted candidate for feeding/rest.
+        if (DraftRoleTransfer.IsHeldBy(handler, animal))
         {
             if (animal.needs?.food is Need_Food food && food.CurLevel <= 0f)
                 return false;
