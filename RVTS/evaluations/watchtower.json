@@ -1,6 +1,6 @@
 {
   "id": "MFSF-WATCHTOWER-01",
-  "status": "pending",
+  "status": "rejected_new_user_reference_reviewed_generation_paused",
   "user_requirements": {
     "footprint": [
       3,
@@ -27,5 +27,10 @@
     "user visual approval",
     "in-game pawn and draw layer verification"
   ],
-  "previous_outputs": "rejected or tentative; none game verified"
+  "previous_outputs": "rejected or tentative; none game verified",
+  "latestReview": {
+    "result": "both drafts rejected",
+    "newReference": "user-selected third-party stone tower; private reference record",
+    "next": "use new reference for style and projection, independently verify material and tall render geometry; pause generation at user request"
+  }
 }

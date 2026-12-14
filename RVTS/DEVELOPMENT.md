@@ -43,6 +43,11 @@
 - 实测 PNG 为 1536×1024 RGBA，82.43% 像素 alpha=0，最大 alpha=254；需复核前景透明度及目标画布。已目视检查合成预览，立柱连续。
 - 实际参考附图是否传至生成器仍无独立证据；不能判定 A1 完成。T02 经用户要求继续，作为诊断性局部编辑试验，不视为 T01 全面通过。只将横梁下移约一根立柱直径，保留其余结构、材质及投影。
 
+## A4 视觉回归反馈 — 2026-12-14
+- 两张 MFSF 塔草稿均被用户拒绝；未验收 A4，不进入正样本库。用户提供一张明确喜爱的第三方石塔贴图作为新首选风格及投影参考。实际已读 ZIP、PNG 和图形补丁，源文件及精确反馈记录在私有范围，图片本体尚未入 Git。
+- 新参考观察：清晰的粗黑外轮廓、硬边色块、有限明暗层次、规则重复构件、可读的顶部和高耸正面；避免此前柔化的三维渲染与复杂木纹。此为塔类别观察，不是全局风格规则，石材亦不自动替代用户原有材质需求。
+- 参考的图形绘制高度及偏移与现有 MFSF 3×3 drawSize 不同；应独立审核占地、绘制尺寸、偏移、Pawn 遮挡，不直接改 Def。按用户要求暂停生成，下一轮以真实新参考为优先，实际生成器附图能力仍需验证。
+
 ---
 
 # Development status — 2026-12-14
@@ -89,3 +94,8 @@ Record commit/run evidence for each phase. Do not infer that a successful instal
 - A log frame was actually generated. The user tentatively accepted the log material and asked to continue. Projection, overall style and game integration have not been explicitly accepted; no promotion to the approved library.
 - Measured PNG: 1536×1024 RGBA, 82.43% alpha-zero pixels, maximum alpha 254. Foreground alpha and target canvas still require review. Composite preview visually shows continuous posts.
 - Actual reference attachments reaching the generator remain independently unverified; A1 is not complete. At the user's request T02 proceeds as a diagnostic local-edit trial, not proof that T01 fully passed. Lower only the crossbeam by about one post diameter while preserving the remaining structure, material and projection.
+
+## A4 visual regression feedback — 2026-12-14
+- Both MFSF tower drafts were rejected by the user; A4 is not accepted and neither draft enters the positive library. The user provided a favored third-party stone tower sprite as the new primary style and projection reference. The ZIP, PNG and graphic patch were read; exact source and feedback metadata are recorded privately, but image bytes are not yet in Git.
+- New reference observations: clear thick black exterior contour, hard-edged color blocks, limited tonal layers, regular repeated elements, a readable top and tall front face; avoid the previous softened 3D rendering and elaborate wood grain. These observations apply to towers, not universal style rules; stone does not automatically replace the original material requirement.
+- Reference render height and offset differ from the current MFSF 3×3 drawSize; independently review footprint, draw size, offset and Pawn occlusion rather than directly changing Defs. Pause generation at the user's request; prioritize the actual new reference in the next trial, and verify actual generator image attachment capability.
