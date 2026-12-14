@@ -1,6 +1,8 @@
 # Rimworld-Project
 Personal Rimworld Game Project
 
+**游戏项目分类入口：[GAME-PROJECTS.md](GAME-PROJECTS.md)** — RimWorld 现有项目与 Starfield 跨仓库导航。保留现有目录和构建，未执行物理迁移。通用软件见 [General-Projects](https://github.com/luckierboria-coder/General-Projects)。
+
 ## Mods / Projects
 
 - [Mrd Bedless Lovin — RimWorld 1.5 Backport](./Mrd-Bedless-Lovin-1.5-Backport/) — RimWorld 1.5 backport with English / Simplified Chinese localization, source code and local build script.
