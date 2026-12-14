@@ -46,10 +46,12 @@
         <pawnRenderer>
           <showBody>true</showBody>
           <layer>3</layer>
-          <drawOffsetNorth>(-0.45,0,1.35)</drawOffsetNorth>
-          <drawOffsetEast>(1.35,0,0.95)</drawOffsetEast>
-          <drawOffsetSouth>(0.45,0,-1.35)</drawOffsetSouth>
-          <drawOffsetWest>(-1.35,0,0.05)</drawOffsetWest>
+          <layerEast>3</layerEast>
+          <layerWest>4</layerWest>
+          <drawOffsetNorth>(-0.60,0,2.10)</drawOffsetNorth>
+          <drawOffsetEast>(1.50,0,0.30)</drawOffsetEast>
+          <drawOffsetSouth>(0.55,0,-1.95)</drawOffsetSouth>
+          <drawOffsetWest>(-1.50,0,-0.80)</drawOffsetWest>
         </pawnRenderer>
       </li>
       <li>
@@ -63,10 +65,12 @@
         <pawnRenderer>
           <showBody>true</showBody>
           <layer>3</layer>
-          <drawOffsetNorth>(0.45,0,1.35)</drawOffsetNorth>
-          <drawOffsetEast>(1.35,0,0.05)</drawOffsetEast>
-          <drawOffsetSouth>(-0.45,0,-1.35)</drawOffsetSouth>
-          <drawOffsetWest>(-1.35,0,0.95)</drawOffsetWest>
+          <layerEast>4</layerEast>
+          <layerWest>3</layerWest>
+          <drawOffsetNorth>(0.60,0,2.10)</drawOffsetNorth>
+          <drawOffsetEast>(1.50,0,-0.80)</drawOffsetEast>
+          <drawOffsetSouth>(-0.55,0,-1.95)</drawOffsetSouth>
+          <drawOffsetWest>(-1.50,0,0.30)</drawOffsetWest>
         </pawnRenderer>
       </li>
     </value>
