@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModMetaData>
+  <name>DBH Animal Portable Water</name>
+  <author>Allen</author>
+  <packageId>Allen.DBH.AnimalPortableWater</packageId>
+  <supportedVersions><li>1.7</li></supportedVersions>
+  <modVersion>0.1.0</modVersion>
+  <modDependencies>
+    <li><packageId>brrainz.harmony</packageId><displayName>Harmony</displayName></li>
+    <li><packageId>Dubwise.DubsBadHygiene</packageId><displayName>Dubs Bad Hygiene</displayName><steamWorkshopUrl>steam://url/CommunityFilePage/836308268</steamWorkshopUrl></li>
+  </modDependencies>
+  <loadAfter><li>brrainz.harmony</li><li>Dubwise.DubsBadHygiene</li></loadAfter>
+  <description>Animals can drink carried DBH water when thirsty, including shared ordinary caravan inventory. No new water items or needs.
+动物随身饮水补丁：口渴时饮用背包中的 DBH 水，世界远行队可共享成员携带的水。不增加新物品或需求。</description>
+</ModMetaData>
