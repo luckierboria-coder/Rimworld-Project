@@ -14,4 +14,5 @@
   <MVRDA_RequestRejected>The draft animal request is no longer valid.</MVRDA_RequestRejected>
   <MVRDA_CaravanRequiresHitchedAnimals>Both draft animals must be properly hitched and able to pull before departure.</MVRDA_CaravanRequiresHitchedAnimals>
   <MVRDA_DisembarkPassengers>Disembark passengers</MVRDA_DisembarkPassengers>
+  <MVRDA_FormationNeedsTeamAndDriver>Before forming the caravan, hitch both able draft animals, assign a driver, and finish or cancel pending unhitch work. Attached animals must travel with their cart.</MVRDA_FormationNeedsTeamAndDriver>
 </LanguageData>
