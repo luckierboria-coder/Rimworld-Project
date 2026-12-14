@@ -14,6 +14,8 @@ internal static class DraftRolePolicy
     internal const string LeftRoleKey = "MVRDA_DraftAnimalLeft";
     internal const string RightRoleKey = "MVRDA_DraftAnimalRight";
     internal const float MinimumBodySize = 1f;
+    // Provisional exhaustion cutoff, not a second stamina system.
+    internal const float ExhaustedRestLevel = 0.05f;
 
     internal static bool IsTargetCart(VehiclePawn vehicle)
     {
@@ -44,9 +46,25 @@ internal static class DraftRolePolicy
             animal.Faction != handler.vehicle.Faction)
             return false;
 
-        return animal.health != null &&
-            animal.health.capacities.CapableOf(PawnCapacityDefOf.Moving) &&
-            animal.health.capacities.CapableOf(PawnCapacityDefOf.Consciousness);
+        if (animal.health == null ||
+            !animal.health.capacities.CapableOf(PawnCapacityDefOf.Moving) ||
+            !animal.health.capacities.CapableOf(PawnCapacityDefOf.Consciousness))
+            return false;
+
+        // Already hitched local animals cannot pull on an empty food need
+        // or while exhausted. Read existing levels only. Permit hitching an
+        // exhausted candidate, so it can be fed/rested at the stationary cart.
+        // World movement/rest gating is deferred until M4: VF MovingNow itself
+        // depends on CanMoveFinal, so avoid a premature circular rest policy.
+        if (handler.vehicle.Spawned && DraftRoleTransfer.IsHeldBy(handler, animal))
+        {
+            if (animal.needs?.food is Need_Food food && food.CurLevel <= 0f)
+                return false;
+            if (animal.needs?.rest is Need_Rest rest &&
+                rest.CurLevelPercentage <= ExhaustedRestLevel)
+                return false;
+        }
+        return true;
     }
 
     // Only for explicit hitch requests / handler jobs. No scanning or side effects.
