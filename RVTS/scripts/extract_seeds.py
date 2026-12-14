@@ -1,7 +1,35 @@
 """Extract verified reference candidates from user-owned archives, not a positive gallery."""
-import argparse, hashlib, io, json, zipfile
+import argparse, hashlib, io, json, zipfile, struct, zlib, ctypes, ctypes.util
 from pathlib import Path
 from PIL import Image
+
+def read_vanilla(archive, member):
+    try:
+        return archive.read(member)
+    except NotImplementedError:
+        info=archive.getinfo(member)
+        if info.compress_type!=93:
+            raise
+    name=ctypes.util.find_library("zstd")
+    if not name:
+        raise RuntimeError("ZIP Zstandard: use Python 3.14+ or install libzstd")
+    lib=ctypes.CDLL(name)
+    lib.ZSTD_decompress.argtypes=[ctypes.c_void_p,ctypes.c_size_t,ctypes.c_void_p,ctypes.c_size_t]
+    lib.ZSTD_decompress.restype=ctypes.c_size_t
+    lib.ZSTD_isError.argtypes=[ctypes.c_size_t]
+    lib.ZSTD_isError.restype=ctypes.c_uint
+    with open(archive.filename,"rb") as f:
+        f.seek(info.header_offset)
+        header=f.read(30)
+        if header[:4]!=b"PK\\x03\\x04": raise ValueError("Invalid ZIP header")
+        n,e=struct.unpack_from("<HH",header,26)
+        f.seek(n+e,1)
+        packed=f.read(info.compress_size)
+    out=ctypes.create_string_buffer(info.file_size)
+    size=lib.ZSTD_decompress(out,info.file_size,packed,len(packed))
+    if lib.ZSTD_isError(size) or size!=info.file_size or zlib.crc32(out.raw)!=info.CRC:
+        raise ValueError("ZIP decompression validation failed")
+    return out.raw
 
 def main():
     p=argparse.ArgumentParser()
@@ -20,7 +48,7 @@ def main():
         for s in seeds:
             archive=vanilla if s["source"]=="vanilla" else textures
             member=s["path"] if s["source"]=="vanilla" else "Textures/"+s["path"]
-            raw=archive.read(member)
+            raw=read_vanilla(archive,member) if s["source"]=="vanilla" else archive.read(member)
             if hashlib.sha256(raw).hexdigest()!=s["sha256"]:
                 raise ValueError("Source hash mismatch: "+member)
             out=dest/(s["source"]+"-"+Path(s["path"]).name.removesuffix(".dds").removesuffix(".png").removesuffix(".psd")+".png")
