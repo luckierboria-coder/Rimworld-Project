@@ -1,5 +1,5 @@
 # MedievalVehicle — Real Draft Animals 1.7 (MVRDA)
-Status / 状态: M3.4–M4.2 compile-only PASS (RW1.7.5028/VF1.7.2563); M4.3 next. No runtime activation or installable mod. Art deferred. / M3.4–M4.2 编译通过；下一阶段 M4.3。尚未激活或游戏验证，无可安装版本，美术延期。
+状态 / Status: M3.4–M4.2 编译通过；M4.3 所有权与存档请求清理源码已提交，待编译。未激活、未进行游戏验证，无可安装版本；美术延期。 / M3.4–M4.2 compile-only PASS; M4.3 ownership and save-request cleanup committed, compilation pending. No runtime activation, game validation or installable mod; art deferred.
 ## User requirements
 - Joint compatibility patch for RimWorld 1.7, current Vehicle Framework, current installed RX97 Medieval Vehicle: Cammel; keep separate from upstream mods. Chinese/English.
 - Selecting a draft animal only schedules work; colonist must physically reach it, rope/lead it to the cart and perform a timed hitch job. No remote instant attachment. Interrupted jobs must not complete the attachment.
@@ -152,3 +152,19 @@ User rejected generated east-view sample for poor quality and mismatch with orig
 - Read root AGENTS.md, GAME-PROJECTS.md and General-Projects/PROJECT-MANAGEMENT.md v1.1. Checked historical branch medieval-real-draft-animals-v01 (23f927edc1927255bb378ced337c9e88e54712cf, 2026-09-01, 1.5 private holder architecture). Sole active development location remains Rimworld-Project/main/MedievalVehicle-RealDraftAnimals; do not merge old branch or alter shared CI.
 - Historical sections of this file are predominantly English; full bilingual migration remains incomplete. From this checkpoint new entries are synchronized in both languages, with gradual backfill of old documentation; this entry is not evidence of full translation.
 - Next M4.3: audit actual ownership transitions and special caravan paths; preserve native VF holder without duplicated registration/ticking. Art remains delegated to specialist skill; no new drawing task.
+
+## M4.3A 所有权与转换审计 / Ownership and transition audit (2026-12-14)
+
+**中文**
+- 复核 VF develop 68a297416fdc0ee6137e8080baed64dd1054058d：CaravanHelper.ExitMapAndCreateVehicleCaravan 排除车内 Pawn，仅对顶层 caravan.pawns 执行 WorldPawns 注册；MakeVehicleCaravan 通过 VehicleFilter.FilterOutPassengers 排除已随所选车辆携带的成员；EnterMapUtilityVehicles.SpawnCaravanPawns 只生成顶层成员。普通远行往返应保留原役畜容器；不另建转换容器、复制 Pawn 或手动补注册 WorldPawn。仅源码审计，尚未证明真实往返成功。
+- 发现隐式 TryAddPawn(Pawn) 在普通岗位检查之前把动物直接转移到货舱，绕过双参数岗位保护。aec2bb0f007d38580228bb3dede7de090386708e 新增针对已上挽役畜的隐式上车保护：本车重复调用按实际所有权返回成功，不执行转移；其他车辆返回失败。5b1bbc3f0653b5f861e2813b75a4532c124939cb 接入集中注册器（共20个绑定）。普通动物与其他岗位保持原样。尚未覆盖全部直接货舱调用及世界交易/拆分路径，仍需验证。
+- 74ed60530fbf82fa3b39ebedf1535cb582785811：世界地图休息状态使用 VF 原生 GetVehicleCaravan() 获取车辆所属远行队，而不猜测直接 ParentHolder 类型；实际编译及运行待验证。
+- 321431556aaf9f55a06cc1ed2ccab3a0db49b092、4ebc879d91efb7a90fedbfbb03283378b90d89e3：仅在选中车辆显示 UI 和保存游戏时清理已失效的请求（役畜死亡、离开地图、岗位已被占用、已卸挽等）；临时受伤、睡眠或远行队组建本身不触发此清理。地图工作扫描期间不修改索引，不增加全局 Tick。保存时只遍历待处理申请；已完成的上挽状态仍由 VF 保存。
+- 尚未运行 Harmony、真实游戏或 TPS 测试。下一步核对编译，准备 M4.3B/M5 的实际往返、保存恢复、远行队拆分及需求测试。禁止安装当前仅编译 DLL；不得添加被拒绝的贴图。旧文档全文双语补齐仍待完成。
+
+**English**
+- Rechecked VF develop 68a297416fdc0ee6137e8080baed64dd1054058d: CaravanHelper.ExitMapAndCreateVehicleCaravan excludes aboard pawns and registers only top-level caravan.pawns with WorldPawns; MakeVehicleCaravan uses VehicleFilter.FilterOutPassengers to exclude members carried by selected vehicles; EnterMapUtilityVehicles.SpawnCaravanPawns spawns only top-level members. Normal round trips should preserve the original animal holder; no new transition holder, Pawn duplication or manual WorldPawn registration. Source audit only, not evidence of a successful real round trip.
+- Found implicit TryAddPawn(Pawn) routes animals directly into cargo before ordinary role checks, bypassing the explicit two-argument boarding guard. aec2bb0f007d38580228bb3dede7de090386708e guards already-hitched animals: repeated boarding into the same cart succeeds only according to actual ownership without transfer; other vehicles return false. 5b1bbc3f0653b5f861e2813b75a4532c124939cb binds this in the centralized installer (20 bindings total). Ordinary animals and other roles remain unchanged. Not all direct cargo callers or world trade/split paths are covered; verification remains necessary.
+- 74ed60530fbf82fa3b39ebedf1535cb582785811: resolve the vehicle's caravan for world rest via native VF GetVehicleCaravan() rather than assuming direct ParentHolder type; compile and runtime verification pending.
+- 321431556aaf9f55a06cc1ed2ccab3a0db49b092, 4ebc879d91efb7a90fedbfbb03283378b90d89e3: prune terminally invalid requests only during selected-cart UI and saving (animal dead, left map, slot filled, already released, etc.); temporary injury, sleep or caravan formation alone does not trigger this pruning. No index mutation during map work scanning, no global tick. Saving visits pending requests only; completed hitch state remains owned and serialized by VF.
+- No Harmony execution, real gameplay or TPS tests. Next verify compilation and prepare M4.3B/M5 real round-trip, save recovery, caravan split and needs tests. Do not install current compile-only DLL or add rejected artwork. Full bilingual backfill of historical documents remains outstanding.
