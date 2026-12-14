@@ -1,0 +1,50 @@
+name: MVRDA RW1.7 compile-only
+on:
+  push:
+    paths:
+      - 'MedievalVehicle-RealDraftAnimals/Source/**'
+      - '.github/workflows/build-mvrda-rw17.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compile:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-rw17-dotnet
+      - name: Obtain upstream VF compile references
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $upstream = 'SmashPhil/Vehicle-Framework'
+          $sha = '68a297416fdc0ee6137e8080baed64dd1054058d'
+          $runId = 49078398271
+          $artifactId = 16661162108
+          $run = gh api "repos/$upstream/actions/runs/$runId" | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or $run.head_sha -ne $sha -or $run.conclusion -ne 'success') { throw 'Unable to establish upstream build provenance' }
+          $dir = Join-Path $env:RUNNER_TEMP 'mvrda-vf'
+          New-Item -ItemType Directory -Path $dir | Out-Null
+          gh run download $runId --repo $upstream --name 'Vehicle-Framework-v1.7.2563' --dir $dir
+          if ($LASTEXITCODE -ne 0) { throw "Could not download VF artifact $artifactId; refresh reference source or supply installed VF references" }
+          $refs = Join-Path $dir '1.7/Assemblies'
+          if (!(Test-Path "$refs/Vehicles.dll")) { throw 'Expected upstream 1.7 assembly missing' }
+          Get-ChildItem $refs -Filter *.dll | Get-FileHash -Algorithm SHA256 | Format-Table
+          "MVRDA_VF_REFS=$refs" >> $env:GITHUB_ENV
+      - name: Compile source (no runtime package)
+        shell: pwsh
+        run: |
+          $out = Join-Path $env:RUNNER_TEMP 'mvrda-compile'
+          dotnet build MedievalVehicle-RealDraftAnimals/Source/MVRDA.csproj -c Release -o $out
+          if ($LASTEXITCODE -ne 0) { throw 'MVRDA compilation failed' }
+          if (!(Test-Path "$out/MedievalVehicle.RealDraftAnimals.dll")) { throw 'Compiler output missing' }
+          $dlls = @(Get-ChildItem $out -Filter *.dll)
+          if ($dlls.Count -ne 1) { throw 'Unexpected dependency copies in compiler output' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mvrda-compile-only-NOT-INSTALLABLE
+          path: ${{ runner.temp }}/mvrda-compile/MedievalVehicle.RealDraftAnimals.dll
+          if-no-files-found: error
