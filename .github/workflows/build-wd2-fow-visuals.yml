@@ -1,0 +1,33 @@
+name: Build WD2 Fog Visuals (RW 1.7)
+on:
+  push:
+    branches: [feature/wd2-fow-visuals]
+    paths: ['WD2-Fog-Visuals/**', '.github/workflows/build-wd2-fow-visuals.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Compile against RimRef 1.7
+        run: dotnet build WD2-Fog-Visuals/Source/WD2.FogVisuals.csproj -c Release
+      - name: Stage installable mod
+        shell: pwsh
+        run: |
+          $mod = 'WD2-Fog-Visuals/Mod'
+          if (!(Test-Path "$mod/Assemblies/WD2.FogVisuals.dll")) { throw 'Assembly missing' }
+          $dest = 'dist/WD2-Fog-Visuals'
+          New-Item $dest -ItemType Directory -Force | Out-Null
+          Copy-Item "$mod/About","$mod/Assemblies" -Destination $dest -Recurse
+          Copy-Item 'WD2-Fog-Visuals/README.md' $dest
+          Compress-Archive -Path $dest -DestinationPath 'dist/WD2-Fog-Visuals-v0.1.0-RW1.7.zip' -Force
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WD2-Fog-Visuals-v0.1.0-RW1.7
+          path: dist/WD2-Fog-Visuals-v0.1.0-RW1.7.zip
+          if-no-files-found: error
