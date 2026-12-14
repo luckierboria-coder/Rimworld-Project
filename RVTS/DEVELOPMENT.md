@@ -70,6 +70,8 @@
 - 三张已审查的 Surveillance Shift 结构/投影/遮挡参考 PNG 实际已入授权私有存储，Git blob 与锁定上游一致；未将其升格为正向美术基准。首选用户石塔图的完整二进制仍未入库。既有十个反例记录保留。
 - C0 仓库集成已实施，C1 诊断脚本已实现。当前聊天 GitHub Connector 不具备启动实际 Codex 会话的接口。真实原生工具调用、私有同步实测、图像条件输入及美术质量均待验证；不得将 CI 单元测试当作 Codex 生图。下一步直接在具备原生图像工具的 Codex 会话执行 CODEX.md 的 C1 指令；未通过不恢复整塔生成。
 
+- 实际验证：公开工程提交 ac19e90851b4a92312d315e2e1c82b3411f2a3c1，RVTS CI run 49223852610 已成功。原 MCP 冒烟及新增 1 项合成诊断单元测试通过，覆盖正确局部编辑、未修改图、无关内容、画幅变化、缩放、禁止覆盖和源哈希篡改；不是实际 Codex 调用。私有结构图提交 18706a8366f5744f2c0ca7c8867d01d49c086375。C1 实际运行仍未进行。
+
 ---
 
 # Development status — 2026-12-14
@@ -143,3 +145,5 @@ Record commit/run evidence for each phase. Do not infer that a successful instal
 - User approved prioritizing native Codex ImageGen, without local model deployment or third-party paid API. Reuse RVTS and the official system imagegen Skill; add CODEX.md, a randomized reference-edit probe, pixel evaluation and synthetic unit tests. C1 tests actual input and localized editing, not art style.
 - Three reviewed Surveillance Shift structural/projection/occlusion reference PNGs are actually stored in authorized private storage, with Git blobs matching pinned upstream. They are not positive art baselines. Full bytes of the user's preferred stone tower are still not in the repository. Preserve all ten negative records.
 - C0 repository integration and C1 diagnostic scripts are implemented. This chat's GitHub connector has no interface for starting an actual Codex session. Real native invocation, private synchronization test, image conditioning and art quality remain unverified; do not count CI unit tests as Codex generation. Next execute the C1 instruction in CODEX.md in a Codex session exposing native image tools; do not resume whole-tower generation before a pass.
+
+- Verified evidence: public integration commit ac19e90851b4a92312d315e2e1c82b3411f2a3c1; RVTS CI run 49223852610 succeeded. Existing MCP smoke and one new synthetic diagnostic unit test passed, covering correct local edit, unchanged image, unrelated content, wrong aspect, resize, no overwrite and source hash tampering; this was not an actual Codex invocation. Private structural-image commit 18706a8366f5744f2c0ca7c8867d01d49c086375. Actual C1 execution remains pending.

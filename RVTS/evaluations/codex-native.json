@@ -7,11 +7,11 @@
   "phases": [
     {
       "id": "C0",
-      "status": "repository_integration_implemented"
+      "status": "repository_integration_ci_passed"
     },
     {
       "id": "C1",
-      "status": "diagnostic_implemented_actual_codex_run_pending",
+      "status": "synthetic_evaluator_ci_passed_actual_codex_run_pending",
       "requires": [
         "native view_image",
         "native image_gen edit",
@@ -42,5 +42,12 @@
     }
   ],
   "artValidated": false,
-  "actualCodexInvocation": false
+  "actualCodexInvocation": false,
+  "ci": {
+    "commit": "ac19e90851b4a92312d315e2e1c82b3411f2a3c1",
+    "runId": 49223852610,
+    "conclusion": "success",
+    "syntheticTests": 1,
+    "actualGeneratorInvoked": false
+  }
 }
