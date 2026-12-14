@@ -19,6 +19,8 @@
 | T09 | MO、DBH、常用 VF 扩展和普通人力车 A/B | 普通车辆、动物需求和兼容机制无回归；DBH 实际供水/排泄待证实 |
 | T10 | 同一存档、同一配置、同样操作 A/B，多辆目标车行进、停驻和工作 | 比较 TPS、单 Tick CPU、p95/p99 与异常日志；无新增全局扫描或周期性日志；快照不计入稳态测试 |
 
+| T11 | 马/牦牛空载时完成上挽、停车、卸挽、存读档；比较普通自由活动/待上挽/牵引中的动物，启用 MO/VEF 及 Giddy-up! 再比较 | 仅已实际持有的役畜显示原生驮载装备层；停车保持，卸挽恢复原生逻辑；无相应贴图不报错；不增加物品、负重或改变骑乘；无多余鞍具、缓存残留或绘制异常 |
+
 每条记录：ID、环境版本、步骤、实际值/日志、通过/失败/未执行、复现方式及修复提交。当前没有任何实测通过记录。
 
 ---
@@ -41,5 +43,7 @@ In developer mode select the target cart or its caravan, click "DEV: draft anima
 | T08 | World sale/banishment, stash/recover vehicles, death/destruction | Explicit actions use native release, no lost Pawn or frozen-needs holder; no instant automatic hitch after recovery. If native stash recovery strands the cart, record as unresolved design issue |
 | T09 | A/B MO, DBH, common VF extensions and ordinary human cart | No regression for ordinary vehicles, animal needs or compatibility; DBH actual water/excretion unproven |
 | T10 | Same save/settings/actions A/B, multiple target carts moving, parked, working | Compare TPS, single-tick CPU, p95/p99, errors; no new global scans or periodic logs; exclude snapshots from steady-state benchmark |
+
+| T11 | Hitch empty-inventory horses/yaks, park, unhitch, save/reload; compare free/pending/roped animals, repeat with MO/VEF and Giddy-up! | Only actually held draft animals show the native pack layer; retain while parked, restore native logic on release; missing textures do not error; no added items, mass or mount changes; no duplicate pack, stale cache or rendering errors |
 
 Each result: ID, environment versions, steps, actual values/logs, pass/fail/not run, reproduction and corrective commit. No real pass records yet.
