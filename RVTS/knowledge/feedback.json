@@ -1,0 +1,73 @@
+{
+  "schema": 1,
+  "records": [
+    {
+      "id": "FB-001",
+      "scope": "building/tower; earlier output was an unsolicited collage",
+      "style": "tentative",
+      "projection": "rejected",
+      "user_feedback_summary": "Initial style tentatively acceptable, projection seriously wrong."
+    },
+    {
+      "id": "FB-002",
+      "scope": "tower, not global camera angle",
+      "style": "rejected",
+      "projection": "rejected",
+      "user_feedback_summary": "Style and high camera rejected; compare directly with supplied original sprites."
+    },
+    {
+      "id": "FB-003",
+      "scope": "tower; missing references is a hypothesis",
+      "style": "rejected",
+      "user_feedback_summary": "Overall visual mismatch remains; insufficient references suspected."
+    },
+    {
+      "id": "FB-004",
+      "scope": "MO gray log frame",
+      "style": "tentative",
+      "geometry": "rejected",
+      "rule": "For continuous foreground posts terminate crossbeam into/behind posts; not a universal rule.",
+      "user_feedback_summary": "Log style tentatively acceptable, crossbeam incorrectly interrupts vertical post."
+    },
+    {
+      "id": "FB-005",
+      "scope": "latest generated tower",
+      "style": "rejected",
+      "rule": "Do not return to previous brown faceted tower look; require real reference conditioning.",
+      "user_feedback_summary": "New tower repeats previously rejected appearance."
+    },
+    {
+      "id": "FB-006",
+      "scope": "procedural tower workflow",
+      "status": "superseded",
+      "rule": "Stop procedural drawing engine; reuse upstream.",
+      "user_feedback_summary": "Procedural approach rejected; adopt existing GitHub skill."
+    }
+  ],
+  "rules": [
+    {
+      "id": "projection",
+      "scope": "tall buildings",
+      "state": "provisional",
+      "instruction": "Compare tall same-form references; neither plan-dominant view nor pure elevation is a default. Exact angle unresolved."
+    },
+    {
+      "id": "style",
+      "scope": "wooden buildings",
+      "state": "provisional",
+      "instruction": "Use actual MO/vanilla tonal and contour references, avoid decorative bevels and noisy grain. Gray base only when shader warrants."
+    },
+    {
+      "id": "joinery",
+      "scope": "continuous foreground log posts",
+      "state": "active",
+      "instruction": "Preserve continuous post silhouette and tonal body; crossbeam ends at inner edge or behind post, not on its visible face."
+    },
+    {
+      "id": "conditioning",
+      "scope": "all",
+      "state": "active",
+      "instruction": "Require actual visual reference input; no text-only replay represented as training."
+    }
+  ]
+}

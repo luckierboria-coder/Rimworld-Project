@@ -1,0 +1,31 @@
+{
+  "id": "MFSF-WATCHTOWER-01",
+  "status": "pending",
+  "user_requirements": {
+    "footprint": [
+      3,
+      3
+    ],
+    "purpose": "watchtower for MFSF; stationed pawn can shoot",
+    "style": "RimWorld vanilla-compatible medieval"
+  },
+  "prototype_assumptions": {
+    "direction": "south",
+    "roof": "open",
+    "material": "wood",
+    "platform": "raised",
+    "notes": "Height, drawSize, shader, mask, anchor and actual Def must be verified; prototype assumptions not frozen requirements."
+  },
+  "gates": [
+    "actual reference images attached",
+    "user design matches",
+    "projection matches comparable tall sprites",
+    "wood treatment matches selected reference family",
+    "continuous intended foreground uprights",
+    "true alpha and correct canvas/anchor",
+    "64/128 preview visual comparison",
+    "user visual approval",
+    "in-game pawn and draw layer verification"
+  ],
+  "previous_outputs": "rejected or tentative; none game verified"
+}

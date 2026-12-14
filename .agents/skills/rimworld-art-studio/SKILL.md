@@ -1,0 +1,6 @@
+---
+name: rimworld-art-studio
+description: Generate, revise, inspect and learn RimWorld game textures using actual vanilla/MO/mod references, RimWorldArtMcp and native image generation; use for any RimWorld sprite or mod art request.
+---
+# RVTS
+Read RVTS/AGENTS.md, RVTS/DEVELOPMENT.md, RVTS/knowledge/feedback.json and the upstream rimworld-texture-art skill. Use the user's current design requirements as the task contract. Never claim a reference was supplied to the image generator without verified tool support. If the MCP runtime is absent, run the documented bootstrap when permitted or state the exact blocker; do not fabricate calls. If the generator cannot accept actual images, stop the reference-conditioned workflow and report the limitation rather than repeatedly generating text-only variants. Use actual visually inspected references, not descriptions alone. Default vanilla; MO is an explicit separate profile, other mod sources must be reviewed per role. No unsolicited anime, no programmatic artwork substitute. Follow the quality and learning gates in RVTS/AGENTS.md. Record real outcomes and update feedback in Git only with appropriate user approval; rejected output is never a positive reference.

@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "status": "candidate_only",
+  "items": [
+    {
+      "source": "vanilla",
+      "path": "Resources/Textures/Things/Building/Furniture/Column.png.dds",
+      "sha256": "8eddd0a4b99b9a962af6d38f2dc2c0e6449a644c90acb83ca3a49d0429800fb9",
+      "use": "projection"
+    },
+    {
+      "source": "vanilla",
+      "path": "Resources/Textures/Things/Building/Production/DeepDrill.png.dds",
+      "sha256": "bafa3d37141c41e07dac77416371375dcd38b4ec733369f0a9973af8c52fe975",
+      "use": "projection"
+    },
+    {
+      "source": "vanilla",
+      "path": "Resources/Textures/Things/Building/Power/WoodFiredGenerator.psd.dds",
+      "sha256": "cdbec8618fbbf339161589e21d08ee9c2426824dd27c7b277d8dfcc1ee087684",
+      "use": "style"
+    },
+    {
+      "source": "medieval_overhaul",
+      "path": "Things/Building/Furniture/LogColumn/LogColumnA.png",
+      "sha256": "580dce4bca64042b2b6de8abcb767c70964f4fcb0ed89c717da87db1fd1bac44",
+      "use": "style"
+    },
+    {
+      "source": "medieval_overhaul",
+      "path": "Things/Building/Production/DryRack/DryingRack_south.png",
+      "sha256": "08a9d9935b3f75d98d3c61f699f5cb0f78f3c218bf7740237818a7e405e55b9f",
+      "use": "structure"
+    },
+    {
+      "source": "medieval_overhaul",
+      "path": "Things/Building/Door/ReinforcedLogGate/ReinforcedLogGate_south.png",
+      "sha256": "5549c9b5f8cbbddb702cc117d9ae8562292c76a7c738e201b57fb0c87c4bcb3f",
+      "use": "style"
+    },
+    {
+      "source": "medieval_overhaul",
+      "path": "Things/Building/Ruins/RuinedSiegeTower.png",
+      "sha256": "4bce30fc8e809d1ee3e80e079158c0f419d305b9e894e6ac0e9f5ba012fbe5b9",
+      "use": "structure"
+    }
+  ]
+}
