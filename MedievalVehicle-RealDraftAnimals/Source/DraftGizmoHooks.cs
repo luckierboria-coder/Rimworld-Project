@@ -11,12 +11,29 @@ internal static class DraftGizmoHooks
 {
     internal static IEnumerable<Gizmo> GetGizmosPostfix(IEnumerable<Gizmo> __result, VehiclePawn __instance)
     {
-        foreach (Gizmo gizmo in __result)
-            yield return gizmo;
-
         VehiclePawn cart = __instance;
-        if (!DraftRolePolicy.IsTargetCart(cart) || !cart.Spawned || cart.Faction != Faction.OfPlayer)
-            yield break;
+        bool target = DraftRolePolicy.IsTargetCart(cart) && cart.Spawned && cart.Faction == Faction.OfPlayer;
+        foreach (Gizmo gizmo in __result)
+        {
+            if (target)
+            {
+                // The pinned VF GetGizmos builds these specific manual unload
+                // controls. Never patch emergency dismount entry points.
+                if (gizmo is Command_ActionPawnDrawer drawer &&
+                    drawer.pawn?.ParentHolder is VehicleRoleHandler holder &&
+                    DraftRolePolicy.IsDraftRole(holder))
+                    continue;
+                if (gizmo is Command_Action action &&
+                    action.action == (Action)cart.DisembarkAll)
+                {
+                    action.defaultLabel = "MVRDA_DisembarkPassengers".Translate();
+                    action.action = () => DraftIdleHooks.DisembarkIdlePassengers(cart);
+                }
+            }
+            yield return gizmo;
+        }
+
+        if (!target) yield break;
         var requests = cart.Map.GetComponent<DraftHitchRequests>();
         if (requests == null) yield break;
 
@@ -85,7 +102,7 @@ internal static class DraftGizmoHooks
     internal static void RequestUnhitch(VehiclePawn cart, string key, Pawn animal)
     {
         if (!cart.Spawned || cart.Faction != Faction.OfPlayer || cart.vehiclePather.Moving ||
-            !cart.Map.GetComponent<DraftHitchRequests>().TryRequestUnhitch(cart.GetHandler(key), animal, out _))
+            cart.Map.GetComponent<DraftHitchRequests>()?.TryRequestUnhitch(cart.GetHandler(key), animal, out _) != true)
             Reject();
     }
 
