@@ -73,7 +73,7 @@ public abstract class JobDriver_HitchDraftAnimalBase : JobDriver
     {
         // Never release unrelated ropes. Job failure leaves intent pending;
         // cancelling the intent separately invalidates this job's token.
-        AddFinishAction(() =>
+        AddFinishAction(_ =>
         {
             if (IsLedByWorker()) pawn.roping.DropRope(Animal);
             locomotionUrgencySameAs = null;
