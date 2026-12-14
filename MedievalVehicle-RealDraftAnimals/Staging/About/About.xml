@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Staged metadata only; do not distribute this folder as a working mod. -->
+<ModMetaData>
+  <name>RX97 Real Draft Animals</name>
+  <author>Allen</author>
+  <packageId>Allen.MedievalVehicle.RealDraftAnimals</packageId>
+  <modVersion>0.2.0-alpha</modVersion>
+  <supportedVersions><li>1.7</li></supportedVersions>
+  <description>Real draft animals for RX97 carts. Colonists lead and hitch livestock before travel. Requires the original RX97 mod.</description>
+  <modDependencies>
+    <li><packageId>brrainz.harmony</packageId><displayName>Harmony</displayName></li>
+    <li><packageId>SmashPhil.VehicleFramework</packageId><displayName>Vehicle Framework</displayName></li>
+    <li><packageId>RX97.Medieval.Cart.Cammel</packageId><displayName>RX97 Medieval Vehicle: Cammel</displayName><steamWorkshopUrl>steam://url/CommunityFilePage/3040815967</steamWorkshopUrl></li>
+  </modDependencies>
+  <loadAfter><li>brrainz.harmony</li><li>SmashPhil.VehicleFramework</li><li>RX97.Medieval.Cart.Cammel</li></loadAfter>
+</ModMetaData>
