@@ -29,6 +29,7 @@ internal static class DraftPatchInstaller
         {
             Bind(DraftRoleHooks.EligibilityTarget(), typeof(DraftRoleHooks), nameof(DraftRoleHooks.EligibilityPrefix), Kind.Prefix),
             Bind(DraftRoleHooks.BoardingTarget(), typeof(DraftRoleHooks), nameof(DraftRoleHooks.BoardingPrefix), Kind.Prefix),
+            Bind(DraftRoleHooks.ImplicitBoardingTarget(), typeof(DraftRoleHooks), nameof(DraftRoleHooks.ImplicitBoardingPrefix), Kind.Prefix),
             Bind(DraftAssignmentHooks.AutoAssignTarget(), typeof(DraftAssignmentHooks), nameof(DraftAssignmentHooks.AutoAssignTranspiler), Kind.Transpiler),
             Bind(DraftAssignmentHooks.FinalizeSeatsTarget(), typeof(DraftAssignmentHooks), nameof(DraftAssignmentHooks.FinalizeSeatsPrefix), Kind.Prefix),
             Bind(DraftAssignmentHooks.TransferPawnTarget(), typeof(DraftAssignmentHooks), nameof(DraftAssignmentHooks.TransferPawnPrefix), Kind.Prefix),
