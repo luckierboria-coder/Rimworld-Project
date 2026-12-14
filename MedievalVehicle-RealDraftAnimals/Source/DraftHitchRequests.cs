@@ -65,6 +65,31 @@ public sealed class DraftHitchRequests : MapComponent
     internal bool HasLiveRequest(Pawn animal) => animal != null &&
         byAnimal.TryGetValue(animal, out DraftHitchRequest request) && IsLive(request);
 
+    // Prune only terminally invalid intent, not temporary injury, sleep or
+    // caravan formation. Called for a selected cart or at save time only;
+    // never mutate the pending-cart dictionary during WorkGiver enumeration.
+    internal void PruneDetachedForCart(VehiclePawn cart)
+    {
+        if (cart == null || !byCart.TryGetValue(cart, out var list)) return;
+        for (int i = list.Count - 1; i >= 0; i--)
+            if (IsDetached(list[i])) Remove(list[i]);
+    }
+
+    private bool IsDetached(DraftHitchRequest request)
+    {
+        Pawn animal = request.Animal;
+        VehiclePawn cart = request.Cart;
+        if (cart == null || cart.Destroyed || animal == null ||
+            animal.Destroyed || animal.Dead)
+            return true;
+        if (!cart.Spawned || cart.Map != map) return true;
+        VehicleRoleHandler role = cart.GetHandler(request.RoleKey);
+        if (!DraftRolePolicy.IsDraftRole(role)) return true;
+        if (request.Unhitch) return !DraftRoleTransfer.IsHeldBy(role, animal);
+        return !animal.Spawned || animal.Map != map ||
+            !role.AreSlotsAvailable || animal.Faction != cart.Faction;
+    }
+
     internal void CancelAnimal(Pawn animal)
     {
         if (animal != null && byAnimal.TryGetValue(animal, out DraftHitchRequest request))
@@ -215,6 +240,12 @@ public sealed class DraftHitchRequests : MapComponent
     public override void ExposeData()
     {
         base.ExposeData();
+        if (Scribe.mode == LoadSaveMode.Saving)
+        {
+            // Pending intents only, once during an actual save.
+            for (int i = saved.Count - 1; i >= 0; i--)
+                if (IsDetached(saved[i])) Remove(saved[i]);
+        }
         Scribe_Collections.Look(ref saved, "pendingHitches", LookMode.Deep);
         Scribe_Values.Look(ref nextId, "nextHitchId", 1);
         if (Scribe.mode != LoadSaveMode.PostLoadInit) return;
