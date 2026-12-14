@@ -26,22 +26,24 @@ internal static class DraftWorldRestHooks
 
     private static CartPresence ReadPresence(VehicleCaravan caravan)
     {
-        var entry = new CartPresence();
+        return new CartPresence { HasDraftCart = ContainsDraftCart(caravan) };
+    }
+
+    private static bool ContainsDraftCart(VehicleCaravan caravan)
+    {
         foreach (VehiclePawn cart in caravan.VehiclesListForReading)
-            if (DraftRolePolicy.IsTargetCart(cart))
-            {
-                entry.HasDraftCart = true;
-                break;
-            }
-        return entry;
+            if (DraftRolePolicy.IsTargetCart(cart)) return true;
+        return false;
     }
 
     // VF's existing roster refresh, not a new polling loop. Weak keys
     // don't retain deleted caravans or survive as persistent game state.
     internal static void RecacheVehiclesPostfix(VehicleCaravan __instance)
     {
-        cache.Remove(__instance);
-        cache.Add(__instance, ReadPresence(__instance));
+        if (cache.TryGetValue(__instance, out CartPresence entry))
+            entry.HasDraftCart = ContainsDraftCart(__instance);
+        else
+            cache.Add(__instance, ReadPresence(__instance));
     }
 
     private static bool RestRequired(VehicleCaravan caravan) =>
