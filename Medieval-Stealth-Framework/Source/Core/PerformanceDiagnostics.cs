@@ -9,7 +9,7 @@ namespace MedievalStealth
     {
         MapTick, Initialization, OpacityDrainAudit, DirtyMaskRefresh, MaskBuild,
         PawnSampling, PawnContacts, AttackContactCheck, NoiseDrain, FacilityUpdate,
-        Cleanup, MapFrame, FogUpdate, FogDraw, Count
+        Cleanup, MapFrame, FogUpdate, FogDraw, FactionContactQuery, Count
     }
 
     internal enum PerfCounter
@@ -18,7 +18,9 @@ namespace MedievalStealth
         FacilityCandidatesReturned, FacilityPairsExamined, MaskBuilds, DirtyMasksRefreshed,
         AttackChecks, AttackJobsEnded, SearchJobsCreated,
         PawnIndexEntriesExamined, PawnIndexBucketsVisited,
-        FacilityIndexEntriesExamined, FacilityIndexBucketsVisited, Count
+        FacilityIndexEntriesExamined, FacilityIndexBucketsVisited,
+        FactionContactQueries, FactionWitnessChecks, FactionWitnessHintHits,
+        FactionWitnessHintMisses, FactionLiveLosFallbacks, Count
     }
 
     // Fixed-size histogram, exact mean/max, percentile upper bounds.

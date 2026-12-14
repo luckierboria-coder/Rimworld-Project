@@ -171,3 +171,5 @@ DamageTextPolicyTests.Run();
 TargetMarkerPolicyTests.Run();
 
 RotatingCandidateTests.Run();
+
+WitnessHintTests.Run();

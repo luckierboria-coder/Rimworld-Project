@@ -235,6 +235,16 @@ internal static class PatrolSourceIntegrityTests
             damageText.Contains("return __exception;") &&
             !damageText.Contains("ref DamageInfo") && !damageText.Contains("ref DamageWorker.DamageResult"),
             "Hidden damage text must be opt-in, nested and exception-safe, preserving damage calculation.");
+        Require(sightComponent.Contains("new WitnessHintCache(2048)") &&
+            sightComponent.Contains("sharingFactions[f] != hintFaction") &&
+            sightComponent.Contains("indexed.Contains(hintId)") &&
+            sightComponent.Contains("LiveWitnessConfirms(hintFaction, hintId, target, now, age)") &&
+            sightComponent.Contains("foreach (int id in witnesses)") &&
+            sightComponent.Contains("LiveWitnessConfirms(sourceFactionId, id, target, now, age)") &&
+            sightComponent.Contains("witnessHints.Clear()") &&
+            sightComponent.Contains("FacilitySees(facility, target)") &&
+            sightComponent.Contains("IsContactConfirmed(observer, target)"),
+            "Witness hints must revalidate current sharing/index/live geometry and retain exhaustive fallback.");
         string localIndex = Read(root, "Medieval-Stealth-Framework/Source/Core/LocalPawnIndex.cs");
         Require(localIndex.Contains("QueryRotating") && localIndex.Contains("examined < maxExamined") &&
             localIndex.Contains("visitedBuckets < limit") && localIndex.Contains("output.Count < maxResults") &&

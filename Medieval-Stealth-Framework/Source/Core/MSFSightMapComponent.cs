@@ -29,6 +29,7 @@ namespace MedievalStealth
         private readonly List<Pawn> nearby = new List<Pawn>();
         private readonly Dictionary<int, ObserverContacts> contactBooks = new Dictionary<int, ObserverContacts>();
         private readonly FactionContactIndex factionContacts = new FactionContactIndex();
+        private readonly WitnessHintCache witnessHints = new WitnessHintCache(2048);
         private readonly Dictionary<int, FactionShareCache> factionShareCaches = new Dictionary<int, FactionShareCache>();
         private bool[] initialOpacity, initialHardOpacity;
         private int initCursor, pawnCursor, cleanupCursor, auditCursor;
@@ -890,30 +891,70 @@ namespace MedievalStealth
         internal bool IsFactionContactConfirmed(Faction faction, Pawn target)
         {
             if (!Ready || faction == null || !CanBeDetected(target)) return false;
+            using var timing = diagnostics.Measure(PerfPhase.FactionContactQuery);
+            diagnostics.Add(PerfCounter.FactionContactQueries);
             var config = MedievalStealthMod.Config;
-            var sharingFactions = SharingFactionIds(faction, config, Find.TickManager.TicksGame);
+            int now = Find.TickManager.TicksGame;
+            int targetId = target.thingIDNumber;
+            int age = Mathf.Clamp(config.ContactMaxGapTicks, 1, 3600);
+            var sharingFactions = SharingFactionIds(faction, config, now);
+
+            // A previously successful witness is only a preferred lookup order.
+            // Recheck sharing membership, reverse index, live lease and geometry
+            // every time. Never reuse a previous true/false answer.
+            bool triedHint = false;
+            bool hasHint = witnessHints.TryGet(faction.loadID, targetId,
+                out int hintFaction, out int hintId);
+            if (hasHint)
+            {
+                for (int f = 0; f < sharingFactions.Count; f++)
+                {
+                    if (sharingFactions[f] != hintFaction) continue;
+                    if (factionContacts.TryGetWitnesses(hintFaction, targetId, out var indexed) &&
+                        indexed.Contains(hintId))
+                    {
+                        triedHint = true;
+                        if (LiveWitnessConfirms(hintFaction, hintId, target, now, age))
+                        {
+                            diagnostics.Add(PerfCounter.FactionWitnessHintHits);
+                            return true;
+                        }
+                    }
+                    break;
+                }
+                witnessHints.Forget(faction.loadID, targetId);
+                diagnostics.Add(PerfCounter.FactionWitnessHintMisses);
+            }
+
+            // Preserve exhaustive fallback: no new false negatives from a
+            // witness cap, no skipped witnesses except the one just checked.
             for (int f = 0; f < sharingFactions.Count; f++)
             {
                 int sourceFactionId = sharingFactions[f];
-                if (!factionContacts.TryGetWitnesses(sourceFactionId, target.thingIDNumber, out var witnesses))
+                if (!factionContacts.TryGetWitnesses(sourceFactionId, targetId, out var witnesses))
                     continue;
                 foreach (int id in witnesses)
                 {
-                    if (facilities.TryGetValue(id, out var facility))
-                    {
-                        if (facility.FactionId == sourceFactionId &&
-                            facility.Book.HasRecentConfirmation(target.thingIDNumber, Find.TickManager.TicksGame,
-                                Mathf.Clamp(config.ContactMaxGapTicks, 1, 3600)) &&
-                            FacilitySees(facility, target)) return true;
-                        continue;
-                    }
-                    if (!slots.TryGetValue(id, out int slot)) continue;
-                    var observer = registered[slot];
-                    if (observer.Faction != null && observer.Faction.loadID == sourceFactionId &&
-                        IsContactConfirmed(observer, target)) return true;
+                    if (triedHint && id == hintId && sourceFactionId == hintFaction) continue;
+                    if (!LiveWitnessConfirms(sourceFactionId, id, target, now, age)) continue;
+                    witnessHints.Remember(faction.loadID, targetId, sourceFactionId, id);
+                    return true;
                 }
             }
             return false;
+        }
+
+        private bool LiveWitnessConfirms(int sourceFactionId, int id, Pawn target, int now, int age)
+        {
+            diagnostics.Add(PerfCounter.FactionWitnessChecks);
+            if (facilities.TryGetValue(id, out var facility))
+                return facility.FactionId == sourceFactionId &&
+                    facility.Book.HasRecentConfirmation(target.thingIDNumber, now, age) &&
+                    FacilitySees(facility, target);
+            if (!slots.TryGetValue(id, out int slot)) return false;
+            var observer = registered[slot];
+            return observer.Faction != null && observer.Faction.loadID == sourceFactionId &&
+                IsContactConfirmed(observer, target);
         }
 
         private bool LiveGeometryAllows(Pawn observer, Pawn target, MedievalStealthSettings config)
@@ -942,6 +983,7 @@ namespace MedievalStealth
             if (pendingCells.Count == 0 &&
                 registry.TrySourceSees(observer.thingIDNumber, origin.x, origin.z, sector,
                     Index(position), out bool visible)) return visible;
+            diagnostics.Add(PerfCounter.FactionLiveLosFallbacks);
             return GenSight.LineOfSight(origin, position, map);
         }
 
@@ -1092,6 +1134,7 @@ namespace MedievalStealth
             nearby.Clear();
             contactBooks.Clear();
             factionContacts.Clear();
+            witnessHints.Clear();
             facilities.Clear();
             facilityIds.Clear();
             facilityNearby.Clear();
