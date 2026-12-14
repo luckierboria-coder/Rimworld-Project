@@ -48,6 +48,10 @@
 - 新参考观察：清晰的粗黑外轮廓、硬边色块、有限明暗层次、规则重复构件、可读的顶部和高耸正面；避免此前柔化的三维渲染与复杂木纹。此为塔类别观察，不是全局风格规则，石材亦不自动替代用户原有材质需求。
 - 参考的图形绘制高度及偏移与现有 MFSF 3×3 drawSize 不同；应独立审核占地、绘制尺寸、偏移、Pawn 遮挡，不直接改 Def。按用户要求暂停生成，下一轮以真实新参考为优先，实际生成器附图能力仍需验证。
 
+## A4 第二轮参考回归 — 2026-12-14
+- 新塔草稿仍被用户拒绝。实际重新读取首选参考原图及草稿，并在等高 320/128 像素下合成比较。观察到草稿侧栏收敛、平台纵深夸张、内部粗线与灰褐色块占主导；参考的平行轴线、规则重复纹样和大面积高对比色块仍未得到复现。以上为 Agent 分析，不是用户明确逐项评价。
+- 参考原图有 96.04% 完全不透明像素；草稿最大 alpha=254，无完全不透明像素。材质和结构不同，不将覆盖率设为硬性风格指标。生成器实际参考附图仍无独立验证。暂停重复生成整塔，优先同形态木制建筑参考与真实参考条件输入验证；不修改 MFSF Def、不录入正样本。
+
 ---
 
 # Development status — 2026-12-14
@@ -99,3 +103,7 @@ Record commit/run evidence for each phase. Do not infer that a successful instal
 - Both MFSF tower drafts were rejected by the user; A4 is not accepted and neither draft enters the positive library. The user provided a favored third-party stone tower sprite as the new primary style and projection reference. The ZIP, PNG and graphic patch were read; exact source and feedback metadata are recorded privately, but image bytes are not yet in Git.
 - New reference observations: clear thick black exterior contour, hard-edged color blocks, limited tonal layers, regular repeated elements, a readable top and tall front face; avoid the previous softened 3D rendering and elaborate wood grain. These observations apply to towers, not universal style rules; stone does not automatically replace the original material requirement.
 - Reference render height and offset differ from the current MFSF 3×3 drawSize; independently review footprint, draw size, offset and Pawn occlusion rather than directly changing Defs. Pause generation at the user's request; prioritize the actual new reference in the next trial, and verify actual generator image attachment capability.
+
+## A4 second reference regression — 2026-12-14
+- The new tower draft was again rejected. Reopened the preferred original and draft and compared composites at equal 320/128-pixel heights. The draft has converging side rails, exaggerated deck depth, dominant thick internal lines and gray-brown blocks; the reference's parallel axes, repeated motifs and large high-contrast graphic masses remain unreproduced. These are agent observations, not explicit user ratings of individual dimensions.
+- The original has 96.04% fully opaque pixels; draft maximum alpha=254 with no fully opaque pixels. Materials and structures differ, so do not use coverage as a hard style target. Actual generator image attachment remains independently unverified. Pause repetitive full-tower generation; prioritize same-form wooden building references and verified reference conditioning. No MFSF Def changes or positive enrollment.
