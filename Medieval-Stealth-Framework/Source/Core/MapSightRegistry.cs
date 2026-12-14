@@ -45,6 +45,8 @@ namespace MedievalStealth
         // Instrumentation for deterministic tests/profiling, not a gameplay counter.
         internal long MaskBuildCount { get; private set; }
         internal PerformanceDiagnostics Diagnostics { get; set; }
+        // Borrowed scratch list; synchronous observers must not retain or mutate it.
+        internal Action<int, FactionVisibilityGrid, List<int>> MaskBuilt { get; set; }
 
         internal FactionVisibilityGrid GridFor(int factionId)
         {
@@ -135,6 +137,7 @@ namespace MedievalStealth
             var grid = GridFor(factionId);
             // Use the existing scratch list without allocating a second temporary mask.
             grid.ReplaceSource(sourceId, System.Runtime.InteropServices.CollectionsMarshal.AsSpan(scratch));
+            MaskBuilt?.Invoke(factionId, grid, scratch);
             if (old != null)
             {
                 if (old.FactionId != factionId)

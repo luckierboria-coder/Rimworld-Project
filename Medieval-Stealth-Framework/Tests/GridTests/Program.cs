@@ -179,3 +179,5 @@ OpacityIndexTests.Run();
 MaskWorkBudgetTests.Run();
 
 PendingOpacityTests.Run();
+
+SharedTerrainTests.Run();

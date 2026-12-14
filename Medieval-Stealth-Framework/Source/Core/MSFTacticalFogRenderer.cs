@@ -18,6 +18,8 @@ namespace MedievalStealth
         private byte lastKnownAlpha;
         private bool initialized;
         private int auditChunk;
+        private SharedTerrainView lastView;
+        private long lastRevision = -1;
 
         internal MSFTacticalFogRenderer(Map map)
         {
@@ -26,12 +28,15 @@ namespace MedievalStealth
             chunks = new Chunk[queue.Count];
         }
 
-        internal void Update(FactionVisibilityGrid grid, byte knownAlpha, int cellBudget, int chunkBudget)
+        internal void Update(SharedTerrainView grid, byte knownAlpha, int cellBudget, int chunkBudget)
         {
-            if (!initialized || lastKnownAlpha != knownAlpha)
+            if (!initialized || lastKnownAlpha != knownAlpha ||
+                lastView != grid || lastRevision != grid.Revision)
             {
                 initialized = true;
                 lastKnownAlpha = knownAlpha;
+                lastView = grid;
+                lastRevision = grid.Revision;
                 queue.MarkAll();
             }
             dirtyCells.Clear();
@@ -48,7 +53,7 @@ namespace MedievalStealth
                 Refresh(id, grid, knownAlpha);
         }
 
-        private void Refresh(int id, FactionVisibilityGrid grid, byte knownAlpha)
+        private void Refresh(int id, SharedTerrainView grid, byte knownAlpha)
         {
             queue.Bounds(id, out int x, out int z, out int w, out int h);
             var chunk = chunks[id] ?? (chunks[id] = new Chunk(x, z, w, h));
@@ -59,8 +64,10 @@ namespace MedievalStealth
             for (int dx = 0; dx < w; dx++, n++)
             {
                 int index = (z + dz) * map.Size.x + x + dx;
+                bool visible = grid.IsVisible(index);
+                if (visible) grid.Owner.MarkExplored(index);
                 byte alpha = FogChunkQueue.Alpha(map.fogGrid.IsFogged(index),
-                    grid.IsVisible(index), grid.IsExplored(index), knownAlpha);
+                    visible, grid.IsExplored(index), knownAlpha);
                 anyFog |= alpha != 0;
                 if (chunk.HasColors && chunk.Alphas[n] == alpha) continue;
                 changed = true;

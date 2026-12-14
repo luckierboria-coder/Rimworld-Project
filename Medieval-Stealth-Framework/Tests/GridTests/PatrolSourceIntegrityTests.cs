@@ -272,6 +272,16 @@ internal static class PatrolSourceIntegrityTests
             !sightComponent.Contains("pendingCells.Count == 0") &&
             !sightComponent.Contains("queuedCells"),
             "Pending opacity must be coalesced, local and defer samples without turning uncertain geometry into contact loss.");
+        Require(sightComponent.Contains("fogRenderer.Update(playerTerrain") &&
+            sightComponent.Contains("playerTerrain.ImportVisible(") &&
+            sightComponent.Contains("playerTerrain.SetAllies(alliedTerrainGrids)") &&
+            sightComponent.Contains("MaskBuilt = RememberAlliedMask") &&
+            sightComponent.Contains("receiver.RelationKindWith(source) == FactionRelationKind.Ally") &&
+            sightComponent.Contains("!CanShareFrom(faction, hintFaction, config)") &&
+            sightComponent.Contains("!CanShareFrom(faction, sourceFactionId, config)") &&
+            sightComponent.Contains("playerTerrain = null;") &&
+            sightRegistry.Contains("MaskBuilt?.Invoke(factionId, grid, scratch)"),
+            "Allied terrain must use a live-revalidated union and preserve owner exploration without duplicating coverage.");
         string localIndex = Read(root, "Medieval-Stealth-Framework/Source/Core/LocalPawnIndex.cs");
         Require(localIndex.Contains("QueryRotating") && localIndex.Contains("examined < maxExamined") &&
             localIndex.Contains("visitedBuckets < limit") && localIndex.Contains("output.Count < maxResults") &&

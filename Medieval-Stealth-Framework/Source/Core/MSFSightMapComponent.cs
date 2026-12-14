@@ -28,6 +28,8 @@ namespace MedievalStealth
         internal void ResetPerformance(int now) => diagnostics.Reset(now);
         internal void SetPerformanceEnabled(bool enabled, int now) => diagnostics.SetEnabled(enabled, now);
         private MSFTacticalFogRenderer fogRenderer;
+        private SharedTerrainView playerTerrain;
+        private readonly List<FactionVisibilityGrid> alliedTerrainGrids = new();
         private LocalPawnIndex<Pawn> pawnIndex;
         private readonly List<Pawn> nearby = new List<Pawn>();
         private readonly Dictionary<int, ObserverContacts> contactBooks = new Dictionary<int, ObserverContacts>();
@@ -142,9 +144,25 @@ namespace MedievalStealth
             visible = explored = false;
             if (!Ready || faction == null || !InBounds(cell)) return false;
             int index = Index(cell);
-            if (!registry.TryGetGrid(faction.loadID, out var grid)) return true;
-            visible = grid.IsVisible(index);
-            explored = grid.IsExplored(index);
+            if (registry.TryGetGrid(faction.loadID, out var grid))
+            {
+                visible = grid.IsVisible(index);
+                explored = grid.IsExplored(index);
+            }
+            var config = MedievalStealthMod.Config;
+            var sharing = SharingFactionIds(faction, config, Find.TickManager.TicksGame);
+            for (int i = 0; !visible && i < sharing.Count; i++)
+            {
+                int sourceId = sharing[i];
+                if (sourceId == faction.loadID || !CanShareFrom(faction, sourceId, config)) continue;
+                if (registry.TryGetGrid(sourceId, out var ally) && ally.IsVisible(index))
+                    visible = true;
+            }
+            if (visible && faction == Faction.OfPlayer)
+            {
+                registry.GridFor(faction.loadID).MarkExplored(index);
+                explored = true;
+            }
             return true;
         }
 
@@ -375,14 +393,46 @@ namespace MedievalStealth
                 ReleaseFogRenderer();
                 return;
             }
-            if (Find.CurrentMap != map || Faction.OfPlayer == null ||
-                !registry.TryGetGrid(Faction.OfPlayer.loadID, out var grid)) return;
+            if (Find.CurrentMap != map || Faction.OfPlayer == null) return;
+            RefreshPlayerTerrain(config);
+            if (playerTerrain == null) return;
             fogRenderer ??= new MSFTacticalFogRenderer(map);
             using (diagnostics.Measure(PerfPhase.FogUpdate))
-                fogRenderer.Update(grid, (byte)Mathf.Clamp(config.KnownFogAlpha, 0, 255),
+                fogRenderer.Update(playerTerrain, (byte)Mathf.Clamp(config.KnownFogAlpha, 0, 255),
                     Mathf.Clamp(config.FogDirtyCellsPerFrame, 1, 8192),
                     Mathf.Clamp(config.FogChunksPerFrame, 1, 32));
             using (diagnostics.Measure(PerfPhase.FogDraw)) fogRenderer.Draw();
+        }
+
+        private void RefreshPlayerTerrain(MedievalStealthSettings config)
+        {
+            var player = Faction.OfPlayer;
+            if (!Ready || player == null) return;
+            var owner = registry.GridFor(player.loadID);
+            if (playerTerrain == null || playerTerrain.Owner != owner)
+                playerTerrain = new SharedTerrainView(owner);
+            alliedTerrainGrids.Clear();
+            var sharing = SharingFactionIds(player, config, Find.TickManager.TicksGame);
+            for (int i = 0; i < sharing.Count; i++)
+            {
+                int sourceId = sharing[i];
+                if (sourceId != player.loadID && CanShareFrom(player, sourceId, config) &&
+                    registry.TryGetGrid(sourceId, out var ally))
+                    alliedTerrainGrids.Add(ally);
+            }
+            playerTerrain.SetAllies(alliedTerrainGrids);
+        }
+
+        private void RememberAlliedMask(int sourceId, FactionVisibilityGrid grid, List<int> cells)
+        {
+            var player = Faction.OfPlayer;
+            var config = MedievalStealthMod.Config;
+            if (player == null || playerTerrain == null || sourceId == player.loadID ||
+                !CanShareFrom(player, sourceId, config)) return;
+            // A new allied faction grid may have been created during this tick.
+            // Refresh membership before remembering its first visible mask.
+            if (!alliedTerrainGrids.Contains(grid)) RefreshPlayerTerrain(config);
+            playerTerrain.RememberMask(grid, cells);
         }
 
         public override void MapRemoved()
@@ -505,6 +555,10 @@ namespace MedievalStealth
                 if (!explorationReady) return;
             }
 
+            RefreshPlayerTerrain(config);
+            if (playerTerrain != null)
+                diagnostics.Add(PerfCounter.AlliedExplorationCellsExamined,
+                    playerTerrain.ImportVisible(Mathf.Clamp(config.OpacityInitCellsPerTick, 32, 4096)));
             int maskLimit = Mathf.Clamp(config.MaskWorkUnitsPerLane, 4096, 262144);
             dirtyMaskWork.Reset(maskLimit);
             pawnMaskWork.Reset(maskLimit);
@@ -638,7 +692,8 @@ namespace MedievalStealth
             }
             if (initCursor == initialOpacity.Length)
             {
-                registry = new MapSightRegistry(map.Size.x, map.Size.z, initialOpacity, initialHardOpacity) { Diagnostics = diagnostics };
+                registry = new MapSightRegistry(map.Size.x, map.Size.z, initialOpacity, initialHardOpacity)
+                { Diagnostics = diagnostics, MaskBuilt = RememberAlliedMask };
                 pawnIndex = new LocalPawnIndex<Pawn>(map.Size.x, map.Size.z, 12);
                 initialOpacity = null;
                 initialHardOpacity = null;
@@ -715,6 +770,7 @@ namespace MedievalStealth
             internal int LastRefreshTick = int.MinValue;
             internal readonly List<int> FactionIds = new List<int>();
             internal readonly List<int> AllyIds = new List<int>();
+            internal readonly Dictionary<int, Faction> AllyFactions = new();
             internal bool LastShareAllies;
         }
 
@@ -727,6 +783,7 @@ namespace MedievalStealth
                 (long)now - cache.LastRefreshTick < interval)
                 return cache.FactionIds;
             cache.AllyIds.Clear();
+            cache.AllyFactions.Clear();
             if (config.ShareVisionWithAllies && Find.FactionManager != null)
             {
                 var all = Find.FactionManager.AllFactionsListForReading;
@@ -735,13 +792,28 @@ namespace MedievalStealth
                     var other = all[i];
                     if (other == null || other == faction) continue;
                     if (faction.RelationKindWith(other) == FactionRelationKind.Ally)
+                    {
                         cache.AllyIds.Add(other.loadID);
+                        cache.AllyFactions[other.loadID] = other;
+                    }
                 }
             }
             cache.LastShareAllies = config.ShareVisionWithAllies;
             FactionSharingPolicy.Fill(faction.loadID, config.ShareVisionWithAllies, cache.AllyIds, cache.FactionIds);
             cache.LastRefreshTick = now;
             return cache.FactionIds;
+        }
+
+        // The cached list discovers new allies on its configured interval.
+        // Every authorization revalidates the current relation: a revoked
+        // alliance never remains valid merely because the list is old.
+        private bool CanShareFrom(Faction receiver, int sourceId, MedievalStealthSettings config)
+        {
+            if (receiver.loadID == sourceId) return true;
+            return config.ShareVisionWithAllies &&
+                factionShareCaches.TryGetValue(receiver.loadID, out var cache) &&
+                cache.AllyFactions.TryGetValue(sourceId, out var source) &&
+                receiver.RelationKindWith(source) == FactionRelationKind.Ally;
         }
 
         private sealed class ObserverContacts
@@ -945,7 +1017,7 @@ namespace MedievalStealth
             {
                 for (int f = 0; f < sharingFactions.Count; f++)
                 {
-                    if (sharingFactions[f] != hintFaction) continue;
+                    if (sharingFactions[f] != hintFaction || !CanShareFrom(faction, hintFaction, config)) continue;
                     if (factionContacts.TryGetWitnesses(hintFaction, targetId, out var indexed) &&
                         indexed.Contains(hintId))
                     {
@@ -967,6 +1039,7 @@ namespace MedievalStealth
             for (int f = 0; f < sharingFactions.Count; f++)
             {
                 int sourceFactionId = sharingFactions[f];
+                if (!CanShareFrom(faction, sourceFactionId, config)) continue;
                 if (!factionContacts.TryGetWitnesses(sourceFactionId, targetId, out var witnesses))
                     continue;
                 foreach (int id in witnesses)
@@ -1170,6 +1243,8 @@ namespace MedievalStealth
             noise.Clear();
             ReleaseFogRenderer();
             registry = null;
+            playerTerrain = null;
+            alliedTerrainGrids.Clear();
             pawnIndex = null;
             nearby.Clear();
             contactBooks.Clear();
