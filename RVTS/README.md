@@ -1,4 +1,35 @@
 # RimWorld Vanilla Texture Studio (RVTS)
+
+RimWorld 1.7 及其他兼容版本的共享 Agent 美术工程。基于 [RimWorldArtMcp](https://github.com/chezhou9413/RimWorldArtMcp) 提交 `c02efbcde3a6cefd88504a25918750a5065ddbe8`。原上游 Skill 位于仓库级 `../.agents/skills/rimworld-texture-art`；使用 RVTS 封装 `$rimworld-art-studio` 引入专属训练及验收规则。
+
+## 运行时配置（Node.js 22+、Git）
+仓库根运行：
+~~~sh
+node RVTS/scripts/bootstrap.mjs
+~~~
+将固定上游检出到忽略目录 RVTS/.runtime/upstream，运行 npm ci，打印含实际绝对服务端及本地库路径的 TOML MCP 配置。合并到客户端配置（不得覆盖无关设置）并重新加载 MCP。仓库本地 Skill 发现需兼容 Agent，否则直接读取 Skill。命令不会安装到活动 ChatGPT 会话，不需要付费图像 API。客户端必须支持向图像工具提供实际参考图。GitHub 是持久知识/项目主机，不是图像生成后端。
+
+~~~sh
+node RVTS/scripts/smoke.mjs
+~~~
+检查七个上游工具名并实际请求原版建筑检索，不生成图片或验证美术。
+
+## 授权私有参考存储
+所有者指定独立私有 Private-Project 仓库存储资产，含 RVTS/library 上游兼容目录、源清单和压缩包迁移工具。授权 Git Agent 可只同步美术库到忽略的本地运行时，不同步无关私有项目文件：
+~~~sh
+node RVTS/scripts/sync_private.mjs OWNER/Private-Project
+node RVTS/scripts/bootstrap.mjs
+~~~
+将 OWNER 替换为授权仓库所有者。脚本使用既有 Git 认证，不嵌入令牌。Bootstrap 优先同步目录。或设 RIMWORLD_ART_LIBRARY_DIR 指向单独授权的私有 checkout 的 RVTS/library。必需私有资产时设 RVTS_REQUIRE_PRIVATE=1，缺目录时失败而非静默使用空库。不得将私有二进制资产写入公开提交、工作流、产物或日志。私有 RVTS/README.md 记录语料迁移和来源状态。
+
+## 数据与学习
+公开仓库不含原版游戏和第三方美术。既有用户压缩包 Assets(1).zip、Defs.zip、MO resource.zip 与历史 Mod 压缩包为源输入；本地或授权私有存储，不镜像上游参考图。通过上游 MCP add_reference_group / update_reference_group 登记审核组。见 data/SOURCES.md 与 knowledge/feedback.json。历史语料此前已索引。私有目录现有三张真实源图及 Def 证据；完整迁移待办。MO 使用 custom 家族及显式来源标记，目视检查候选。通过 Agent MCP 配置 RIMWORLD_ART_LIBRARY_DIR 分享授权私有目录及图片；单独设置 RIMWORLD_ART_OUTPUT_DIR。
+
+首个回归案例：MFSF 3x3 瞭望塔，见 evaluations/watchtower.json。新候选推广前须视觉审核；技术冒烟不等于美术成功。
+
+---
+
+# RimWorld Vanilla Texture Studio (RVTS)
 Shared agent art project for RimWorld 1.7 and other compatible versions. Based on [RimWorldArtMcp](https://github.com/chezhou9413/RimWorldArtMcp) at commit `c02efbcde3a6cefd88504a25918750a5065ddbe8`. The original upstream Skill is installed at repository scope in `../.agents/skills/rimworld-texture-art`; use the RVTS wrapper `$rimworld-art-studio` to include project-specific training and acceptance rules.
 
 ## Runtime setup (Node.js 22+, Git)
