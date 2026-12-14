@@ -13,7 +13,15 @@ node RVTS/scripts/smoke.mjs
 ```
 Checks the seven upstream tool names and actually requests a vanilla building search; does not generate images or validate art.
 
+## Authorized private reference storage
+The owner has designated the separate private Private-Project repository for assets. It contains an upstream-compatible catalog under RVTS/library, source manifest and archival migration tools. Agents with authorized Git access can synchronize only the art library into the ignored local runtime, not the unrelated private project files:
+```sh
+node RVTS/scripts/sync_private.mjs OWNER/Private-Project
+node RVTS/scripts/bootstrap.mjs
+```
+Replace OWNER with the authorized repository owner. The script uses existing Git authentication and never embeds tokens. Bootstrap prefers the synchronized catalog when available. Alternatively set RIMWORLD_ART_LIBRARY_DIR to a separately authorized private checkout's RVTS/library. Set RVTS_REQUIRE_PRIVATE=1 when private assets are required, so a missing catalog fails rather than silently using an empty library. Do not add private binary assets to public commits, workflows, artifacts, or logs. The private repository's RVTS/README.md documents corpus migration and source status.
+
 ## Data and learning
-Original game and third-party art are NOT included in this public repo. Existing user archives Assets(1).zip, Defs.zip, MO resource.zip and historical mod archives are source inputs. Keep them local or in authorized private storage; do not mirror the upstream reference images either. Use the upstream MCP add_reference_group / update_reference_group for reviewed groups. See data/SOURCES.md and knowledge/feedback.json. The historical corpus was indexed in prior experiments but has not been imported into this runtime. Use the MO custom family with explicit source tags and visually check candidates. Share the authorized private catalog + images with agents by setting RIMWORLD_ART_LIBRARY_DIR in their MCP configuration. Set RIMWORLD_ART_OUTPUT_DIR separately.
+Original game and third-party art are NOT included in this public repo. Existing user archives Assets(1).zip, Defs.zip, MO resource.zip and historical mod archives are source inputs. Keep them local or in authorized private storage; do not mirror the upstream reference images either. Use the upstream MCP add_reference_group / update_reference_group for reviewed groups. See data/SOURCES.md and knowledge/feedback.json. The historical corpus was indexed in prior experiments. The private catalog now holds three real source examples with Def evidence; full archive migration is outstanding. Use the MO custom family with explicit source tags and visually check candidates. Share the authorized private catalog + images with agents by setting RIMWORLD_ART_LIBRARY_DIR in their MCP configuration. Set RIMWORLD_ART_OUTPUT_DIR separately.
 
 First regression case: MFSF 3x3 watchtower, see evaluations/watchtower.json. A new candidate must be visually reviewed before promotion. Never label technical smoke tests as art success.

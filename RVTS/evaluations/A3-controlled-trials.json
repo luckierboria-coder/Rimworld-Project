@@ -1,0 +1,83 @@
+{
+  "schema": 1,
+  "status": "ready_not_run",
+  "objective": "Prove end-to-end visual reference conditioning before returning to complex tower art; isolate material, geometry and projection.",
+  "referenceSource": "authorized private catalog; actual image read required",
+  "preflight": [
+    "Read user task and target Def; establish drawSize, footprint, material and direction or record unknown.",
+    "Retrieve actual images using get_reference, verify local files; log stable reference IDs and hashes.",
+    "Verify generator accepts actual reference image inputs. If unavailable, stop and record blocked; text-only output cannot pass."
+  ],
+  "trials": [
+    {
+      "id": "A3-T01",
+      "name": "Simple wood frame",
+      "referenceRoles": [
+        {
+          "id": "local.mo-log-column-a.a",
+          "use": "style"
+        },
+        {
+          "id": "local.mo-drying-rack.south",
+          "use": "structure"
+        }
+      ],
+      "requirements": "New simple two-post crossbeam frame, continuous uprights and beam terminating behind posts, no tower/decoration; preserve MO source material treatment; no invented Def assumptions.",
+      "acceptance": [
+        "Genuine reference inputs",
+        "Continuous foreground upright silhouette",
+        "Original-like tonal transitions and sparse linework",
+        "Target canvas/alpha",
+        "User visual judgment"
+      ]
+    },
+    {
+      "id": "A3-T02",
+      "name": "Controlled joint edit",
+      "prerequisite": "T01 visually approved",
+      "requirements": "Change one specified join geometry only, preserve other material, perspective and occupancy.",
+      "acceptance": [
+        "Only requested change",
+        "No style drift",
+        "User visual judgment"
+      ]
+    },
+    {
+      "id": "A3-T03",
+      "name": "Tall building projection",
+      "prerequisite": "T01/T02 visually approved; add comparable tall structure references",
+      "referenceRoles": [
+        {
+          "id": "local.vanilla-column.single",
+          "use": "structure"
+        },
+        {
+          "id": "local.mo-log-column-a.a",
+          "use": "style"
+        }
+      ],
+      "requirements": "New taller frame; compare same-form tall reference. No universal camera angle.",
+      "acceptance": [
+        "Upright silhouette",
+        "Readable top/front relationship",
+        "Comparable sprite scale",
+        "User visual judgment"
+      ]
+    }
+  ],
+  "next": "MFSF 3x3 watchtower only after successful controlled trials and target Def/geometry requirements are checked.",
+  "runRecordFields": [
+    "trialId",
+    "brief",
+    "sourceReferenceIds",
+    "sourceHashes",
+    "actualInputCapability",
+    "generatorRunId",
+    "outputSha256",
+    "dimensionReviews",
+    "userFeedback",
+    "status",
+    "gameTestStatus"
+  ],
+  "notes": "This protocol is not model-weight training, not a substitute for visual approval, and not evidence of successful art generation."
+}
