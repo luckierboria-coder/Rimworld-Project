@@ -3,6 +3,8 @@ import argparse
 import hashlib
 import json
 import re
+import struct
+import zlib
 import xml.etree.ElementTree as ET
 from pathlib import Path, PurePosixPath
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
@@ -17,6 +19,8 @@ REQUIRED = {
     "1.7/Defs/Jobs/MFSF_Jobs.xml",
     "1.7/Defs/ThingDefs_Buildings/MFSF_Lookout.xml",
     "1.7/Defs/ThingDefs_Buildings/MFSF_Watchcrow.xml",
+    "1.7/Textures/Things/Building/MFSF/LookoutPost.png",
+    "1.7/Textures/Things/Building/MFSF/WatchcrowTower.png",
     "1.7/Defs/WorkTypes/MFSF_WorkTypes.xml",
     "1.7/Defs/WorkGivers/MFSF_WorkGivers.xml",
     "1.7/Languages/English/Keyed/MSF.xml",
@@ -53,6 +57,42 @@ def collect(source, dll):
     require(len({p.casefold() for p in files}) == len(files), "Case-insensitive duplicate archive paths")
     return files
 
+def validate_sprite(data, rel):
+    require(data.startswith(b"\x89PNG\r\n\x1a\n"), f"Not PNG: {rel}")
+    pos = 8
+    idat = []
+    header = None
+    finished = False
+    while pos < len(data):
+        require(pos + 12 <= len(data), f"Truncated PNG chunk: {rel}")
+        size, kind = struct.unpack_from(">I4s", data, pos)
+        end = pos + 12 + size
+        require(end <= len(data), f"Truncated PNG payload: {rel}")
+        body = data[pos + 8:end - 4]
+        crc, = struct.unpack_from(">I", data, end - 4)
+        require(zlib.crc32(kind + body) == crc, f"PNG CRC mismatch: {rel}")
+        if kind == b"IHDR":
+            require(pos == 8 and size == 13 and header is None, f"Invalid PNG header: {rel}")
+            header = struct.unpack(">IIBBBBB", body)
+        elif kind == b"IDAT":
+            idat.append(body)
+        elif kind == b"IEND":
+            require(size == 0 and end == len(data), f"Invalid PNG end: {rel}")
+            finished = True
+            break
+        pos = end
+    require(finished and header == (256, 256, 8, 6, 0, 0, 0) and idat,
+            f"Expected 256x256 non-interlaced RGBA sprite: {rel}")
+    raw = zlib.decompress(b"".join(idat))
+    stride = 256 * 4 + 1
+    require(len(raw) == 256 * stride, f"Invalid PNG pixel payload: {rel}")
+    # The checked-in generator uses PNG filter 0. Check actual transparent
+    # and opaque pixels as well as the alpha channel, not just the header.
+    require(all(raw[y * stride] == 0 for y in range(256)),
+            f"Expected generator's unfiltered scanlines: {rel}")
+    alpha = [raw[y * stride + 1 + x * 4 + 3] for y in range(256) for x in range(256)]
+    require(0 in alpha and 255 in alpha, f"Sprite must have transparent and opaque pixels: {rel}")
+
 def validate(files):
     roots = {p: ET.fromstring(b) for p, b in files.items() if p.endswith(".xml")}
     meta = roots["About/About.xml"]
@@ -78,6 +118,21 @@ def validate(files):
         "WorkGiverDef": ["WorkGiver_MFSFPatrol", "WorkGiver_MFSFRefillWatchcrow", "WorkGiver_MFSFManLookout"]
     }.items():
         require(all((tag, name) in defs for name in names), f"Missing {tag} wiring")
+    for def_name, filename, dimensions in (
+        ("MFSF_LookoutPost", "LookoutPost", "(3,3)"),
+        ("MFSF_WatchcrowTower", "WatchcrowTower", "(1,1)"),
+    ):
+        matching = [item for p, xml in roots.items() if p.startswith("1.7/Defs/")
+                    for item in xml if item.tag == "ThingDef" and item.findtext("defName") == def_name]
+        require(len(matching) == 1, f"Missing facility Def: {def_name}")
+        item = matching[0]
+        path = f"Things/Building/MFSF/{filename}"
+        require(item.findtext("size") == dimensions and item.findtext("graphicData/drawSize") == dimensions,
+                f"Incorrect footprint/draw size: {def_name}")
+        require(item.findtext("graphicData/texPath") == path, f"Incorrect facility texture binding: {def_name}")
+        rel = "1.7/Textures/" + path + ".png"
+        require(rel in files, f"Missing facility texture: {rel}")
+        validate_sprite(files[rel], rel)
     translations = {}
     for lang in ("English", "ChineseSimplified"):
         keys = []

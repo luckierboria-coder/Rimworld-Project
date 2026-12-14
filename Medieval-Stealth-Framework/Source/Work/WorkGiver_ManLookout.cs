@@ -22,7 +22,8 @@ namespace MedievalStealth
             if (ShouldSkip(pawn, forced) || t == null || t.Faction != pawn.Faction || t.IsForbidden(pawn))
                 return false;
             return t.TryGetComp<CompMSFLookout>()?.CanAutoAssign(pawn) == true &&
-                pawn.CanReserveAndReach(t, PathEndMode.OnCell, Danger.Some, 1, -1, null, forced);
+                pawn.CanReserve(t, 1, -1, null, forced) &&
+                pawn.CanReach(t.Position, PathEndMode.OnCell, Danger.Some);
         }
 
         public override Job JobOnThing(Pawn pawn, Thing t, bool forced = false) =>

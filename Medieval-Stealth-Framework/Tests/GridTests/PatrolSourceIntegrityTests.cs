@@ -182,6 +182,24 @@ internal static class PatrolSourceIntegrityTests
             lookout.Contains("Scribe_Values.Look(ref restUntil") &&
             lookout.Contains("guard.CurJob.count == 1"),
             "Automatic watch must opt in, claim only in actual job after reservation, persist rest and preserve manual staffing.");
+        var lookoutDef = XDocument.Load(Path.Combine(defsRoot, "ThingDefs_Buildings", "MFSF_Lookout.xml")).Root.Element("ThingDef");
+        var crowDef = XDocument.Load(Path.Combine(defsRoot, "ThingDefs_Buildings", "MFSF_Watchcrow.xml")).Root.Element("ThingDef");
+        Require((string)lookoutDef.Element("size") == "(3,3)" &&
+            (string)lookoutDef.Element("graphicData").Element("drawSize") == "(3,3)" &&
+            (string)lookoutDef.Element("passability") == "Standable" &&
+            (string)crowDef.Element("size") == "(1,1)" &&
+            (string)crowDef.Element("graphicData").Element("drawSize") == "(1,1)" &&
+            lookout.Contains("guard.Position == parent.Position") &&
+            lookout.Contains("pawn.CanReach(parent.Position, PathEndMode.OnCell, Danger.Some)") &&
+            lookoutWork.Contains("pawn.CanReach(t.Position, PathEndMode.OnCell, Danger.Some)"),
+            "3x3 lookout must use the center cell, with unchanged 1x1 crow tower.");
+        foreach (var def in new[] { lookoutDef, crowDef })
+        {
+            string path = (string)def.Element("graphicData").Element("texPath");
+            Require(path.StartsWith("Things/Building/MFSF/") &&
+                File.Exists(Path.Combine(modRoot, "1.7", "Textures", path.Replace('/', Path.DirectorySeparatorChar) + ".png")),
+                "Facility must reference its own shipped PNG.");
+        }
         string settingsUi = Read(root, "Medieval-Stealth-Framework/Source/Mod/MedievalStealthMod.cs");
         string facilityCosts = Read(root, "Medieval-Stealth-Framework/Source/Mod/FacilityConstructionSettings.cs");
         Require(settings.Contains("public void ResetDefaults()") &&

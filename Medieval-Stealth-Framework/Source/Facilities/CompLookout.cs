@@ -97,7 +97,9 @@ namespace MedievalStealth
         private bool TryAssign(Pawn pawn)
         {
             if (!CanAssign(pawn)) return false;
-            if (!pawn.CanReserveAndReach(parent, PathEndMode.OnCell, Danger.Some)) return false;
+            // A 3x3 building has nine occupied cells; the actual guard
+            // destination remains its center, not an arbitrary edge cell.
+            if (!pawn.CanReserve(parent) || !pawn.CanReach(parent.Position, PathEndMode.OnCell, Danger.Some)) return false;
             if (guard == pawn && (Operational() || WorkJob)) return true;
             Job job;
             if (pawn.Drafted)

@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Defs>
-  <!-- Prototype texture only; original tower art is a separate release task. -->
+  <!-- Original MFSF transparent sprite. One-cell footprint unchanged. -->
   <ThingDef ParentName="BuildingBase">
     <defName>MFSF_WatchcrowTower</defName>
     <label>watchcrow tower</label>
     <description>A medieval crow observation station that consumes food nutrition to provide reconnaissance without staffing or simulating animal pawns.</description>
     <thingClass>Building</thingClass>
     <graphicData>
-      <texPath>Things/Building/Furniture/Stool</texPath>
+      <texPath>Things/Building/MFSF/WatchcrowTower</texPath>
       <graphicClass>Graphic_Single</graphicClass>
       <drawSize>(1,1)</drawSize>
     </graphicData>

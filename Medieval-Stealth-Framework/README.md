@@ -6,7 +6,7 @@ Authoritative specifications and approved development history: repository-root [
 
 Implemented source: incremental symmetric faction perception, accumulated detection, tactical fog and optional Pawn presentation filters; configurable stealth, environmental concealment, hearing and attack exposure; opt-in combat target filtering, NPC group sneak, lost-contact search and existing NPC attack lease; discovery-gated raid letters; pure-coordinate patrol with work/drafted modes; staffed lookout and nutrition-powered watchcrow tower, alarms, optional automatic shifts; bilingual settings, preparation for safe removal, optional performance capture.
 
-Most experimental features are disabled by default. Core perception and work patrol are enabled by default. Enable features incrementally following [ALPHA-TEST.md](ALPHA-TEST.md). The facilities use vanilla stool placeholders, not final artwork. MO is optional; the actual MO load order and RimWorld 1.7.9790 have not been tested. No complete information concealment, save-safe removal or performance target is claimed.
+Most experimental features are disabled by default. Core perception and work patrol are enabled by default. Enable features incrementally following [ALPHA-TEST.md](ALPHA-TEST.md). The current artwork candidate includes original transparent sprites: 3x3 open timber lookout and 1x1 watchcrow tower. The older b7e6372f baseline used stool placeholders. Rendering, visual alignment and the 3x3 footprint remain untested in-game. Dismantle any old 1x1 lookout before upgrading a test save. MO is optional; the actual MO load order and RimWorld 1.7.9790 have not been tested. No complete information concealment, save-safe removal or performance target is claimed.
 
 ## Build and package
 

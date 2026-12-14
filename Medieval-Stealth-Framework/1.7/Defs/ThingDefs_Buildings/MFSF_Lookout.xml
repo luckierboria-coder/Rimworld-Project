@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Defs>
-  <!-- Prototype visual uses a vanilla stool texture pending original art. -->
+  <!-- Original MFSF transparent sprite. User-approved 3x3 footprint; central guard position. -->
   <ThingDef ParentName="BuildingBase">
     <defName>MFSF_LookoutPost</defName>
     <label>lookout post</label>
     <description>A staffed reconnaissance post. The guard observes nearby terrain and accumulates contacts without extending weapon line of sight.</description>
     <thingClass>Building</thingClass>
     <graphicData>
-      <texPath>Things/Building/Furniture/Stool</texPath>
+      <texPath>Things/Building/MFSF/LookoutPost</texPath>
       <graphicClass>Graphic_Single</graphicClass>
-      <drawSize>(1,1)</drawSize>
+      <drawSize>(3,3)</drawSize>
     </graphicData>
-    <size>(1,1)</size>
+    <size>(3,3)</size>
     <rotatable>false</rotatable>
     <tickerType>Normal</tickerType>
     <passability>Standable</passability>
