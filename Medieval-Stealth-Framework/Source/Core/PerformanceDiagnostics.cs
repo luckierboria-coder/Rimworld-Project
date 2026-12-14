@@ -20,7 +20,8 @@ namespace MedievalStealth
         PawnIndexEntriesExamined, PawnIndexBucketsVisited,
         FacilityIndexEntriesExamined, FacilityIndexBucketsVisited,
         FactionContactQueries, FactionWitnessChecks, FactionWitnessHintHits,
-        FactionWitnessHintMisses, FactionLiveLosFallbacks, Count
+        FactionWitnessHintMisses, FactionLiveLosFallbacks,
+        OpacitySourceCandidates, OpacitySourcesQueued, Count
     }
 
     // Fixed-size histogram, exact mean/max, percentile upper bounds.

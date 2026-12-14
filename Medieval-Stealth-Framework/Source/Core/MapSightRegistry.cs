@@ -18,6 +18,11 @@ namespace MedievalStealth
         private readonly Dictionary<int, FactionVisibilityGrid> factions = new Dictionary<int, FactionVisibilityGrid>();
         private readonly Dictionary<int, Source> sources = new Dictionary<int, Source>();
         private readonly LinkedList<int> dirty = new LinkedList<int>();
+        private const int InvalidationChunkSize = 16;
+        private readonly Dictionary<int, HashSet<int>> ordinaryInvalidation = new();
+        private readonly Dictionary<int, HashSet<int>> hardInvalidation = new();
+        private readonly int invalidationColumns;
+        internal long InvalidationCandidateChecks { get; private set; }
 
         internal MapSightRegistry(int width, int height, bool[] initialOpacity, bool[] initialHardOpacity = null)
         {
@@ -27,6 +32,7 @@ namespace MedievalStealth
                 throw new ArgumentException("Opacity grid must match map dimensions.", nameof(initialOpacity));
             this.width = width;
             this.height = height;
+            invalidationColumns = (width - 1) / InvalidationChunkSize + 1;
             opaque = (bool[])initialOpacity.Clone();
             if (initialHardOpacity != null && initialHardOpacity.Length != count)
                 throw new ArgumentException("Hard opacity grid must match map dimensions.", nameof(initialHardOpacity));
@@ -102,13 +108,20 @@ namespace MedievalStealth
                 if (old.FactionId != factionId)
                     GridFor(old.FactionId).RemoveSource(sourceId);
                 Unqueue(old);
+                bool boundsChanged = old.X != x || old.Z != z ||
+                    old.Radius != radius || old.Penetrates != penetrateWalls;
+                if (boundsChanged) IndexBounds(sourceId, old, false);
                 old.FactionId = factionId;
                 old.X = x; old.Z = z; old.Radius = radius; old.Penetrates = penetrateWalls;
                 old.Facing = facingSector; old.HalfAngle = halfAngle; old.NearRadius = nearRadius;
+                if (boundsChanged) IndexBounds(sourceId, old, true);
             }
             else
             {
-                sources.Add(sourceId, new Source(factionId, x, z, radius, penetrateWalls) { Facing = facingSector, HalfAngle = halfAngle, NearRadius = nearRadius });
+                var source = new Source(factionId, x, z, radius, penetrateWalls)
+                { Facing = facingSector, HalfAngle = halfAngle, NearRadius = nearRadius };
+                sources.Add(sourceId, source);
+                IndexBounds(sourceId, source, true);
             }
         }
 
@@ -134,6 +147,7 @@ namespace MedievalStealth
         {
             if (!sources.TryGetValue(sourceId, out var source)) return;
             Unqueue(source);
+            IndexBounds(sourceId, source, false);
             GridFor(source.FactionId).RemoveSource(sourceId);
             sources.Remove(sourceId);
         }
@@ -141,7 +155,7 @@ namespace MedievalStealth
         // Building/door lifecycle integration will supply these updates. Only
         // overlapping ordinary sources are invalidated; penetrating towers
         // depend on the separate hard-opacity array. An actual change, not a repeated event,
-        // creates work. This O(active sources) operation is event driven.
+        // creates work. Candidate enumeration is local to the changed chunk.
         internal bool SetOpaque(int x, int z, bool value)
         {
             if ((uint)x >= (uint)width || (uint)z >= (uint)height)
@@ -164,17 +178,52 @@ namespace MedievalStealth
             return true;
         }
 
+        private (int minX, int maxX, int minZ, int maxZ) Bounds(Source source) =>
+            (Math.Max(0, source.X - source.Radius) / InvalidationChunkSize,
+             Math.Min(width - 1, source.X + source.Radius) / InvalidationChunkSize,
+             Math.Max(0, source.Z - source.Radius) / InvalidationChunkSize,
+             Math.Min(height - 1, source.Z + source.Radius) / InvalidationChunkSize);
+
+        private void IndexBounds(int id, Source source, bool add)
+        {
+            var index = source.Penetrates ? hardInvalidation : ordinaryInvalidation;
+            var bounds = Bounds(source);
+            for (int z = bounds.minZ; z <= bounds.maxZ; z++)
+            for (int x = bounds.minX; x <= bounds.maxX; x++)
+            {
+                int key = z * invalidationColumns + x;
+                if (add)
+                {
+                    if (!index.TryGetValue(key, out var bucket))
+                        index.Add(key, bucket = new HashSet<int>());
+                    bucket.Add(id);
+                }
+                else if (index.TryGetValue(key, out var bucket))
+                {
+                    bucket.Remove(id);
+                    if (bucket.Count == 0) index.Remove(key);
+                }
+            }
+        }
+
         private void Invalidate(int x, int z, bool hard)
         {
-            foreach (var pair in sources)
+            var index = hard ? hardInvalidation : ordinaryInvalidation;
+            int key = (z / InvalidationChunkSize) * invalidationColumns +
+                x / InvalidationChunkSize;
+            if (!index.TryGetValue(key, out var candidates)) return;
+            InvalidationCandidateChecks += candidates.Count;
+            Diagnostics?.Add(PerfCounter.OpacitySourceCandidates, candidates.Count);
+            foreach (int id in candidates)
             {
-                var source = pair.Value;
-                if (source.Penetrates != hard || source.DirtyNode != null) continue;
+                var source = sources[id];
+                if (source.DirtyNode != null) continue;
                 long dx = x - (long)source.X, dz = z - (long)source.Z;
-                // Conservative square rather than circle: corner occluders used
-                // by shadowcasting can lie outside the output disk.
                 if (Math.Abs(dx) <= source.Radius && Math.Abs(dz) <= source.Radius)
-                    source.DirtyNode = dirty.AddLast(pair.Key);
+                {
+                    source.DirtyNode = dirty.AddLast(id);
+                    Diagnostics?.Add(PerfCounter.OpacitySourcesQueued);
+                }
             }
         }
 

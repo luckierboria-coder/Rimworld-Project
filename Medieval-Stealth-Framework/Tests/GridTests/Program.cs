@@ -173,3 +173,5 @@ TargetMarkerPolicyTests.Run();
 RotatingCandidateTests.Run();
 
 WitnessHintTests.Run();
+
+OpacityIndexTests.Run();

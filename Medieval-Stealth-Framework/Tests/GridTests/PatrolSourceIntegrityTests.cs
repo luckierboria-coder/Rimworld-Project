@@ -245,6 +245,14 @@ internal static class PatrolSourceIntegrityTests
             sightComponent.Contains("FacilitySees(facility, target)") &&
             sightComponent.Contains("IsContactConfirmed(observer, target)"),
             "Witness hints must revalidate current sharing/index/live geometry and retain exhaustive fallback.");
+        Require(sightRegistry.Contains("ordinaryInvalidation") && sightRegistry.Contains("hardInvalidation") &&
+            sightRegistry.Contains("IndexBounds(sourceId, old, false)") &&
+            sightRegistry.Contains("IndexBounds(sourceId, old, true)") &&
+            sightRegistry.Contains("IndexBounds(sourceId, source, false)") &&
+            sightRegistry.Contains("foreach (int id in candidates)") &&
+            sightRegistry.Contains("Math.Abs(dx) <= source.Radius") &&
+            !sightRegistry.Contains("foreach (var pair in sources)"),
+            "Opacity invalidation must query local class-specific bounds and preserve exact square membership.");
         string localIndex = Read(root, "Medieval-Stealth-Framework/Source/Core/LocalPawnIndex.cs");
         Require(localIndex.Contains("QueryRotating") && localIndex.Contains("examined < maxExamined") &&
             localIndex.Contains("visitedBuckets < limit") && localIndex.Contains("output.Count < maxResults") &&
