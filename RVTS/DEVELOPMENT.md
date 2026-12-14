@@ -52,6 +52,12 @@
 - 新塔草稿仍被用户拒绝。实际重新读取首选参考原图及草稿，并在等高 320/128 像素下合成比较。观察到草稿侧栏收敛、平台纵深夸张、内部粗线与灰褐色块占主导；参考的平行轴线、规则重复纹样和大面积高对比色块仍未得到复现。以上为 Agent 分析，不是用户明确逐项评价。
 - 参考原图有 96.04% 完全不透明像素；草稿最大 alpha=254，无完全不透明像素。材质和结构不同，不将覆盖率设为硬性风格指标。生成器实际参考附图仍无独立验证。暂停重复生成整塔，优先同形态木制建筑参考与真实参考条件输入验证；不修改 MFSF Def、不录入正样本。
 
+## Surveillance Shift 同类建筑参考审查
+- 直接查看上游 fernyrepos/Surveillance-Shift main 的 TribalWatchtower.png（blob 750508784781c9d7714323a7cd8ef78a8ff592b1）、DominionTower.png（bc52292d254b757b613a18086f1af86370d689bb）和 DominionTower_FrontLayer.png（50f7afb03d65d18e6fd84c5324dd24cbebebdec5），并读取 Buildings_Misc.xml 与 Building_Watchtower.cs。历史用户 ZIP 本轮无法物化，不能保证与上游当前版本逐字节一致。
+- 原始木塔 Lookout 使用可染色灰度木材、棕色绑绳、纵向铺板、交叉支腿及绳梯，木塔形态不等于用户首选画风。工业塔 Watchtower 平台侧边近乎平行，清楚显示平台表面、前栏和下部支撑；可作结构及投影参考，不复制工业材质。
+- Lookout 的 size=(2,2)、drawSize=(6,6)、drawOffset=(0,0,1)、CutoutComplex；工业塔 size=(4,4)、drawSize=(6,12)、drawOffset=(0,0,4)，含同画布前景栏杆层，由 DynamicDrawPhaseAt 绘于 Pawn 上方。参考坐标与 MFSF 不可直接互换；保留实际 3×3 占地，绘制尺寸与前景遮挡另行验证。
+- 下一轮用 Surveillance Shift 作为同类结构与平台投影参考，用户首选 Medieval Tower 作为美术语言参考；不将 Surveillance Shift 自动画风升格为用户认可基准。未生成新图、未复制源图入库、未修改 MFSF。
+
 ---
 
 # Development status — 2026-12-14
@@ -107,3 +113,9 @@ Record commit/run evidence for each phase. Do not infer that a successful instal
 ## A4 second reference regression — 2026-12-14
 - The new tower draft was again rejected. Reopened the preferred original and draft and compared composites at equal 320/128-pixel heights. The draft has converging side rails, exaggerated deck depth, dominant thick internal lines and gray-brown blocks; the reference's parallel axes, repeated motifs and large high-contrast graphic masses remain unreproduced. These are agent observations, not explicit user ratings of individual dimensions.
 - The original has 96.04% fully opaque pixels; draft maximum alpha=254 with no fully opaque pixels. Materials and structures differ, so do not use coverage as a hard style target. Actual generator image attachment remains independently unverified. Pause repetitive full-tower generation; prioritize same-form wooden building references and verified reference conditioning. No MFSF Def changes or positive enrollment.
+
+## Surveillance Shift same-form building reference review
+- Directly viewed upstream fernyrepos/Surveillance-Shift main TribalWatchtower.png (blob 750508784781c9d7714323a7cd8ef78a8ff592b1), DominionTower.png (bc52292d254b757b613a18086f1af86370d689bb), and DominionTower_FrontLayer.png (50f7afb03d65d18e6fd84c5324dd24cbebebdec5), and read Buildings_Misc.xml and Building_Watchtower.cs. Historical user ZIP could not be materialized this turn; byte equality with current upstream is not established.
+- Original timber Lookout uses tintable grayscale wood, brown lashings, longitudinal planks, crossed legs and a rope ladder. Wooden form does not establish user-approved art style. Industrial Watchtower has nearly parallel platform edges, clearly visible deck surface, front railing and lower supports; use as structure and projection reference, not industrial material.
+- Lookout size=(2,2), drawSize=(6,6), drawOffset=(0,0,1), CutoutComplex; industrial tower size=(4,4), drawSize=(6,12), drawOffset=(0,0,4), with a same-canvas foreground railing layer drawn above pawns by DynamicDrawPhaseAt. Reference coordinates are not directly interchangeable with MFSF; preserve the actual 3×3 footprint and validate draw dimensions and foreground occlusion separately.
+- Next trial uses Surveillance Shift for same-form structure and platform projection, and the user's preferred Medieval Tower for artistic language; do not automatically promote Surveillance Shift art to a user-approved baseline. No new generation, source-image copying into the library, or MFSF changes.
