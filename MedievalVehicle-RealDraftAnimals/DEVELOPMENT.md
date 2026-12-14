@@ -1,5 +1,5 @@
 # MedievalVehicle — Real Draft Animals 1.7 (MVRDA)
-Status: M0 audit, M1–M2 source drafts, M3.1/M3.2 offline XML pass, M3.3 source draft; art preview REJECTED and deferred; main development M3.4 next. Uncompiled, no installable DLL or game test.
+Status: M0 audit; M1–M2 source drafts; M3.1/M3.2 offline XML pass, M3.3 source draft; M3.4 dependency metadata and compile-only CI committed. Art rejected/deferred. Compile result pending inspection, no active hooks or installable mod.
 ## User requirements
 - Joint compatibility patch for RimWorld 1.7, current Vehicle Framework, current installed RX97 Medieval Vehicle: Cammel; keep separate from upstream mods. Chinese/English.
 - Selecting a draft animal only schedules work; colonist must physically reach it, rope/lead it to the cart and perform a timed hitch job. No remote instant attachment. Interrupted jobs must not complete the attachment.
@@ -102,3 +102,10 @@ User approved proceeding by reverse engineering the old version and requested si
 
 ## Current art decision (2026-12-14)
 User rejected generated east-view sample for poor quality and mismatch with original RX97 style. Do not include generated sample or previous clean textures. Defer all drawing to specialist skill; original-only dependency and TEXTURE-SPEC.md remain mandatory. Continue M3.4 compile integration and M4 gameplay without waiting for art; no final packaging until valid art. This supersedes earlier pending-approval wording.
+
+## 2026-12-14 M3.4 checkpoint A — actual reference build integration
+- 6e0a00d12b0357e0d2f819f9320970bc372b1ce7: Source/MVRDA.csproj imports existing shared ci/rw17/RimWorld17.props (.NET 10, RimRef 1.7.5028, Harmony 3.0.0-rc.2). Takes real VF references through VehicleFrameworkReferenceDir or MVRDA_VF_REFS, does not use fake stubs, marks references Private=false. Local exact game refs can override via RimWorldReferenceDir.
+- f36a46d9c751c7706acb411fc99b9df2e82ada6b: staged About.xml for existing packageId Allen.MedievalVehicle.RealDraftAnimals, explicit Harmony, VF and original RX97 dependencies/loadAfter, 1.7 only, version 0.2.0-alpha. Never install concurrently with old patch. Metadata is not proof of runtime compatibility.
+- Upstream VF exact audited develop commit 68a297416fdc0ee6137e8080baed64dd1054058d has completed successful Actions run 49078398271 and unexpired artifact 16661162108, Vehicle-Framework-v1.7.2563 (expires 2027-03-13). This artifact is newer than the checked-in About.xml 1.7.2537; not a verified match for user's installed copy.
+- 53a9ba9451234b91ed74f8c20b92b434ea6c862b: dedicated compile-only workflow .github/workflows/build-mvrda-rw17.yml uses existing setup-rw17-dotnet action and attempts upstream artifact download using GitHub runner token, validates provenance, compiles only own DLL, no third-party asset/binary redistribution. Does not change shared build-request.txt used by other agents. Cross-repository artifact access may be denied; inspect actual run before claiming build success. If denied, use pinned upstream source build or actual installed refs. No runtime hook registration yet, DLL even if compiled is NOT installable. Art remains deferred, not required for compile-only test.
+- Next: inspect first compile run, fix actual compiler errors and recompile. Add scoped registration and test fixture, world mechanics, then runtime verification. No assembly fingerprint whitelist or version lock in runtime planned; pinned reference artifact is a reproducible build input only.
