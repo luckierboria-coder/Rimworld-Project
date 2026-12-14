@@ -47,6 +47,7 @@ internal static class DraftPatchInstaller
             Bind(DraftNeedsHooks.RestIntervalTarget(), typeof(DraftNeedsHooks), nameof(DraftNeedsHooks.RestIntervalPrefix), Kind.Prefix),
             Bind(DraftNeedsHooks.TickRestingTarget(), typeof(DraftNeedsHooks), nameof(DraftNeedsHooks.TickRestingPrefix), Kind.Prefix),
             Bind(AccessTools.DeclaredMethod(typeof(VehiclePawn), nameof(VehiclePawn.GetGizmos), Type.EmptyTypes), typeof(DraftGizmoHooks), nameof(DraftGizmoHooks.GetGizmosPostfix), Kind.Postfix),
+            Bind(AccessTools.DeclaredMethod(typeof(VehicleCaravan), nameof(VehicleCaravan.GetGizmos), Type.EmptyTypes), typeof(DraftRuntimeDiagnostics), nameof(DraftRuntimeDiagnostics.CaravanGizmosPostfix), Kind.Postfix),
             Bind(AccessTools.DeclaredMethod(typeof(VehiclePawn), "PostLoad", Type.EmptyTypes), typeof(DraftLifecycleHooks), nameof(DraftLifecycleHooks.PostLoadPrefix), Kind.Prefix),
             Bind(AccessTools.DeclaredMethod(typeof(VehiclePawn), nameof(VehiclePawn.DeSpawn), new[] { typeof(DestroyMode) }), typeof(DraftLifecycleHooks), nameof(DraftLifecycleHooks.DeSpawnPrefix), Kind.Prefix)
         };
