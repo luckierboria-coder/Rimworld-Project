@@ -118,9 +118,9 @@ def validate(files):
         "WorkGiverDef": ["WorkGiver_MFSFPatrol", "WorkGiver_MFSFRefillWatchcrow", "WorkGiver_MFSFManLookout"]
     }.items():
         require(all((tag, name) in defs for name in names), f"Missing {tag} wiring")
-    for def_name, filename, dimensions in (
-        ("MFSF_LookoutPost", "LookoutPost", "(3,3)"),
-        ("MFSF_WatchcrowTower", "WatchcrowTower", "(1,1)"),
+    for def_name, filename, dimensions, cost in (
+        ("MFSF_LookoutPost", "LookoutPost", "(3,3)", "90"),
+        ("MFSF_WatchcrowTower", "WatchcrowTower", "(1,1)", "150"),
     ):
         matching = [item for p, xml in roots.items() if p.startswith("1.7/Defs/")
                     for item in xml if item.tag == "ThingDef" and item.findtext("defName") == def_name]
@@ -129,6 +129,7 @@ def validate(files):
         path = f"Things/Building/MFSF/{filename}"
         require(item.findtext("size") == dimensions and item.findtext("graphicData/drawSize") == dimensions,
                 f"Incorrect footprint/draw size: {def_name}")
+        require(item.findtext("costList/WoodLog") == cost, f"Incorrect default facility cost: {def_name}")
         require(item.findtext("graphicData/texPath") == path, f"Incorrect facility texture binding: {def_name}")
         rel = "1.7/Textures/" + path + ".png"
         require(rel in files, f"Missing facility texture: {rel}")

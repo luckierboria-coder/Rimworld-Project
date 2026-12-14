@@ -24,7 +24,7 @@
       <Mass>12</Mass>
     </statBases>
     <costList>
-      <WoodLog>75</WoodLog>
+      <WoodLog>150</WoodLog>
     </costList>
     <comps>
       <li Class="MedievalStealth.CompProperties_MSFWatchcrow" />

@@ -126,9 +126,9 @@ namespace MedievalStealth
         public int FogChunksPerFrame = 4;
         public bool OverrideFacilityCosts = false;
         public string LookoutMaterialDef = "WoodLog";
-        public int LookoutMaterialCount = 45;
+        public int LookoutMaterialCount = 90;
         public string WatchcrowMaterialDef = "WoodLog";
-        public int WatchcrowMaterialCount = 75;
+        public int WatchcrowMaterialCount = 150;
         public bool PerformanceDiagnosticsEnabled = false;
         public int FacilityChecksPerTick = 2;
         public int FacilityCandidatesPerCheck = 256;
@@ -526,9 +526,9 @@ namespace MedievalStealth
             Scribe_Values.Look(ref FogChunksPerFrame, "fogChunksPerFrame", 4);
             Scribe_Values.Look(ref OverrideFacilityCosts, "overrideFacilityCosts", false);
             Scribe_Values.Look(ref LookoutMaterialDef, "lookoutMaterialDef", "WoodLog");
-            Scribe_Values.Look(ref LookoutMaterialCount, "lookoutMaterialCount", 45);
+            Scribe_Values.Look(ref LookoutMaterialCount, "lookoutMaterialCount", 90);
             Scribe_Values.Look(ref WatchcrowMaterialDef, "watchcrowMaterialDef", "WoodLog");
-            Scribe_Values.Look(ref WatchcrowMaterialCount, "watchcrowMaterialCount", 75);
+            Scribe_Values.Look(ref WatchcrowMaterialCount, "watchcrowMaterialCount", 150);
             Scribe_Values.Look(ref PerformanceDiagnosticsEnabled, "performanceDiagnosticsEnabled", false);
             Scribe_Values.Look(ref FacilityChecksPerTick, "facilityChecksPerTick", 2);
             Scribe_Values.Look(ref FacilityCandidatesPerCheck, "facilityCandidatesPerCheck", 256);

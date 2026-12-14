@@ -193,6 +193,13 @@ internal static class PatrolSourceIntegrityTests
             lookout.Contains("pawn.CanReach(parent.Position, PathEndMode.OnCell, Danger.Some)") &&
             lookoutWork.Contains("pawn.CanReach(t.Position, PathEndMode.OnCell, Danger.Some)"),
             "3x3 lookout must use the center cell, with unchanged 1x1 crow tower.");
+        Require((string)lookoutDef.Element("costList").Element("WoodLog") == "90" &&
+            (string)crowDef.Element("costList").Element("WoodLog") == "150" &&
+            settings.Contains("public int LookoutMaterialCount = 90;") &&
+            settings.Contains("public int WatchcrowMaterialCount = 150;") &&
+            settings.Contains("Scribe_Values.Look(ref LookoutMaterialCount, \"lookoutMaterialCount\", 90);") &&
+            settings.Contains("Scribe_Values.Look(ref WatchcrowMaterialCount, \"watchcrowMaterialCount\", 150);"),
+            "Doubled facility defaults must match Defs, settings and deserialization defaults.");
         foreach (var def in new[] { lookoutDef, crowDef })
         {
             string path = (string)def.Element("graphicData").Element("texPath");

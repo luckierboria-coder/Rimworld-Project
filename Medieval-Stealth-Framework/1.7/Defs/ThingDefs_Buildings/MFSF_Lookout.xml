@@ -24,7 +24,7 @@
       <Mass>8</Mass>
     </statBases>
     <costList>
-      <WoodLog>45</WoodLog>
+      <WoodLog>90</WoodLog>
     </costList>
     <comps>
       <li Class="MedievalStealth.CompProperties_MSFLookout" />
