@@ -1,3 +1,42 @@
+# Medieval Overhaul — 仅回收 1.5 v1.9
+
+目标：RimWorld 1.5.4063 + Medieval Overhaul。
+
+## v1.9 workAmount 修复
+回收工作不再运行 MO 原 DoRecipeWork_Mend init/tick 逻辑。
+
+回收配方：
+- initAction 直接读取 job.RecipeDef.workAmount；
+- workLeft 直接设为该值；
+- tickAction 每游戏 Tick 精确减 1；
+- 耐久、MaxHP、材料、Pawn 及工作台速度不影响时长；
+- MO 修补配方仍完整沿用原逻辑。
+
+Mod 在启动及回收任务开始时记录运行时 workAmount。
+
+日志示例：
+~~~text
+[MO Recycle Only 1.5 v1.9] Runtime Allen_MO_RecycleWeapon.workAmount = 1000
+[MO Recycle Only 1.5 v1.9] Recycle start: recipe=Allen_MO_RecycleWeapon, XML workAmount=1000, actual workLeft=1000, item=...
+~~~
+
+Mod Settings 也显示 Apparel / Armor / Weapon 当前加载的 workAmount，可立即确认所编辑 XML 是否为游戏实际加载文件。
+
+Recipes_Recycle.xml 默认仍为：
+~~~xml
+<workAmount>5000</workAmount>
+~~~
+修改该值后重启 RimWorld；显示运行时值与实际 workLeft 必须匹配。
+
+此前回收完成行为均保留：
+- 允许满耐久物品；
+- 消耗原物品；
+- 生成返还材料；
+- 绕过 MO hpHeal；
+- 工作期间消耗 MO 修理工具燃料。
+
+---
+
 # Medieval Overhaul - Recycle Only 1.5 v1.9
 
 Target: RimWorld 1.5.4063 + Medieval Overhaul.
