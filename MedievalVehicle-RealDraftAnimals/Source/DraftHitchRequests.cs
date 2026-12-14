@@ -61,6 +61,15 @@ public sealed class DraftHitchRequests : MapComponent
     // WorkGiver may enumerate only pending carts, not all vehicles or animals.
     internal IEnumerable<VehiclePawn> PendingCarts => byCart.Keys;
 
+    internal bool HasLiveRequest(Pawn animal) => animal != null &&
+        byAnimal.TryGetValue(animal, out DraftHitchRequest request) && IsLive(request);
+
+    internal void CancelAnimal(Pawn animal)
+    {
+        if (animal != null && byAnimal.TryGetValue(animal, out DraftHitchRequest request))
+            Remove(request);
+    }
+
     internal bool TryRequest(VehicleRoleHandler role, Pawn animal, out DraftHitchRequest request)
     {
         request = null;
