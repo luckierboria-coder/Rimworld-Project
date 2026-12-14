@@ -52,7 +52,7 @@ internal static class DraftNeedsHooks
 
         // Native caravan owns the vehicle, which owns its draft animals.
         // Do not apply to vehicles in other holders or aerial transport.
-        if (cart.ParentHolder is VehicleCaravan caravan && caravan.Spawned)
+        if (cart.GetVehicleCaravan() is { Spawned: true } caravan)
         {
             pulling = caravan.vehiclePather.MovingNow;
             return true;
