@@ -1,3 +1,38 @@
+# 开发状态 — 2026-12-14
+## 方向重置
+此前 RVTS 程序化绘图与整图提示词实验已被取代。使用上游 MIT 代码和 Skill；上游图片权利另计。已有反馈及来源元数据仍有价值。初期训练指参考精选和反馈/知识更新，不是 GPT 权重训练。
+
+| 阶段 | 目标 | 状态 |
+|---|---|---|
+| A0 | 安装仓库本地上游 Skill 与项目封装，固定运行时 | 完成：仓库 Skill 与固定运行时，CI 冒烟通过 |
+| A1 | npm 安装及 MCP 冒烟，验证实际参考附图端到端 | MCP 安装、私有检索、实际图片预览与参考 brief 通过；生成器实际图像条件输入待验证 |
+| A2 | 迁移此前索引的原版 3418 / MO 4121 文件及可访问 Mod 来源作为私有候选；精选首批审核组及 Def 证据 | 已登记三张真实源图并验证私有 MCP 回读；完整原压缩包哈希和 15 分块传输清单已本地核验；完整压缩包传输待办 |
+| A3 | 受控材质、结构及投影实验 | 协议就绪；生成器参考条件输入未验证 |
+| A4 | MFSF 塔回归、用户视觉批准及游戏内渲染检查 | 待办 |
+| A5 | 跨类别验证、可复用批准库及学习循环 | 待办 |
+| A6 | 若参考条件输入仍不足，可选独立训练模型 | 未获授权；先评估成本、模型、权利 |
+
+每阶段记录 commit/run 证据。安装成功或数值检查不证明风格。无统一相机角度。用户要求多 Mod 参考；保留来源，不混淆风格家族。无明确方向变更不再开发程序化美术引擎。
+
+## 已核验的证据
+- 安装提交 129d771938d35a0a9afbb5884dbec10a47d954d0；上游 Skill Git blob 与原版一致。
+- CI 工作流提交 99da7e19eee26e689eba8b1776569084c3412446；run 49198580909 success。核验真实七个工具名及原版建筑搜索，未测试图像生成。
+- 七个源成员与用户提供 ZIP 核验；均解码为 RGBA 且含透明及不透明像素。原版 ZIP 使用 Zstandard（method 93）；需 Python 3.14+ 或旧运行时回退。未向公开 Git 上传原始资产。
+
+## 私有参考基础设施 — 2026-12-14
+- 指定私有仓库 RVTS 目录已初始化；提交 7948c49f974981d25b8dae2bac5420248fca9f24。三张真实源图登记：原版 Column、MO LogColumn A、MO DryingRack south。Git blob 哈希与本地像素一致的重编码 PNG 核验；静态 Def 字段私有记录。
+- 私有压缩包暂存、分块存储、完整性检查、候选检索与提取工具已实现；当前 connector 无法流式传输挂载压缩包二进制，完整传输待办。历史 Mod ZIP 尚未取回。不得标记完整语料已迁移。
+- 私有运行时验证工作流 run 49201122390 通过：两个 archive-store 测试、三张 PNG/RGBA 核验、MO 检索、图像预览及引用实际私有文件的 brief。本轮未生成或批准美术。
+- 公私同步脚本及 A3 受控试验协议已添加。私有同步需要已认证 Git 环境，真正参考条件生成需要兼容生成器客户端。不得与 GitHub 仓库访问混淆。
+
+## 最新核验检查点
+- 私有库提交 7948c49f974981d25b8dae2bac5420248fca9f24，私有 CI run 49201122390：success。真实源 PNG=3；调用图像生成器=false；美术验证=false。
+- 私有迁移清单提交 5ff9ec121757fc7f2a182d68a16adb2f041e4d4d。本地源回读确认 3,418 原版 DDS、4,121 MO PNG、1,145 原版 Def XML、263 MO XML（另 Assets 中 4 个 XML）。三个源压缩包哈希及十五分块哈希私有记录。未传输原压缩包分块；历史附加 Mod 文件仍不可用。
+- 公开同步和 A3 协议提交 ed5179b8d5624e5e2a8e798785e06c8598b70274；公开运行时冒烟 run 49201231137 通过。授权私有库在其自身 CI 直接测试，跨仓库同步脚本尚未在认证 Agent 会话运行。
+- 下一步：用支持文件的已认证 Git 客户端完成私有完整语料传输；选择更多高建筑参考；再以实际附图运行 A3-T01。T02/T03 与 MFSF 瞭望塔须用户视觉批准。不继续程序化绘图或未经验证的纯提示词生成。
+
+---
+
 # Development status — 2026-12-14
 ## Direction reset
 The previous RVTS procedural drawing and whole-image prompt experiments are superseded. Use the upstream MIT-licensed code and Skill; upstream images have separate rights. Existing feedback and source metadata remain valuable. Training here initially means reference curation and feedback/knowledge updates, not GPT weight training.
