@@ -8,17 +8,24 @@
     <OutputPath>../Assemblies/</OutputPath>
     <DebugType>none</DebugType>
     <GenerateDependencyFile>false</GenerateDependencyFile>
+    <RimRefVersion Condition="'$(RimRefVersion)' == ''">1.7.5028</RimRefVersion>
   </PropertyGroup>
-  <ItemGroup>
+  <ItemGroup Condition="'$(RimWorldManaged)' != ''">
     <Reference Include="Assembly-CSharp" HintPath="$(RimWorldManaged)/Assembly-CSharp.dll" Private="false"/>
     <Reference Include="UnityStubs" HintPath="$(RimWorldManaged)/UnityStubs.dll" Private="false"/>
     <Reference Include="Waylith" HintPath="$(RimWorldManaged)/Waylith.dll" Private="false"/>
     <Reference Include="0Harmony" HintPath="$(HarmonyDll)" Private="false"/>
+  </ItemGroup>
+  <ItemGroup Condition="'$(RimWorldManaged)' == ''">
+    <PackageReference Include="Krafs.Rimworld.Ref" Version="$(RimRefVersion)" PrivateAssets="all"/>
+    <PackageReference Include="Lib.Harmony" Version="3.0.0-rc.10" ExcludeAssets="runtime" PrivateAssets="all"/>
+  </ItemGroup>
+  <ItemGroup>
     <Reference Include="BadHygiene" HintPath="$(DBHDll)" Private="false"/>
   </ItemGroup>
   <Target Name="VerifyReferences" BeforeTargets="ResolveAssemblyReferences">
-    <Error Condition="!Exists('$(RimWorldManaged)/Assembly-CSharp.dll')" Text="Provide -p:RimWorldManaged=... (RimWorld 1.7 runtime folder)."/>
-    <Error Condition="!Exists('$(HarmonyDll)')" Text="Provide -p:HarmonyDll=... (1.7 Harmony DLL)."/>
+    <Error Condition="'$(RimWorldManaged)' != '' And !Exists('$(RimWorldManaged)/Assembly-CSharp.dll')" Text="Provide -p:RimWorldManaged=... (RimWorld 1.7 runtime folder)."/>
+    <Error Condition="'$(RimWorldManaged)' != '' And !Exists('$(HarmonyDll)')" Text="Provide -p:HarmonyDll=... (1.7 Harmony DLL)."/>
     <Error Condition="!Exists('$(DBHDll)')" Text="Provide -p:DBHDll=... (installed DBH 1.7 BadHygiene.dll)."/>
   </Target>
 </Project>
