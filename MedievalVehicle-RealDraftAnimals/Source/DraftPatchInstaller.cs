@@ -80,6 +80,9 @@ internal static class DraftPatchInstaller
             harmony.UnpatchAll(HarmonyId);
             throw;
         }
+
+        // Cosmetic integration is independent of the 23 gameplay hooks.
+        DraftPackVisuals.Install();
     }
 
     private enum Kind { Prefix, Postfix, Transpiler }
