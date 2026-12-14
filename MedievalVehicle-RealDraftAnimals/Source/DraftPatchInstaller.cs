@@ -9,9 +9,10 @@ using Vehicles.World;
 namespace MedievalVehicleDraftAnimals;
 
 /// <summary>
-/// Single explicit integration entry point for the future completed mod.
-/// Not called automatically: the world path and runtime acceptance tests
-/// remain incomplete. Do not add PatchAll or ship this draft as a mod.
+/// Centralized, narrowly scoped Harmony hook registrar.
+/// Invoked by DraftStartup only in the MVRDA_RUNTIME_TEST build; the ordinary
+/// compile-only assembly does not auto-install hooks. This remains an
+/// unvalidated gameplay test entry, not a formal release.
 /// </summary>
 internal static class DraftPatchInstaller
 {
