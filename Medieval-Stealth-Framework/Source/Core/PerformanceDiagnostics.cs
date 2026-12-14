@@ -21,7 +21,7 @@ namespace MedievalStealth
         FacilityIndexEntriesExamined, FacilityIndexBucketsVisited,
         FactionContactQueries, FactionWitnessChecks, FactionWitnessHintHits,
         FactionWitnessHintMisses, FactionLiveLosFallbacks,
-        OpacitySourceCandidates, OpacitySourcesQueued, Count
+        OpacitySourceCandidates, OpacitySourcesQueued, MaskWorkUnits, MaskBuildDeferrals, Count
     }
 
     // Fixed-size histogram, exact mean/max, percentile upper bounds.

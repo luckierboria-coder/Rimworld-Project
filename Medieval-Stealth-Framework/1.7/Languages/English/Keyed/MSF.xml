@@ -249,4 +249,6 @@
   <MFSF_HiddenTargetMarkers>Hide unconfirmed Pawn target markers (experimental)</MFSF_HiddenTargetMarkers>
   <MFSF_HiddenTargetMarkersDesc>Requires fog and Pawn concealment. Filters supported vanilla highlight drawing explicitly attached to hidden living Pawns on the current map; preserves letters, quest targets, cell markers and camera navigation.</MFSF_HiddenTargetMarkersDesc>
   <MFSF_PawnIndexCandidates>Pawn spatial index entries per sample: {0}</MFSF_PawnIndexCandidates>
+  <MFSF_MaskWorkBudget>Estimated mask work units per lane per tick: {0}</MFSF_MaskWorkBudget>
+  <MFSF_MaskWorkBudgetDesc>Independent dirty, Pawn and facility lanes. Each allows one oversized first rebuild to avoid starvation. Lower values may delay sight updates. Not a millisecond ceiling.</MFSF_MaskWorkBudgetDesc>
 </LanguageData>

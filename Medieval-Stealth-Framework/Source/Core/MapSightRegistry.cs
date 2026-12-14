@@ -60,6 +60,38 @@ namespace MedievalStealth
         internal bool TryGetGrid(int factionId, out FactionVisibilityGrid grid) =>
             factions.TryGetValue(factionId, out grid);
 
+        internal bool HasCurrentMask(int sourceId, int factionId, int x, int z, int radius,
+            bool penetrateWalls, int facingSector = -1, int halfAngle = 180, int nearRadius = 0) =>
+            sources.TryGetValue(sourceId, out var old) &&
+            old.FactionId == factionId && old.X == x && old.Z == z &&
+            old.Radius == radius && old.Penetrates == penetrateWalls &&
+            old.Facing == facingSector && old.HalfAngle == halfAngle &&
+            old.NearRadius == nearRadius && old.DirtyNode == null;
+
+        // Runtime scheduler uses one independent budget per source class.
+        // A deferred rebuild never counts as a fresh geometry sample.
+        internal bool TryUpsert(int sourceId, int factionId, int x, int z, int radius,
+            bool penetrateWalls, MaskWorkBudget budget, int facingSector = -1,
+            int halfAngle = 180, int nearRadius = 0)
+        {
+            if (budget == null) throw new ArgumentNullException(nameof(budget));
+            if (HasCurrentMask(sourceId, factionId, x, z, radius, penetrateWalls,
+                facingSector, halfAngle, nearRadius)) return true;
+            sources.TryGetValue(sourceId, out var previous);
+            int cost = MaskWorkBudget.Estimate(radius, previous?.Radius ?? -1);
+            if (!budget.TrySpend(cost))
+            {
+                // Do not leave an old faction's contribution after a known
+                // ownership transfer. Removal is not a mask build.
+                if (previous != null && previous.FactionId != factionId) Remove(sourceId);
+                Diagnostics?.Add(PerfCounter.MaskBuildDeferrals);
+                return false;
+            }
+            Diagnostics?.Add(PerfCounter.MaskWorkUnits, cost);
+            Upsert(sourceId, factionId, x, z, radius, penetrateWalls, facingSector, halfAngle, nearRadius);
+            return true;
+        }
+
         // ID must be unique across Pawn and building sources on this map.
         // Unchanged, non-invalidated sources do not scan or allocate.
         internal void Upsert(int sourceId, int factionId, int x, int z, int radius, bool penetrateWalls, int facingSector = -1, int halfAngle = 180, int nearRadius = 0)
@@ -229,7 +261,7 @@ namespace MedievalStealth
 
         // A bound in sources, not milliseconds. Integrating code must also cap
         // configured radius and enforce a suitable tick scheduling budget.
-        internal int RefreshDirty(int budget)
+        internal int RefreshDirty(int budget, MaskWorkBudget work = null)
         {
             if (budget < 0) throw new ArgumentOutOfRangeException(nameof(budget));
             int done = 0;
@@ -237,7 +269,12 @@ namespace MedievalStealth
             {
                 int id = dirty.First.Value;
                 var source = sources[id];
-                Upsert(id, source.FactionId, source.X, source.Z, source.Radius, source.Penetrates, source.Facing, source.HalfAngle, source.NearRadius);
+                if (work == null)
+                    Upsert(id, source.FactionId, source.X, source.Z, source.Radius,
+                        source.Penetrates, source.Facing, source.HalfAngle, source.NearRadius);
+                else if (!TryUpsert(id, source.FactionId, source.X, source.Z, source.Radius,
+                    source.Penetrates, work, source.Facing, source.HalfAngle, source.NearRadius))
+                    break; // leave FIFO head for the next tick
                 done++;
             }
             return done;

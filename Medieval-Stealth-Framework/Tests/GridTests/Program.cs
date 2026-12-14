@@ -175,3 +175,5 @@ RotatingCandidateTests.Run();
 WitnessHintTests.Run();
 
 OpacityIndexTests.Run();
+
+MaskWorkBudgetTests.Run();

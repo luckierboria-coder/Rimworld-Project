@@ -34,6 +34,7 @@ namespace MedievalStealth
         public int OpacityChangesPerTick = 32;
         public int OpacityAuditCellsPerTick = 8;
         public int OpacitySourceRefreshPerTick = 2;
+        public int MaskWorkUnitsPerLane = 24000;
         public int SightPawnChecksPerTick = 4;
         public int SightCleanupPerTick = 4;
         public int ViewHalfAngle = 100;
@@ -169,6 +170,7 @@ namespace MedievalStealth
             OpacityChangesPerTick = defaults.OpacityChangesPerTick;
             OpacityAuditCellsPerTick = defaults.OpacityAuditCellsPerTick;
             OpacitySourceRefreshPerTick = defaults.OpacitySourceRefreshPerTick;
+            MaskWorkUnitsPerLane = defaults.MaskWorkUnitsPerLane;
             SightPawnChecksPerTick = defaults.SightPawnChecksPerTick;
             SightCleanupPerTick = defaults.SightCleanupPerTick;
             ViewHalfAngle = defaults.ViewHalfAngle;
@@ -298,6 +300,7 @@ namespace MedievalStealth
             OpacityChangesPerTick = System.Math.Clamp(OpacityChangesPerTick, 1, 512);
             OpacityAuditCellsPerTick = System.Math.Clamp(OpacityAuditCellsPerTick, 0, 256);
             OpacitySourceRefreshPerTick = System.Math.Clamp(OpacitySourceRefreshPerTick, 1, 32);
+            MaskWorkUnitsPerLane = System.Math.Clamp(MaskWorkUnitsPerLane, 4096, 262144);
             SightPawnChecksPerTick = System.Math.Clamp(SightPawnChecksPerTick, 1, 64);
             SightCleanupPerTick = System.Math.Clamp(SightCleanupPerTick, 1, 64);
             ViewHalfAngle = System.Math.Clamp(ViewHalfAngle, 0, 180);
@@ -443,6 +446,7 @@ namespace MedievalStealth
             Scribe_Values.Look(ref OpacityChangesPerTick, "opacityChangesPerTick", 32);
             Scribe_Values.Look(ref OpacityAuditCellsPerTick, "opacityAuditCellsPerTick", 8);
             Scribe_Values.Look(ref OpacitySourceRefreshPerTick, "opacitySourceRefreshPerTick", 2);
+            Scribe_Values.Look(ref MaskWorkUnitsPerLane, "maskWorkUnitsPerLane", 24000);
             Scribe_Values.Look(ref SightPawnChecksPerTick, "sightPawnChecksPerTick", 4);
             Scribe_Values.Look(ref SightCleanupPerTick, "sightCleanupPerTick", 4);
             Scribe_Values.Look(ref ViewHalfAngle, "viewHalfAngle", 100);

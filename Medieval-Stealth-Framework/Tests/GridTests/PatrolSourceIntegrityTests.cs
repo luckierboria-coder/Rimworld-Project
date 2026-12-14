@@ -253,6 +253,16 @@ internal static class PatrolSourceIntegrityTests
             sightRegistry.Contains("Math.Abs(dx) <= source.Radius") &&
             !sightRegistry.Contains("foreach (var pair in sources)"),
             "Opacity invalidation must query local class-specific bounds and preserve exact square membership.");
+        Require(sightComponent.Contains("dirtyMaskWork.Reset(maskLimit)") &&
+            sightComponent.Contains("pawnMaskWork.Reset(maskLimit)") &&
+            sightComponent.Contains("facilityMaskWork.Reset(maskLimit)") &&
+            sightComponent.Contains("pawnCursor--;") && sightComponent.Contains("facilityCursor--;") &&
+            sightComponent.Contains("registry.HasCurrentMask") &&
+            sightComponent.Contains("registry.TryUpsert") &&
+            !sightComponent.Contains("registry.Upsert(") &&
+            !sightComponent.Contains("return UpsertFacility(source, radius, penetrateWalls);") &&
+            sightRegistry.Contains("else if (!TryUpsert") && sightRegistry.Contains("budget.TrySpend(cost)"),
+            "All runtime mask builds must use independent bounded lanes and preserve deferred cursors.");
         string localIndex = Read(root, "Medieval-Stealth-Framework/Source/Core/LocalPawnIndex.cs");
         Require(localIndex.Contains("QueryRotating") && localIndex.Contains("examined < maxExamined") &&
             localIndex.Contains("visitedBuckets < limit") && localIndex.Contains("output.Count < maxResults") &&
@@ -409,6 +419,7 @@ internal static class PatrolSourceIntegrityTests
         requiredKeys = requiredKeys.Concat(new[] { "MFSF_HiddenDamageText", "MFSF_HiddenDamageTextDesc" }).ToArray();
         requiredKeys = requiredKeys.Concat(new[] { "MFSF_HiddenTargetMarkers", "MFSF_HiddenTargetMarkersDesc" }).ToArray();
         requiredKeys = requiredKeys.Concat(new[] { "MFSF_PawnIndexCandidates" }).ToArray();
+        requiredKeys = requiredKeys.Concat(new[] { "MFSF_MaskWorkBudget", "MFSF_MaskWorkBudgetDesc" }).ToArray();
         foreach (string key in requiredKeys)
         {
             Require(english.Contains("<" + key + ">"), "Missing English localization: " + key);

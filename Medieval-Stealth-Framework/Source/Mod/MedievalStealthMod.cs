@@ -265,6 +265,8 @@ namespace MedievalStealth
             IntegerSlider(listing, "MFSF_OpacityChangeBudget", ref Settings.OpacityChangesPerTick, 1, 512);
             IntegerSlider(listing, "MFSF_OpacityAuditBudget", ref Settings.OpacityAuditCellsPerTick, 0, 256);
             IntegerSlider(listing, "MFSF_OpacityRefreshBudget", ref Settings.OpacitySourceRefreshPerTick, 1, 32);
+            IntegerSlider(listing, "MFSF_MaskWorkBudget", ref Settings.MaskWorkUnitsPerLane, 4096, 262144);
+            listing.Label("MFSF_MaskWorkBudgetDesc".Translate());
             IntegerSlider(listing, "MFSF_SightPawnBudget", ref Settings.SightPawnChecksPerTick, 1, 64);
             IntegerSlider(listing, "MFSF_SightCleanupBudget", ref Settings.SightCleanupPerTick, 1, 64);
             IntegerSlider(listing, "MFSF_ContactCandidates", ref Settings.ContactCandidatesPerUpdate, 1, 256);

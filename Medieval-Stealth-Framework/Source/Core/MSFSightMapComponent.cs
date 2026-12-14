@@ -18,6 +18,9 @@ namespace MedievalStealth
     {
         private MapSightRegistry registry;
         private readonly PerformanceDiagnostics diagnostics = new PerformanceDiagnostics();
+        private readonly MaskWorkBudget dirtyMaskWork = new MaskWorkBudget();
+        private readonly MaskWorkBudget pawnMaskWork = new MaskWorkBudget();
+        private readonly MaskWorkBudget facilityMaskWork = new MaskWorkBudget();
 
         internal string PerformanceReport(int now) => "map=" + map.uniqueID + " size=" + map.Size.x + "x" + map.Size.z +
             " sources=" + (registry?.SourceCount ?? 0) + " dirtyMasks=" + (registry?.PendingOpacityRefreshes ?? 0) +
@@ -206,6 +209,7 @@ namespace MedievalStealth
             if (!facilities.TryGetValue(id, out var state) || state.FactionId != source.Faction.loadID)
             {
                 factionContacts.Remove(id);
+                registry.Remove(id); // withdraw previous ownership before deferred registration
                 if (state == null) facilityIds.Add(id);
                 facilities[id] = state = new FacilityContactState { Source = source, FactionId = source.Faction.loadID };
             }
@@ -215,7 +219,9 @@ namespace MedievalStealth
             state.Radius = radius;
             state.Penetrates = penetrateWalls;
             state.Efficiency = float.IsFinite(efficiency) ? Mathf.Clamp(efficiency, 0f, 10f) : 1f;
-            return UpsertFacility(source, radius, penetrateWalls);
+            // Lifecycle callbacks enroll the source only. All geometry builds
+            // occur in the map tick's bounded facility lane.
+            return true;
         }
 
         private bool FacilitySees(FacilityContactState state, Pawn target)
@@ -226,8 +232,10 @@ namespace MedievalStealth
             if (state.Penetrates && (CellIsHardOpaque(origin) || CellIsHardOpaque(cell))) return false;
             // During queued geometry changes fail closed rather than exposing a
             // stale facility mask. No additional per-target raycasting.
-            return pendingCells.Count == 0 && registry.SourceSees(state.Source.thingIDNumber,
-                origin.x, origin.z, -1, Index(cell));
+            return pendingCells.Count == 0 &&
+                registry.HasCurrentMask(state.Source.thingIDNumber, state.FactionId, origin.x, origin.z,
+                    state.Radius, state.Penetrates) &&
+                registry.SourceSees(state.Source.thingIDNumber, origin.x, origin.z, -1, Index(cell));
         }
 
         private void NotifyFacilityAlarm(FacilityContactState state, Pawn target, int now, MedievalStealthSettings config)
@@ -267,7 +275,12 @@ namespace MedievalStealth
                     continue;
                 }
                 var source = state.Source;
-                UpsertFacility(source, state.Radius, state.Penetrates);
+                if (!UpsertFacility(source, state.Radius, state.Penetrates))
+                {
+                    // Resume this deferred facility first on the next tick.
+                    facilityCursor--;
+                    break;
+                }
                 if (state.LastSample >= 0 && (long)now - state.LastSample < Mathf.Clamp(config.UpdateIntervalTicks, 1, 600))
                     continue;
                 state.LastSample = now;
@@ -328,14 +341,13 @@ namespace MedievalStealth
         }
 
         // Geometry registration is deliberately separate from the detection state.
-        internal bool UpsertFacility(Thing facility, int radius, bool penetrateWalls)
+        private bool UpsertFacility(Thing facility, int radius, bool penetrateWalls)
         {
             if (!Ready || facility == null || !facility.Spawned || facility.Map != map ||
                 facility.Faction == null || !InBounds(facility.Position)) return false;
             var p = facility.Position;
-            registry.Upsert(facility.thingIDNumber, facility.Faction.loadID, p.x, p.z,
-                Mathf.Clamp(radius, 0, SightMaskBuilder.MaxRadius), penetrateWalls);
-            return true;
+            return registry.TryUpsert(facility.thingIDNumber, facility.Faction.loadID, p.x, p.z,
+                Mathf.Clamp(radius, 0, SightMaskBuilder.MaxRadius), penetrateWalls, facilityMaskWork);
         }
 
         internal void WithdrawFacility(Thing facility)
@@ -484,6 +496,10 @@ namespace MedievalStealth
                 if (!explorationReady) return;
             }
 
+            int maskLimit = Mathf.Clamp(config.MaskWorkUnitsPerLane, 4096, 262144);
+            dirtyMaskWork.Reset(maskLimit);
+            pawnMaskWork.Reset(maskLimit);
+            facilityMaskWork.Reset(maskLimit);
             int opacityBudget = Mathf.Clamp(config.OpacityChangesPerTick, 1, 512);
             using (diagnostics.Measure(PerfPhase.OpacityDrainAudit))
             {
@@ -493,7 +509,7 @@ namespace MedievalStealth
             }
             using (diagnostics.Measure(PerfPhase.DirtyMaskRefresh))
                 diagnostics.Add(PerfCounter.DirtyMasksRefreshed,
-                    registry.RefreshDirty(Mathf.Clamp(config.OpacitySourceRefreshPerTick, 1, 32)));
+                    registry.RefreshDirty(Mathf.Clamp(config.OpacitySourceRefreshPerTick, 1, 32), dirtyMaskWork));
 
             // Do not enumerate every Pawn on every tick. Bound examinations and
             // mask rebuilds. Existing saves bootstrap from the live map pawn list.
@@ -538,8 +554,15 @@ namespace MedievalStealth
                 }
                 int radius = Mathf.Clamp(Mathf.CeilToInt(MSFPerception.ViewRange(pawn, config)), 0, 128);
                 int sector = FacingSector(pawn);
-                registry.Upsert(id, pawn.Faction.loadID, p.x, p.z, radius, false, sector,
-                    Mathf.Clamp(config.ViewHalfAngle, 0, 180), Mathf.Clamp(config.CloseSightRadius, 0, radius));
+                if (!registry.TryUpsert(id, pawn.Faction.loadID, p.x, p.z, radius, false,
+                    pawnMaskWork, sector, Mathf.Clamp(config.ViewHalfAngle, 0, 180),
+                    Mathf.Clamp(config.CloseSightRadius, 0, radius)))
+                {
+                    // No false negative detection sample from a deferred mask.
+                    // Resume the same Pawn instead of skipping it each tick.
+                    pawnCursor--;
+                    break;
+                }
                 UpdateContacts(pawn, radius, sector, config);
                 CheckExistingAttack(pawn, config, Find.TickManager.TicksGame);
             }
@@ -980,7 +1003,11 @@ namespace MedievalStealth
             // can keep a confirmed target if a fresh vanilla LOS check succeeds.
             // Pending changes elsewhere must not globally veto combat. A queue
             // backlog instead requires live LOS for this specific confirmed pair.
+            int maskRadius = Mathf.CeilToInt(range);
             if (pendingCells.Count == 0 &&
+                registry.HasCurrentMask(observer.thingIDNumber, observer.Faction.loadID,
+                    origin.x, origin.z, maskRadius, false, sector, halfAngle,
+                    Mathf.Clamp(config.CloseSightRadius, 0, maskRadius)) &&
                 registry.TrySourceSees(observer.thingIDNumber, origin.x, origin.z, sector,
                     Index(position), out bool visible)) return visible;
             diagnostics.Add(PerfCounter.FactionLiveLosFallbacks);

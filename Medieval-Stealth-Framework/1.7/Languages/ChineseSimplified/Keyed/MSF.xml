@@ -249,4 +249,6 @@
   <MFSF_HiddenTargetMarkers>隐藏未确认单位的地图指示（实验）</MFSF_HiddenTargetMarkers>
   <MFSF_HiddenTargetMarkersDesc>需开启战争迷雾及单位隐藏。仅过滤当前地图明确关联隐藏活体 Pawn 的受支持原版高亮/指示绘制，不删除信件、任务目标、普通格子标记或相机导航。</MFSF_HiddenTargetMarkersDesc>
   <MFSF_PawnIndexCandidates>单 Pawn 采样空间索引检查上限：{0}</MFSF_PawnIndexCandidates>
+  <MFSF_MaskWorkBudget>每类每Tick视野重建估算格数：{0}</MFSF_MaskWorkBudget>
+  <MFSF_MaskWorkBudgetDesc>遮挡刷新、Pawn、设施各自独立预算。允许每类首个超预算的大掩码继续，防止饥饿；较低值可能增加视野更新延迟。并非毫秒上限。</MFSF_MaskWorkBudgetDesc>
 </LanguageData>
