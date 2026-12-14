@@ -48,6 +48,7 @@ namespace MedievalStealth
         public bool ExperimentalFogOverlay = false;
         public bool ExperimentalPawnConcealment = false;
         public bool ExperimentalHiddenDamageText = false;
+        public bool ExperimentalHiddenTargetMarkers = false;
         public bool ExperimentalCombatTargeting = false;
         public bool ExperimentalExistingAttackGuard = false;
         public int ExistingAttackGraceTicks = 60;
@@ -180,6 +181,7 @@ namespace MedievalStealth
             ExperimentalFogOverlay = defaults.ExperimentalFogOverlay;
             ExperimentalPawnConcealment = defaults.ExperimentalPawnConcealment;
             ExperimentalHiddenDamageText = defaults.ExperimentalHiddenDamageText;
+            ExperimentalHiddenTargetMarkers = defaults.ExperimentalHiddenTargetMarkers;
             ExperimentalCombatTargeting = defaults.ExperimentalCombatTargeting;
             ExperimentalExistingAttackGuard = defaults.ExperimentalExistingAttackGuard;
             ExistingAttackGraceTicks = defaults.ExistingAttackGraceTicks;
@@ -451,6 +453,7 @@ namespace MedievalStealth
             Scribe_Values.Look(ref ExperimentalFogOverlay, "experimentalFogOverlay", false);
             Scribe_Values.Look(ref ExperimentalPawnConcealment, "experimentalPawnConcealment", false);
             Scribe_Values.Look(ref ExperimentalHiddenDamageText, "experimentalHiddenDamageText", false);
+            Scribe_Values.Look(ref ExperimentalHiddenTargetMarkers, "experimentalHiddenTargetMarkers", false);
             Scribe_Values.Look(ref ExperimentalCombatTargeting, "experimentalCombatTargeting", false);
             Scribe_Values.Look(ref ExperimentalExistingAttackGuard, "experimentalExistingAttackGuard", false);
             Scribe_Values.Look(ref ExistingAttackGraceTicks, "existingAttackGraceTicks", 60);

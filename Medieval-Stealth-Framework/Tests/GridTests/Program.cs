@@ -167,3 +167,5 @@ CombatContactLeaseTests.Run();
 PerformanceDiagnosticsTests.Run();
 
 DamageTextPolicyTests.Run();
+
+TargetMarkerPolicyTests.Run();

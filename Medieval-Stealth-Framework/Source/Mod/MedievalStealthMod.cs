@@ -159,6 +159,8 @@ namespace MedievalStealth
                 "MFSF_PawnConcealmentDesc".Translate());
             listing.CheckboxLabeled("MFSF_HiddenDamageText".Translate(), ref Settings.ExperimentalHiddenDamageText,
                 "MFSF_HiddenDamageTextDesc".Translate());
+            listing.CheckboxLabeled("MFSF_HiddenTargetMarkers".Translate(), ref Settings.ExperimentalHiddenTargetMarkers,
+                "MFSF_HiddenTargetMarkersDesc".Translate());
             listing.CheckboxLabeled("MFSF_CombatTargeting".Translate(), ref Settings.ExperimentalCombatTargeting,
                 "MFSF_CombatTargetingDesc".Translate());
             Group(listing, "MFSF_GroupAI");

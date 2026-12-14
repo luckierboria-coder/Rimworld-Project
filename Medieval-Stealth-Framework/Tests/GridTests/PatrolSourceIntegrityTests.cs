@@ -235,6 +235,19 @@ internal static class PatrolSourceIntegrityTests
             damageText.Contains("return __exception;") &&
             !damageText.Contains("ref DamageInfo") && !damageText.Contains("ref DamageWorker.DamageResult"),
             "Hidden damage text must be opt-in, nested and exception-safe, preserving damage calculation.");
+        string markers = Read(root, "Medieval-Stealth-Framework/Source/Patches/Patch_HiddenTargetMarkers.cs");
+        Require(settings.Contains("ExperimentalHiddenTargetMarkers = false") &&
+            markers.Contains("pawn.Map != Find.CurrentMap") &&
+            markers.Contains("PawnPresentationPolicy.Allows(pawn)") &&
+            markers.Contains("type.Assembly != typeof(Pawn).Assembly") &&
+            markers.Contains("method.ReturnType != typeof(void)") &&
+            markers.Contains("args[0].ParameterType != firstArgument") &&
+            markers.Contains("Candidates(typeof(LocalTargetInfo))") &&
+            markers.Contains("Candidates(typeof(GlobalTargetInfo))") &&
+            markers.Contains("Candidates(typeof(Thing))") &&
+            !markers.Contains("JumpTo") && !markers.Contains("ReceiveLetter") &&
+            !markers.Contains("LookTargets") && !markers.Contains("ThingGrid"),
+            "Marker filters must only bind explicit native presentation APIs, preserve navigation and avoid simulation changes.");
         string presentationQueries = Read(root, "Medieval-Stealth-Framework/Source/Patches/Patch_PresentationQueries.cs");
         string presentationBoundary = Read(root, "Medieval-Stealth-Framework/Source/Core/PawnPresentationPolicy.cs");
         Require(presentationQueries.Contains("MouseoverReadoutOnGUI") &&
@@ -367,6 +380,7 @@ internal static class PatrolSourceIntegrityTests
             settingsUi.Contains("MSFRuntimeAudit.WriteReport()"),
             "Manual runtime diagnostics must observe owned bindings/Defs without modifying patches.");
         requiredKeys = requiredKeys.Concat(new[] { "MFSF_HiddenDamageText", "MFSF_HiddenDamageTextDesc" }).ToArray();
+        requiredKeys = requiredKeys.Concat(new[] { "MFSF_HiddenTargetMarkers", "MFSF_HiddenTargetMarkersDesc" }).ToArray();
         foreach (string key in requiredKeys)
         {
             Require(english.Contains("<" + key + ">"), "Missing English localization: " + key);
