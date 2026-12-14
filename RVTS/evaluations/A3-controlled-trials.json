@@ -54,6 +54,11 @@
         {
           "id": "local.mo-log-column-a.a",
           "use": "style"
+        },
+        {
+          "id": "local.vanilla-deep-drill.single",
+          "use": "structure",
+          "restriction": "projection comparison only; do not imitate machinery or metal appearance"
         }
       ],
       "requirements": "New taller frame; compare same-form tall reference. No universal camera angle.",

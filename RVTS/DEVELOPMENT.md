@@ -6,7 +6,7 @@
 |---|---|---|
 | A0 | 安装仓库本地上游 Skill 与项目封装，固定运行时 | 完成：仓库 Skill 与固定运行时，CI 冒烟通过 |
 | A1 | npm 安装及 MCP 冒烟，验证实际参考附图端到端 | MCP 安装、私有检索、实际图片预览与参考 brief 通过；生成器实际图像条件输入待验证 |
-| A2 | 迁移此前索引的原版 3418 / MO 4121 文件及可访问 Mod 来源作为私有候选；精选首批审核组及 Def 证据 | 已登记三张真实源图并验证私有 MCP 回读；完整原压缩包哈希和 15 分块传输清单已本地核验；完整压缩包传输待办 |
+| A2 | 迁移此前索引的原版 3418 / MO 4121 文件及可访问 Mod 来源作为私有候选；精选首批审核组及 Def 证据 | 已登记四张真实源图并验证私有 MCP 回读；三份原包、15 个分块及完整候选索引已本地暂存与复核；远端完整语料传输待办 |
 | A3 | 受控材质、结构及投影实验 | 协议就绪；生成器参考条件输入未验证 |
 | A4 | MFSF 塔回归、用户视觉批准及游戏内渲染检查 | 待办 |
 | A5 | 跨类别验证、可复用批准库及学习循环 | 待办 |
@@ -31,6 +31,13 @@
 - 公开同步和 A3 协议提交 ed5179b8d5624e5e2a8e798785e06c8598b70274；公开运行时冒烟 run 49201231137 通过。授权私有库在其自身 CI 直接测试，跨仓库同步脚本尚未在认证 Agent 会话运行。
 - 下一步：用支持文件的已认证 Git 客户端完成私有完整语料传输；选择更多高建筑参考；再以实际附图运行 A3-T01。T02/T03 与 MFSF 瞭望塔须用户视觉批准。不继续程序化绘图或未经验证的纯提示词生成。
 
+## A2 完整语料暂存与精选扩展 — 2026-12-14
+- 三份用户源压缩包合计 450,140,878 字节。实际生成并复核全部 15 个分块，与既有迁移计划 SHA-256 逐项一致；重组哈希一致，索引与 ZIP 中央目录一致。候选贴图 7,539 张、XML 1,412 个（含 Assets 中 4 个）。此为本地完整暂存验证，不是远端上传；执行容器无法解析 GitHub 主机，现有 connector 不能流式上传本地大文件。
+- 私有提交 924dd97e2fb21bf0a4d859a9742a6906a7742c5c：新增经实际 DDS 解码逐像素复核、PNG/Git 哈希核验的 DeepDrill，附直接 Def 证据。仅作为高耸形体投影参照，禁止用工业材质指导木塔。精选库从 3 增至 4 张真实源图。
+- 私有新增 verify_transfer.py：全部源文件先与计划核对，再暂存、重组并比对候选索引；可在含完整语料的授权 checkout 独立复核。私有 README 已双语同步，包含迁移入口。
+- 私有 CI run 49202520051 成功：5 个归档/迁移单元测试、4 张 PNG/RGBA 哈希校验、实际私有图像预览及 4 张参考图 brief 均通过。归档单元测试使用合成测试数据；真实源包的完整核验在本地完成，未在远端 CI 重复。生成器调用=false；美术验收=false。
+- 下一步：在同时具备原始 ZIP 文件访问及授权 Git 认证的环境中完成私有语料上传与远端回读；A3-T01 可用现有原木柱/晾晒架作为实际参考，但仍须证明生成器真实附图能力。T03 增加 DeepDrill 投影参考，须先通过 T01/T02，并补充可比的高耸建筑结构。不得将 GitHub 检索成功当作图像条件输入验证。
+
 ---
 
 # Development status — 2026-12-14
@@ -41,7 +48,7 @@ The previous RVTS procedural drawing and whole-image prompt experiments are supe
 |---|---|---|
 | A0 | Install repo-local upstream Skill and project wrapper, pin runtime | complete: repository skills and pinned runtime, CI smoke passed |
 | A1 | Run npm installation and MCP smoke, verify actual reference attachment end-to-end | MCP install, private search, real image preview and reference brief passed; actual generator image conditioning pending |
-| A2 | Migrate vanilla 3418 / MO 4121 previously indexed files and accessible mod sources as private candidates; curate first reviewed groups and Def evidence | three actual source sprites registered and private MCP readback validated; complete original archive hashes and 15-chunk transfer manifest verified locally; full archive transfer pending |
+| A2 | Migrate vanilla 3418 / MO 4121 previously indexed files and accessible mod sources as private candidates; curate first reviewed groups and Def evidence | four actual source sprites registered and private MCP readback validated; all three original archives, 15 chunks and full candidate indexes staged and verified locally; remote full corpus transfer pending |
 | A3 | Controlled material, structure, and projection experiments | protocol ready; generator reference-conditioning not yet verified |
 | A4 | MFSF tower regression, user visual approval, in-game rendering check | pending |
 | A5 | Cross-category validation, reusable approved library, learning loop | pending |
@@ -65,3 +72,10 @@ Record commit/run evidence for each phase. Do not infer that a successful instal
 - Private migration manifest commit 5ff9ec121757fc7f2a182d68a16adb2f041e4d4d. Local source readback confirms 3,418 original DDS, 4,121 MO PNG, 1,145 vanilla Def XML, 263 MO XML (plus 4 XML in Assets). All three source archive hashes and fifteen chunk hashes recorded privately. No original archive chunks transferred. Historical additional mod files remain unavailable.
 - Public sync and A3 protocol commit ed5179b8d5624e5e2a8e798785e06c8598b70274; public runtime smoke run 49201231137 passed. Authorized private library was tested directly in its own CI; the cross-repo sync script has not yet been exercised in an authenticated agent session.
 - Next: complete full private corpus transfer with an authenticated file-capable Git client; select additional tall-building references; then run A3-T01 using actual attached reference images. User visual approval gates T02/T03 and MFSF watchtower. Do not proceed to procedural drawing or unverified prompt-only generation.
+
+## A2 full corpus staging and curated expansion — 2026-12-14
+- The three user source archives total 450,140,878 bytes. All 15 chunks were actually created and checked against the existing transfer-plan SHA-256 values; reconstructed hashes matched and candidate indexes matched ZIP central directories. There are 7,539 candidate textures and 1,412 XML files (including four in Assets). This is full local staging verification, not a remote upload; the execution container cannot resolve the GitHub host and the existing connector cannot stream large local files.
+- Private commit 924dd97e2fb21bf0a4d859a9742a6906a7742c5c: added DeepDrill after actual DDS decoding, pixel equality and PNG/Git hash verification, with direct Def evidence. Use only as a tall-form projection reference, never use industrial material to guide a wooden tower. The curated library grew from three to four genuine source sprites.
+- Added private verify_transfer.py: validate every original against the plan before staging, reconstruct archives and compare candidate indexes; independently verify in an authorized checkout containing the complete corpus. The private README was synchronized bilingually and documents the migration entry point.
+- Private CI run 49202520051 succeeded: five archive/migration unit tests, four PNG/RGBA hash checks, actual private image previews and a four-reference brief passed. Archive unit tests used synthetic fixtures; full verification of genuine archives was performed locally, not repeated in remote CI. Generator invoked=false; art validated=false.
+- Next: complete private corpus upload and remote readback in an environment with both original ZIP access and authorized Git authentication. A3-T01 can use the existing actual log column/drying rack references, but actual generator image attachment must still be established. T03 adds DeepDrill for projection; first pass T01/T02 and supplement comparable tall-building structure. Never equate successful GitHub retrieval with verified image conditioning.
