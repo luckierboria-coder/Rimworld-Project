@@ -14,4 +14,5 @@
   <MVRDA_RequestRejected>役畜工作申请已失效。</MVRDA_RequestRejected>
   <MVRDA_CaravanRequiresHitchedAnimals>出发前必须为两头合格且能够牵引的役畜完成上挽。</MVRDA_CaravanRequiresHitchedAnimals>
   <MVRDA_DisembarkPassengers>让驾乘人员下车</MVRDA_DisembarkPassengers>
+  <MVRDA_FormationNeedsTeamAndDriver>组建远行队前，请为两头能够牵引的役畜完成上挽，分配驭手，并完成或取消待执行的卸挽工作。已上挽役畜必须随车出发。</MVRDA_FormationNeedsTeamAndDriver>
 </LanguageData>
