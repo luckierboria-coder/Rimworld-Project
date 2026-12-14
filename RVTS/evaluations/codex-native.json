@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "route": "codex_native_imagegen",
-  "status": "C0_repository_integration_ci_passed_C1_environment_blocked",
+  "status": "C0_repository_integration_ci_passed_C1_native_edit_pixel_gate_passed_pending_human_review",
   "paidFallbackAuthorized": false,
   "modelTrainingAuthorized": false,
   "phases": [
@@ -11,7 +11,7 @@
     },
     {
       "id": "C1",
-      "status": "synthetic_evaluator_ci_passed_actual_native_edit_environment_blocked",
+      "status": "actual_native_edit_pixel_gate_passed_agent_review_completed_pending_human_review",
       "requires": [
         "native view_image",
         "native image_gen edit",
@@ -42,7 +42,7 @@
     }
   ],
   "artValidated": false,
-  "actualCodexInvocation": false,
+  "actualCodexInvocation": true,
   "ci": {
     "commit": "ac19e90851b4a92312d315e2e1c82b3411f2a3c1",
     "runId": 49223852610,
@@ -52,34 +52,105 @@
   },
   "latestAttempt": {
     "date": "2026-12-14",
-    "baselineCommit": "75b058009f18c6a27f3c5c5bd680fdf840235067",
-    "environment": "chat_isolated_command_container_and_github_connector",
-    "status": "blocked",
-    "node": "v22.16.0",
-    "npm": "10.9.2",
-    "git": "2.47.3",
+    "baselineCommit": "cd2793cc0dbd30de1832cb2acb19e1e698661ae7",
+    "environment": "selected_cloud_work_environment",
+    "status": "native_edit_pixel_gate_passed_agent_review_completed_pending_human_review",
+    "node": "v24.22.3",
+    "npm": "11.19.1",
+    "git": "2.56.1",
     "bootstrap": {
       "attempted": true,
-      "scriptBlob": "dce7faabdb75af60ae93892331620b54636281d5",
-      "lockBlob": "278f1663174cde8922d53b34a5312fca43cc0ed7",
-      "exitCode": 1,
-      "gitExitCode": 128,
-      "error": "Could not resolve host: github.com"
+      "exitCode": 0,
+      "initialFailure": "Default npm cache directory unavailable; retry with npm_config_cache=/workspace/work/npm-cache succeeded",
+      "upstreamCommit": "c02efbcde3a6cefd88504a25918750a5065ddbe8"
     },
-    "nativeImageGenExposed": false,
-    "codexViewImageExposed": false,
-    "codexExecutableFound": false,
-    "prepareExecuted": false,
-    "checkExecuted": false,
-    "sourceSha256": null,
-    "outputSha256": null,
-    "scores": null,
-    "aspectOK": null,
-    "pixelGatePassed": null,
-    "nativeEditCalls": 0,
+    "nativeImageGenExposed": true,
+    "codexViewImageExposed": true,
+    "prepareExecuted": true,
+    "checkExecuted": true,
+    "challengeId": "9b499c17-b7e0-4f22-9772-d0577dc1aeac",
+    "sourceSha256": "e4a6c6f2e6476cf22f461be2012e571ab1a8cf90c387c923b65fa3277565c2a6",
+    "outputSha256": "c716542b08f92f7514ac4a48d8c24b778342d0fbef846ff1189c9475c384980f",
+    "outputSize": [
+      1254,
+      1254
+    ],
+    "scores": {
+      "targetOrange": 1,
+      "retainedNonTargetForeground": 0.9996510642540252,
+      "retainedBackground": 0.9998256145995458
+    },
+    "aspectOK": true,
+    "pixelGatePassed": true,
+    "sourceSize": [
+      512,
+      512
+    ],
+    "nativeEditCalls": 1,
+    "nativeTool": "image_gen.imagegen",
+    "referenceArgument": "referenced_image_paths",
+    "editPrompt": "Change only the central blue square to orange (#E86C19). Keep the other eight shapes, their positions, sizes, colors, and the white background unchanged. Do not redraw the arrangement. Preserve the square canvas.",
+    "transparentBackground": false,
+    "toolEvidence": {
+      "sourceViewed": true,
+      "viewTool": "view_image",
+      "actualReferencePathProvided": true,
+      "generatedOutputPath": "/workspace/generated_images/exec-f6e16b63-801d-4963-b09f-fe32f0f0c875.png",
+      "savedResultPath": "RVTS/runs/codex-c1-a0251f53-a63a-49d7-92be-e51b9cca1c32/generated.png",
+      "resultCopiedWithoutModification": true,
+      "checkCommand": "node RVTS/scripts/codex_probe.mjs check RVTS/runs/codex-c1-a0251f53-a63a-49d7-92be-e51b9cca1c32 RVTS/runs/codex-c1-a0251f53-a63a-49d7-92be-e51b9cca1c32/generated.png",
+      "auditLimit": "Session tool calls and returned artifact are evidence; no provider-side model-input trace is available. Evaluator actualToolInvocationVerified=false is intentionally unchanged because it cannot audit tool calls."
+    },
     "visualReviewCompleted": false,
+    "agentVisualReviewCompleted": true,
+    "humanVisualReviewStatus": "pending",
+    "agentVisualObservations": [
+      "Central square changed to orange; eight surrounding shapes and relative positions retained.",
+      "Output is 1254x1254 versus source 512x512; evaluator compares after normalization to 512x512.",
+      "Subtle gradients, edge outlines and texture introduced; not pixel-exact invariant preservation."
+    ],
     "privateRepoAccessed": false,
     "paidFallbackUsed": false,
-    "programmaticOutputSubstituteUsed": false
-  }
+    "programmaticOutputSubstituteUsed": false,
+    "postprocessing": "byte-for-byte copy only; evaluator resize used solely for comparison",
+    "smokePassed": true,
+    "syntheticTestsPassed": 1,
+    "artValidated": false,
+    "userArtApproval": false,
+    "nextStep": "Human visual review of C1; C2 requires separate explicit user approval."
+  },
+  "attemptHistory": [
+    {
+      "date": "2026-12-14",
+      "baselineCommit": "75b058009f18c6a27f3c5c5bd680fdf840235067",
+      "environment": "chat_isolated_command_container_and_github_connector",
+      "status": "blocked",
+      "node": "v22.16.0",
+      "npm": "10.9.2",
+      "git": "2.47.3",
+      "bootstrap": {
+        "attempted": true,
+        "scriptBlob": "dce7faabdb75af60ae93892331620b54636281d5",
+        "lockBlob": "278f1663174cde8922d53b34a5312fca43cc0ed7",
+        "exitCode": 1,
+        "gitExitCode": 128,
+        "error": "Could not resolve host: github.com"
+      },
+      "nativeImageGenExposed": false,
+      "codexViewImageExposed": false,
+      "codexExecutableFound": false,
+      "prepareExecuted": false,
+      "checkExecuted": false,
+      "sourceSha256": null,
+      "outputSha256": null,
+      "scores": null,
+      "aspectOK": null,
+      "pixelGatePassed": null,
+      "nativeEditCalls": 0,
+      "visualReviewCompleted": false,
+      "privateRepoAccessed": false,
+      "paidFallbackUsed": false,
+      "programmaticOutputSubstituteUsed": false
+    }
+  ]
 }
