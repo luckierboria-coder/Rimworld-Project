@@ -35,6 +35,8 @@ internal static class DraftPatchInstaller
             Bind(DraftAssignmentHooks.TransferPawnTarget(), typeof(DraftAssignmentHooks), nameof(DraftAssignmentHooks.TransferPawnPrefix), Kind.Prefix),
             Bind(AccessTools.Method(typeof(VehiclePawn), nameof(VehiclePawn.GetAnyAvailableHandler), Type.EmptyTypes), typeof(DraftAssignmentHooks), nameof(DraftAssignmentHooks.GetAnyAvailableHandlerPrefix), Kind.Prefix),
             Bind(AccessTools.Method(typeof(VehicleAssignment), nameof(VehicleAssignment.SetAssignment), new[] { typeof(AssignedSeat) }), typeof(DraftAssignmentHooks), nameof(DraftAssignmentHooks.SetAssignmentPrefix), Kind.Prefix),
+            Bind(DraftCaravanFormationHooks.PreflightTarget(), typeof(DraftCaravanFormationHooks), nameof(DraftCaravanFormationHooks.PreflightPrefix), Kind.Prefix),
+            Bind(DraftCaravanFormationHooks.DebugInstantTarget(), typeof(DraftCaravanFormationHooks), nameof(DraftCaravanFormationHooks.DebugInstantPrefix), Kind.Prefix),
             Bind(DraftCaravanFormationHooks.StartTarget(), typeof(DraftCaravanFormationHooks), nameof(DraftCaravanFormationHooks.StartPrefix), Kind.Prefix),
             Bind(DraftCaravanFormationHooks.StartTarget(), typeof(DraftCaravanFormationHooks), nameof(DraftCaravanFormationHooks.FormationDismountTranspiler), Kind.Transpiler),
             Bind(DraftIdleHooks.TickIntervalTarget(), typeof(DraftIdleHooks), nameof(DraftIdleHooks.IdleDismountTranspiler), Kind.Transpiler),
