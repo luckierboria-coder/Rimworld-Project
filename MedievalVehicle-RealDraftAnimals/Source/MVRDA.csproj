@@ -9,6 +9,9 @@
     <Version>0.2.0-alpha</Version>
     <VehicleFrameworkReferenceDir Condition="'$(VehicleFrameworkReferenceDir)' == ''">$(MVRDA_VF_REFS)</VehicleFrameworkReferenceDir>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(MvrdaRuntimeTest)' == 'true'">
+    <DefineConstants>$(DefineConstants);MVRDA_RUNTIME_TEST</DefineConstants>
+  </PropertyGroup>
   <ItemGroup>
     <Reference Include="Vehicles" HintPath="$(VehicleFrameworkReferenceDir)/Vehicles.dll" Private="false" />
     <Reference Include="CoreLib" HintPath="$(VehicleFrameworkReferenceDir)/CoreLib.dll" Private="false" />
