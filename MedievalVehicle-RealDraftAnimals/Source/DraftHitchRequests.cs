@@ -12,14 +12,16 @@ public sealed class DraftHitchRequest : IExposable
     public VehiclePawn Cart { get; private set; }
     public Pawn Animal { get; private set; }
     public string RoleKey { get; private set; }
+    public bool Unhitch { get; private set; }
 
     public DraftHitchRequest() { } // Scribe_Deep
-    internal DraftHitchRequest(int id, VehiclePawn cart, Pawn animal, string roleKey)
+    internal DraftHitchRequest(int id, VehiclePawn cart, Pawn animal, string roleKey, bool unhitch)
     {
         Id = id;
         Cart = cart;
         Animal = animal;
         RoleKey = roleKey;
+        Unhitch = unhitch;
     }
 
     public void ExposeData()
@@ -28,6 +30,8 @@ public sealed class DraftHitchRequest : IExposable
         VehiclePawn cart = Cart;
         Pawn animal = Animal;
         string key = RoleKey;
+        bool unhitch = Unhitch;
+        Scribe_Values.Look(ref unhitch, "unhitch", false);
         Scribe_Values.Look(ref id, "id");
         Scribe_References.Look(ref cart, "cart");
         Scribe_References.Look(ref animal, "animal");
@@ -36,6 +40,7 @@ public sealed class DraftHitchRequest : IExposable
         Cart = cart;
         Animal = animal;
         RoleKey = key;
+        Unhitch = unhitch;
     }
 }
 
@@ -61,13 +66,38 @@ public sealed class DraftHitchRequests : MapComponent
         request = null;
         if (!DraftRolePolicy.IsMapCandidate(role, animal) || role.vehicle.Map != map)
             return false;
+        return TryRequestCore(role, animal, false, out request);
+    }
+
+    internal bool TryRequestUnhitch(VehicleRoleHandler role, Pawn animal,
+        out DraftHitchRequest request)
+    {
+        request = null;
+        if (!IsUnhitchCandidate(role, animal) || role.vehicle.Map != map)
+            return false;
+        return TryRequestCore(role, animal, true, out request);
+    }
+
+    internal static bool IsUnhitchCandidate(VehicleRoleHandler role, Pawn animal)
+    {
+        // Allow unloading an injured, hungry, or downed animal; do not require
+        // traction eligibility for release. VF handles dead pawns/corpses.
+        return DraftRolePolicy.IsDraftRole(role) &&
+            role.vehicle.Spawned && animal != null && !animal.Destroyed &&
+            !animal.Dead && DraftRoleTransfer.IsHeldBy(role, animal);
+    }
+
+    private bool TryRequestCore(VehicleRoleHandler role, Pawn animal, bool unhitch,
+        out DraftHitchRequest request)
+    {
+        request = null;
         VehiclePawn cart = role.vehicle;
         string key = role.role.key;
         if (byAnimal.TryGetValue(animal, out DraftHitchRequest existing))
         {
             if (IsLive(existing))
             {
-                if (existing.Cart != cart || existing.RoleKey != key)
+                if (existing.Cart != cart || existing.RoleKey != key || existing.Unhitch != unhitch)
                     return false; // Explicit cancellation required before reassignment.
                 request = existing; // Idempotent selection.
                 return true;
@@ -87,18 +117,25 @@ public sealed class DraftHitchRequests : MapComponent
             }
         }
         if (nextId == int.MaxValue) return false; // Never reuse live job tokens.
-        request = new DraftHitchRequest(nextId++, cart, animal, key);
+        request = new DraftHitchRequest(nextId++, cart, animal, key, unhitch);
         saved.Add(request);
         Index(request);
         return true;
     }
 
-    internal bool TryGet(VehiclePawn cart, Pawn animal, int id, out DraftHitchRequest request)
+    internal bool TryGet(VehiclePawn cart, Pawn animal, int id, out DraftHitchRequest request) =>
+        TryGetCore(cart, animal, id, false, out request);
+
+    internal bool TryGetUnhitch(VehiclePawn cart, Pawn animal, int id, out DraftHitchRequest request) =>
+        TryGetCore(cart, animal, id, true, out request);
+
+    private bool TryGetCore(VehiclePawn cart, Pawn animal, int id, bool unhitch,
+        out DraftHitchRequest request)
     {
         request = null;
         if (animal == null || !byAnimal.TryGetValue(animal, out DraftHitchRequest found))
             return false;
-        if (found.Cart != cart || found.Id != id || !IsLive(found))
+        if (found.Cart != cart || found.Id != id || found.Unhitch != unhitch || !IsLive(found))
             return false;
         request = found;
         return true;
@@ -114,10 +151,12 @@ public sealed class DraftHitchRequests : MapComponent
     internal bool IsLive(DraftHitchRequest request)
     {
         if (request?.Cart == null || request.Animal == null ||
-            request.Cart.Map != map || request.Animal.Map != map)
+            request.Cart.Map != map)
             return false;
         VehicleRoleHandler role = request.Cart.GetHandler(request.RoleKey);
-        return DraftRolePolicy.IsMapCandidate(role, request.Animal);
+        return request.Unhitch
+            ? IsUnhitchCandidate(role, request.Animal)
+            : request.Animal.Map == map && DraftRolePolicy.IsMapCandidate(role, request.Animal);
     }
 
     // Cancel by exact generation token, never by animal ID alone.
