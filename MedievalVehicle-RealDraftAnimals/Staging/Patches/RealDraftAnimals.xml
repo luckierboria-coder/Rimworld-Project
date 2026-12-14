@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- STAGING ONLY: not a loadable mod until hooks, local textures and CI are ready. -->
+<Patch>
+  <Operation Class="PatchOperationReplace">
+    <xpath>Defs/Vehicles.VehicleDef[defName="RX97_HorseCart"]/graphicData/texPath</xpath>
+    <value><texPath>MedievalVehicleDraftAnimals/HorseCart/HorseCartClean</texPath></value>
+  </Operation>
+  <Operation Class="PatchOperationReplace">
+    <xpath>Defs/Vehicles.VehicleBuildDef[defName="RX97_HorseCart_Blueprint"]/graphicData/texPath</xpath>
+    <value><texPath>MedievalVehicleDraftAnimals/HorseCart/HorseCartClean</texPath></value>
+  </Operation>
+  <Operation Class="PatchOperationReplace">
+    <xpath>Defs/Vehicles.VehicleDef[defName="RX97_HorseCart"]/components/li[key="Horse1"]/label</xpath>
+    <value><label>Draft harness L</label></value>
+  </Operation>
+  <Operation Class="PatchOperationRemove">
+    <xpath>Defs/Vehicles.VehicleDef[defName="RX97_HorseCart"]/components/li[key="Horse1"]/categories</xpath>
+  </Operation>
+  <Operation Class="PatchOperationRemove">
+    <xpath>Defs/Vehicles.VehicleDef[defName="RX97_HorseCart"]/components/li[key="Horse1"]/reactors</xpath>
+  </Operation>
+  <Operation Class="PatchOperationReplace">
+    <xpath>Defs/Vehicles.VehicleDef[defName="RX97_HorseCart"]/components/li[key="Horse2"]/label</xpath>
+    <value><label>Draft harness R</label></value>
+  </Operation>
+  <Operation Class="PatchOperationRemove">
+    <xpath>Defs/Vehicles.VehicleDef[defName="RX97_HorseCart"]/components/li[key="Horse2"]/categories</xpath>
+  </Operation>
+  <Operation Class="PatchOperationRemove">
+    <xpath>Defs/Vehicles.VehicleDef[defName="RX97_HorseCart"]/components/li[key="Horse2"]/reactors</xpath>
+  </Operation>
+  <Operation Class="PatchOperationRemove">
+    <xpath>Defs/Vehicles.VehicleDef[defName="RX97_HorseCart"]/comps/li[@Class="Vehicles.CompProperties_FueledTravel" and fuelType="Hay"]</xpath>
+  </Operation>
+  <Operation Class="PatchOperationAdd">
+    <xpath>Defs/Vehicles.VehicleDef[defName="RX97_HorseCart"]/properties/roles</xpath>
+    <value>
+      <li>
+        <key>MVRDA_DraftAnimalLeft</key>
+        <label>Left draft animal</label>
+        <slots>1</slots>
+        <slotsToOperate>1</slotsToOperate>
+        <exposed>true</exposed>
+        <handlingTypes><li>Movement</li></handlingTypes>
+        <hitbox><cells><li>(0, 2)</li></cells></hitbox>
+        <pawnRenderer>
+          <showBody>true</showBody>
+          <layer>3</layer>
+          <drawOffsetNorth>(-0.45,0,1.35)</drawOffsetNorth>
+          <drawOffsetEast>(1.35,0,0.95)</drawOffsetEast>
+          <drawOffsetSouth>(0.45,0,-1.35)</drawOffsetSouth>
+          <drawOffsetWest>(-1.35,0,0.05)</drawOffsetWest>
+        </pawnRenderer>
+      </li>
+      <li>
+        <key>MVRDA_DraftAnimalRight</key>
+        <label>Right draft animal</label>
+        <slots>1</slots>
+        <slotsToOperate>1</slotsToOperate>
+        <exposed>true</exposed>
+        <handlingTypes><li>Movement</li></handlingTypes>
+        <hitbox><cells><li>(1, 2)</li></cells></hitbox>
+        <pawnRenderer>
+          <showBody>true</showBody>
+          <layer>3</layer>
+          <drawOffsetNorth>(0.45,0,1.35)</drawOffsetNorth>
+          <drawOffsetEast>(1.35,0,0.05)</drawOffsetEast>
+          <drawOffsetSouth>(-0.45,0,-1.35)</drawOffsetSouth>
+          <drawOffsetWest>(-1.35,0,0.95)</drawOffsetWest>
+        </pawnRenderer>
+      </li>
+    </value>
+  </Operation>
+  <Operation Class="PatchOperationReplace">
+    <xpath>Defs/Vehicles.VehicleDef[defName="RX97_YackCart"]/graphicData/texPath</xpath>
+    <value><texPath>MedievalVehicleDraftAnimals/YakCart/YakCartClean</texPath></value>
+  </Operation>
+  <Operation Class="PatchOperationReplace">
+    <xpath>Defs/Vehicles.VehicleBuildDef[defName="RX97_YackCart_Blueprint"]/graphicData/texPath</xpath>
+    <value><texPath>MedievalVehicleDraftAnimals/YakCart/YakCartClean</texPath></value>
+  </Operation>
+  <Operation Class="PatchOperationReplace">
+    <xpath>Defs/Vehicles.VehicleDef[defName="RX97_YackCart"]/components/li[key="Yack1"]/label</xpath>
+    <value><label>Draft harness L</label></value>
+  </Operation>
+  <Operation Class="PatchOperationRemove">
+    <xpath>Defs/Vehicles.VehicleDef[defName="RX97_YackCart"]/components/li[key="Yack1"]/categories</xpath>
+  </Operation>
+  <Operation Class="PatchOperationRemove">
+    <xpath>Defs/Vehicles.VehicleDef[defName="RX97_YackCart"]/components/li[key="Yack1"]/reactors</xpath>
+  </Operation>
+  <Operation Class="PatchOperationReplace">
+    <xpath>Defs/Vehicles.VehicleDef[defName="RX97_YackCart"]/components/li[key="Yack2"]/label</xpath>
+    <value><label>Draft harness R</label></value>
+  </Operation>
+  <Operation Class="PatchOperationRemove">
+    <xpath>Defs/Vehicles.VehicleDef[defName="RX97_YackCart"]/components/li[key="Yack2"]/categories</xpath>
+  </Operation>
+  <Operation Class="PatchOperationRemove">
+    <xpath>Defs/Vehicles.VehicleDef[defName="RX97_YackCart"]/components/li[key="Yack2"]/reactors</xpath>
+  </Operation>
+  <Operation Class="PatchOperationRemove">
+    <xpath>Defs/Vehicles.VehicleDef[defName="RX97_YackCart"]/comps/li[@Class="Vehicles.CompProperties_FueledTravel" and fuelType="Hay"]</xpath>
+  </Operation>
+  <Operation Class="PatchOperationAdd">
+    <xpath>Defs/Vehicles.VehicleDef[defName="RX97_YackCart"]/properties/roles</xpath>
+    <value>
+      <li>
+        <key>MVRDA_DraftAnimalLeft</key>
+        <label>Left draft animal</label>
+        <slots>1</slots>
+        <slotsToOperate>1</slotsToOperate>
+        <exposed>true</exposed>
+        <handlingTypes><li>Movement</li></handlingTypes>
+        <hitbox><cells><li>(0, 1)</li><li>(0, 2)</li><li>(0, 3)</li></cells></hitbox>
+        <pawnRenderer>
+          <showBody>true</showBody>
+          <layer>3</layer>
+          <drawOffsetNorth>(-0.48,0,1.95)</drawOffsetNorth>
+          <drawOffsetEast>(1.95,0,0.98)</drawOffsetEast>
+          <drawOffsetSouth>(0.48,0,-1.95)</drawOffsetSouth>
+          <drawOffsetWest>(-1.95,0,0.02)</drawOffsetWest>
+        </pawnRenderer>
+      </li>
+      <li>
+        <key>MVRDA_DraftAnimalRight</key>
+        <label>Right draft animal</label>
+        <slots>1</slots>
+        <slotsToOperate>1</slotsToOperate>
+        <exposed>true</exposed>
+        <handlingTypes><li>Movement</li></handlingTypes>
+        <hitbox><cells><li>(1, 1)</li><li>(1, 2)</li><li>(1, 3)</li></cells></hitbox>
+        <pawnRenderer>
+          <showBody>true</showBody>
+          <layer>3</layer>
+          <drawOffsetNorth>(0.48,0,1.95)</drawOffsetNorth>
+          <drawOffsetEast>(1.95,0,0.02)</drawOffsetEast>
+          <drawOffsetSouth>(-0.48,0,-1.95)</drawOffsetSouth>
+          <drawOffsetWest>(-1.95,0,0.98)</drawOffsetWest>
+        </pawnRenderer>
+      </li>
+    </value>
+  </Operation>
+</Patch>
