@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "route": "codex_native_imagegen",
+  "status": "C0_repository_integration_implemented_C1_runtime_pending",
+  "paidFallbackAuthorized": false,
+  "modelTrainingAuthorized": false,
+  "phases": [
+    {
+      "id": "C0",
+      "status": "repository_integration_implemented"
+    },
+    {
+      "id": "C1",
+      "status": "diagnostic_implemented_actual_codex_run_pending",
+      "requires": [
+        "native view_image",
+        "native image_gen edit",
+        "real generator output",
+        "pixel gate pass",
+        "visual review"
+      ]
+    },
+    {
+      "id": "C2",
+      "status": "blocked_on_C1"
+    },
+    {
+      "id": "C3",
+      "status": "blocked_on_C1_C2"
+    },
+    {
+      "id": "C4",
+      "status": "pending"
+    },
+    {
+      "id": "C5",
+      "status": "blocked_on_reference_conditioning"
+    },
+    {
+      "id": "C6",
+      "status": "pending"
+    }
+  ],
+  "artValidated": false,
+  "actualCodexInvocation": false
+}

@@ -65,6 +65,11 @@
 ## A4 暂停重复绘图
 - 最新塔草稿再次出现已知视觉问题，由 Agent 自审判为反例 N10；用户表情反馈不解释为逐项评价。私有记录 6870f736aab65102ef54b0c8b37ce3aee28e2478 含原图哈希及失败原因，原图仍在会话。暂停整塔生成。先证明真实参考图编辑输入能力，再恢复视觉实验；不以新增规则数量代替美术进展。
 
+## C0–C1 Codex 原生路线启动 — 2026-12-14
+- 用户批准以 Codex 原生 ImageGen 优先，不部署本地模型、不启用第三方付费 API。复用原 RVTS 与官方系统 imagegen Skill；新增 CODEX.md、随机参考图编辑探针、像素评价及合成单元测试。C1 只测实际输入及局部修改，不测画风。
+- 三张已审查的 Surveillance Shift 结构/投影/遮挡参考 PNG 实际已入授权私有存储，Git blob 与锁定上游一致；未将其升格为正向美术基准。首选用户石塔图的完整二进制仍未入库。既有十个反例记录保留。
+- C0 仓库集成已实施，C1 诊断脚本已实现。当前聊天 GitHub Connector 不具备启动实际 Codex 会话的接口。真实原生工具调用、私有同步实测、图像条件输入及美术质量均待验证；不得将 CI 单元测试当作 Codex 生图。下一步直接在具备原生图像工具的 Codex 会话执行 CODEX.md 的 C1 指令；未通过不恢复整塔生成。
+
 ---
 
 # Development status — 2026-12-14
@@ -133,3 +138,8 @@ Record commit/run evidence for each phase. Do not infer that a successful instal
 
 ## A4 stop repetitive drawing
 - Latest tower draft repeats known visual failures and is self-rejected as N10; the user's emoji reaction is not treated as dimension-specific scoring. Private record 6870f736aab65102ef54b0c8b37ce3aee28e2478 contains the original hash and failure observations; the image remains in the conversation. Pause whole-tower generation. Establish actual reference-image editing input capability before resuming visual experiments; rule count is not artistic progress.
+
+## C0–C1 native Codex route startup — 2026-12-14
+- User approved prioritizing native Codex ImageGen, without local model deployment or third-party paid API. Reuse RVTS and the official system imagegen Skill; add CODEX.md, a randomized reference-edit probe, pixel evaluation and synthetic unit tests. C1 tests actual input and localized editing, not art style.
+- Three reviewed Surveillance Shift structural/projection/occlusion reference PNGs are actually stored in authorized private storage, with Git blobs matching pinned upstream. They are not positive art baselines. Full bytes of the user's preferred stone tower are still not in the repository. Preserve all ten negative records.
+- C0 repository integration and C1 diagnostic scripts are implemented. This chat's GitHub connector has no interface for starting an actual Codex session. Real native invocation, private synchronization test, image conditioning and art quality remain unverified; do not count CI unit tests as Codex generation. Next execute the C1 instruction in CODEX.md in a Codex session exposing native image tools; do not resume whole-tower generation before a pass.

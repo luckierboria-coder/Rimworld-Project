@@ -21,3 +21,6 @@ jobs:
         run: node RVTS/scripts/bootstrap.mjs
       - name: Verify MCP server and actual reference lookup
         run: node RVTS/scripts/smoke.mjs
+
+      - name: Test synthetic native-edit diagnostic evaluator (not an image generation test)
+        run: node --test RVTS/scripts/test_codex_probe.mjs

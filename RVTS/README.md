@@ -27,6 +27,9 @@ node RVTS/scripts/bootstrap.mjs
 
 首个回归案例：MFSF 3x3 瞭望塔，见 evaluations/watchtower.json。新候选推广前须视觉审核；技术冒烟不等于美术成功。
 
+## Codex 原生绘图路线
+优先执行 [CODEX.md](CODEX.md) 中 C1 实际参考图编辑诊断；不部署本地模型，不自动启用付费 API。C1 未通过前暂停整塔生成。
+
 ---
 
 # RimWorld Vanilla Texture Studio (RVTS)
@@ -56,3 +59,6 @@ Replace OWNER with the authorized repository owner. The script uses existing Git
 Original game and third-party art are NOT included in this public repo. Existing user archives Assets(1).zip, Defs.zip, MO resource.zip and historical mod archives are source inputs. Keep them local or in authorized private storage; do not mirror the upstream reference images either. Use the upstream MCP add_reference_group / update_reference_group for reviewed groups. See data/SOURCES.md and knowledge/feedback.json. The historical corpus was indexed in prior experiments. The private catalog now holds four real source examples with Def evidence; the full corpus was staged and verified locally, and remote migration is outstanding. Use the MO custom family with explicit source tags and visually check candidates. Share the authorized private catalog + images with agents by setting RIMWORLD_ART_LIBRARY_DIR in their MCP configuration. Set RIMWORLD_ART_OUTPUT_DIR separately.
 
 First regression case: MFSF 3x3 watchtower, see evaluations/watchtower.json. A new candidate must be visually reviewed before promotion. Never label technical smoke tests as art success.
+
+## Native Codex drawing route
+Prioritize the actual reference-image edit diagnostic C1 in [CODEX.md](CODEX.md); no local model deployment or automatic paid API. Suspend whole-tower generation until C1 passes.
