@@ -1,5 +1,8 @@
 # MedievalVehicle — Real Draft Animals 1.7 (MVRDA)
 状态 / Status: HorseCal01 + PackVisual01 测试候选编译及打包通过，M5.2 实际游戏验收待执行。 / HorseCal01 + PackVisual01 test candidate built and packaged; M5.2 gameplay acceptance pending.
+
+完整双语历程 / Complete bilingual history: [PROJECT-HISTORY.md](PROJECT-HISTORY.md)。本文件保留逐源码检查点、提交哈希及技术细节；后续 Agent 必须先读项目总历史，再读本文件与测试/美术规范。
+The readable bilingual project history is in [PROJECT-HISTORY.md](PROJECT-HISTORY.md). This file retains source-level checkpoints, commit hashes and engineering details; subsequent agents must read the project history, this log, and the test/art specifications.
 ## User requirements
 - Joint compatibility patch for RimWorld 1.7, current Vehicle Framework, current installed RX97 Medieval Vehicle: Cammel; keep separate from upstream mods. Chinese/English.
 - Selecting a draft animal only schedules work; colonist must physically reach it, rope/lead it to the cart and perform a timed hitch job. No remote instant attachment. Interrupted jobs must not complete the attachment.
@@ -288,3 +291,17 @@ User rejected generated east-view sample for poor quality and mismatch with orig
 - Verified CI 49225369141 / job 151436372662 (head 1a044ff92225f35861343f46dbc3878268b7731c): dormant and startup-enabled DLL builds both succeeded with 0 warnings/errors; packaging and upload succeeded. Runtime artifact 16723175250, 51274 bytes; downloaded outer ZIP SHA256 68987acc41be9fc9ac4cb52ce630f6d275d5212c5d8b54484b91c021d5a159c1 matches CI.
 - Replaced DLL in user-approved HorseCal01 ZIP with actual new startup DLL (70656 bytes, SHA256 8137e203bbb1e38735c5e95cbc83a8fe14469b6c2c01777e88319786c7aa3c89), updated About name and bilingual test notes/T11. Verified CI XML semantically matches HorseCal01 after excluding four art replacements; only renderer field order and decimal text formatting differ. Final package retains original HorseCal01 XML bytes and all 14 legacy PNG bytes. All files except DLL, About and two test documents byte-identical. XML parse and ZIP CRC passed; 22 files, one first-party DLL.
 - Delivered local MVRDA-0.2.0-alpha-GAMEPLAY-TEST-HorseCal01-PackVisual01.zip (675462 bytes, SHA256 c8233415ce5cb178ffc3eeba348fc3f3221948e6981bc5eccb7415e466de9eca); no third-party art or containing ZIP uploaded to public Git. Candidate supersedes previous HorseCal01 package; keep only one mod with the same packageId. Core log still 23 bindings; cosmetic success log Native draft pack visual hook installed. No in-game execution; full native overlay visibility, release cache restoration, and actual MO/VEF/Giddy-up! compatibility await T11. Historical bilingual backfill still pending.
+
+## PackVisual01 四方向离线绘制示意 / Four-direction offline render preview (2026-12-14)
+
+**中文**
+- 用户要求的演示目标是“真实 Horse Pawn + 原生 HorsePack 节点，按 HorseCal01 坐标绘制在四方向马车上”，不是 AI 概念图或伪造游戏截图。
+- 已生成本地文件 MVRDA-HorseCal01-PackVisual01-four-directions.png（2864×2222 RGB，SHA256 bf4c7030639064512a91910949736340d6dc30f5bf75e3f4554b44993b312acc）。图中四列为北/东/南/西；三行为空车、双马无驮载装备、双马带驮载装备。车辆使用当前 HorseCal01 临时空车图，动物使用 VTE Horse1 与 HorsePack 的实际图像素材代理（64×64），西向由东向镜像；标尺约62 px/格，马体尺寸按2.5×2.5格估算。
+- 这是离线素材合成与锚点示意，不是 Unity/RimWorld 实机截图；未模拟阵营染色、MO 替换驮载图层、真实游戏节点缓存/材质、原版层序细节或真实运行时位置。不得用它证明 PackVisual01 已在游戏生效。
+- 根据仓库 AGENTS.md，不将第三方 Mod 的参考图/衍生素材上传公共仓库。图像仅在本地对话交付；本记录保留文件名与 SHA256 供识别。
+
+**English**
+- The requested demonstration was a real Horse Pawn plus the native HorsePack node positioned on the four-direction cart using HorseCal01 anchors—not an AI concept illustration or fabricated game screenshot.
+- Generated local file MVRDA-HorseCal01-PackVisual01-four-directions.png (2864×2222 RGB, SHA256 bf4c7030639064512a91910949736340d6dc30f5bf75e3f4554b44993b312acc). Four columns are north/east/south/west; three rows are empty cart, two horses without pack overlay, and two horses with pack overlay. Vehicle art is the current temporary HorseCal01 clean cart; animals use actual VTE Horse1 and HorsePack image-source proxies (64×64); west is mirrored from east. Scale is approximately 62 px/tile and horse size is assumed at 2.5×2.5 tiles.
+- This is an offline sprite composite/anchor demonstration, not a Unity/RimWorld screenshot. It does not simulate faction tint, MO replacement pack graphics, actual game node/material caches, exact vanilla layer sorting or live runtime positions. It does not prove PackVisual01 works in-game.
+- Per repository AGENTS.md, third-party mod reference/derivative images are not uploaded to the public repository. The image is delivered locally in the conversation; filename and SHA256 are recorded here for identification.
