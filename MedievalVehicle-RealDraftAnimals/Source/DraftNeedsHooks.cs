@@ -4,11 +4,12 @@ using HarmonyLib;
 using RimWorld;
 using Verse;
 using Vehicles;
+using Vehicles.World;
 
 namespace MedievalVehicleDraftAnimals;
 
 /// <summary>
-/// Local-map support only. VF owns animal ticking and world caravan needs.
+/// VF owns animal ticking and world caravan feeding; add only scoped rest markers.
 /// No custom metabolism, artificial fuel, separate timer, or world scan.
 /// Explicit hook registration is deferred until the reference build is tested.
 /// </summary>
@@ -28,31 +29,51 @@ internal static class DraftNeedsHooks
         AccessTools.Method(typeof(Need_Rest), nameof(Need_Rest.TickResting),
             new[] { typeof(float) });
 
-    private static VehiclePawn MapCartFor(Pawn animal)
+    private static VehiclePawn HeldCartFor(Pawn animal)
     {
         if (animal?.ParentHolder is not VehicleRoleHandler role ||
             !DraftRolePolicy.IsDraftRole(role) ||
             !DraftRoleTransfer.IsHeldBy(role, animal) ||
-            !role.vehicle.Spawned || animal.Dead || animal.Destroyed)
+            animal.Dead || animal.Destroyed)
             return null;
         return role.vehicle;
+    }
+
+    private static bool TryGetPullingState(Pawn animal, out bool pulling)
+    {
+        pulling = false;
+        VehiclePawn cart = HeldCartFor(animal);
+        if (cart == null) return false;
+        if (cart.Spawned)
+        {
+            pulling = cart.vehiclePather.Moving;
+            return true;
+        }
+
+        // Native caravan owns the vehicle, which owns its draft animals.
+        // Do not apply to vehicles in other holders or aerial transport.
+        if (cart.ParentHolder is VehicleCaravan caravan && caravan.Spawned)
+        {
+            pulling = caravan.vehiclePather.MovingNow;
+            return true;
+        }
+        return false;
     }
 
     // Mark normal rest only at the native need interval, immediately before
     // vanilla computes rest. Never invoke NeedInterval ourselves.
     internal static void RestIntervalPrefix(Need_Rest __instance, Pawn ___pawn)
     {
-        VehiclePawn cart = MapCartFor(___pawn);
-        if (cart != null && !cart.vehiclePather.Moving)
+        if (TryGetPullingState(___pawn, out bool pulling) &&
+            !pulling && !__instance.Resting)
             __instance.TickResting(ParkedRestEffectiveness);
     }
 
-    // Guard any other rest marker while pulling locally. Native caravan rest
-    // and ordinary passengers are deliberately left unchanged in M2.4.
+    // Suppress new rest markers while pulling on the map or world.
+    // Existing native resting windows expire normally; no extra need tick.
     internal static bool TickRestingPrefix(Pawn ___pawn)
     {
-        VehiclePawn cart = MapCartFor(___pawn);
-        return cart == null || !cart.vehiclePather.Moving;
+        return !TryGetPullingState(___pawn, out bool pulling) || !pulling;
     }
 
     // VF already dispatches its staggered rare tick (250 ticks). Inspect just
@@ -70,9 +91,9 @@ internal static class DraftNeedsHooks
         if (!DraftRolePolicy.IsDraftRole(role) || role.thingOwner.Count != 1)
             return;
         Pawn animal = role.thingOwner[0];
-        VehiclePawn cart = MapCartFor(animal);
+        VehiclePawn cart = HeldCartFor(animal);
         Need_Food need = animal?.needs?.food;
-        if (cart == null || need == null ||
+        if (cart == null || !cart.Spawned || need == null ||
             need.CurCategory < HungerCategory.Hungry || need.NutritionWanted <= 0f)
             return;
 
