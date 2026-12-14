@@ -17,6 +17,7 @@
 ## Starfield
 
 - [Starfield Transmog Framework](https://github.com/luckierboria-coder/General-Projects/tree/main/Starfield-Transmog-Framework)：归入游戏类，暂保留在原通用仓库，现有工作流继续使用。尚未迁移，不创建重复实现。
+- [Fleet Carrier Command](https://github.com/luckierboria-coder/General-Projects/tree/feature/starfield-fleet-carrier-command-m0/FleetCarrierCommand)：位于 General-Projects 的 `feature/starfield-fleet-carrier-command-m0` 分支，已核对 P0 源码探针、M0 设计及文档；无专用 CI、未编译或游戏验证。不得只检索 main 后重复创建。
 - 其他游戏工程须通过实际仓库/分支检索确认位置，再登记；不要因聊天中存在计划就假定仓库中已实现。
 
 ## 后续物理整合
