@@ -15,4 +15,6 @@
   <MVRDA_CaravanRequiresHitchedAnimals>Both draft animals must be properly hitched and able to pull before departure.</MVRDA_CaravanRequiresHitchedAnimals>
   <MVRDA_DisembarkPassengers>Disembark passengers</MVRDA_DisembarkPassengers>
   <MVRDA_FormationNeedsTeamAndDriver>Before forming the caravan, hitch both able draft animals, assign a driver, and finish or cancel pending unhitch work. Attached animals must travel with their cart.</MVRDA_FormationNeedsTeamAndDriver>
+  <MVRDA_DebugSnapshot>DEV: draft animal snapshot</MVRDA_DebugSnapshot>
+  <MVRDA_DebugSnapshotDesc>Log current draft animal identity, ownership, caravan roster, food and rest. Read only.</MVRDA_DebugSnapshotDesc>
 </LanguageData>
