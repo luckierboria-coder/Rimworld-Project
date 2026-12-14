@@ -96,4 +96,50 @@ internal static class DraftRoleTransfer
                 (failure?.ToString() ?? "true result without ownership"));
         return false;
     }
+
+    // Explicit manual release, after the worker completes the adjacent toil.
+    // The native dismount path owns all removal and notification semantics.
+    internal static bool TryUnhitch(VehiclePawn cart, Pawn animal, string roleKey)
+    {
+        if (!DraftRolePolicy.IsTargetCart(cart) || !cart.Spawned ||
+            cart.vehiclePather.Moving || animal == null)
+            return false;
+        VehicleRoleHandler role = cart.GetHandler(roleKey);
+        if (!DraftHitchRequests.IsUnhitchCandidate(role, animal))
+            return false;
+
+        Map map = cart.Map;
+        Exception failure = null;
+        try
+        {
+            cart.DisembarkPawn(animal);
+        }
+        catch (Exception ex)
+        {
+            failure = ex;
+        }
+
+        // Recover only the exact original pawn if VF removed it but did not
+        // finish spawning it. Never steal from another holder or duplicate.
+        if (!animal.Spawned && !animal.Destroyed && !animal.Dead &&
+            animal.holdingOwner == null && cart.Spawned && cart.Map == map)
+        {
+            try
+            {
+                cart.SpawnPawnNearVehicle(animal);
+            }
+            catch (Exception ex)
+            {
+                Log.Error("[MVRDA] Unhitch recovery failed for " + animal + ": " + ex);
+            }
+        }
+        bool released = animal.Spawned && animal.Map == map &&
+            animal.holdingOwner == null;
+        if (released && cart.AllPawnsAboard.Contains(animal))
+            cart.RecachePawnCount();
+        if (failure != null || !released)
+            Log.Error("[MVRDA] VF unhitch did not complete normally for " + animal +
+                ": " + (failure?.ToString() ?? "unexpected ownership"));
+        return released;
+    }
 }
