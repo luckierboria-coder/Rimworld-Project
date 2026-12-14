@@ -309,6 +309,27 @@ internal static class PatrolSourceIntegrityTests
         requiredKeys = requiredKeys.Concat(new[] { "MFSF_SafeRemoval", "MFSF_RemovalHint", "MFSF_RemovalConfirm", "MFSF_RemovalQueuedJob", "MFSF_RemovalUnknownQueue", "MFSF_RemovalPackedFacility", "MFSF_RemovalBlocked", "MFSF_RemovalScanFailed", "MFSF_RemovalRestoredRaid", "MFSF_RemovalIncomplete", "MFSF_RemovalFailed", "MFSF_RemovalReady" }).ToArray();
         requiredKeys = requiredKeys.Concat(new[] { "MFSF_ExistingAttackGuard", "MFSF_ExistingAttackGuardDesc", "MFSF_ExistingAttackGrace", "MFSF_ExistingAttackCheck" }).ToArray();
         requiredKeys = requiredKeys.Concat(new[] { "MFSF_PerfEnabled", "MFSF_PerfEnabledDesc", "MFSF_PerfReset", "MFSF_PerfReport" }).ToArray();
+        requiredKeys = requiredKeys.Concat(new[] { "MFSF_RuntimeAudit", "MFSF_RuntimeAuditDesc" }).ToArray();
+        foreach (string lang in new[] { "English", "ChineseSimplified" })
+        {
+            string prefix = "Medieval-Stealth-Framework/1.7/Languages/" + lang + "/DefInjected/";
+            Require(Read(root, prefix + "JobDef/MFSF_PatrolAndSearch.xml").Contains("<MFSF_Patrol.reportString>") &&
+                Read(root, prefix + "JobDef/MFSF_PatrolAndSearch.xml").Contains("<MFSF_LostContactSearch.reportString>") &&
+                Read(root, prefix + "WorkTypeDef/MFSF_Patrol.xml").Contains("<MFSF_PatrolWorkType.label>") &&
+                Read(root, prefix + "WorkGiverDef/MFSF_Patrol.xml").Contains("<WorkGiver_MFSFPatrol.label>"),
+                "Patrol/search DefInjected translations must exist in both languages.");
+        }
+        Require(!workTypeXml.Contains("<label>MFSF_WorkPatrol</label>") &&
+            !jobXml.Contains("<reportString>MFSF_PatrolReport</reportString>") &&
+            !jobXml.Contains("<reportString>MFSF_LostContactSearchReport</reportString>"),
+            "Def labels and reports must not expose raw Keyed translation names.");
+        string runtimeAudit = Read(root, "Medieval-Stealth-Framework/Source/Mod/MSFRuntimeAudit.cs");
+        Require(runtimeAudit.Contains("Harmony.GetAllPatchedMethods()") &&
+            runtimeAudit.Contains("patch.owner != MedievalStealthMod.HarmonyId") &&
+            runtimeAudit.Contains("GetNamedSilentFail") &&
+            !runtimeAudit.Contains("Unpatch") && !runtimeAudit.Contains("PatchAll()") &&
+            settingsUi.Contains("MSFRuntimeAudit.WriteReport()"),
+            "Manual runtime diagnostics must observe owned bindings/Defs without modifying patches.");
         foreach (string key in requiredKeys)
         {
             Require(english.Contains("<" + key + ">"), "Missing English localization: " + key);

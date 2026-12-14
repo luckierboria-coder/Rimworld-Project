@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <MFSF_PatrolWorkType.label>Patrol</MFSF_PatrolWorkType.label>
+  <MFSF_PatrolWorkType.gerundLabel>patrolling</MFSF_PatrolWorkType.gerundLabel>
+  <MFSF_PatrolWorkType.description>Perform routine patrols along assigned coordinate routes.</MFSF_PatrolWorkType.description>
+</LanguageData>

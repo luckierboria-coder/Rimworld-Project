@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <MFSF_PatrolWorkType.label>巡逻</MFSF_PatrolWorkType.label>
+  <MFSF_PatrolWorkType.gerundLabel>巡逻</MFSF_PatrolWorkType.gerundLabel>
+  <MFSF_PatrolWorkType.description>沿分配的坐标路线执行常规巡逻。</MFSF_PatrolWorkType.description>
+</LanguageData>

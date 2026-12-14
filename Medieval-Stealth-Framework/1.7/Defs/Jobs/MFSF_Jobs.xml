@@ -3,13 +3,13 @@
   <JobDef>
     <defName>MFSF_Patrol</defName>
     <driverClass>MedievalStealth.JobDriver_Patrol</driverClass>
-    <reportString>MFSF_PatrolReport</reportString>
+    <reportString>Patrolling along the assigned route.</reportString>
     <casualInterruptible>true</casualInterruptible>
   </JobDef>
   <JobDef>
     <defName>MFSF_LostContactSearch</defName>
     <driverClass>MedievalStealth.JobDriver_LostContactSearch</driverClass>
-    <reportString>MFSF_LostContactSearchReport</reportString>
+    <reportString>Searching a last-known position.</reportString>
     <casualInterruptible>true</casualInterruptible>
   </JobDef>
   <JobDef>

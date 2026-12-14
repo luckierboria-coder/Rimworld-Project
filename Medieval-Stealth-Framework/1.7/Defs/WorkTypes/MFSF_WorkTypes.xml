@@ -2,9 +2,9 @@
 <Defs>
   <WorkTypeDef>
     <defName>MFSF_PatrolWorkType</defName>
-    <label>MFSF_WorkPatrol</label>
-    <gerundLabel>MFSF_WorkPatrolGerund</gerundLabel>
-    <description>MFSF_WorkPatrolDesc</description>
+    <label>Patrol</label>
+    <gerundLabel>patrolling</gerundLabel>
+    <description>Perform routine patrols along assigned coordinate routes.</description>
     <naturalPriority>0</naturalPriority>
     <relevantSkills>
       <li>Social</li>
