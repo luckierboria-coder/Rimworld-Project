@@ -1,6 +1,6 @@
 {
   "id": "MFSF-WATCHTOWER-01",
-  "status": "rejected_reference_transfer_unverified",
+  "status": "blocked_reference_conditioning_unverified",
   "user_requirements": {
     "footprint": [
       3,
@@ -29,7 +29,7 @@
   ],
   "previous_outputs": "rejected or tentative; none game verified",
   "latestReview": {
-    "result": "new draft rejected",
-    "next": "compare same-form references and verify real reference conditioning before another whole tower"
+    "result": "N10 agent rejected; user emoji reaction",
+    "next": "Verify actual image-conditioned edit input before generating another tower."
   }
 }

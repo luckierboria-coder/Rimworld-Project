@@ -62,6 +62,9 @@
 - 按用户要求，将已识别的九张历史否决样本 N01–N09 登记为反例；私有提交 6313205930fb893c9f355cd639978ad8ca23a60f 保存实际低分辨率索引、原图 SHA-256、反馈关联和失败范围。九张原图另在会话 ZIP 打包，完整二进制未上传 GitHub。N04 仅几何连接否决，保留材质初步认可；T01/T02 不作全局否决或正样本。
 - 用户批准再试一张 MFSF 塔。新试验明确区分：Surveillance Shift 同类结构与平行平台轴线；用户首选 Medieval Tower 的明暗色块及轮廓；MO 木材语言。保持 3×3 占地及开放式驻守平台概念，不自动修改 Def。新图为诊断草稿，真实参考图条件输入仍未独立核验，尚无美术验收。
 
+## A4 暂停重复绘图
+- 最新塔草稿再次出现已知视觉问题，由 Agent 自审判为反例 N10；用户表情反馈不解释为逐项评价。私有记录 6870f736aab65102ef54b0c8b37ce3aee28e2478 含原图哈希及失败原因，原图仍在会话。暂停整塔生成。先证明真实参考图编辑输入能力，再恢复视觉实验；不以新增规则数量代替美术进展。
+
 ---
 
 # Development status — 2026-12-14
@@ -127,3 +130,6 @@ Record commit/run evidence for each phase. Do not infer that a successful instal
 ## A4 negative enrollment and next diagnostic
 - Per user request, enroll nine identified historical rejected samples N01–N09 as negatives. Private commit 6313205930fb893c9f355cd639978ad8ca23a60f stores an actual low-resolution visual index, original SHA-256 values, feedback mappings and failure scope. The nine full-resolution files are separately archived in the conversation ZIP; their complete binaries are not uploaded to GitHub. N04 fails joint geometry only, preserving tentative material feedback. T01/T02 are neither global negatives nor positives.
 - User authorized one more MFSF tower trial. Separate Surveillance Shift same-form structure and parallel platform axes, preferred Medieval Tower tonal blocks and outlines, and MO wooden material language. Preserve the 3×3 footprint and open sentry platform concept without automatically modifying Defs. This is a diagnostic draft; actual reference-image conditioning remains independently unverified and art approval is pending.
+
+## A4 stop repetitive drawing
+- Latest tower draft repeats known visual failures and is self-rejected as N10; the user's emoji reaction is not treated as dimension-specific scoring. Private record 6870f736aab65102ef54b0c8b37ce3aee28e2478 contains the original hash and failure observations; the image remains in the conversation. Pause whole-tower generation. Establish actual reference-image editing input capability before resuming visual experiments; rule count is not artistic progress.
