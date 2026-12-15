@@ -87,8 +87,9 @@ internal static class DraftRuntimeDiagnostics
                     if (entry.def == giverDef) { inEmergency = true; break; }
             }
 
-            bool workTagDisabled = pawn.story != null && giverDef != null &&
-                pawn.story.WorkTagIsDisabled(giverDef.workTags);
+            // Membership in WorkGiversInOrderNormal already reflects the
+            // pawn's active work settings and disabled work tags. Report
+            // that resolved result instead of calling version-specific APIs.
             PawnCapacityDef missingCapacity = worker?.MissingRequiredCapacity(pawn);
             bool shouldSkip = worker?.ShouldSkip(pawn, false) ?? true;
             bool canFind = WorkGiver_HitchDraftAnimal.TryFind(
@@ -101,7 +102,7 @@ internal static class DraftRuntimeDiagnostics
                 .Append(" workSettings=").Append(pawn.workSettings != null)
                 .Append(" giverInNormalList=").Append(inNormal)
                 .Append(" giverInEmergencyList=").Append(inEmergency)
-                .Append(" workTagDisabled=").Append(workTagDisabled)
+                .Append(" workgiverInNormalList=").Append(inNormal)
                 .Append(" missingCapacity=").Append(missingCapacity?.defName ?? "-")
                 .Append(" shouldSkip=").Append(shouldSkip)
                 .Append(" canFindJob=").Append(canFind)
