@@ -19,10 +19,6 @@ namespace Allen.CombatStandsRanged
             }
         }
 
-        public GameComponent_RangedStanceRegistry(Game game) : base(game)
-        {
-        }
-
         public override void ExposeData()
         {
             base.ExposeData();
