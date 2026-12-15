@@ -66,12 +66,13 @@ namespace MSC.Melee
 
         public static MeleeWeaponCategory GetCategory(ThingDef weaponDef)
         {
-            if (weaponDef == null || !weaponDef.IsMeleeWeapon)
+            if (weaponDef == null)
                 return MeleeWeaponCategory.Unarmed;
 
-            return categoryByDefName.TryGetValue(weaponDef.defName, out MeleeWeaponCategory category)
-                ? category
-                : MeleeWeaponCategory.Other;
+            if (categoryByDefName.TryGetValue(weaponDef.defName, out MeleeWeaponCategory category))
+                return category;
+
+            return weaponDef.IsMeleeWeapon ? MeleeWeaponCategory.Other : MeleeWeaponCategory.Unarmed;
         }
 
         public static MeleeWeaponCategory GetCategoryForPawn(Pawn pawn)
@@ -80,9 +81,11 @@ namespace MSC.Melee
                 return MeleeWeaponCategory.Unarmed;
 
             ThingWithComps primary = pawn.equipment?.Primary;
-            if (primary == null || primary.def == null || !primary.def.IsMeleeWeapon)
+            if (primary == null || primary.def == null)
                 return MeleeWeaponCategory.Unarmed;
 
+            // Explicit DefName mappings take precedence, including hybrid/thrown weapons
+            // whose Def may not set IsMeleeWeapon despite also having a melee role.
             return GetCategory(primary.def);
         }
 
@@ -107,10 +110,13 @@ namespace MSC.Melee
                 return false;
 
             ThingWithComps primary = pawn.equipment?.Primary;
-            if (primary == null || primary.def == null || !primary.def.IsMeleeWeapon)
+            if (primary == null || primary.def == null)
                 return true; // Unarmed parrying uses the Unarmed mastery category.
 
-            return parryCapableDefNames.Contains(primary.def.defName);
+            if (parryCapableDefNames.Contains(primary.def.defName))
+                return true;
+
+            return !primary.def.IsMeleeWeapon; // A ranged primary leaves the Pawn using unarmed parries.
         }
     }
 }
