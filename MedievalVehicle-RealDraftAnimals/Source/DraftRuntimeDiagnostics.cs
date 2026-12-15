@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using RimWorld;
 using Verse;
 using RimWorld.Planet;
 using Vehicles;
@@ -10,7 +11,7 @@ namespace MedievalVehicleDraftAnimals;
 
 /// <summary>
 /// Developer-mode evidence only. No periodic logging, ticking, repair,
-/// ownership mutation or save data. Snapshot on explicit user click.
+/// ownership mutation or save data. Snapshots only on explicit user click.
 /// </summary>
 internal static class DraftRuntimeDiagnostics
 {
@@ -19,6 +20,13 @@ internal static class DraftRuntimeDiagnostics
         defaultLabel = "MVRDA_DebugSnapshot".Translate(),
         defaultDesc = "MVRDA_DebugSnapshotDesc".Translate(),
         action = () => Report(new[] { cart })
+    };
+
+    internal static Command_Action WorkCommand(VehiclePawn cart) => new()
+    {
+        defaultLabel = "MVRDA_DebugWork".Translate(),
+        defaultDesc = "MVRDA_DebugWorkDesc".Translate(),
+        action = () => ReportWork(cart)
     };
 
     internal static IEnumerable<Gizmo> CaravanGizmosPostfix(
@@ -34,6 +42,76 @@ internal static class DraftRuntimeDiagnostics
             defaultDesc = "MVRDA_DebugSnapshotDesc".Translate(),
             action = () => Report(__instance.VehiclesListForReading)
         };
+    }
+
+    private static void ReportWork(VehiclePawn cart)
+    {
+        var log = new StringBuilder("[MVRDA] workgiver diagnostic tick=");
+        log.Append(Find.TickManager.TicksGame)
+            .Append(" cart=").Append(cart?.GetUniqueLoadID() ?? "-");
+
+        WorkGiverDef giverDef = DefDatabase<WorkGiverDef>.GetNamedSilentFail("MVRDA_HandleDraftAnimals");
+        WorkTypeDef workType = DefDatabase<WorkTypeDef>.GetNamedSilentFail("Handling");
+        WorkGiver_HitchDraftAnimal worker = giverDef?.Worker as WorkGiver_HitchDraftAnimal;
+
+        log.AppendLine().Append("giverDefLoaded=").Append(giverDef != null)
+            .Append(" giverClass=").Append(giverDef?.giverClass?.FullName ?? "-")
+            .Append(" workerInstance=").Append(worker != null)
+            .Append(" scanThings=").Append(giverDef?.scanThings.ToString() ?? "-")
+            .Append(" handlingDefLoaded=").Append(workType != null)
+            .Append(" registeredInHandling=").Append(workType != null && giverDef != null &&
+                workType.workGiversByPriority.Contains(giverDef));
+
+        if (cart?.Map == null)
+        {
+            log.AppendLine().Append("cart has no map");
+            Log.Warning(log.ToString());
+            return;
+        }
+
+        DraftHitchRequests requests = cart.Map.GetComponent<DraftHitchRequests>();
+        log.AppendLine().Append("requestComponent=").Append(requests != null)
+            .Append(" pendingForCart=").Append(requests?.ForCart(cart).Count ?? 0);
+
+        int pawnCount = 0;
+        foreach (Pawn pawn in cart.Map.mapPawns.FreeColonistsSpawned)
+        {
+            pawnCount++;
+            bool inNormal = false;
+            bool inEmergency = false;
+            if (giverDef != null && pawn.workSettings != null)
+            {
+                foreach (WorkGiver entry in pawn.workSettings.WorkGiversInOrderNormal)
+                    if (entry.def == giverDef) { inNormal = true; break; }
+                foreach (WorkGiver entry in pawn.workSettings.WorkGiversInOrderEmergency)
+                    if (entry.def == giverDef) { inEmergency = true; break; }
+            }
+
+            bool workTagDisabled = pawn.story != null && giverDef != null &&
+                pawn.story.WorkTagIsDisabled(giverDef.workTags);
+            PawnCapacityDef missingCapacity = worker?.MissingRequiredCapacity(pawn);
+            bool shouldSkip = worker?.ShouldSkip(pawn, false) ?? true;
+            bool canFind = WorkGiver_HitchDraftAnimal.TryFind(
+                pawn, cart, false, out DraftHitchRequest request,
+                out IntVec3 cell, out string reason);
+
+            log.AppendLine().Append("pawn=").Append(pawn.GetUniqueLoadID())
+                .Append(" label=").Append(pawn.LabelShort)
+                .Append(" currentJob=").Append(pawn.CurJob?.def?.defName ?? "-")
+                .Append(" workSettings=").Append(pawn.workSettings != null)
+                .Append(" giverInNormalList=").Append(inNormal)
+                .Append(" giverInEmergencyList=").Append(inEmergency)
+                .Append(" workTagDisabled=").Append(workTagDisabled)
+                .Append(" missingCapacity=").Append(missingCapacity?.defName ?? "-")
+                .Append(" shouldSkip=").Append(shouldSkip)
+                .Append(" canFindJob=").Append(canFind)
+                .Append(" request=").Append(request?.Id.ToString() ?? "-")
+                .Append(" approach=").Append(cell.IsValid ? cell.ToString() : "-")
+                .Append(" rejection=").Append(reason);
+        }
+
+        log.AppendLine().Append("freeColonistsSpawned=").Append(pawnCount);
+        Log.Warning(log.ToString());
     }
 
     private static void Report(IEnumerable<VehiclePawn> carts)
