@@ -35,7 +35,7 @@ jobs:
           [xml]$about = Get-Content -Raw 'Combat-Stands-Ranged-1.7/About/About.xml'
           [xml]$folders = Get-Content -Raw 'Combat-Stands-Ranged-1.7/LoadFolders.xml'
           if ($about.ModMetaData.packageId -ne 'Allen.CombatStandsRanged') { throw 'Unexpected packageId' }
-          if (-not $folders.loadFolders.v1_7) { throw 'Missing RimWorld 1.7 load folder declaration' }
+          if (-not $folders.DocumentElement.SelectSingleNode('v1.7')) { throw 'Missing RimWorld 1.7 load folder declaration' }
 
       - name: Build mod assembly
         shell: pwsh
