@@ -16,6 +16,7 @@
 
 | ID | 操作 | 验收 |
 |---|---|---|
+| T00 | 创建待上挽申请并运行“DEV: diagnose hitch work”，记录 WorkGiver 注册、殖民者工作列表及过滤原因 | startup 有 WorkGiver verified 日志；Def/Handling 注册正确；至少一名殖民者在正常工作列表且 `canFindJob=true`；若未分配，记录 `currentJob`、`rejection` 和完整日志 |
 | T01 | 从无动物车辆选择两只合格动物，分别中断牵引、上挽、重试 | 工作有实际牵绳、走到车辆旁和计时；失败不瞬移或完成；成功每槽一只原 Pawn |
 | T02 | 完成卸挽前取消，再执行成功；受伤/倒地时重复 | 中断保留所有权；完成后原 Pawn 恢复地图实体；无复制；紧急销毁不被拦截 |
 | T03 | 在地图保存/重载（空、单只、双只、等待上挽/卸挽及执行中） | 岗位数不增加；LoadID/请求令牌一致；仅终止失效任务；从未装旧私有容器版的原 RX97 存档增添空岗位 |
@@ -48,6 +49,7 @@ In developer mode select the target cart or its caravan, click "DEV: draft anima
 
 | ID | Action | Acceptance |
 |---|---|---|
+| T00 | Create a pending hitch request and run "DEV: diagnose hitch work"; record WorkGiver registration, colonist work lists and rejection reasons | Startup logs WorkGiver verified; Def/Handling registration is correct; at least one colonist is in the normal work list with `canFindJob=true`; if no job is assigned, record `currentJob`, `rejection` and the complete diagnostic log |
 | T01 | Select two eligible animals on an empty cart, interrupt leading/hitching separately and retry | Physical rope/arrival/timed work; failure neither teleports nor completes; success holds one original Pawn per slot |
 | T02 | Cancel before unhitch completes, then complete it; repeat when injured/downed | Interruption preserves ownership; completion restores original map Pawn; no copies; emergency destruction not blocked |
 | T03 | Save/reload on map (empty, one, two, pending hitch/unhitch and active jobs) | No role proliferation; LoadID/request token consistent; only terminal requests discarded; original RX97 save never using legacy private holder gains empty roles |

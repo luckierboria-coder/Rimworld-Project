@@ -305,7 +305,7 @@ The work evolved from searching for an existing pack-animal cart mod, inspecting
 | Source/DraftPatchInstaller.cs | Centralized scoped Harmony registration |
 | Source/DraftStartup.cs | Runtime-test-only startup entry behind MVRDA_RUNTIME_TEST |
 | Staging/Patches/RealDraftAnimals.xml | Staged RX97 Def/role/rendering patch |
-| Tests/RUNTIME-ACCEPTANCE.md | T01–T11 runtime test matrix |
+| Tests/RUNTIME-ACCEPTANCE.md | T00–T11 runtime test matrix |
 | Tests/TEST-PACKAGE.md | Test package install/safety instructions |
 | AUDIT-v0.1.7.md | Legacy IL audit |
 | TEXTURE-SPEC.md | Formal RX97-original art specification |
@@ -329,9 +329,9 @@ The work evolved from searching for an existing pack-animal cart mod, inspecting
 
 ### 下一步顺序 / Next sequence
 
-1. Use only the latest HorseCal01 + PackVisual01 test package and a NEW test save; disable all legacy versions.
+1. Use only the latest HorseCal01 + PackVisual01 + WorkDispatch01 test package and a NEW test save; disable all legacy versions.
 2. Check Player.log for the 23-hook registration, runtime startup and optional pack-visual hook result. Any initialization failure is a stop condition.
-3. Execute T01–T03 first: map spawn, real rope/lead/timed hitch, timed unhitch and same-Pawn ownership.
+3. Execute T00–T03 first: WorkGiver dispatch diagnosis, map spawn, real rope/lead/timed hitch, timed unhitch and same-Pawn ownership.
 4. Execute T04–T08: driver requirement, caravan send/return, special split/merge/stash paths, food/rest and save/load.
 5. Execute T09–T11: MO/DBH/VF/Giddy-up compatibility, performance A/B and PackVisual01.
 6. Fix actual failures and record each result with game/VF/RX97 versions, logs, reproduction and commit. Only then mark a test as passed.
@@ -343,11 +343,11 @@ The work evolved from searching for an existing pack-animal cart mod, inspecting
 
 - Legacy audit: AUDIT-v0.1.7.md.
 - Formal art requirements: TEXTURE-SPEC.md.
-- Runtime acceptance: Tests/RUNTIME-ACCEPTANCE.md (T01–T11).
+- Runtime acceptance: Tests/RUNTIME-ACCEPTANCE.md (T00–T11).
 - Test package instructions: Tests/TEST-PACKAGE.md.
-- Latest local test package: MVRDA-0.2.0-alpha-GAMEPLAY-TEST-HorseCal01-PackVisual01.zip; 675,462 bytes; SHA256 c8233415ce5cb178ffc3eeba348fc3f3221948e6981bc5eccb7415e466de9eca.
+- Latest local test package: MVRDA-0.2.0-alpha-GAMEPLAY-TEST-HorseCal01-PackVisual01-WorkDispatch01.zip; 680,380 bytes; SHA256 3ea11653ba4bf63e92f0842f65abbd1f165748b3091ba717fcaa260ec24d5dca.
 - Latest offline render preview: MVRDA-HorseCal01-PackVisual01-four-directions.png; 2,864 x 2,222 RGB; SHA256 bf4c7030639064512a91910949736340d6dc30f5bf75e3f4554b44993b312acc.
-- CI build for PackVisual01: run 49225369141, job 151436372662, head 1a044ff92225f35861343f46dbc3878268b7731c; both compile configurations succeeded with 0 warnings/errors. This is compile/package evidence only, not gameplay evidence.
+- CI build for WorkDispatch01: run 49436956682, job 152176303834, head e0fac53ccd54a93bd977a656effcedd6fd908ace; both compile configurations succeeded with 0 warnings/errors and test package generation succeeded. This is compile/package evidence only, not gameplay evidence.
 
 **最终原则 / Final rule:** 任何后续 Agent 必须先阅读本文件、DEVELOPMENT.md、AUDIT-v0.1.7.md、TEXTURE-SPEC.md 与 Tests/RUNTIME-ACCEPTANCE.md；必须明确区分“源码存在”“CI 编译通过”“测试包完整性通过”“真实游戏验收通过”。前三级不能冒充最后一级。
 
