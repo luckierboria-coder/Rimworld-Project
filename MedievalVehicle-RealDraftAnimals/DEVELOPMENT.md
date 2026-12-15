@@ -339,3 +339,11 @@ User rejected generated east-view sample for poor quality and mismatch with orig
 - Clicking revalidates the same request object and generation ID, creates the existing hitch JobDef, and issues it to that exact colonist with TryTakeOrderedJob. This bypasses Handling priority but does not bypass physical eligibility, pathing, reservations, rope ownership or the shared JobDriver.
 - Automatic WorkGiver dispatch remains enabled. Both paths use the same request token and reservation model; no new tick, global scan, persistent state or parallel job implementation is introduced.
 - Added T12 manual-dispatch runtime acceptance. CI compilation is required before considering the code compile-verified; no in-game acceptance is claimed until T12 is executed.
+
+
+## M5.4 — Vanilla gizmo icon pass (2026-12-15)
+
+- The empty draft-animal role command now uses the vanilla `UI/Commands/AddToCaravan` icon; the occupied role's unhitch command uses the matching `UI/Commands/RemoveFromCaravan` icon.
+- These are the game's paired caravan add/remove command textures, reused without copying or generating art. The pending-request cancel command retains the vanilla cancel/clear-prioritized-work icon.
+- Added T13 to check all three visible states and confirm no missing-texture log. Dev-only diagnostic gizmos remain intentionally unadorned.
+- CI compilation and in-game visual verification are separate; T13 remains unexecuted until tested in RimWorld.

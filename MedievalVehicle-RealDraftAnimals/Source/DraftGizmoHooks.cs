@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using RimWorld;
+using UnityEngine;
 using Verse;
 using Vehicles;
 
@@ -9,6 +10,13 @@ namespace MedievalVehicleDraftAnimals;
 /// <summary>Selected cart UI only. Enumerate animals only after explicit menu click.</summary>
 internal static class DraftGizmoHooks
 {
+    // Reuse the vanilla caravan add/remove pair for attaching and releasing
+    // draft animals from the cart's travel team.
+    private static readonly Texture2D HitchCommandIcon =
+        ContentFinder<Texture2D>.Get("UI/Commands/AddToCaravan", true);
+    private static readonly Texture2D UnhitchCommandIcon =
+        ContentFinder<Texture2D>.Get("UI/Commands/RemoveFromCaravan", true);
+
     internal static IEnumerable<Gizmo> GetGizmosPostfix(IEnumerable<Gizmo> __result, VehiclePawn __instance)
     {
         VehiclePawn cart = __instance;
@@ -72,6 +80,7 @@ internal static class DraftGizmoHooks
                     "MVRDA_Unhitch".Translate(slot, occupant.LabelShortCap),
                 defaultDesc = occupant == null ? "MVRDA_SelectDesc".Translate() :
                     "MVRDA_UnhitchDesc".Translate(),
+                icon = occupant == null ? HitchCommandIcon : UnhitchCommandIcon,
                 action = occupant == null ? (Action)(() => OpenAnimalMenu(cart, key)) :
                     () => RequestUnhitch(cart, key, occupant)
             };
