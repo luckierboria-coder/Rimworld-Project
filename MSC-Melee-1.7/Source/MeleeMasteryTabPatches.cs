@@ -58,6 +58,14 @@ namespace MSC.Melee
         {
             MethodInfo drawCardMethod = AccessTools.Method(typeof(CharacterCardUtility), nameof(CharacterCardUtility.DrawCharacterCard));
             MethodInfo drawSummaryMethod = AccessTools.Method(typeof(MeleeMasteryTabPatches), nameof(DrawMasterySummary));
+            if (drawCardMethod == null || drawSummaryMethod == null)
+            {
+                Log.Error("[MSC: Melee] Character-card method lookup failed; leaving FillTab unchanged.");
+                foreach (CodeInstruction original in codes)
+                    yield return original;
+                yield break;
+            }
+
             LocalBuilder savedRect = generator.DeclareLocal(typeof(Rect));
             LocalBuilder savedPawn = generator.DeclareLocal(typeof(Pawn));
             bool rectMatched = false;
@@ -129,13 +137,13 @@ namespace MSC.Melee
             Text.Anchor = previousAnchor;
         }
 
-        public static void WeaponInspectStringPostfix(ThingWithComps __instance, ref string __result)
+        public static void WeaponInspectStringPostfix(Thing __instance, ref string __result)
         {
-            if (__instance == null || __instance.def == null ||
-                !(__instance.ParentHolder is Pawn_EquipmentTracker tracker) || tracker.pawn == null)
+            if (!(__instance is ThingWithComps weapon) || weapon.def == null ||
+                !(weapon.ParentHolder is Pawn_EquipmentTracker tracker) || tracker.pawn == null)
                 return;
 
-            MeleeWeaponCategory category = MeleeWeaponClassifier.GetCategory(__instance.def);
+            MeleeWeaponCategory category = MeleeWeaponClassifier.GetCategory(weapon.def);
             if (category == MeleeWeaponCategory.Unarmed)
                 return;
 
