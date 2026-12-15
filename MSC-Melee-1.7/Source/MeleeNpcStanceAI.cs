@@ -174,7 +174,7 @@ namespace MSC.Melee
             float ownArmorMass = GetArmorMass(pawn);
             float armorThreshold = Mathf.Max(0.1f, Setting("Stance.Skirmish.HeavyArmorMassThreshold", 10f));
             float maximumFatigue = Mathf.Max(1f, Setting("Fatigue.Maximum", 100f));
-            float health = pawn.health?.summaryHealth?.SummaryHealthPercent ?? 1f;
+            float health = pawn.health == null ? 1f : pawn.health.summaryHealth.SummaryHealthPercent;
             int meleeSkill = pawn.skills?.GetSkill(SkillDefOf.Melee)?.Level ?? 0;
 
             return new CombatSnapshot
