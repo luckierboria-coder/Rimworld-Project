@@ -3,6 +3,7 @@
   <MVRDA_Left>Left</MVRDA_Left>
   <MVRDA_Right>Right</MVRDA_Right>
   <MVRDA_PendingHitch>{0}: Hitch {1} (pending)</MVRDA_PendingHitch>
+  <MVRDA_ManualHitch>{0}: Manually hitch {1}</MVRDA_ManualHitch>
   <MVRDA_PendingUnhitch>{0}: Unhitch {1} (pending)</MVRDA_PendingUnhitch>
   <MVRDA_CancelDesc>Cancel this pending request. A completed hitch is not affected.</MVRDA_CancelDesc>
   <MVRDA_Select>{0}: Select draft animal</MVRDA_Select>
