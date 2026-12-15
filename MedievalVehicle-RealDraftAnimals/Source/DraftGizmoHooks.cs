@@ -35,10 +35,7 @@ internal static class DraftGizmoHooks
 
         if (!target) yield break;
         if (DebugSettings.ShowDevGizmos)
-        {
             yield return DraftRuntimeDiagnostics.CartCommand(cart);
-            yield return DraftRuntimeDiagnostics.WorkCommand(cart);
-        }
         var requests = cart.Map.GetComponent<DraftHitchRequests>();
         if (requests == null) yield break;
         requests.PruneDetachedForCart(cart);
