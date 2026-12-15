@@ -1,4 +1,4 @@
-name: MSC: Melee RimWorld 1.7 build
+name: "MSC: Melee RimWorld 1.7 build"
 
 on:
   push:
@@ -22,12 +22,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-rw17-dotnet
-      - name: Restore MSC: Melee project
+      - name: "Restore MSC: Melee project"
         shell: pwsh
         run: |
           dotnet restore MSC-Melee-1.7/Source/MSC.Melee.csproj
           if ($LASTEXITCODE -ne 0) { throw 'MSC: Melee restore failed' }
-      - name: Build MSC: Melee
+      - name: "Build MSC: Melee"
         shell: pwsh
         run: |
           $out = Join-Path $env:RUNNER_TEMP 'msc-melee-build'
