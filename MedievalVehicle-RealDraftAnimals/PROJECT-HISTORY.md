@@ -390,3 +390,12 @@ The work evolved from searching for an existing pack-animal cart mod, inspecting
 - Removed WorkDispatch-specific diagnostic flow and restored baseline startup/read-only snapshot diagnostics.
 - This is a rollback/feature-port checkpoint, pending CI compilation, package generation and user acceptance in a new test save. The MVRDA type-resolution errors from the supplied log have not yet been retested in the user's actual 1.7.4985 environment.
 
+
+
+### M5.2C build handoff / 编译交付记录
+
+- CI run `49545439864` succeeded for commit `f9f8ae4da5833fa744a8b3ecbd58d856450459cd`; both compile-only and runtime-test builds: 0 warnings, 0 errors.
+- Gameplay-test artifact `MVRDA-0.2.0-alpha-GAMEPLAY-TEST-SCANNER-MANUAL-01`, artifact ID `16882301847`.
+- Inner ZIP: 55,398 bytes; SHA-256 `93388c64cdbde1b63d399b4ca9972f049a7ad14a299289836ac723faa7fb7df7`. DLL: 73,728 bytes.
+- DLL string audit: scanner path and `ManualDraftOrderHooks` present; `NonScanJob` absent.
+- Draft PR #87 is open. Runtime acceptance remains pending in the user's RimWorld 1.7.4985 environment; build success is not gameplay validation.
