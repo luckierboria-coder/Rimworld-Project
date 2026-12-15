@@ -2,9 +2,17 @@
 
 **中文**
 
-状态：测试规程已编写，以下所有游戏测试均未执行。编译通过不代表本规程通过。先使用备份或新建测试存档；仅在 M5 提供明确的可安装测试包后执行，不安装当前 compile-only DLL。记录实际 RimWorld、VF、RX97、MO、Harmony、DBH 版本及 Mod 顺序。
+状态：测试规程已编写，以下所有游戏测试均未执行。编译通过不代表本规程通过。使用备份或新建测试存档；仅安装 WorkDispatch01 玩法测试包，不安装 compile-only DLL。记录实际 RimWorld、VF、RX97、MO、Harmony、DBH 版本及 Mod 顺序。
 
 在开发者模式中选择目标车辆或含该车辆的远行队，点击“开发者：役畜状态快照”，保存 Player.log 中的 [MVRDA] 记录。此指令仅检查选定对象，不修改存档或数值。每个正常上挽角色应有一个实际 Pawn、同一 LoadID、holder=true、spawned=false、worldPawn=false、aboard=1；在世界地图上另需 roster=1、topLevel=false。空岗位合法，不能把空岗位报告的零违规误当成已完成上挽。记录实际截图、日志及测试前后食物数量，不只看 ownershipViolations。
+
+**新增工作派发诊断：** 开启开发者模式的 Show dev gizmos，选中马车/牦牛车，点击“DEV: diagnose hitch work”。保存 Player.log 中完整的 `[MVRDA] workgiver diagnostic`。重点检查：
+- `giverDefLoaded=true`、`workerInstance=true`、`handlingDefLoaded=true`、`registeredInHandling=true`：WorkGiver 定义和 Handling 注册已加载。
+- 殖民者的 `giverInNormalList=true`：该 WorkGiver 实际进入此殖民者的正常工作列表。
+- `missingCapacity=-` 且 `shouldSkip=false`：没有缺少 Manipulation 能力，也未被 ShouldSkip 排除。
+- `canFindJob=true`、`rejection=eligible`：当前殖民者通过了待处理申请、预订、动物、路径和接近点检查。
+- `canFindJob=false` 时，以 `rejection=` 的具体原因作为下一步依据。
+- 若 `giverInNormalList=false`，检查该殖民者是否启用了 Handling；若 `missingCapacity=Manipulation`，说明该殖民者缺少操作能力。“没有暴力能力”本身不是本 WorkGiver 的要求。
 
 | ID | 操作 | 验收 |
 |---|---|---|
@@ -26,9 +34,17 @@
 
 **English**
 
-Status: test procedure authored; none of the gameplay tests below have been executed. Compilation does not establish a pass. Use a backup or new test save; run only after M5 provides an explicitly installable test package, not the current compile-only DLL. Record actual RimWorld, VF, RX97, MO, Harmony, DBH versions and mod order.
+Status: test procedure authored; none of the gameplay tests below have been executed. Compilation does not establish a pass. Use a backup or new test save; install only the WorkDispatch01 gameplay-test package, never the compile-only DLL. Record actual RimWorld, VF, RX97, MO, Harmony, DBH versions and mod order.
 
 In developer mode select the target cart or its caravan, click "DEV: draft animal snapshot", and retain [MVRDA] records in Player.log. This command only inspects selected objects, without mutating saves or values. Each normally occupied draft role should contain one actual Pawn with unchanged LoadID, holder=true, spawned=false, worldPawn=false, aboard=1; in the world also roster=1 and topLevel=false. An empty role is legal; zero violations for an empty role is not proof of a completed hitch. Record real screenshots, logs and food quantity before/after, not merely ownershipViolations.
+
+**New work-dispatch diagnostic:** Enable developer mode's Show dev gizmos, select the horse/yak cart and click "DEV: diagnose hitch work". Save the complete `[MVRDA] workgiver diagnostic` block from Player.log. Check:
+- `giverDefLoaded=true`, `workerInstance=true`, `handlingDefLoaded=true`, `registeredInHandling=true`: WorkGiver Def and Handling registration loaded.
+- `giverInNormalList=true` for a colonist: this WorkGiver is in that pawn's normal work list.
+- `missingCapacity=-` and `shouldSkip=false`: Manipulation is not missing and ShouldSkip did not exclude the pawn.
+- `canFindJob=true` and `rejection=eligible`: the pawn passed pending-request, reservation, animal, path and approach-cell checks.
+- When `canFindJob=false`, use the exact `rejection=` reason instead of guessing.
+- If `giverInNormalList=false`, check whether Handling is enabled for that colonist. If `missingCapacity=Manipulation`, that pawn lacks Manipulation. Lack of violence capacity is not itself a requirement for this WorkGiver.
 
 | ID | Action | Acceptance |
 |---|---|---|

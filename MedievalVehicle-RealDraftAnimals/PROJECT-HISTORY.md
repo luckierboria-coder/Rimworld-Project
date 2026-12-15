@@ -5,14 +5,16 @@
 >
 > Purpose: This is the readable project history and decision index. It records the origin, frozen requirements, technical direction, milestones, artwork decisions, build/test evidence and unresolved work. Detailed source-level checkpoints and commit records remain in DEVELOPMENT.md; runtime acceptance cases are in Tests/RUNTIME-ACCEPTANCE.md.
 
-**当前状态 / Current status（2026-12-14）**
+**当前状态 / Current status（2026-12-15）**
 
-- MVRDA 0.2.0-alpha 的 HorseCal01 + PackVisual01 玩法测试候选已编译、打包并通过 ZIP/XML/资源完整性检查。
-- 尚未在 RimWorld 实际运行：不能宣称 23 个核心 Harmony Hook 已在游戏中成功应用，不能宣称上挽、卸挽、饥饿、休息、远行、存读档、PackVisual01 或兼容性已经通过。
-- 当前美术测试基线：HorseCal01；PackVisual01 为可选原生驮载装备图层显示扩展；车辆测试贴图临时使用 v0.1.7 的14张去牲畜贴图/遮罩，原像素不改。正式贴图重制仍须基于 RX97 原始 Mod 并交由专业绘图 Skill。
-- Current candidate: MVRDA 0.2.0-alpha HorseCal01 + PackVisual01 has compiled, packaged and passed ZIP/XML/asset-integrity checks.
-- It has NOT been run in RimWorld. Do not claim the 23 core Harmony hooks were successfully applied in-game, or that hitching, unhitching, needs, rest, caravans, save/load, PackVisual01 or compatibility passed.
-- Current art baseline: HorseCal01; PackVisual01 is an optional native animal-pack render visibility extension. The gameplay test package temporarily uses the 14 unchanged v0.1.7 animal-free cart sprites/masks. Final artwork must still be remade from the original RX97 mod by the specialist art skill.
+- MVRDA 0.2.0-alpha 的 HorseCal01 + PackVisual01 + WorkDispatch01 组合测试包已编译、打包，并通过 XML/ZIP/资源完整性检查；CI run 49436956682 两种 DLL 构建均为 0 warnings、0 errors。
+- WorkDispatch01 将待处理申请改为地图索引驱动的 NonScanJob，并增加 WorkGiver 启动验证与开发者诊断。真实游戏是否接单仍须执行 T00 验收。
+- 本地测试包：`MVRDA-0.2.0-alpha-GAMEPLAY-TEST-HorseCal01-PackVisual01-WorkDispatch01.zip`，680380 bytes，SHA256 `3ea11653ba4bf63e92f0842f65abbd1f165748b3091ba717fcaa260ec24d5dca`。保留14张临时 v0.1.7 去牲畜贴图及已批准的 HorseCal01/PackVisual01；不包含旧 DLL/旧玩法代码。
+- 尚未在 RimWorld 实际运行：不能宣称 23 个核心 Harmony Hook 已在游戏中成功应用，也不能宣称殖民者已接单、上挽/卸挽、需求、远行、存读档、PackVisual01 或兼容性已经通过。
+- Current candidate: MVRDA 0.2.0-alpha HorseCal01 + PackVisual01 + WorkDispatch01 has compiled, packaged and passed XML/ZIP/asset-integrity checks; both CI DLL builds in run 49436956682 report 0 warnings and 0 errors.
+- WorkDispatch01 dispatches pending requests from the map-local index through NonScanJob and adds startup verification plus developer diagnostics. Actual colonist job assignment still requires T00 in-game acceptance.
+- Local test package: `MVRDA-0.2.0-alpha-GAMEPLAY-TEST-HorseCal01-PackVisual01-WorkDispatch01.zip`, 680380 bytes, SHA256 `3ea11653ba4bf63e92f0842f65abbd1f165748b3091ba717fcaa260ec24d5dca`. It preserves 14 temporary v0.1.7 animal-free sprites and approved HorseCal01/PackVisual01; no legacy DLL or gameplay code is included.
+- It has NOT been run in RimWorld. Do not claim the 23 core Harmony hooks have successfully applied in-game, or that a colonist has accepted work, hitching/unhitching, needs, caravans, save/load, PackVisual01 or compatibility passed.
 
 ---
 
@@ -350,3 +352,18 @@ The work evolved from searching for an existing pack-animal cart mod, inspecting
 **最终原则 / Final rule:** 任何后续 Agent 必须先阅读本文件、DEVELOPMENT.md、AUDIT-v0.1.7.md、TEXTURE-SPEC.md 与 Tests/RUNTIME-ACCEPTANCE.md；必须明确区分“源码存在”“CI 编译通过”“测试包完整性通过”“真实游戏验收通过”。前三级不能冒充最后一级。
 
 **Final rule:** Every subsequent agent must read this file, DEVELOPMENT.md, AUDIT-v0.1.7.md, TEXTURE-SPEC.md and Tests/RUNTIME-ACCEPTANCE.md first. Always distinguish source implementation, CI compilation, package integrity and actual in-game acceptance. The first three must never be presented as the last.
+
+
+## M5.2B — WorkDispatch01 工作派发修复 / Work dispatch correction (2026-12-15)
+
+**中文**
+- 用户报告待上挽申请无人执行；Handling 优先级 1 无效。旧 WorkGiver 依赖 Scanner 全局目标枚举，未显式声明车辆 ThingRequest。将入口改为 `NonScanJob`，从地图待处理车辆索引直接选取最近有效申请；`scanThings=false`、`scanCells=false`，不增加全局 Tick/扫描。
+- 启动时验证 WorkGiverDef 与 Handling 注册。开发者命令 `DEV: diagnose hitch work` 输出工作列表、Manipulation 缺失、ShouldSkip、请求及过滤原因。
+- CI run 49436956682/job 152176303834 成功：普通和 runtime-test DLL 均 0 warnings/0 errors，测试包生成成功。此为编译/打包证据，不是实机证据。
+- 本地组合测试包及哈希见 DEVELOPMENT.md。下一步新测试存档先执行 T00，再执行 T01；目前没有真实游戏通过记录。
+
+**English**
+- User reported that pending hitch requests were not assigned; Handling priority 1 did not help. The old WorkGiver relied on Scanner global target enumeration without explicitly declaring the vehicle ThingRequest. Dispatch now uses `NonScanJob` to select the nearest valid request directly from the map's pending-cart index; `scanThings=false` and `scanCells=false`, with no new global Tick/scan.
+- Startup verifies WorkGiverDef and Handling registration. The `DEV: diagnose hitch work` command reports work-list membership, missing Manipulation, ShouldSkip, request state and rejection reasons.
+- CI run 49436956682/job 152176303834 succeeded: ordinary and runtime-test DLLs both built with 0 warnings/errors and the test package was generated. This is build/package evidence, not in-game evidence.
+- See DEVELOPMENT.md for the local combined test package and hash. Next use a new test save for T00, then T01; no actual gameplay pass is recorded.
