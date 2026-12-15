@@ -96,28 +96,28 @@ namespace Allen.CombatStandsRanged
             Listing_Standard listing = new Listing_Standard();
             listing.Begin(inRect);
 
-            listing.Label("Fatigue gain per in-game hour: " + FatigueGainPerHour.ToString("0.##"));
+            listing.Label("疲劳增长 / Fatigue gain per in-game hour: " + FatigueGainPerHour.ToString("0.##"));
             fatigueGainPerHour = listing.Slider(FatigueGainPerHour, 0f, 30f);
             listing.Gap();
 
-            listing.Label("Fatigue recovery per inactive in-game hour: " + FatigueRecoveryPerHour.ToString("0.##"));
+            listing.Label("无姿态时恢复 / Fatigue recovery per inactive in-game hour: " + FatigueRecoveryPerHour.ToString("0.##"));
             fatigueRecoveryPerHour = listing.Slider(FatigueRecoveryPerHour, 0f, 30f);
             listing.Gap();
 
-            listing.Label("Threshold blocking new stances: " + ActivationBlockThreshold.ToString("0.##"));
+            listing.Label("新姿态阻断阈值 / Threshold blocking new stances: " + ActivationBlockThreshold.ToString("0.##"));
             activationBlockThreshold = listing.Slider(ActivationBlockThreshold, 0f, MaximumFatigue);
             listing.Gap();
 
-            listing.Label("Maximum fatigue (active stance is cancelled at this value): " + MaximumFatigue.ToString("0.##"));
+            listing.Label("疲劳上限（达到时自动解除当前姿态，暂定） / Maximum fatigue (stance cancellation is provisional): " + MaximumFatigue.ToString("0.##"));
             maximumFatigue = listing.Slider(MaximumFatigue, 1f, 100f);
             activationBlockThreshold = Mathf.Clamp(activationBlockThreshold, 0f, MaximumFatigue);
             listing.GapLine();
 
-            listing.Label("Per-stance fatigue multipliers");
+            listing.Label("各姿态疲劳增长倍率 / Per-stance fatigue multipliers");
             List<RangedStanceDef> defs = DefDatabase<RangedStanceDef>.AllDefsListForReading;
             if (defs == null || defs.Count == 0)
             {
-                listing.Label("No ranged stances are currently defined.");
+                listing.Label("尚未定义远程姿态 / No ranged stances are currently defined.");
             }
             else
             {

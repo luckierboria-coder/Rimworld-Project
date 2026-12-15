@@ -4,7 +4,7 @@
 
 **日期：** 2026-12-15  
 **阶段：** M0 — 框架基础  
-**状态：** MCS 疲劳规则已接入源码；等待 CI 编译。游戏内验证尚未进行。
+**状态：** MCS 疲劳规则已接入源码，GitHub Actions 编译通过；游戏内验证尚未进行。
 
 ### 本阶段工作
 
@@ -18,23 +18,22 @@
 
 ### 验证
 
-- 上一版源码提交：454b802e78edfdf666fe4e45cafd5a05ab2023bc；CI run 49502398185 成功，0 编译错误。
-- 本次 MCS 疲劳接入：等待 CI。
-- 当前疲劳默认值为本 Mod 的可调初始值，不是已核实的 MCS 原始数值：增长 5 点/游戏小时、恢复 10 点/游戏小时、阻断阈值 75、上限 100、每姿态倍率 1.0。
+- 疲劳规则接入提交：b990aa8b3780a1350ad8d241a1267bee0e50ac0a。
+- CI run 49510252872：成功；XML 检查、C# 编译和 DLL 上传均通过。
 - 游戏内：未测试。
+- 当前疲劳默认值是本 Mod 的可调初始值，不是已核实的 MCS 原始数值：增长 5 点/游戏小时、恢复 10 点/游戏小时、阻断阈值 75、上限 100、每姿态倍率 1.0。
 - 用户当前游戏记录为 RimWorld 1.7.4984/4985；仓库共享 CI 引用版本为 1.7.5028。
 
 ### 下一步
 
-1. 确认 CI 编译通过。
-2. 在实际 RimWorld 1.7 + CE + MO 环境验证设置菜单、疲劳增长/恢复、阈值阻断和封顶解除。
-3. 继续 M1：第一个真实远程姿态与 CE 属性适配。
+1. 在实际 RimWorld 1.7 + CE + MO 环境验证设置菜单、疲劳增长/恢复、阈值阻断和封顶解除。
+2. 继续 M1：第一个真实远程姿态与 CE 属性适配。
 
 ## English
 
 **Date:** 2026-12-15  
 **Phase:** M0 — Framework foundation  
-**Status:** MCS fatigue rules have been integrated into source; awaiting CI. In-game validation has not been performed.
+**Status:** MCS fatigue rules are integrated into source and GitHub Actions compilation passed; in-game validation has not been performed.
 
 ### Work completed
 
@@ -48,14 +47,13 @@
 
 ### Validation
 
-- Previous source commit: 454b802e78edfdf666fe4e45cafd5a05ab2023bc; CI run 49502398185 passed with zero compile errors.
-- Current MCS fatigue integration: CI pending.
-- Current fatigue defaults are adjustable initial values for this mod, not verified MCS originals: gain 5 points/in-game hour, recovery 10 points/in-game hour, activation threshold 75, cap 100, per-stance multiplier 1.0.
+- Fatigue integration commit: b990aa8b3780a1350ad8d241a1267bee0e50ac0a.
+- CI run 49510252872 passed: XML validation, C# compilation and DLL upload all succeeded.
 - In-game: not tested.
+- Current fatigue defaults are adjustable initial values for this mod, not verified MCS originals: gain 5 points/in-game hour, recovery 10 points/in-game hour, activation threshold 75, cap 100, per-stance multiplier 1.0.
 - The user's recorded game version is RimWorld 1.7.4984/4985; the repository's shared CI reference is 1.7.5028.
 
 ### Next steps
 
-1. Confirm CI compilation.
-2. Validate settings UI, fatigue gain/recovery, threshold blocking and cap cancellation in RimWorld 1.7 + CE + MO.
-3. Continue M1: the first functional ranged stance and CE stat integration.
+1. Validate settings UI, fatigue gain/recovery, threshold blocking and cap cancellation in RimWorld 1.7 + CE + MO.
+2. Continue M1: the first functional ranged stance and CE stat integration.

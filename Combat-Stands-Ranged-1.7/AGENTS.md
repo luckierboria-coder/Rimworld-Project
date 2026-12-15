@@ -26,6 +26,10 @@
 - 不把 CE 的 Aim Mode / Fire Mode 与本 Mod 的姿态系统合并。
 - 不硬编码 MO 或第三方武器 Def 名称。
 - 不为姿态系统重复实现 CE Tactical Actions 的蹲伏、卧倒、匍匐和掩体动作。
+- 疲劳规则沿用 MCS：维持姿态时增长、无姿态时恢复、每姿态独立增长倍率、达到阈值阻止新姿态、没有切换冷却；达到疲劳上限自动解除当前姿态目前为暂定规则。
+- 疲劳只限制姿态系统，不得直接削弱 Pawn 的基础射击/近战能力或修改 CE 底层计算。
+- 不新增独立的战斗体力资源条；所有疲劳数值和每姿态倍率必须可在 Mod Settings 调整。
+- MCS 不作为运行时依赖；本 Mod 独立保存和计算自身 Pawn 疲劳状态。
 - 管理文档必须中英双语；代码标识符、路径和 API 名称保持原样。
 
 ### 构建与验证
@@ -61,6 +65,10 @@
 - Do not merge CE Aim Mode / Fire Mode with this mod's stance system.
 - Do not hardcode MO or third-party weapon Def names.
 - Do not duplicate CE Tactical Actions features such as crouching, going prone, crawling or cover actions.
+- Reuse the MCS fatigue rules: fatigue rises while a stance is maintained, recovers while no stance is active, has a per-stance accumulation multiplier, blocks new stances at the threshold and has no switching cooldown. Automatic cancellation at the fatigue cap is provisional.
+- Fatigue constrains only the stance system; it must not directly weaken baseline shooting/melee ability or alter CE's underlying calculations.
+- Do not add a separate combat-stamina bar. All fatigue values and per-stance multipliers must be adjustable in Mod Settings.
+- MCS is not a runtime dependency; this mod owns and persists its own Pawn fatigue state.
 - Management documents must be bilingual. Keep code identifiers, paths and API names unchanged.
 
 ### Build and validation
