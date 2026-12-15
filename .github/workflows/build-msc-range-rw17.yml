@@ -1,4 +1,4 @@
-name: MSC: Range RimWorld 1.7 build
+name: "MSC: Range RimWorld 1.7 build"
 
 on:
   push:
