@@ -351,3 +351,13 @@ User rejected generated east-view sample for poor quality and mismatch with orig
 - Restored baseline `DraftStartup` and read-only snapshot diagnostics; removed WorkDispatch-specific diagnostic gizmos/path.
 - Player.log showed `Could not load reference to ... MVRDA_HandleDraftAnimals` and `Could not find class ... DraftHitchRequests`. These indicate MVRDA types were unresolved during Def/save parsing. The new WorkDispatch API/assembly type loading is a prime suspect, but has not been proven as the sole root cause by a controlled 1.7.4985 comparison. This candidate therefore returns to the user's known-working Scanner implementation.
 - CI references remain RimWorld 1.7.5028 / VF 1.7.2563; the user's actual RimWorld is 1.7.4985. A successful CI build/package is not a gameplay pass.
+
+
+### CI result and test artifact / CI 结果与测试包交付 (2026-12-15)
+
+- Branch commit: `f9f8ae4da5833fa744a8b3ecbd58d856450459cd`.
+- GitHub Actions run: `49545439864` — success. Compile-only and runtime-test builds both completed with 0 warnings and 0 errors; package assembly and artifact upload succeeded.
+- Artifact: `MVRDA-0.2.0-alpha-GAMEPLAY-TEST-SCANNER-MANUAL-01`, artifact ID `16882301847`.
+- Inner gameplay-test ZIP: 55,398 bytes; SHA-256 `93388c64cdbde1b63d399b4ca9972f049a7ad14a299289836ac723faa7fb7df7`.
+- Packaged DLL: 73,728 bytes. String inspection confirms `PotentialWorkThingsGlobal` and `ManualDraftOrderHooks` are present and `NonScanJob` is absent.
+- Draft PR: #87. CI proves compilation and packaging only. No actual RimWorld session has validated this candidate; user acceptance on a NEW save under RimWorld 1.7.4985 remains required.
