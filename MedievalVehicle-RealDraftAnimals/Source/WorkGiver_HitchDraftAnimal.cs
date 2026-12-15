@@ -94,7 +94,7 @@ public sealed class WorkGiver_HitchDraftAnimal : WorkGiver_Scanner
     {
         job = null;
         if (requested == null || requested.Unhitch ||
-            !TryFind(pawn, cart, true, requested,
+            !TryFind(pawn, cart, false, requested,
                 out DraftHitchRequest validated, out IntVec3 cell, out _) ||
             !ReferenceEquals(validated, requested))
             return false;
