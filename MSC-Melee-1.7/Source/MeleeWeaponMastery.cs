@@ -53,6 +53,20 @@ namespace MSC.Melee
             state.SetMasteryLevel(primaryCategory, startingLevel);
         }
 
+        public static string GetMasteryProgressText(Pawn pawn, MeleeWeaponCategory category)
+        {
+            PawnMeleeState state = MeleeGameComponent.Instance?.GetState(pawn);
+            int level = state?.GetMasteryLevel(category) ?? 1;
+            int maximum = Mathf.Clamp(Mathf.RoundToInt(Setting("Mastery.MaximumLevel", 10f)), 1, 10);
+            if (level >= maximum)
+                return "Lv." + level + " MAX";
+
+            float xp = state?.GetMasteryExperience(category) ?? 0f;
+            float required = Mathf.Max(1f, Setting("Mastery.XP.BaseNextLevel", 100f)) *
+                Mathf.Pow(Mathf.Max(1f, Setting("Mastery.XP.GrowthFactor", 1.5f)), level - 1);
+            return "Lv." + level + " " + xp.ToString("0") + "/" + required.ToString("0");
+        }
+
         public static MeleeWeaponCategory GetCurrentCategory(Pawn pawn)
         {
             return MeleeWeaponClassifier.GetCategoryForPawn(pawn);
