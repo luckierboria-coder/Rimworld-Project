@@ -12,7 +12,6 @@ namespace MSC.Range
 
         public static RangeGameComponent Instance => Current.Game?.GetComponent<RangeGameComponent>();
 
-        public RangeGameComponent(Game game) : base(game) { }
 
         public RangeStanceState GetState(Pawn pawn, bool createIfMissing = false)
         {
