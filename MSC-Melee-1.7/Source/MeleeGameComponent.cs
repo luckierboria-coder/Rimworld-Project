@@ -122,7 +122,11 @@ namespace MSC.Melee
                     RemoveActiveAt(i);
                     continue;
                 }
-                if (state.stance != MeleeStance.None && CannotMaintainStance(pawn)) state.stance = MeleeStance.None;
+                if (state.stance != MeleeStance.None &&
+                    (CannotMaintainStance(pawn) ||
+                     !MeleeStanceController.IsUnlocked(pawn, state.stance) ||
+                     (pawn.Faction != Faction.OfPlayer && !MeleeNpcStanceAI.IsInCombat(pawn))))
+                    state.stance = MeleeStance.None;
                 if (state.fatigue > 0f && recovery > 0f) state.fatigue = Mathf.Max(0f, state.fatigue - recovery);
                 if (state.fatigue >= max) state.stance = MeleeStance.None;
                 if (state.stance == MeleeStance.None && state.fatigue <= 0.0001f) RemoveActiveAt(i);
