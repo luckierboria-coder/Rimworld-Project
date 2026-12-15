@@ -91,6 +91,12 @@ namespace MSC.Melee
                 Log.Warning("[MSC: Melee] Pawn.TakeDamage(DamageInfo) was not found; riposte damage and Master event hooks were not installed.");
             }
 
+            MethodInfo pawnTick = AccessTools.DeclaredMethod(typeof(Pawn), nameof(Pawn.Tick));
+            if (pawnTick != null)
+                harmony.Patch(pawnTick, postfix: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(PawnTickPostfix)));
+            else
+                Log.Warning("[MSC: Melee] Pawn.Tick was not found; NPC stance AI will not be scheduled.");
+
             MethodInfo pawnSpawnSetup = AccessTools.Method(typeof(Pawn), nameof(Pawn.SpawnSetup), new[] { typeof(Map), typeof(bool) });
             if (pawnSpawnSetup != null)
                 harmony.Patch(pawnSpawnSetup, postfix: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(PawnSpawnSetupPostfix)));
@@ -263,6 +269,11 @@ namespace MSC.Melee
 
             if (!__state.wasDead && __instance.Dead)
                 component.RecoverMasterEventFatigue(__state.meleeAttacker, true);
+        }
+
+        public static void PawnTickPostfix(Pawn __instance)
+        {
+            MeleeNpcStanceAI.OnPawnTick(__instance);
         }
 
         public static void PawnSpawnSetupPostfix(Pawn __instance)
