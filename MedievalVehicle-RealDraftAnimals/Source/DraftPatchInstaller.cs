@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Reflection;
 using HarmonyLib;
 using RimWorld;
@@ -26,7 +27,7 @@ internal static class DraftPatchInstaller
 
         // Validate method resolution before mutating any upstream method.
         // These are API requirements, not assembly hash/version restrictions.
-        var bindings = new[]
+        var bindings = new List<(MethodInfo Target, MethodInfo Hook, Kind Type)>
         {
             Bind(DraftRoleHooks.EligibilityTarget(), typeof(DraftRoleHooks), nameof(DraftRoleHooks.EligibilityPrefix), Kind.Prefix),
             Bind(DraftRoleHooks.BoardingTarget(), typeof(DraftRoleHooks), nameof(DraftRoleHooks.BoardingPrefix), Kind.Prefix),
@@ -47,12 +48,20 @@ internal static class DraftPatchInstaller
             Bind(DraftNeedsHooks.RareTickTarget(), typeof(DraftNeedsHooks), nameof(DraftNeedsHooks.RareTickPostfix), Kind.Postfix),
             Bind(DraftNeedsHooks.RestIntervalTarget(), typeof(DraftNeedsHooks), nameof(DraftNeedsHooks.RestIntervalPrefix), Kind.Prefix),
             Bind(DraftNeedsHooks.TickRestingTarget(), typeof(DraftNeedsHooks), nameof(DraftNeedsHooks.TickRestingPrefix), Kind.Prefix),
-            Bind(ManualDraftOrderHooks.Target(), typeof(ManualDraftOrderHooks), nameof(ManualDraftOrderHooks.AddHumanlikeOrdersPostfix), Kind.Postfix),
             Bind(AccessTools.DeclaredMethod(typeof(VehiclePawn), nameof(VehiclePawn.GetGizmos), Type.EmptyTypes), typeof(DraftGizmoHooks), nameof(DraftGizmoHooks.GetGizmosPostfix), Kind.Postfix),
             Bind(AccessTools.DeclaredMethod(typeof(VehicleCaravan), nameof(VehicleCaravan.GetGizmos), Type.EmptyTypes), typeof(DraftRuntimeDiagnostics), nameof(DraftRuntimeDiagnostics.CaravanGizmosPostfix), Kind.Postfix),
             Bind(AccessTools.DeclaredMethod(typeof(VehiclePawn), "PostLoad", Type.EmptyTypes), typeof(DraftLifecycleHooks), nameof(DraftLifecycleHooks.PostLoadPrefix), Kind.Prefix),
             Bind(AccessTools.DeclaredMethod(typeof(VehiclePawn), nameof(VehiclePawn.DeSpawn), new[] { typeof(DestroyMode) }), typeof(DraftLifecycleHooks), nameof(DraftLifecycleHooks.DeSpawnPrefix), Kind.Prefix)
         };
+
+        MethodInfo manualTarget = ManualDraftOrderHooks.Target();
+        MethodInfo manualHook = AccessTools.DeclaredMethod(typeof(ManualDraftOrderHooks),
+            nameof(ManualDraftOrderHooks.AddHumanlikeOrdersPostfix));
+        bool manualHookAvailable = manualTarget != null && manualHook != null;
+        if (manualHookAvailable)
+            bindings.Add((manualTarget, manualHook, Kind.Postfix));
+        else
+            Log.Warning("[MVRDA] Manual right-click hook unavailable; scanner-based automatic dispatch remains enabled.");
 
         try
         {
@@ -73,7 +82,8 @@ internal static class DraftPatchInstaller
                 }
             }
             installed = true;
-            Log.Message("[MVRDA] Installed " + bindings.Length + " scoped hook bindings.");
+            Log.Message("[MVRDA] Installed " + bindings.Count + " scoped hook bindings.");
+            if (manualHookAvailable) Log.Message("[MVRDA] Manual right-click order hook installed.");
         }
         catch
         {
