@@ -3,6 +3,7 @@
   <MVRDA_Left>左侧</MVRDA_Left>
   <MVRDA_Right>右侧</MVRDA_Right>
   <MVRDA_PendingHitch>{0}：上挽 {1}（等待工作）</MVRDA_PendingHitch>
+  <MVRDA_ManualHitch>{0}：指定当前殖民者牵引 {1} 上挽</MVRDA_ManualHitch>
   <MVRDA_PendingUnhitch>{0}：卸挽 {1}（等待工作）</MVRDA_PendingUnhitch>
   <MVRDA_CancelDesc>取消此工作申请，不会改变已完成的上挽状态。</MVRDA_CancelDesc>
   <MVRDA_Select>{0}：选择役畜</MVRDA_Select>

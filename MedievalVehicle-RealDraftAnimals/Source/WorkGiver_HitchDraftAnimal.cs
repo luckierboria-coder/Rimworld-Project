@@ -86,6 +86,24 @@ public sealed class WorkGiver_HitchDraftAnimal : WorkGiver_Scanner
             request.Unhitch ? UnhitchJobDefName : JobDefName);
 
     internal static bool TryFind(Pawn pawn, VehiclePawn cart, bool forced,
+        out DraftHitchRequest request, out IntVec3 cell, out string reason) =>
+        TryFind(pawn, cart, forced, null, out request, out cell, out reason);
+
+    internal static bool TryCreateManualJob(Pawn pawn, VehiclePawn cart,
+        DraftHitchRequest requested, out Job job)
+    {
+        job = null;
+        if (requested == null || requested.Unhitch ||
+            !TryFind(pawn, cart, false, requested,
+                out DraftHitchRequest validated, out IntVec3 cell, out _) ||
+            !ReferenceEquals(validated, requested))
+            return false;
+        job = MakeJob(validated, cell);
+        return job != null;
+    }
+
+    internal static bool TryFind(Pawn pawn, VehiclePawn cart, bool forced,
+        DraftHitchRequest onlyRequest,
         out DraftHitchRequest request, out IntVec3 cell, out string reason)
     {
         request = null;
@@ -110,6 +128,8 @@ public sealed class WorkGiver_HitchDraftAnimal : WorkGiver_Scanner
         string lastFailure = "no request passed validation";
         foreach (DraftHitchRequest candidate in pending)
         {
+            if (onlyRequest != null && !ReferenceEquals(candidate, onlyRequest))
+                continue;
             if (!requests.IsLive(candidate))
             {
                 lastFailure = "request is stale or no longer eligible";

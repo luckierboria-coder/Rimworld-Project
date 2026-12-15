@@ -367,3 +367,18 @@ The work evolved from searching for an existing pack-animal cart mod, inspecting
 - Startup verifies WorkGiverDef and Handling registration. The `DEV: diagnose hitch work` command reports work-list membership, missing Manipulation, ShouldSkip, request state and rejection reasons.
 - CI run 49436956682/job 152176303834 succeeded: ordinary and runtime-test DLLs both built with 0 warnings/errors and the test package was generated. This is build/package evidence, not in-game evidence.
 - See DEVELOPMENT.md for the local combined test package and hash. Next use a new test save for T00, then T01; no actual gameplay pass is recorded.
+
+
+## M5.3 — Manual right-click work dispatch (2026-12-15)
+
+- Implemented ManualDraftOrderHooks on the vanilla FloatMenuMakerMap.AddHumanlikeOrders entry point. The postfix inspects only the clicked cell and only adds orders for a spawned player-controlled colonist targeting a stopped player RX97 draft cart.
+- Adds one option per valid pending hitch request, preserving exact left/right role and animal identity. Clicking revalidates the same request token and dispatches the existing MVRDA_HitchDraftAnimal job to the selected colonist via TryTakeOrderedJob; Handling priority is bypassed, but shared work validation, reservations and physical JobDriver behavior remain mandatory.
+- Added English and Simplified Chinese labels and T12 acceptance coverage. Automatic WorkGiver remains unchanged and shares the same request index/token system.
+- Status at implementation: source/configuration committed to the feature branch; CI and actual in-game behavior must be checked separately. No gameplay pass is claimed.
+
+
+## M5.4 — Vanilla gizmo icon pass (2026-12-15)
+
+- Added a cached vanilla caravan icon pair to the two primary draft-role Gizmos: `UI/Commands/AddToCaravan` for selecting/hitching an animal into an empty role and `UI/Commands/RemoveFromCaravan` for requesting unhitch from an occupied role. These are the matching add/remove icons used by vanilla caravan formation.
+- The pending-request cancel Gizmo retains `TexCommand.ClearPrioritizedWork`, so cancel remains visually distinct. Developer-only diagnostic commands are intentionally left without icons.
+- Added T13 visual/runtime acceptance. No custom image assets were generated or copied into the mod. Build and in-game rendering still require separate verification.

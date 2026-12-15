@@ -330,3 +330,20 @@ User rejected generated east-view sample for poor quality and mismatch with orig
 - CI run 49436956682 / job 152176303834 / head `e0fac53ccd54a93bd977a656effcedd6fd908ace`: both ordinary and runtime-test DLLs built successfully with 0 warnings and 0 errors; test package generated (8 files, 16 gameplay Patch operations, no artwork). Artifact 16831763362, outer ZIP SHA256 `b49aa6a895bce611c69074f572056c0173d7a0a65df797e0c6ebe707264a3269`.
 - Local combined test package: `MVRDA-0.2.0-alpha-GAMEPLAY-TEST-HorseCal01-PackVisual01-WorkDispatch01.zip`, 680380 bytes, SHA256 `3ea11653ba4bf63e92f0842f65abbd1f165748b3091ba717fcaa260ec24d5dca`. It has 22 files, one first-party DLL, 14 temporary legacy PNGs and 20 Patch operations; it preserves approved HorseCal01/PackVisual01 and original sprite pixels while replacing the DLL, Defs, bilingual strings and test instructions. XML and ZIP CRC checks pass.
 - Current status: source, CI compilation and local package structure are verified; the package has not run in RimWorld. Next use a new test save for T00 dispatch diagnosis, then T01 physical leading/hitching. Successful NonScanJob compilation does not establish that a colonist has actually accepted the job.
+
+
+## M5.3 — Manual right-click work dispatch (2026-12-15)
+
+- Added a narrowly scoped postfix to the vanilla humanlike right-click order builder. It checks only the clicked cell for an RX97 horse/yak cart and enumerates that cart's existing pending hitch requests.
+- Each valid pending hitch request receives a bilingual menu entry naming its exact side/animal. The entry is shown only for the currently supplied player-controlled, spawned, undrafted colonist and only when the existing worker/path/reservation checks pass.
+- Clicking revalidates the same request object and generation ID, creates the existing hitch JobDef, and issues it to that exact colonist with TryTakeOrderedJob. This bypasses Handling priority but does not bypass physical eligibility, pathing, reservations, rope ownership or the shared JobDriver.
+- Automatic WorkGiver dispatch remains enabled. Both paths use the same request token and reservation model; no new tick, global scan, persistent state or parallel job implementation is introduced.
+- Added T12 manual-dispatch runtime acceptance. CI compilation is required before considering the code compile-verified; no in-game acceptance is claimed until T12 is executed.
+
+
+## M5.4 — Vanilla gizmo icon pass (2026-12-15)
+
+- The empty draft-animal role command now uses the vanilla `UI/Commands/AddToCaravan` icon; the occupied role's unhitch command uses the matching `UI/Commands/RemoveFromCaravan` icon.
+- These are the game's paired caravan add/remove command textures, reused without copying or generating art. The pending-request cancel command retains the vanilla cancel/clear-prioritized-work icon.
+- Added T13 to check all three visible states and confirm no missing-texture log. Dev-only diagnostic gizmos remain intentionally unadorned.
+- CI compilation and in-game visual verification are separate; T13 remains unexecuted until tested in RimWorld.
