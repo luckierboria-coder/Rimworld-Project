@@ -59,6 +59,8 @@ namespace MSC.Melee
             Add("Stance: Skirmish", "Stance.Skirmish.CounterFactor", "Skirmish: counter/riposte factor", 0.80f, 0f, 5f, 0.01f);
             Add("Stance: Skirmish", "Stance.Skirmish.HeavyWeaponFactor", "Skirmish: heavy weapon fit factor", 0.80f, 0f, 5f, 0.01f);
             Add("Stance: Skirmish", "Stance.Skirmish.HeavyArmorFactor", "Skirmish: heavy armor fit factor", 0.80f, 0f, 5f, 0.01f);
+            Add("Stance: Skirmish", "Stance.Skirmish.HeavyWeaponMassThreshold", "Skirmish: heavy weapon mass threshold", 3f, 0f, 100f, 0.1f);
+            Add("Stance: Skirmish", "Stance.Skirmish.HeavyArmorMassThreshold", "Skirmish: heavy armor total apparel mass threshold", 10f, 0f, 200f, 0.5f);
 
             Add("Stance: Counter", "Stance.Counter.ParryOffset", "Counter: melee parry offset", 0.15f, -3f, 3f, 0.01f);
             Add("Stance: Counter", "Stance.Counter.DodgeOffset", "Counter: melee dodge offset", -0.10f, -3f, 3f, 0.01f);
