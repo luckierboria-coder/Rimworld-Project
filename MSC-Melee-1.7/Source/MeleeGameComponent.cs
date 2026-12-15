@@ -12,7 +12,9 @@ namespace MSC.Melee
 
         public static MeleeGameComponent Instance => Current.Game?.GetComponent<MeleeGameComponent>();
 
-        public MeleeGameComponent()
+        // GameComponentUtility constructs GameComponents with the owning Game argument.
+        // GameComponent itself has no matching base(Game) constructor.
+        public MeleeGameComponent(Game game)
         {
         }
 

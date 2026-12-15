@@ -54,11 +54,11 @@ namespace MSC.Melee
             else
                 Log.Warning("[MSC: Melee] CE GetComparativeChanceAgainst method was not found; stance riposte chance modifiers were not installed.");
 
-            MethodInfo takeDamage = AccessTools.Method(typeof(Thing), nameof(Thing.TakeDamage), new[] { typeof(DamageInfo) });
+            MethodInfo takeDamage = AccessTools.Method(typeof(Pawn), nameof(Pawn.TakeDamage), new[] { typeof(DamageInfo) });
             if (takeDamage != null)
                 harmony.Patch(takeDamage, prefix: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(TakeDamagePrefix)));
             else
-                Log.Warning("[MSC: Melee] Thing.TakeDamage(DamageInfo) was not found; stance riposte damage modifiers were not installed.");
+                Log.Warning("[MSC: Melee] Pawn.TakeDamage(DamageInfo) was not found; stance riposte damage modifiers were not installed.");
 
             MethodInfo pawnGetGizmos = AccessTools.Method(typeof(Pawn), nameof(Pawn.GetGizmos));
             if (pawnGetGizmos != null)
@@ -132,9 +132,9 @@ namespace MSC.Melee
                 baseChance *= Setting("Stance.Skirmish.CounterFactor", 0.80f);
         }
 
-        public static void TakeDamagePrefix(Thing __instance, ref DamageInfo dinfo)
+        public static void TakeDamagePrefix(Pawn __instance, ref DamageInfo dinfo)
         {
-            if (activeRiposter == null || !(__instance is Pawn) || dinfo.Instigator != activeRiposter)
+            if (activeRiposter == null || __instance == null || dinfo.Instigator != activeRiposter)
                 return;
 
             float factor = MeleeGameComponent.Instance?.GetRiposteDamageFactor(activeRiposter) ?? 1f;
