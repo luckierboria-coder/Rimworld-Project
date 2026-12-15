@@ -14,7 +14,7 @@ namespace MSC.Melee
         [ThreadStatic] private static Pawn activeRiposter;
         [ThreadStatic] private static bool activeRiposterWasMaster;
 
-        private struct TryCastState
+        public struct TryCastState
         {
             public Pawn previousCaster;
             public bool previousWasMaster;
@@ -22,13 +22,13 @@ namespace MSC.Melee
             public bool validAttempt;
         }
 
-        private struct RiposteState
+        public struct RiposteState
         {
             public Pawn previousRiposter;
             public bool previousWasMaster;
         }
 
-        private struct PawnTakeDamageState
+        public struct PawnTakeDamageState
         {
             public bool wasDowned;
             public bool wasDead;
