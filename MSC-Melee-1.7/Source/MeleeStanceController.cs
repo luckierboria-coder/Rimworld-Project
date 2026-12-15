@@ -50,6 +50,7 @@ namespace MSC.Melee
             if (state.stance == requested)
             {
                 state.stance = MeleeStance.None;
+                component.NotifyStateChanged(state);
                 return true;
             }
 
@@ -81,6 +82,7 @@ namespace MSC.Melee
 
             // No cooldown and no fatigue cost for switching.
             state.stance = requested;
+            component.NotifyStateChanged(state);
             return true;
         }
 
