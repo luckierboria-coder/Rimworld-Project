@@ -7,45 +7,36 @@
 - Repository: CombatExtended-Continued/CombatExtended
 - Branch: Development
 - Commit: bc7503827000a336c1aaec6016ef865cf34bfc6b (2026-12-13)
-- CE About.xml declares packageId CETeam.CombatExtended and supports RimWorld 1.7.
-- CE build toolchain: net10.0, Krafs.Rimworld.Ref 1.7.5021-unstable, Lib.Harmony 3.0.0-rc.4.
+- CE supports RimWorld 1.7 and its current source build uses net10.0.
 - Main source: Source/CombatExtended/CombatExtended/Verbs/Verb_MeleeAttackCE.cs.
 
 ## 已确认 / Confirmed
 
-- Verb_MeleeAttackCE.TryCastShot contains the CE melee attack resolution path: hit roll, dodge, parry, critical hit, and damage application.
-- TryCastShot first checks CasterPawn.stances.FullBodyBusy and returns false before attack resolution. The MSC: Melee prefix therefore skips fatigue when FullBodyBusy is true.
-- Normal connected melee attacks call ApplyMeleeDamageToTarget(LocalTargetInfo). Its postfix records received-hit fatigue only for Pawn targets; misses, dodges, and parries do not call this damage method.
-- CE weapon ripostes inside DoParry call the defender's CE melee verb's ApplyMeleeDamageToTarget(caster), so the same received-hit hook catches weapon ripostes.
-- Shield ripostes are a special case: DoParry directly calls caster.TakeDamage(DamageInfo) when parryThing is Apparel_Shield, bypassing ApplyMeleeDamageToTarget. A DoParry postfix records the received hit for this shield-riposte branch only.
-- DoParry(Pawn defender, Thing parryThing, bool isRiposte, bool deflected) is the event point for a riposte. Its prefix records the defender's attack fatigue when isRiposte is true.
-- CE GetHitChance reads StatDefOf.MeleeHitChance.
-- CE defines/patches the Pawn melee stats MeleeCritChance, MeleeDodgeChance, and MeleeParryChance.
-- CE's parry path checks CanDoParry and the map-level ParryTracker.
-- MSC: Melee does not create a second parry tracker or reimplement CE hit/damage resolution.
+- Verb_MeleeAttackCE.TryCastShot contains CE hit, dodge, parry, critical, and damage resolution.
+- TryCastShot checks CasterPawn.stances.FullBodyBusy before attack resolution. MSC: Melee skips attack fatigue when FullBodyBusy is true.
+- Normal connected melee attacks call ApplyMeleeDamageToTarget(LocalTargetInfo). The postfix records received-hit fatigue only for Pawn targets; misses, dodges, and parries do not call this damage method.
+- CE weapon ripostes inside DoParry call the defender's CE melee verb's ApplyMeleeDamageToTarget(caster), so the same hit hook covers weapon ripostes.
+- Shield ripostes are a special case: DoParry directly calls caster.TakeDamage(DamageInfo) when parryThing is Apparel_Shield. MSC: Melee records the received hit in DoParry postfix and applies the riposte damage factor through Pawn.TakeDamage.
+- DoParry(Pawn defender, Thing parryThing, bool isRiposte, bool deflected) is the riposte event point. Its prefix records the riposter's attack fatigue and opens a scoped riposte context.
+- GetComparativeChanceAgainst(Pawn attacker, Pawn defender, StatDef stat, float baseChance, float defenderSkillMult) is used both for normal critical chance and the defender's riposte roll. MSC: Melee tracks the current TryCastShot caster and modifies only the MeleeCritChance comparison where the attacker is the parrying Pawn, avoiding a global Counter critical-chance increase.
+- CE provides MeleeCritChance, MeleeDodgeChance, and MeleeParryChance; CE hit chance reads MeleeHitChance.
+- CE's parry path uses CanDoParry and the map-level ParryTracker. MSC: Melee does not create a second parry tracker.
 
-## 当前实现边界 / Current implementation boundaries
+## MSC: Melee stat integration
 
-- Harmony targets CE types by reflection; MSC: Melee does not compile against or redistribute CombatExtended.dll.
-- Attack fatigue is recorded in the TryCastShot prefix after checking FullBodyBusy.
-- Received-hit fatigue is recorded in ApplyMeleeDamageToTarget postfix for Pawn targets.
-- Riposte attack fatigue is recorded in DoParry prefix. Shield-bash received-hit fatigue is recorded in DoParry postfix only when parryThing is Apparel.
-- Special Verb_MeleeApplyHediff riposte behavior still requires exact coverage verification; do not claim all possible third-party melee verbs are covered.
-- No Harmony patch changes CE damage, armor, hit resolution, dodge, parry, critical, or riposte formulas.
+- Runtime StatParts are registered after Def loading on MeleeHitChance, MeleeCritChance, MeleeDodgeChance, MeleeParryChance, MeleeDamageFactor, MeleeWeapon_CooldownMultiplier, and MoveSpeed.
+- StatPart changes are Pawn-scoped and use the active melee stance.
+- Counter and Skirmish riposte damage modifiers are scoped to the CE DoParry context and only scale Pawn.TakeDamage calls whose Instigator is the riposting Pawn.
+- No Harmony patch changes CE hit resolution, armor, dodge, parry, critical, or riposte algorithms.
 
 ## 尚未确认 / Outstanding
 
-- Exact behavior and formula of vanilla MeleeWeapon_CooldownMultiplier and MeleeDamageFactor in the exact target game build.
-- Whether stance attack-speed changes should use MeleeWeapon_CooldownMultiplier only or require a CE-specific hook.
-- Robust source attribution for Master down/kill transitions caused by normal melee attacks and ripostes.
-- Full MO weapon DefName list and classification coverage.
-- Actual installed CE version and exact RimWorld runtime version used for acceptance.
-- Actual runtime compatibility, save/load, and performance.
+- Exact behavior of every stat worker in the user's installed CE build.
+- Whether weapon-specific cooldown requests need a second StatPart integration point.
+- Full MO weapon DefName list and category mapping.
+- Special Verb_MeleeApplyHediff and third-party riposte coverage.
+- Actual installed CE/RimWorld versions, save/load behavior, and performance.
 
-## 初步实现原则 / Preliminary implementation rules
+## Validation boundary
 
-- Use StatDef offsets/factors where possible: MeleeHitChance, MeleeCritChance, MeleeDodgeChance, MeleeParryChance, MoveSpeed, MeleeWeapon_CooldownMultiplier, and MeleeDamageFactor after exact target-build verification.
-- Count attack fatigue once per valid melee attack attempt. Skip TryCastShot calls rejected by FullBodyBusy.
-- Count received-hit fatigue only for an actual connected melee hit. Dodge and parry do not count.
-- Count a riposte as a melee attack by the riposting Pawn; do not count the defender's successful parry as a received hit.
-- Every Harmony patch must have target-version checks, fail-safe behavior, and rate-limited logging.
+The current source compiles in GitHub Actions. No claim is made that runtime StatPart registration, Harmony patch coverage, save compatibility, or in-game behavior has passed testing.
