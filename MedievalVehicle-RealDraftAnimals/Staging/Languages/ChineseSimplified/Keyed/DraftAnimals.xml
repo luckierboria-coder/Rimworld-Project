@@ -17,4 +17,6 @@
   <MVRDA_FormationNeedsTeamAndDriver>组建远行队前，请为两头能够牵引的役畜完成上挽，分配驭手，并完成或取消待执行的卸挽工作。已上挽役畜必须随车出发。</MVRDA_FormationNeedsTeamAndDriver>
   <MVRDA_DebugSnapshot>开发者：役畜状态快照</MVRDA_DebugSnapshot>
   <MVRDA_DebugSnapshotDesc>将当前役畜身份、所有权、远行队名单、饱食及休息状态写入日志；仅查看，不修改。</MVRDA_DebugSnapshotDesc>
+  <MVRDA_DebugWork>开发者：诊断上挽工作</MVRDA_DebugWork>
+  <MVRDA_DebugWorkDesc>将 WorkGiver 注册状态、殖民者工作资格，以及待上挽/卸挽工作未被分配的具体原因写入日志；仅查看，不修改。</MVRDA_DebugWorkDesc>
 </LanguageData>
