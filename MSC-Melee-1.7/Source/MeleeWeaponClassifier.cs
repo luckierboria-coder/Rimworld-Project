@@ -94,8 +94,11 @@ namespace MSC.Melee
             if (thing == null || thing is Pawn)
                 return MeleeWeaponCategory.Unarmed;
 
+            if (thing.def != null && categoryByDefName.TryGetValue(thing.def.defName, out MeleeWeaponCategory mapped))
+                return mapped;
+
             if (thing.def != null && thing.def.IsMeleeWeapon)
-                return GetCategory(thing.def);
+                return MeleeWeaponCategory.Other;
 
             // CE may use an apparel shield as the parry object.
             if (thing is Apparel)
