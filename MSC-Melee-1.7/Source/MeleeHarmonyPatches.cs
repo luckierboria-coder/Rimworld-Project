@@ -18,6 +18,8 @@ namespace MSC.Melee
         {
             public Pawn previousCaster;
             public bool previousWasMaster;
+            public Pawn caster;
+            public bool validAttempt;
         }
 
         private struct RiposteState
@@ -104,33 +106,29 @@ namespace MSC.Melee
 
         public static void TryCastShotPrefix(Verb __instance, out TryCastState __state)
         {
+            Pawn caster = __instance?.CasterPawn;
+            bool validAttempt = caster != null && !(caster.stances != null && caster.stances.FullBodyBusy);
+
             __state = new TryCastState
             {
                 previousCaster = activeTryCastCaster,
-                previousWasMaster = activeTryCastWasMaster
+                previousWasMaster = activeTryCastWasMaster,
+                caster = caster,
+                validAttempt = validAttempt
             };
 
-            Pawn caster = __instance?.CasterPawn;
             activeTryCastCaster = caster;
             activeTryCastWasMaster = caster != null &&
                 MeleeGameComponent.Instance?.GetStance(caster) == MeleeStance.Master;
 
-            if (caster == null || (caster.stances != null && caster.stances.FullBodyBusy))
-                return;
-
-            MeleeGameComponent.Instance?.AddAttackFatigue(caster);
+            if (validAttempt)
+                MeleeGameComponent.Instance?.AddAttackFatigue(caster);
         }
 
         public static void TryCastShotPostfix(bool __result, TryCastState __state)
         {
-            if (!__result && activeTryCastCaster != null &&
-                !(activeTryCastCaster.stances != null && activeTryCastCaster.stances.FullBodyBusy))
-            {
-                // A false result after a valid TryCastShot is a miss, dodge, or parry.
-                // The attacking weapon still receives the lower miss XP; a successful parry
-                // independently grants XP to the defender in DoParryPrefix.
-                MeleeWeaponMastery.RecordMiss(activeTryCastCaster);
-            }
+            if (!__result && __state.validAttempt)
+                MeleeWeaponMastery.RecordMiss(__state.caster);
         }
 
         public static Exception TryCastShotFinalizer(TryCastState __state, Exception __exception)
@@ -182,7 +180,7 @@ namespace MSC.Melee
             if (originalAttacker != null)
             {
                 MeleeGameComponent.Instance?.AddReceivedHitFatigue(originalAttacker);
-                MeleeWeaponMastery.RecordHit(defender);
+                MeleeWeaponMastery.RecordHit(defender, parryThing);
             }
         }
 
