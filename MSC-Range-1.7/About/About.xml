@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModMetaData>
+  <name>MSC: Range</name>
+  <author>Allen</author>
+  <packageId>allen.msc.range</packageId>
+  <supportedVersions><li>1.7</li></supportedVersions>
+  <modVersion>0.1.0-alpha</modVersion>
+  <description>MSC unified combat system — ranged module. Ranged stances and event-based ranged fatigue. Designed to coexist with MSC: Melee as an independently installable sibling module. Requires Combat Extended and prioritizes Medieval Overhaul compatibility.</description>
+  <modDependencies>
+    <li><packageId>brrainz.harmony</packageId><displayName>Harmony</displayName><downloadUrl>https://github.com/pardeike/HarmonyRimWorld/releases/latest</downloadUrl></li>
+    <li><packageId>CETeam.CombatExtended</packageId><displayName>Combat Extended</displayName><downloadUrl>https://github.com/CombatExtended-Continued/CombatExtended</downloadUrl></li>
+  </modDependencies>
+  <loadAfter><li>brrainz.harmony</li><li>CETeam.CombatExtended</li><li>DankPyon.Medieval.Overhaul</li></loadAfter>
+</ModMetaData>
