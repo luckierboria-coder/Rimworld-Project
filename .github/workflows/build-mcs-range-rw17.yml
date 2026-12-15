@@ -1,0 +1,52 @@
+name: MCS Range RimWorld 1.7 build
+
+on:
+  push:
+    branches:
+      - main
+      - 'agent/**'
+    paths:
+      - 'MCS-Range-1.7/**'
+      - '.github/workflows/build-mcs-range-rw17.yml'
+      - '.github/actions/setup-rw17-dotnet/**'
+      - 'ci/rw17/**'
+  pull_request:
+    paths:
+      - 'MCS-Range-1.7/**'
+      - '.github/workflows/build-mcs-range-rw17.yml'
+      - '.github/actions/setup-rw17-dotnet/**'
+      - 'ci/rw17/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-rw17-dotnet
+
+      - name: Validate MCS Range metadata
+        shell: pwsh
+        run: |
+          [xml]$about = Get-Content -Raw 'MCS-Range-1.7/About/About.xml'
+          [xml]$folders = Get-Content -Raw 'MCS-Range-1.7/LoadFolders.xml'
+          if ($about.ModMetaData.name -ne 'MCS: Range') { throw 'Unexpected display name' }
+          if ($about.ModMetaData.packageId -ne 'Allen.CombatStandsRanged') { throw 'Unexpected or changed packageId' }
+          if (-not $folders.DocumentElement.SelectSingleNode('v1.7')) { throw 'Missing RimWorld 1.7 load folder declaration' }
+
+      - name: Build MCS Range assembly
+        shell: pwsh
+        run: |
+          $out = Join-Path $env:RUNNER_TEMP 'mcs-range-build'
+          dotnet build 'MCS-Range-1.7/Source/MCSRange.csproj' -c Release -f net10.0 -o $out
+          if ($LASTEXITCODE -ne 0) { throw 'MCS Range build failed' }
+          if (-not (Test-Path (Join-Path $out 'CombatStandsRanged.dll'))) { throw 'Expected stable assembly identity is missing' }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MCS-Range-RimWorld-1.7
+          path: ${{ runner.temp }}/mcs-range-build/CombatStandsRanged.dll
+          if-no-files-found: error

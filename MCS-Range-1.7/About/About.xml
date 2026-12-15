@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModMetaData>
+  <name>MCS: Range</name>
+  <author>Allen</author>
+  <packageId>Allen.CombatStandsRanged</packageId>
+  <supportedVersions><li>1.7</li></supportedVersions>
+  <modVersion>0.1.0-alpha</modVersion>
+  <description>MCS ranged-combat module for RimWorld 1.7. Requires Combat Extended and prioritizes Medieval Overhaul compatibility. A standalone sibling to the MCS melee module; it does not require that module at runtime.</description>
+  <modDependencies>
+    <li><packageId>brrainz.harmony</packageId><displayName>Harmony</displayName><downloadUrl>https://github.com/pardeike/HarmonyRimWorld/releases/latest</downloadUrl></li>
+    <li><packageId>CETeam.CombatExtended</packageId><displayName>Combat Extended</displayName><downloadUrl>https://github.com/CombatExtended-Continued/CombatExtended</downloadUrl></li>
+  </modDependencies>
+  <loadAfter><li>brrainz.harmony</li><li>CETeam.CombatExtended</li><li>DankPyon.Medieval.Overhaul</li></loadAfter>
+</ModMetaData>
