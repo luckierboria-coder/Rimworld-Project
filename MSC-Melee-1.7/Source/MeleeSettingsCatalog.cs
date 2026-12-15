@@ -74,6 +74,9 @@ namespace MSC.Melee
             Add("Stance: Master", "Stance.Master.ParryOffset", "Master: melee parry chance offset", 0.10f, -3f, 3f, 0.01f);
 
             Add("NPC AI", "AI.EvaluationIntervalTicks", "NPC AI minimum evaluation interval (ticks)", 30f, 1f, 600f, 1f);
+            Add("NPC AI", "AI.CombatRadius", "NPC AI local combat assessment radius", 8f, 2f, 30f, 1f);
+            Add("NPC AI", "AI.CombatMemoryTicks", "NPC AI combat memory after last engagement (ticks)", 180f, 0f, 1200f, 15f);
+            Add("NPC AI", "AI.MaximumNearbyPawns", "NPC AI maximum nearby Pawns to inspect per evaluation", 24f, 4f, 100f, 1f);
             Add("NPC AI", "AI.SwitchAdvantageThreshold", "NPC AI stance switch advantage threshold", 0.15f, 0f, 1f, 0.01f);
             Add("NPC AI", "AI.Weight.LocalNumbers", "AI weight: local ally/enemy numbers", 1f, 0f, 10f, 0.05f);
             Add("NPC AI", "AI.Weight.WeaponMatch", "AI weight: weapon matchup", 1f, 0f, 10f, 0.05f);
