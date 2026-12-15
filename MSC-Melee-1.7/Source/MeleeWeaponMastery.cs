@@ -74,7 +74,32 @@ namespace MSC.Melee
 
             MeleeWeaponCategory category = GetCurrentCategory(pawn);
             string key = "WeaponFit." + category + "." + stance;
-            return Mathf.Max(0f, Setting(key, 1f));
+            float fit = Mathf.Max(0f, Setting(key, 1f));
+
+            if (stance == MeleeStance.Skirmish)
+            {
+                ThingWithComps weapon = pawn.equipment?.Primary;
+                if (weapon != null && weapon.def != null && weapon.def.IsMeleeWeapon)
+                {
+                    float weaponMass = weapon.GetStatValue(StatDefOf.Mass);
+                    float threshold = Setting("Stance.Skirmish.HeavyWeaponMassThreshold", 3f);
+                    if (weaponMass >= threshold)
+                        fit *= Setting("Stance.Skirmish.HeavyWeaponFactor", 0.80f);
+                }
+
+                if (pawn.apparel?.WornApparel != null)
+                {
+                    float apparelMass = 0f;
+                    foreach (Apparel apparel in pawn.apparel.WornApparel)
+                        apparelMass += apparel.GetStatValue(StatDefOf.Mass);
+
+                    float armorThreshold = Setting("Stance.Skirmish.HeavyArmorMassThreshold", 10f);
+                    if (apparelMass >= armorThreshold)
+                        fit *= Setting("Stance.Skirmish.HeavyArmorFactor", 0.80f);
+                }
+            }
+
+            return Mathf.Max(0f, fit);
         }
 
         private static MeleeWeaponCategory CategoryForEvent(Pawn pawn, Thing weaponOverride)
