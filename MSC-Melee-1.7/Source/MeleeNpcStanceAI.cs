@@ -199,7 +199,8 @@ namespace MSC.Melee
             float weapon;
             float armor;
             float health;
-            float fatigue = 1f - s.fatigue;
+            float fatigueMultiplier = stance == MeleeStance.Skirmish || stance == MeleeStance.Counter ? 1.5f : 1f;
+            float fatigue = 1f - Mathf.Clamp01(s.fatigue * fatigueMultiplier);
             float skill;
             switch (stance)
             {
