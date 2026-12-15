@@ -47,9 +47,9 @@ namespace MSC.Melee
             switch (stance)
             {
                 case MeleeStance.Counter:
-                    return Setting("Stance.Counter.RiposteDamageFactor", 1.15f);
+                    return 1f + (Setting("Stance.Counter.RiposteDamageFactor", 1.15f) - 1f) * MeleeWeaponMastery.GetWeaponFitCoefficient(riposter, stance);
                 case MeleeStance.Skirmish:
-                    return Setting("Stance.Skirmish.CounterFactor", 0.80f);
+                    return 1f + (Setting("Stance.Skirmish.CounterFactor", 0.80f) - 1f) * MeleeWeaponMastery.GetWeaponFitCoefficient(riposter, stance);
                 default:
                     return 1f;
             }

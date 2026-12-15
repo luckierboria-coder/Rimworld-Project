@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <!-- Vanilla and CE-supported vanilla melee weapons. CE does not ship a separate base-game melee weapon set. -->
+  <MSC.Melee.MeleeWeaponCategoryDef>
+    <defName>MSC_Melee_Vanilla_OneHandedSword</defName>
+    <label>Vanilla one-handed swords</label>
+    <category>OneHandedSword</category>
+    <weaponDefNames>
+      <li>Gladius</li>
+      <li>Longsword</li>
+      <li>PlasteelLongsword</li>
+      <li>Monosword</li>
+      <li>Plasmasword</li>
+    </weaponDefNames>
+    <parryCapableWeaponDefNames>
+      <li>Gladius</li>
+      <li>Longsword</li>
+      <li>PlasteelLongsword</li>
+      <li>Monosword</li>
+      <li>Plasmasword</li>
+    </parryCapableWeaponDefNames>
+  </MSC.Melee.MeleeWeaponCategoryDef>
+
+  <MSC.Melee.MeleeWeaponCategoryDef>
+    <defName>MSC_Melee_Vanilla_OneHandedBlunt</defName>
+    <label>Vanilla one-handed blunt weapons</label>
+    <category>OneHandedBlunt</category>
+    <weaponDefNames>
+      <li>Club</li>
+      <li>Mace</li>
+    </weaponDefNames>
+    <parryCapableWeaponDefNames>
+      <li>Club</li>
+      <li>Mace</li>
+    </parryCapableWeaponDefNames>
+  </MSC.Melee.MeleeWeaponCategoryDef>
+
+  <MSC.Melee.MeleeWeaponCategoryDef>
+    <defName>MSC_Melee_Vanilla_TwoHandedBlunt</defName>
+    <label>Vanilla two-handed blunt weapons</label>
+    <category>TwoHandedBlunt</category>
+    <weaponDefNames>
+      <li>Zeushammer</li>
+    </weaponDefNames>
+    <parryCapableWeaponDefNames>
+      <li>Zeushammer</li>
+    </parryCapableWeaponDefNames>
+  </MSC.Melee.MeleeWeaponCategoryDef>
+
+  <MSC.Melee.MeleeWeaponCategoryDef>
+    <defName>MSC_Melee_Vanilla_Spear</defName>
+    <label>Vanilla spears</label>
+    <category>Spear</category>
+    <weaponDefNames>
+      <li>Pila</li>
+    </weaponDefNames>
+    <parryCapableWeaponDefNames>
+      <li>Pila</li>
+    </parryCapableWeaponDefNames>
+  </MSC.Melee.MeleeWeaponCategoryDef>
+
+  <MSC.Melee.MeleeWeaponCategoryDef>
+    <defName>MSC_Melee_Vanilla_Dagger</defName>
+    <label>Vanilla daggers</label>
+    <category>Dagger</category>
+    <weaponDefNames>
+      <li>Knife</li>
+      <li>Shiv</li>
+    </weaponDefNames>
+    <parryCapableWeaponDefNames>
+      <li>Knife</li>
+      <li>Shiv</li>
+    </parryCapableWeaponDefNames>
+  </MSC.MeleeWeaponCategoryDef>
+</Defs>

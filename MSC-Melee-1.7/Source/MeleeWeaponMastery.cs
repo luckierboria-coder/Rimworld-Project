@@ -1,0 +1,100 @@
+using UnityEngine;
+using Verse;
+using RimWorld;
+
+namespace MSC.Melee
+{
+    public static class MeleeWeaponMastery
+    {
+        public static void RecordHit(Pawn pawn, Thing weaponOverride = null)
+        {
+            AddExperience(pawn, CategoryForEvent(pawn, weaponOverride), Setting("Mastery.XP.Hit", 10f));
+        }
+
+        public static void RecordMiss(Pawn pawn)
+        {
+            AddExperience(pawn, MeleeWeaponClassifier.GetCategoryForPawn(pawn), Setting("Mastery.XP.Miss", 2f));
+        }
+
+        public static void RecordParry(Pawn defender, Thing parryThing)
+        {
+            MeleeWeaponCategory category = parryThing == null
+                ? MeleeWeaponClassifier.GetCategoryForPawn(defender)
+                : MeleeWeaponClassifier.GetCategoryForThing(parryThing);
+
+            AddExperience(defender, category, Setting("Mastery.XP.Parry", 1f));
+        }
+
+        public static void InitializeGeneratedPawn(Pawn pawn)
+        {
+            if (pawn == null || pawn.RaceProps == null || !pawn.RaceProps.Humanlike)
+                return;
+
+            MeleeGameComponent component = MeleeGameComponent.Instance;
+            if (component == null)
+                return;
+
+            PawnMeleeState state = component.GetState(pawn, true);
+            if (state.HasMasteryData)
+                return;
+
+            MeleeWeaponCategory primaryCategory = MeleeWeaponClassifier.GetCategoryForPawn(pawn);
+            int meleeSkill = pawn.skills?.GetSkill(SkillDefOf.Melee)?.Level ?? 0;
+
+            float skillScale = Setting("Mastery.Spawn.MeleeSkillScale", 0.40f);
+            int randomSpread = Mathf.Max(0, Mathf.RoundToInt(Setting("Mastery.Spawn.RandomSpread", 1f)));
+            int maximumStartingLevel = Mathf.Clamp(
+                Mathf.RoundToInt(Setting("Mastery.Spawn.MaximumStartingLevel", 8f)), 1, 10);
+
+            int skillBasedLevel = 1 + Mathf.RoundToInt(meleeSkill * skillScale);
+            int randomOffset = randomSpread > 0 ? Rand.RangeInclusive(-randomSpread, randomSpread) : 0;
+            int startingLevel = Mathf.Clamp(skillBasedLevel + randomOffset, 1, maximumStartingLevel);
+
+            state.SetMasteryLevel(primaryCategory, startingLevel);
+        }
+
+        public static MeleeWeaponCategory GetCurrentCategory(Pawn pawn)
+        {
+            return MeleeWeaponClassifier.GetCategoryForPawn(pawn);
+        }
+
+        public static int GetCurrentLevel(Pawn pawn)
+        {
+            if (pawn == null)
+                return 1;
+
+            PawnMeleeState state = MeleeGameComponent.Instance?.GetState(pawn);
+            return state?.GetMasteryLevel(GetCurrentCategory(pawn)) ?? 1;
+        }
+
+        public static float GetWeaponFitCoefficient(Pawn pawn, MeleeStance stance)
+        {
+            if (pawn == null || stance == MeleeStance.None)
+                return 1f;
+
+            MeleeWeaponCategory category = GetCurrentCategory(pawn);
+            string key = "WeaponFit." + category + "." + stance;
+            return Mathf.Max(0f, Setting(key, 1f));
+        }
+
+        private static MeleeWeaponCategory CategoryForEvent(Pawn pawn, Thing weaponOverride)
+        {
+            return weaponOverride == null
+                ? MeleeWeaponClassifier.GetCategoryForPawn(pawn)
+                : MeleeWeaponClassifier.GetCategoryForThing(weaponOverride);
+        }
+
+        private static void AddExperience(Pawn pawn, MeleeWeaponCategory category, float amount)
+        {
+            if (pawn == null || pawn.RaceProps == null || !pawn.RaceProps.Humanlike || amount <= 0f)
+                return;
+
+            MeleeGameComponent.Instance?.GetState(pawn, true)?.AddMasteryExperience(category, amount);
+        }
+
+        private static float Setting(string key, float fallback)
+        {
+            return MeleeMod.Settings == null ? fallback : MeleeMod.Settings.GetValue(key);
+        }
+    }
+}

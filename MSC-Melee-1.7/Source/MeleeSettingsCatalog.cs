@@ -82,14 +82,14 @@ namespace MSC.Melee
             Add("NPC AI", "AI.Weight.WeaponFit", "AI weight: weapon/stance fit", 1f, 0f, 10f, 0.05f);
 
             Add("Weapon Mastery", "Mastery.MaximumLevel", "Weapon mastery maximum level", 10f, 1f, 10f, 1f);
-            Add("Weapon Mastery", "Mastery.XP.Hit", "Mastery XP per melee hit", 100f, 0f, 10000f, 1f);
-            Add("Weapon Mastery", "Mastery.XP.Miss", "Mastery XP per melee miss", 25f, 0f, 10000f, 1f);
-            Add("Weapon Mastery", "Mastery.XP.Parry", "Mastery XP per successful parry", 15f, 0f, 10000f, 1f);
+            Add("Weapon Mastery", "Mastery.XP.Hit", "Mastery XP per melee hit", 10f, 0f, 10000f, 1f);
+            Add("Weapon Mastery", "Mastery.XP.Miss", "Mastery XP per melee miss", 2f, 0f, 10000f, 1f);
+            Add("Weapon Mastery", "Mastery.XP.Parry", "Mastery XP per successful parry", 1f, 0f, 10000f, 1f);
             Add("Weapon Mastery", "Mastery.XP.BaseNextLevel", "Mastery XP required for first level-up", 100f, 1f, 100000f, 1f);
             Add("Weapon Mastery", "Mastery.XP.GrowthFactor", "Mastery XP growth factor per level", 1.5f, 1f, 10f, 0.05f);
-            Add("Weapon Mastery", "Mastery.Effect.HitChancePerLevel", "Melee hit chance per mastery level", 0.05f, 0f, 1f, 0.01f);
-            Add("Weapon Mastery", "Mastery.Effect.CooldownReductionPerLevel", "Melee cooldown reduction per mastery level", 0.02f, 0f, 0.5f, 0.005f);
-            Add("Weapon Mastery", "Mastery.Effect.ParryPerLevel", "Melee parry offset per mastery level", 0.02f, 0f, 1f, 0.01f);
+            Add("Weapon Mastery", "Mastery.Effect.HitChancePerLevel", "Melee hit chance per mastery level", 0.02f, 0f, 1f, 0.01f);
+            Add("Weapon Mastery", "Mastery.Effect.CooldownReductionPerLevel", "Melee cooldown reduction per mastery level", 0.01f, 0f, 0.5f, 0.005f);
+            Add("Weapon Mastery", "Mastery.Effect.ParryPerLevel", "Melee parry offset per mastery level", 0.01f, 0f, 1f, 0.01f);
             Add("Weapon Mastery", "Mastery.Spawn.MeleeSkillScale", "Generated Pawn specialization scale per Melee skill level", 0.40f, 0f, 5f, 0.01f);
             Add("Weapon Mastery", "Mastery.Spawn.RandomSpread", "Generated Pawn specialization random spread", 1f, 0f, 10f, 0.1f);
             Add("Weapon Mastery", "Mastery.Spawn.MaximumStartingLevel", "Generated Pawn primary mastery maximum starting level", 8f, 1f, 10f, 1f);

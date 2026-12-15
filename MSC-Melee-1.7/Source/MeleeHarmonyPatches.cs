@@ -89,6 +89,12 @@ namespace MSC.Melee
                 Log.Warning("[MSC: Melee] Pawn.TakeDamage(DamageInfo) was not found; riposte damage and Master event hooks were not installed.");
             }
 
+            MethodInfo pawnSpawnSetup = AccessTools.Method(typeof(Pawn), nameof(Pawn.SpawnSetup), new[] { typeof(Map), typeof(bool) });
+            if (pawnSpawnSetup != null)
+                harmony.Patch(pawnSpawnSetup, postfix: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(PawnSpawnSetupPostfix)));
+            else
+                Log.Warning("[MSC: Melee] Pawn.SpawnSetup(Map,bool) was not found; generated-Pawn mastery initialization was not installed.");
+
             MethodInfo pawnGetGizmos = AccessTools.Method(typeof(Pawn), nameof(Pawn.GetGizmos));
             if (pawnGetGizmos != null)
                 harmony.Patch(pawnGetGizmos, postfix: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(PawnGetGizmosPostfix)));
@@ -243,6 +249,11 @@ namespace MSC.Melee
 
             if (!__state.wasDead && __instance.Dead)
                 component.RecoverMasterEventFatigue(__state.meleeAttacker, true);
+        }
+
+        public static void PawnSpawnSetupPostfix(Pawn __instance)
+        {
+            MeleeWeaponMastery.InitializeGeneratedPawn(__instance);
         }
 
         public static void PawnGetGizmosPostfix(Pawn __instance, ref IEnumerable<Gizmo> __result)
