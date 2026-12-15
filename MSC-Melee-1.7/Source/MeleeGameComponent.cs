@@ -44,6 +44,21 @@ namespace MSC.Melee
             }
         }
 
+        public void ForgetPawn(Pawn pawn)
+        {
+            if (pawn == null) return;
+            int id = pawn.thingIDNumber;
+            if (!statesByPawnId.TryGetValue(id, out PawnMeleeState state)) return;
+
+            statesByPawnId.Remove(id);
+            pawnStates.Remove(state);
+            if (activePawnIds.Remove(id))
+            {
+                for (int i = activeStates.Count - 1; i >= 0; i--)
+                    if (activeStates[i] == state) { activeStates.RemoveAt(i); break; }
+            }
+        }
+
         public MeleeStance GetStance(Pawn pawn) => GetState(pawn)?.stance ?? MeleeStance.None;
 
         public float GetRiposteDamageFactor(Pawn pawn)
