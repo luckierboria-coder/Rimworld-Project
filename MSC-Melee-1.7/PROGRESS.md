@@ -7,18 +7,20 @@
 - 模块：MSC: Melee
 - 权威仓库：luckierboria-coder/Rimworld-Project
 - 项目路径：MSC-Melee-1.7/
-- 当前分支：agent/gpt62/medieval-combat-stances-20261215-m0（历史分支名暂保留，不影响 Mod 正式命名）
-- 上一阶段提交：10d4fcbc647dbef4a5ca6b653689767d3ea6bea2
-- 阶段：M0 规格冻结；MSC 命名统一与核心姿态/疲劳状态实现中。
-- 已完成：M0 规格、双语项目管理文档、CE 1.7 源码初步审计、.NET 10 工程、数值设置注册表与 UI、此前 CI 编译骨架通过。
-- 本轮新增：正式名称改为 MSC: Melee；与 MSC: Range 建立兄弟模块约定；包 ID / Assembly / namespace / Harmony ID 统一采用 MSC 前缀；新增 Pawn 近战状态存档、姿态开关控制、疲劳恢复、CE 近战攻击/受击 Hook 与姿态 Gizmo。
-- CE Hook 依据：TryCastShot 在 FullBodyBusy 检查后进行攻击解析；正常命中及武器反刺调用 ApplyMeleeDamageToTarget；盾牌反刺直接对攻击者 TakeDamage，另由 DoParry Hook 捕获；反刺攻击疲劳由 DoParry Prefix 记录。
-- 编译状态：此前设置框架 CI 成功；本轮新增代码等待 GitHub Actions 验证。
-- 未完成：五种姿态的实际 Stat 修正、熟练度逻辑与分类、NPC AI、训练器生成/使用、Master 击倒/击杀恢复、MO 武器映射、特殊 Hediff 反刺覆盖、存档与游戏内测试、性能测试。
-- 已知限制：当前疲劳 Hook 以 CE 1.7 Development 源码接口为目标；特殊 Hediff 反刺路径仍需单独验证。当前 Gizmo 使用原版临时图标，不包含未授权 Combat Stands PNG。
-- 验证状态：文档与上游源码审计；先前骨架编译通过；本轮完整代码编译待验证；未进行真实游戏运行验证。
-- 许可：项目许可证待确定；第三方图标未提交。
-- 下一步：通过 CI 编译后修复 API 差异；继续实现姿态 StatPart/属性接入，再进入武器熟练度。
+- 当前分支：agent/gpt62/medieval-combat-stances-20261215-m0（历史分支名暂保留，不影响正式 Mod 命名）
+- 当前源码基线：9e339a7e47ba1a06073f9f7a3d6dd6f54321da66
+- 阶段：M0 规格冻结；姿态/疲劳、武器熟练度和熟练度 UI 已通过 CI 编译。
+- 已完成：MSC 命名与模块边界文档；.NET 10 工程；数值设置 UI；Pawn 状态 Scribe；姿态解锁/切换；玩家 Gizmo；事件疲劳与时间恢复；CE 近战攻击、命中、反刺与盾牌反刺 Hook。
+- 姿态效果：五种姿态 StatPart；Counter/Skirmish 反刺概率和伤害；Master 击倒/击杀事件归属；武器适配系数；Skirmish 重型武器与护甲惩罚。
+- 武器熟练度：11 类、1–10 级、命中/落空/招架 XP、生成 Pawn 主修类别和技能映射、Scribe 存档。
+- 分类数据：原版基础映射；Medieval Overhaul 1.7 映射 52 个 DefName，来源与清单见 docs/WEAPON-CATEGORY-MAPPING.md；未知近战武器归 Other，徒手独立归 Unarmed。
+- UI：Pawn Character 页面熟练度摘要；已装备近战武器 Inspect 信息行；姿态 Gizmo tooltip 显示当前熟练度。
+- 性能：GameComponentTick 只遍历活跃姿态/疲劳 Pawn；纯熟练度数据不进入每 Tick 热路径；Pawn Destroy 时清理记录。
+- 编译状态：GitHub Actions run #52（49523308011）成功；当前源码骨架、姿态和熟练度 UI 可编译。
+- 未完成：非玩家阵营动态姿态 AI；五种训练器、稀有商人库存与任务奖励；特殊 Hediff/第三方反刺覆盖；完整存档兼容、性能回归和游戏内测试。
+- 统一体系约束：MSC: Range 必须复用 MSC 疲劳框架，不另造战斗体力系统。当前工作模型为近战/远程分别记录疲劳值、共享事件/恢复/阈值规则；单池或双通道、MSC.Core/共享 API 的最终结构尚未冻结。
+- 验证边界：当前只有编译验证；StatPart 注册、Harmony 运行时覆盖、XML Def 加载、UI transpiler、存档与真实游戏行为均未验证。
+- 下一步：完成 NPC 动态姿态 AI；随后训练器/经济生成，再准备可安装测试包。
 
 ## English
 
@@ -27,15 +29,17 @@
 - Module: MSC: Melee
 - Authoritative repository: luckierboria-coder/Rimworld-Project
 - Project path: MSC-Melee-1.7/
-- Current branch: agent/gpt62/medieval-combat-stances-20261215-m0 (the historical branch slug is retained and does not affect the official mod name)
-- Previous-stage commit: 10d4fcbc647dbef4a5ca6b653689767d3ea6bea2
-- Stage: M0 requirements frozen; MSC naming alignment and core stance/fatigue state implementation in progress.
-- Completed: M0 specification, bilingual project-management docs, preliminary CE 1.7 source audit, .NET 10 project, numeric-settings registry/UI, and successful CI compilation of the earlier scaffold.
-- Added in this phase: official rename to MSC: Melee; sibling-module conventions with MSC: Range; MSC-prefixed package ID/assembly/namespace/Harmony ID; Pawn melee-state persistence, stance toggle controller, fatigue recovery, CE melee attack/received-hit hooks, and stance Gizmos.
-- CE hook basis: TryCastShot performs attack resolution after its FullBodyBusy guard; normal hits and weapon ripostes call ApplyMeleeDamageToTarget; shield ripostes damage the attacker directly through TakeDamage and are separately captured through a DoParry hook; riposte attack fatigue is recorded by the DoParry prefix.
-- Build status: the previous settings-framework CI passed; this phase's new code is awaiting GitHub Actions validation.
-- Outstanding: actual stat modifiers for all five stances, mastery logic and classification, NPC AI, trainer generation/use, Master down/kill recovery, MO weapon mapping, special Hediff riposte coverage, save and in-game testing, and performance tests.
-- Known limitations: fatigue hooks target CE 1.7 Development source interfaces; special Hediff riposte paths still need separate verification. Current Gizmos use vanilla placeholder icons and do not include unauthorized Combat Stands PNGs.
-- Verification status: documentation and upstream source audit; earlier scaffold compiled; this phase's full code build is pending; no actual in-game runtime validation.
-- Licensing: project license pending; third-party icons are not committed.
-- Next: pass CI compilation and fix API differences; implement stance StatParts/stat integration, then proceed to weapon mastery.
+- Current branch: agent/gpt62/medieval-combat-stances-20261215-m0 (historical branch slug retained; official mod name is unchanged)
+- Current source baseline: 9e339a7e47ba1a06073f9f7a3d6dd6f54321da66
+- Stage: M0 frozen; melee stance/fatigue, weapon mastery, and mastery UI compile in CI.
+- Completed: MSC naming/module-boundary docs; .NET 10 project; numeric settings UI; Pawn-state Scribe; stance unlock/switch; player Gizmos; event fatigue/recovery; CE attack, hit, riposte, and shield-riposte hooks.
+- Stance effects: five stance StatParts; Counter/Skirmish riposte chance and damage; Master down/kill attribution; weapon-fit coefficients; Skirmish heavy-weapon/armor penalties.
+- Weapon mastery: 11 categories, levels 1–10, hit/miss/parry XP, generated-Pawn primary specialization and skill scaling, Scribe persistence.
+- Classification: vanilla base mappings; 52 Medieval Overhaul 1.7 DefNames, source files listed in docs/WEAPON-CATEGORY-MAPPING.md; unknown melee weapons fall back to Other, Unarmed is separate.
+- UI: 11-category summary on the Pawn Character page; equipped melee weapon Inspect line; current mastery in stance Gizmo tooltip.
+- Performance: GameComponentTick iterates only active stance/fatigue Pawns; mastery-only data is not on the per-tick hot path; Pawn Destroy removes its state.
+- Build status: GitHub Actions run #52 (49523308011) succeeded.
+- Outstanding: non-player dynamic stance AI; five trainers, rare-trader stock and quest rewards; special Hediff/third-party riposte coverage; full save compatibility, performance regression, and in-game tests.
+- Unified-system constraint: MSC: Range must reuse the MSC fatigue framework, not invent a separate battle-stamina system. Current working model tracks melee/ranged fatigue separately while sharing event/recovery/threshold rules; single-pool vs dual-channel and MSC.Core vs shared-API architecture remain unfrozen.
+- Validation boundary: compile-only. Runtime StatPart registration, Harmony coverage, XML Def loading, UI transpiler, saves, and actual in-game behavior remain unverified.
+- Next: finish dynamic NPC stance AI, then trainer/economy generation, followed by an installable test package.
