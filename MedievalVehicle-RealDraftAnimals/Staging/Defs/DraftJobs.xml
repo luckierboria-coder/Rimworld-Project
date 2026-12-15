@@ -21,6 +21,8 @@
     <verb>hitch or unhitch</verb>
     <gerund>hitching or unhitching</gerund>
     <priorityInType>90</priorityInType>
+    <scanThings>false</scanThings>
+    <scanCells>false</scanCells>
     <requiredCapacities><li>Manipulation</li></requiredCapacities>
   </WorkGiverDef>
 </Defs>
