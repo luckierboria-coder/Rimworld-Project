@@ -4,11 +4,11 @@
 
 **日期：** 2026-12-15  
 **阶段：** M0 — 框架基础  
-**状态：** MSC 命名与内部身份已统一；MCS 事件疲劳模型已实现；本分支 CI 待运行；游戏内验证尚未进行。
+**状态：** MSC 命名与内部身份已统一；事件疲劳框架已实现；GitHub Actions 编译通过；游戏内验证尚未进行。
 
 ### 本次变更
 - 正式名称确定为 MSC: Range，与 MSC: Melee 组成 MSC 统一近战/远程战斗体系。
-- 项目目录为 MSC-Range-1.7/；Package ID 为 allen.msc.range；Assembly 为 MSC.Range；Namespace 为 MSC.Range。
+- 项目目录：MSC-Range-1.7/；Package ID：allen.msc.range；Assembly：MSC.Range；Namespace：MSC.Range。
 - 两模块独立安装，不互相依赖；疲劳规则一致，但近战和远程疲劳分别计量、分别存档。
 - 对照 MSC-Melee-1.7/SPEC/M0-SPEC.md、Source/MeleeSettingsCatalog.cs 与 docs/MSC-SYSTEM-ARCHITECTURE.md，实现远程事件疲劳。
 - 远程姿态开启期间：每次发起远程攻击（命中或落空）增加疲劳；每次实际受到远程命中增加疲劳。
@@ -22,11 +22,16 @@
 - MSC 体系架构：MSC-Melee-1.7/docs/MSC-SYSTEM-ARCHITECTURE.md。
 - 近战疲劳数值目录：MSC-Melee-1.7/Source/MeleeSettingsCatalog.cs。
 - MSC: Melee 分支：agent/gpt62/medieval-combat-stances-20261215-m0；对应 PR #84。
-- 本分支源码与 CI：待运行。
+- 本次 Range 修正提交：657eabc31d0ebdf01adc0878b33dff27e1f7936a。
+- Push CI run 49517514771：成功；元数据检查、C# 编译和 DLL 上传全部通过。
+- PR CI run 49517526964：成功；元数据检查、C# 编译和 DLL 上传全部通过。
+- MSC: Melee 基础分支 CI run 49517262526：成功。
+- 前一轮 Range 编译曾因共享 RimWorld 参考中的 GameComponent 构造函数签名不同而失败；已移除不兼容构造函数并重新编译通过。
+- Draft PR：#86，暂以 MSC: Melee PR #84 的开发分支为 base；待 #84 合并后将 PR #86 的 base retarget 到 main。
 - 游戏内：未测试。CE 远程攻击/受击事件尚未连接。
 
 ### 下一步
-1. 确认 MSC: Range CI 编译通过。
+1. 等待 MSC: Melee PR #84 合并；随后将 Range PR #86 的目标分支改为 main。
 2. M1 对照用户实际 CE 版本接入远程攻击尝试与实际受击事件。
 3. 在 RimWorld 1.7 + CE + MO 环境验证姿态、疲劳、存档及性能。
 
@@ -34,7 +39,7 @@
 
 **Date:** 2026-12-15  
 **Phase:** M0 — Framework foundation  
-**Status:** MSC naming and internal identity aligned; MCS event-fatigue model implemented; CI for this branch is pending; no in-game validation yet.
+**Status:** MSC naming and internal identity aligned; event-fatigue framework implemented; GitHub Actions compilation passed; no in-game validation yet.
 
 ### Changes in this update
 - Official name is MSC: Range, forming the unified MSC melee/ranged combat system with MSC: Melee.
@@ -52,10 +57,15 @@
 - MSC system architecture: MSC-Melee-1.7/docs/MSC-SYSTEM-ARCHITECTURE.md.
 - Melee fatigue numeric catalog: MSC-Melee-1.7/Source/MeleeSettingsCatalog.cs.
 - MSC: Melee branch: agent/gpt62/medieval-combat-stances-20261215-m0; corresponding PR #84.
-- Source and CI for this branch: pending.
+- Range correction commit: 657eabc31d0ebdf01adc0878b33dff27e1f7936a.
+- Push CI run 49517514771 passed: metadata validation, C# compilation and DLL upload all succeeded.
+- PR CI run 49517526964 passed: metadata validation, C# compilation and DLL upload all succeeded.
+- MSC: Melee base-branch CI run 49517262526 passed.
+- An earlier Range build failed because the shared RimWorld reference set exposes a different GameComponent constructor signature; the incompatible constructor was removed and the project then compiled successfully.
+- Draft PR: #86. Its base is temporarily the MSC: Melee PR #84 development branch; after #84 merges, retarget PR #86 to main.
 - In-game: not tested. CE ranged attack/received-hit events are not connected yet.
 
 ### Next steps
-1. Confirm the MSC: Range CI build passes.
+1. Wait for MSC: Melee PR #84 to merge, then retarget Range PR #86 to main.
 2. In M1, connect ranged attack-attempt and actual received-hit events against the user's installed CE build.
 3. Validate stances, fatigue, saves and performance in RimWorld 1.7 + CE + MO.
