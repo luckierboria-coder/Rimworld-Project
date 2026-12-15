@@ -91,7 +91,13 @@ namespace MSC.Melee
                 {
                     float apparelMass = 0f;
                     foreach (Apparel apparel in pawn.apparel.WornApparel)
-                        apparelMass += apparel.GetStatValue(StatDefOf.Mass);
+                    {
+                        bool isArmor = apparel.GetStatValue(StatDefOf.ArmorRating_Sharp) > 0f ||
+                            apparel.GetStatValue(StatDefOf.ArmorRating_Blunt) > 0f ||
+                            apparel.GetStatValue(StatDefOf.ArmorRating_Heat) > 0f;
+                        if (isArmor)
+                            apparelMass += apparel.GetStatValue(StatDefOf.Mass);
+                    }
 
                     float armorThreshold = Setting("Stance.Skirmish.HeavyArmorMassThreshold", 10f);
                     if (apparelMass >= armorThreshold)
