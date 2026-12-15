@@ -2,21 +2,15 @@
 
 **中文**
 
-状态：测试规程已编写，以下所有游戏测试均未执行。编译通过不代表本规程通过。使用备份或新建测试存档；仅安装 WorkDispatch01 玩法测试包，不安装 compile-only DLL。记录实际 RimWorld、VF、RX97、MO、Harmony、DBH 版本及 Mod 顺序。
+状态：测试规程已编写，以下所有游戏测试均未执行。编译通过不代表本规程通过。使用备份或新建测试存档；仅安装 ScannerManual01 玩法测试包，不安装 compile-only DLL。记录实际 RimWorld、VF、RX97、MO、Harmony、DBH 版本及 Mod 顺序。
 
 在开发者模式中选择目标车辆或含该车辆的远行队，点击“开发者：役畜状态快照”，保存 Player.log 中的 [MVRDA] 记录。此指令仅检查选定对象，不修改存档或数值。每个正常上挽角色应有一个实际 Pawn、同一 LoadID、holder=true、spawned=false、worldPawn=false、aboard=1；在世界地图上另需 roster=1、topLevel=false。空岗位合法，不能把空岗位报告的零违规误当成已完成上挽。记录实际截图、日志及测试前后食物数量，不只看 ownershipViolations。
 
-**新增工作派发诊断：** 开启开发者模式的 Show dev gizmos，选中马车/牦牛车，点击“DEV: diagnose hitch work”。保存 Player.log 中完整的 `[MVRDA] workgiver diagnostic`。重点检查：
-- `giverDefLoaded=true`、`workerInstance=true`、`handlingDefLoaded=true`、`registeredInHandling=true`：WorkGiver 定义和 Handling 注册已加载。
-- 殖民者的 `giverInNormalList=true`：该 WorkGiver 实际进入此殖民者的正常工作列表。
-- `missingCapacity=-` 且 `shouldSkip=false`：没有缺少 Manipulation 能力，也未被 ShouldSkip 排除。
-- `canFindJob=true`、`rejection=eligible`：当前殖民者通过了待处理申请、预订、动物、路径和接近点检查。
-- `canFindJob=false` 时，以 `rejection=` 的具体原因作为下一步依据。
-- 若 `giverInNormalList=false`，检查该殖民者是否启用了 Handling；若 `missingCapacity=Manipulation`，说明该殖民者缺少操作能力。“没有暴力能力”本身不是本 WorkGiver 的要求。
+**工作派发检查：** 本候选恢复已验证的 `WorkGiver_Scanner` / `PotentialWorkThingsGlobal` 自动派工路径。创建待上挽申请后，检查启用 Handling 的殖民者是否自动接单。另选中一名殖民者并右键点击已有待上挽申请的马车/牦牛车，确认出现“指定当前殖民者牵引”菜单项。菜单只应对仍有效、可执行的上挽请求出现；取消、过期或卸挽请求不得显示。记录完整 Player.log、工作设置和右键菜单截图；本候选不再包含 WorkDispatch01 的 NonScanJob 诊断 Gizmo。
 
 | ID | 操作 | 验收 |
 |---|---|---|
-| T00 | 创建待上挽申请并运行“DEV: diagnose hitch work”，记录 WorkGiver 注册、殖民者工作列表及过滤原因 | startup 有 WorkGiver verified 日志；Def/Handling 注册正确；至少一名殖民者在正常工作列表且 `canFindJob=true`；若未分配，记录 `currentJob`、`rejection` 和完整日志 |
+| T00 | 创建待上挽申请，检查 Handling 自动派工 | WorkGiverDef/Handling 正常加载；启用 Handling 的殖民者能够自动接单；若未分配，记录工作设置、预订、动物状态及路径条件 |
 | T01 | 从无动物车辆选择两只合格动物，分别中断牵引、上挽、重试 | 工作有实际牵绳、走到车辆旁和计时；失败不瞬移或完成；成功每槽一只原 Pawn |
 | T02 | 完成卸挽前取消，再执行成功；受伤/倒地时重复 | 中断保留所有权；完成后原 Pawn 恢复地图实体；无复制；紧急销毁不被拦截 |
 | T03 | 在地图保存/重载（空、单只、双只、等待上挽/卸挽及执行中） | 岗位数不增加；LoadID/请求令牌一致；仅终止失效任务；从未装旧私有容器版的原 RX97 存档增添空岗位 |
@@ -28,6 +22,7 @@
 | T09 | MO、DBH、常用 VF 扩展和普通人力车 A/B | 普通车辆、动物需求和兼容机制无回归；DBH 实际供水/排泄待证实 |
 | T10 | 同一存档、同一配置、同样操作 A/B，多辆目标车行进、停驻和工作 | 比较 TPS、单 Tick CPU、p95/p99 与异常日志；无新增全局扫描或周期性日志；快照不计入稳态测试 |
 | T11 | 马/牦牛空载时完成上挽、停车、卸挽、存读档；比较普通自由活动/待上挽/牵引中的动物，启用 MO/VEF 及 Giddy-up! 再比较 | 仅已实际持有的役畜显示原生驮载装备层；停车保持，卸挽恢复原生逻辑；无相应贴图不报错；不增加物品、负重或改变骑乘；无多余鞍具、缓存残留或绘制异常 |
+| T12 | 选中一名殖民者，右键点击有待上挽申请的车辆，执行菜单中的手动上挽；再取消申请或改为卸挽请求 | 仅有效上挽申请显示菜单；指定殖民者执行原 JobDriver；取消/过期后不再执行；卸挽请求不出现手动上挽选项 |
 
 每条记录：ID、环境版本、步骤、实际值/日志、通过/失败/未执行、复现方式及修复提交。当前没有任何实测通过记录。
 
@@ -35,21 +30,15 @@
 
 **English**
 
-Status: test procedure authored; none of the gameplay tests below have been executed. Compilation does not establish a pass. Use a backup or new test save; install only the WorkDispatch01 gameplay-test package, never the compile-only DLL. Record actual RimWorld, VF, RX97, MO, Harmony, DBH versions and mod order.
+Status: test procedure authored; none of the gameplay tests below have been executed. Compilation does not establish a pass. Use a backup or new test save; install only the ScannerManual01 gameplay-test package, never the compile-only DLL. Record actual RimWorld, VF, RX97, MO, Harmony, DBH versions and mod order.
 
 In developer mode select the target cart or its caravan, click "DEV: draft animal snapshot", and retain [MVRDA] records in Player.log. This command only inspects selected objects, without mutating saves or values. Each normally occupied draft role should contain one actual Pawn with unchanged LoadID, holder=true, spawned=false, worldPawn=false, aboard=1; in the world also roster=1 and topLevel=false. An empty role is legal; zero violations for an empty role is not proof of a completed hitch. Record real screenshots, logs and food quantity before/after, not merely ownershipViolations.
 
-**New work-dispatch diagnostic:** Enable developer mode's Show dev gizmos, select the horse/yak cart and click "DEV: diagnose hitch work". Save the complete `[MVRDA] workgiver diagnostic` block from Player.log. Check:
-- `giverDefLoaded=true`, `workerInstance=true`, `handlingDefLoaded=true`, `registeredInHandling=true`: WorkGiver Def and Handling registration loaded.
-- `giverInNormalList=true` for a colonist: this WorkGiver is in that pawn's normal work list.
-- `missingCapacity=-` and `shouldSkip=false`: Manipulation is not missing and ShouldSkip did not exclude the pawn.
-- `canFindJob=true` and `rejection=eligible`: the pawn passed pending-request, reservation, animal, path and approach-cell checks.
-- When `canFindJob=false`, use the exact `rejection=` reason instead of guessing.
-- If `giverInNormalList=false`, check whether Handling is enabled for that colonist. If `missingCapacity=Manipulation`, that pawn lacks Manipulation. Lack of violence capacity is not itself a requirement for this WorkGiver.
+**Work dispatch check:** This candidate restores the previously working `WorkGiver_Scanner` / `PotentialWorkThingsGlobal` automatic-dispatch path. Create a pending hitch request and verify that a colonist with Handling enabled takes the job. Then select a colonist and right-click the horse/yak cart with a live hitch request; the menu should offer the selected colonist a manual hitch order. The option must appear only for a live, executable hitch request; cancelled, stale or unhitch requests must not expose it. Record Player.log, work settings and a screenshot of the right-click menu. The WorkDispatch01 NonScanJob diagnostic gizmo is not included.
 
 | ID | Action | Acceptance |
 |---|---|---|
-| T00 | Create a pending hitch request and run "DEV: diagnose hitch work"; record WorkGiver registration, colonist work lists and rejection reasons | Startup logs WorkGiver verified; Def/Handling registration is correct; at least one colonist is in the normal work list with `canFindJob=true`; if no job is assigned, record `currentJob`, `rejection` and the complete diagnostic log |
+| T00 | Create a pending hitch request and check automatic Handling dispatch | WorkGiverDef/Handling registration is correct; a colonist with Handling enabled receives the job; if no job is assigned, record work settings, reservations, animal state and path conditions |
 | T01 | Select two eligible animals on an empty cart, interrupt leading/hitching separately and retry | Physical rope/arrival/timed work; failure neither teleports nor completes; success holds one original Pawn per slot |
 | T02 | Cancel before unhitch completes, then complete it; repeat when injured/downed | Interruption preserves ownership; completion restores original map Pawn; no copies; emergency destruction not blocked |
 | T03 | Save/reload on map (empty, one, two, pending hitch/unhitch and active jobs) | No role proliferation; LoadID/request token consistent; only terminal requests discarded; original RX97 save never using legacy private holder gains empty roles |
@@ -61,5 +50,6 @@ In developer mode select the target cart or its caravan, click "DEV: draft anima
 | T09 | A/B MO, DBH, common VF extensions and ordinary human cart | No regression for ordinary vehicles, animal needs or compatibility; DBH actual water/excretion unproven |
 | T10 | Same save/settings/actions A/B, multiple target carts moving, parked, working | Compare TPS, single-tick CPU, p95/p99, errors; no new global scans or periodic logs; exclude snapshots from steady-state benchmark |
 | T11 | Hitch empty-inventory horses/yaks, park, unhitch, save/reload; compare free/pending/roped animals, repeat with MO/VEF and Giddy-up! | Only actually held draft animals show the native pack layer; retain while parked, restore native logic on release; missing textures do not error; no added items, mass or mount changes; no duplicate pack, stale cache or rendering errors |
+| T12 | Select a colonist, right-click a cart with a pending hitch request, use the manual hitch option; then cancel the request or change it to an unhitch request | Only live hitch requests expose the option; the selected colonist runs the shared JobDriver; cancelled/stale requests cannot execute; unhitch requests do not expose a manual hitch option |
 
 Each result: ID, environment versions, steps, actual values/logs, pass/fail/not run, reproduction and corrective commit. No real pass records yet.

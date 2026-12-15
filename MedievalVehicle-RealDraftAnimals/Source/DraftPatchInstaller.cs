@@ -47,6 +47,7 @@ internal static class DraftPatchInstaller
             Bind(DraftNeedsHooks.RareTickTarget(), typeof(DraftNeedsHooks), nameof(DraftNeedsHooks.RareTickPostfix), Kind.Postfix),
             Bind(DraftNeedsHooks.RestIntervalTarget(), typeof(DraftNeedsHooks), nameof(DraftNeedsHooks.RestIntervalPrefix), Kind.Prefix),
             Bind(DraftNeedsHooks.TickRestingTarget(), typeof(DraftNeedsHooks), nameof(DraftNeedsHooks.TickRestingPrefix), Kind.Prefix),
+            Bind(ManualDraftOrderHooks.Target(), typeof(ManualDraftOrderHooks), nameof(ManualDraftOrderHooks.AddHumanlikeOrdersPostfix), Kind.Postfix),
             Bind(AccessTools.DeclaredMethod(typeof(VehiclePawn), nameof(VehiclePawn.GetGizmos), Type.EmptyTypes), typeof(DraftGizmoHooks), nameof(DraftGizmoHooks.GetGizmosPostfix), Kind.Postfix),
             Bind(AccessTools.DeclaredMethod(typeof(VehicleCaravan), nameof(VehicleCaravan.GetGizmos), Type.EmptyTypes), typeof(DraftRuntimeDiagnostics), nameof(DraftRuntimeDiagnostics.CaravanGizmosPostfix), Kind.Postfix),
             Bind(AccessTools.DeclaredMethod(typeof(VehiclePawn), "PostLoad", Type.EmptyTypes), typeof(DraftLifecycleHooks), nameof(DraftLifecycleHooks.PostLoadPrefix), Kind.Prefix),
@@ -82,7 +83,7 @@ internal static class DraftPatchInstaller
             throw;
         }
 
-        // Cosmetic integration is independent of the 23 gameplay hooks.
+        // Cosmetic integration is independent of the gameplay hook set.
         DraftPackVisuals.Install();
     }
 
