@@ -110,7 +110,9 @@ public sealed class WorkGiver_HitchDraftAnimal : WorkGiver_Scanner
         DraftHitchRequest requested, out Job job)
     {
         job = null;
-        if (requested == null || requested.Unhitch ||
+        if (requested == null || requested.Unhitch || requested.Animal == null ||
+            pawn?.health?.capacities == null ||
+            !pawn.health.capacities.CapableOf(PawnCapacityDefOf.Manipulation) ||
             !TryFind(pawn, cart, false, requested,
                 out DraftHitchRequest validated, out IntVec3 cell) ||
             !object.ReferenceEquals(validated, requested))
