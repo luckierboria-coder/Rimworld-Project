@@ -2,80 +2,94 @@
 
 ## 中文
 
-**项目状态：M0 规格已冻结；工程骨架此前已通过 CI 编译；当前正在实现姿态状态、疲劳与 Gizmo，等待本轮 CI。尚未进行游戏内验证。**
+**状态：M0 规格已冻结；近战姿态、疲劳、CE 接入、11 类武器熟练度、MO 分类映射和熟练度 UI 已通过 GitHub Actions 编译。尚未进行游戏内验证。**
 
-MSC 是统一近战/远程战斗体系。**MSC: Melee** 与 **MSC: Range** 是同一体系下的两个独立模块：
-
+MSC 是统一近战/远程战斗体系，包含两个兄弟模块：
 - **MSC: Melee**：近战姿态、近战疲劳、近战武器熟练度。
-- **MSC: Range**：远程战斗模块，作为同体系的兄弟模块规划；本目录不包含其实现。
-- 两个模块共享命名、版本、文档与 API 设计约定，但保持独立安装；当前不建立硬依赖或强制公共核心。
-- 近战疲劳目前只属于 MSC: Melee。是否与远程模块共享疲劳，留待 MSC: Range 规格确定。
+- **MSC: Range**：远程战斗。必须复用 MSC 疲劳框架，不另造独立的“战斗体力”系统。
 
-### M0 功能范围
+### 统一疲劳框架
 
-- 五种近战姿态：防御、进攻、游击、反击、大师。
-- 事件驱动疲劳：近战攻击尝试、实际受到近战命中时累积；持续时间恢复；达到上限解除姿态。
-- 格斗技能解锁与五种一次性姿态训练器。
-- 所有非玩家阵营人形 Pawn 的低开销动态姿态 AI。
-- 11 类独立武器熟练度，1–10 级。
-- 游戏内 Mod Settings：所有数值参数均可调整。
-- CE 负责底层近战计算；MSC: Melee 不重做 CE 的伤害、招架、闪避与反击系统。
+用户已明确要求 MSC: Range 直接使用 MSC: Melee 的疲劳系统。
 
-### 依赖与兼容
+当前工作模型（尚非最终冻结）：近战与远程分别记录疲劳值，但共用事件驱动、恢复、阈值和配置机制；远程攻击尝试与实际受到的远程命中使用相同疲劳事件规则。
+
+尚未冻结：
+- 单一共享疲劳池，还是近战/远程独立疲劳通道。
+- 公共逻辑采用 MSC.Core，还是共享 API。
+- 两个模块的安装依赖关系。
+
+在这些决策冻结前，不得为 Range 复制一套独立疲劳实现，也不得假定两个模块必须独立安装。
+
+### 当前已实现
+
+- 人形 Pawn 状态 Scribe 存档；只有活跃姿态/疲劳 Pawn 进入每 Tick 列表。
+- 五种姿态、技能解锁、玩家 Ability Gizmo、开关和直接切换。
+- 事件疲劳、时间恢复、启动阈值、满值解除。
+- CE 近战攻击尝试、实际命中、反刺和盾牌反刺 Hook。
+- 五种姿态 StatPart；Counter/Skirmish 反刺概率和伤害修正；Master 击倒/击杀事件恢复归属。
+- 11 类武器熟练度、1–10 级、命中/落空/招架经验、Scribe 存档。
+- 生成 Pawn 主修类别与初始熟练度；优先使用生成时装备的近战武器类别。
+- 原版与 Medieval Overhaul 1.7 武器 DefName 分类；未知近战武器归 Other，徒手独立归 Unarmed。
+- 熟练度影响近战命中、攻击冷却和可招架武器的招架能力；不直接增加伤害或穿甲。
+- Pawn Character 页面熟练度摘要、装备武器 Inspect 信息、Gizmo 熟练度提示。
+- 武器适配系数、游击重型武器/护甲惩罚。
+
+### M0 后续工作
+
+- 所有非玩家阵营 NPC 动态姿态 AI。
+- 五种一次性训练器、稀有商人库存与任务奖励。
+- 特殊 Hediff/第三方反刺路径审计。
+- 完整存档兼容、性能回归和真实游戏验收。
+- MSC: Range 疲劳共享接口与模块实现。
+
+### 依赖与验证
 
 - 必需：RimWorld 1.7、Harmony、Combat Extended。
 - 优先适配：Medieval Overhaul。
-- 姿态与熟练度只适用于人形 Pawn；所有姿态效果只作用于近战。
-- 不修改或注入其他 Mod 的 Def。
-- 不包含独立耐力系统。
-
-### 构建与验证
-
-- 源码工程：`Source/MSC.Melee.csproj`
-- GitHub Actions：`MSC: Melee RimWorld 1.7 build`
-- CI 编译产物仅用于编译验证，不是可直接安装的发行包。
-- 真实游戏运行、存档兼容、性能与用户验收尚未完成。
-
-### 资产与许可
-
-Combat Stands 姿态 PNG 图标在确认原作者授权前不会提交到公开仓库；开发阶段使用原版临时图标。项目自身许可证待确定，完成许可审查前不发布发行包。
+- 源码工程：Source/MSC.Melee.csproj
+- 最新 CI：run #52 成功。
+- CI 仅证明源码可编译；当前没有可安装发行包，也没有游戏内验证。
 
 ## English
 
-**Status: M0 requirements are frozen; the initial project scaffold previously compiled in CI; stance state, fatigue, and Gizmo implementation is now in progress and awaiting this commit's CI. No in-game validation has been performed.**
+**Status: M0 is frozen. Stances, fatigue, CE integration, 11-category weapon mastery, MO mappings, and mastery UI compile successfully in GitHub Actions. No in-game validation has been performed.**
 
-MSC is a unified melee/ranged combat system. **MSC: Melee** and **MSC: Range** are two independent sibling modules:
-
+MSC is one unified melee/ranged combat system with two sibling modules:
 - **MSC: Melee**: melee stances, melee fatigue, and melee weapon mastery.
-- **MSC: Range**: the ranged-combat sibling module planned under the same system; its implementation is not contained in this directory.
-- Both modules share naming, versioning, documentation, and API conventions, but remain independently installable. No hard dependency or mandatory shared core is introduced at this stage.
-- Fatigue currently belongs only to MSC: Melee. Whether it is shared with the ranged module is deferred to the MSC: Range specification.
+- **MSC: Range**: ranged combat. It must reuse the MSC fatigue framework instead of introducing a separate battle-stamina system.
 
-### M0 scope
+The user explicitly requested that MSC: Range reuse the fatigue system from MSC: Melee.
 
-- Five melee stances: Guard, Offense, Skirmish, Counter, and Master.
-- Event-based fatigue: accumulated on initiated melee attacks and actual received melee hits; recovered over time; stance ends at the cap.
-- Melee-skill unlocks and five one-use stance trainers.
-- Low-overhead dynamic stance AI for non-player humanlike Pawns of all factions.
-- Eleven independent weapon-mastery categories, each from level 1 to 10.
-- In-game Mod Settings for every numeric parameter.
-- CE remains responsible for low-level melee calculations; MSC: Melee does not reimplement CE damage, parry, dodge, or riposte systems.
+Current working model, not finally frozen: melee and ranged fatigue are tracked separately while sharing event-driven rules, recovery, thresholds, and configuration.
 
-### Dependencies and compatibility
+Still unresolved:
+- One shared fatigue pool versus separate melee/ranged channels.
+- MSC.Core versus a shared API for common logic.
+- The modules' installation/dependency relationship.
 
-- Required: RimWorld 1.7, Harmony, Combat Extended.
-- Priority compatibility: Medieval Overhaul.
-- Stances and mastery apply only to humanlike Pawns; all stance effects are melee-only.
-- No edits or injections into other mods' Defs.
-- No separate stamina system.
+Do not create a second fatigue implementation for Range or assume the modules must be independently installable before these decisions are frozen.
 
-### Build and validation
+### Implemented
 
-- Source project: `Source/MSC.Melee.csproj`
-- GitHub Actions: `MSC: Melee RimWorld 1.7 build`
-- CI compile artifacts are for build verification only, not directly installable releases.
-- Actual game runtime, save compatibility, performance, and user acceptance remain outstanding.
+- Scribe-persisted humanlike Pawn state; only Pawns with active stance/fatigue enter the per-tick list.
+- Five stances, skill unlocks, player Ability Gizmos, toggling, and direct switching.
+- Event fatigue, time recovery, activation threshold, and cancellation at the cap.
+- CE hooks for melee attack attempts, connected hits, ripostes, and shield-bash ripostes.
+- Five stance StatParts; Counter/Skirmish riposte chance and damage; Master down/kill event attribution.
+- Eleven-category weapon mastery, levels 1–10, hit/miss/parry XP, and Scribe persistence.
+- Generated-Pawn primary specialization, prioritizing the generated starting melee weapon.
+- Vanilla and Medieval Overhaul 1.7 DefName mappings; unknown melee weapons fall back to Other, Unarmed is separate.
+- Mastery affects melee hit chance, attack cooldown, and parry for mapped parry-capable weapons; it does not directly increase damage or armor penetration.
+- Pawn Character mastery summary, equipped-weapon Inspect information, and Gizmo mastery tooltip.
+- Weapon-fit coefficients and Skirmish heavy-weapon/armor penalties.
 
-### Assets and licensing
+### Remaining M0 work
 
-Combat Stands stance PNGs will not be committed to the public repository until the original author's permission is confirmed; vanilla placeholder icons are used during development. The project's own license remains pending, and no release package will be published before license review.
+- Dynamic stance AI for all non-player factions.
+- Five one-use trainers, rare-trader stock, and quest rewards.
+- Special Hediff/third-party riposte-path audit.
+- Full save compatibility, performance regression, and actual in-game acceptance.
+- MSC: Range fatigue-sharing API and module implementation.
+
+Required: RimWorld 1.7, Harmony, Combat Extended. Priority compatibility: Medieval Overhaul. Latest CI run #52 succeeded, but compilation is not in-game validation and no installable release package exists yet.
