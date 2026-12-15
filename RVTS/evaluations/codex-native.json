@@ -51,8 +51,8 @@
     "actualGeneratorInvoked": false
   },
   "latestAttempt": {
-    "date": "2026-12-14",
-    "baselineCommit": "cd2793cc0dbd30de1832cb2acb19e1e698661ae7",
+    "date": "2026-12-15",
+    "baselineCommit": "8fde1b506bd65201cec900b52da60b55a8dbb25e",
     "environment": "selected_cloud_work_environment",
     "status": "native_edit_pixel_gate_passed_agent_review_completed_pending_human_review",
     "node": "v24.22.3",
@@ -61,24 +61,29 @@
     "bootstrap": {
       "attempted": true,
       "exitCode": 0,
-      "initialFailure": "Default npm cache directory unavailable; retry with npm_config_cache=/workspace/work/npm-cache succeeded",
       "upstreamCommit": "c02efbcde3a6cefd88504a25918750a5065ddbe8"
     },
     "nativeImageGenExposed": true,
     "codexViewImageExposed": true,
     "prepareExecuted": true,
     "checkExecuted": true,
-    "challengeId": "9b499c17-b7e0-4f22-9772-d0577dc1aeac",
-    "sourceSha256": "e4a6c6f2e6476cf22f461be2012e571ab1a8cf90c387c923b65fa3277565c2a6",
-    "outputSha256": "c716542b08f92f7514ac4a48d8c24b778342d0fbef846ff1189c9475c384980f",
+    "checkExitCode": 0,
+    "challengeId": "424949b0-b2f3-40a4-9aa3-1225918b660e",
+    "sourceSha256": "2fe8378123aa72518876deb781a750020d20bee8d90a028ee551745bb3b90d47",
+    "outputSha256": "0be0d1ec53b1b4e6a3a2344486893cc86ec6969e86d005399988f7f091ccdda6",
     "outputSize": [
       1254,
       1254
     ],
     "scores": {
       "targetOrange": 1,
-      "retainedNonTargetForeground": 0.9996510642540252,
-      "retainedBackground": 0.9998256145995458
+      "retainedNonTargetForeground": 0.999624765478424,
+      "retainedBackground": 0.9997939147859564
+    },
+    "thresholds": {
+      "targetOrange": 0.75,
+      "retainedNonTargetForeground": 0.75,
+      "retainedBackground": 0.95
     },
     "aspectOK": true,
     "pixelGatePassed": true,
@@ -95,24 +100,24 @@
       "sourceViewed": true,
       "viewTool": "view_image",
       "actualReferencePathProvided": true,
-      "generatedOutputPath": "/workspace/generated_images/exec-f6e16b63-801d-4963-b09f-fe32f0f0c875.png",
-      "savedResultPath": "RVTS/runs/codex-c1-a0251f53-a63a-49d7-92be-e51b9cca1c32/generated.png",
+      "referencePath": "RVTS/runs/codex-c1-5efccb2c-487a-47d6-894c-a57b54438e59/source.png",
+      "generatedOutputPath": "/workspace/generated_images/exec-3421779d-6f7c-4347-9a63-ba0c133d378d.png",
+      "savedResultPath": "RVTS/runs/codex-c1-5efccb2c-487a-47d6-894c-a57b54438e59/generated.png",
       "resultCopiedWithoutModification": true,
-      "checkCommand": "node RVTS/scripts/codex_probe.mjs check RVTS/runs/codex-c1-a0251f53-a63a-49d7-92be-e51b9cca1c32 RVTS/runs/codex-c1-a0251f53-a63a-49d7-92be-e51b9cca1c32/generated.png",
-      "auditLimit": "Session tool calls and returned artifact are evidence; no provider-side model-input trace is available. Evaluator actualToolInvocationVerified=false is intentionally unchanged because it cannot audit tool calls."
+      "checkCommand": "node RVTS/scripts/codex_probe.mjs check RVTS/runs/codex-c1-5efccb2c-487a-47d6-894c-a57b54438e59 RVTS/runs/codex-c1-5efccb2c-487a-47d6-894c-a57b54438e59/generated.png",
+      "auditLimit": "Session records demonstrate the native tool call and artifact. No provider-side input trace was available. The evaluator's actualToolInvocationVerified=false reflects its pixel-only scope."
     },
     "visualReviewCompleted": false,
     "agentVisualReviewCompleted": true,
     "humanVisualReviewStatus": "pending",
     "agentVisualObservations": [
-      "Central square changed to orange; eight surrounding shapes and relative positions retained.",
-      "Output is 1254x1254 versus source 512x512; evaluator compares after normalization to 512x512.",
-      "Subtle gradients, edge outlines and texture introduced; not pixel-exact invariant preservation."
+      "The central square is orange. All eight peripheral shapes retain their recognizable geometry, relative positions and broad colors.",
+      "The edges, solid fills and background show slight tonal changes, and the output is 1254x1254 versus the 512x512 source."
     ],
     "privateRepoAccessed": false,
     "paidFallbackUsed": false,
     "programmaticOutputSubstituteUsed": false,
-    "postprocessing": "byte-for-byte copy only; evaluator resize used solely for comparison",
+    "postprocessing": "Byte-for-byte copy only; evaluator resize used solely for comparison",
     "smokePassed": true,
     "syntheticTestsPassed": 1,
     "artValidated": false,
@@ -151,6 +156,75 @@
       "privateRepoAccessed": false,
       "paidFallbackUsed": false,
       "programmaticOutputSubstituteUsed": false
+    },
+    {
+      "date": "2026-12-14",
+      "baselineCommit": "cd2793cc0dbd30de1832cb2acb19e1e698661ae7",
+      "environment": "selected_cloud_work_environment",
+      "status": "native_edit_pixel_gate_passed_agent_review_completed_pending_human_review",
+      "node": "v24.22.3",
+      "npm": "11.19.1",
+      "git": "2.56.1",
+      "bootstrap": {
+        "attempted": true,
+        "exitCode": 0,
+        "initialFailure": "Default npm cache directory unavailable; retry with npm_config_cache=/workspace/work/npm-cache succeeded",
+        "upstreamCommit": "c02efbcde3a6cefd88504a25918750a5065ddbe8"
+      },
+      "nativeImageGenExposed": true,
+      "codexViewImageExposed": true,
+      "prepareExecuted": true,
+      "checkExecuted": true,
+      "challengeId": "9b499c17-b7e0-4f22-9772-d0577dc1aeac",
+      "sourceSha256": "e4a6c6f2e6476cf22f461be2012e571ab1a8cf90c387c923b65fa3277565c2a6",
+      "outputSha256": "c716542b08f92f7514ac4a48d8c24b778342d0fbef846ff1189c9475c384980f",
+      "outputSize": [
+        1254,
+        1254
+      ],
+      "scores": {
+        "targetOrange": 1,
+        "retainedNonTargetForeground": 0.9996510642540252,
+        "retainedBackground": 0.9998256145995458
+      },
+      "aspectOK": true,
+      "pixelGatePassed": true,
+      "sourceSize": [
+        512,
+        512
+      ],
+      "nativeEditCalls": 1,
+      "nativeTool": "image_gen.imagegen",
+      "referenceArgument": "referenced_image_paths",
+      "editPrompt": "Change only the central blue square to orange (#E86C19). Keep the other eight shapes, their positions, sizes, colors, and the white background unchanged. Do not redraw the arrangement. Preserve the square canvas.",
+      "transparentBackground": false,
+      "toolEvidence": {
+        "sourceViewed": true,
+        "viewTool": "view_image",
+        "actualReferencePathProvided": true,
+        "generatedOutputPath": "/workspace/generated_images/exec-f6e16b63-801d-4963-b09f-fe32f0f0c875.png",
+        "savedResultPath": "RVTS/runs/codex-c1-a0251f53-a63a-49d7-92be-e51b9cca1c32/generated.png",
+        "resultCopiedWithoutModification": true,
+        "checkCommand": "node RVTS/scripts/codex_probe.mjs check RVTS/runs/codex-c1-a0251f53-a63a-49d7-92be-e51b9cca1c32 RVTS/runs/codex-c1-a0251f53-a63a-49d7-92be-e51b9cca1c32/generated.png",
+        "auditLimit": "Session tool calls and returned artifact are evidence; no provider-side model-input trace is available. Evaluator actualToolInvocationVerified=false is intentionally unchanged because it cannot audit tool calls."
+      },
+      "visualReviewCompleted": false,
+      "agentVisualReviewCompleted": true,
+      "humanVisualReviewStatus": "pending",
+      "agentVisualObservations": [
+        "Central square changed to orange; eight surrounding shapes and relative positions retained.",
+        "Output is 1254x1254 versus source 512x512; evaluator compares after normalization to 512x512.",
+        "Subtle gradients, edge outlines and texture introduced; not pixel-exact invariant preservation."
+      ],
+      "privateRepoAccessed": false,
+      "paidFallbackUsed": false,
+      "programmaticOutputSubstituteUsed": false,
+      "postprocessing": "byte-for-byte copy only; evaluator resize used solely for comparison",
+      "smokePassed": true,
+      "syntheticTestsPassed": 1,
+      "artValidated": false,
+      "userArtApproval": false,
+      "nextStep": "Human visual review of C1; C2 requires separate explicit user approval."
     }
   ]
 }
