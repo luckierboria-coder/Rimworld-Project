@@ -97,6 +97,12 @@ namespace MSC.Melee
             else
                 Log.Warning("[MSC: Melee] Pawn.SpawnSetup(Map,bool) was not found; generated-Pawn mastery initialization was not installed.");
 
+            MethodInfo pawnDestroy = AccessTools.Method(typeof(Pawn), nameof(Pawn.Destroy), new[] { typeof(DestroyMode) });
+            if (pawnDestroy != null)
+                harmony.Patch(pawnDestroy, postfix: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(PawnDestroyPostfix)));
+            else
+                Log.Warning("[MSC: Melee] Pawn.Destroy(DestroyMode) was not found; destroyed-Pawn mastery cleanup was not installed.");
+
             MethodInfo pawnGetGizmos = AccessTools.Method(typeof(Pawn), nameof(Pawn.GetGizmos));
             if (pawnGetGizmos != null)
                 harmony.Patch(pawnGetGizmos, postfix: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(PawnGetGizmosPostfix)));
@@ -256,6 +262,11 @@ namespace MSC.Melee
         public static void PawnSpawnSetupPostfix(Pawn __instance)
         {
             MeleeWeaponMastery.InitializeGeneratedPawn(__instance);
+        }
+
+        public static void PawnDestroyPostfix(Pawn __instance)
+        {
+            MeleeGameComponent.Instance?.ForgetPawn(__instance);
         }
 
         public static void PawnGetGizmosPostfix(Pawn __instance, ref IEnumerable<Gizmo> __result)
