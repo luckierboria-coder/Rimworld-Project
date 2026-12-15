@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModMetaData>
+  <name>Medieval Combat Stances</name>
+  <author>Allen</author>
+  <packageId>allen.medievalcombatstances</packageId>
+  <supportedVersions>
+    <li>1.7</li>
+  </supportedVersions>
+  <modVersion>0.1.0-alpha</modVersion>
+  <description>
+    A Combat Extended melee stance and weapon mastery framework. Five mutually exclusive melee stances, event-based fatigue, dynamic NPC stance AI, and independent weapon mastery. Prioritizes Medieval Overhaul compatibility.
+  </description>
+  <modDependencies>
+    <li>
+      <packageId>brrainz.harmony</packageId>
+      <displayName>Harmony</displayName>
+      <downloadUrl>https://github.com/pardeike/HarmonyRimWorld/releases/latest</downloadUrl>
+    </li>
+    <li>
+      <packageId>CETeam.CombatExtended</packageId>
+      <displayName>Combat Extended</displayName>
+      <downloadUrl>https://github.com/CombatExtended-Continued/CombatExtended</downloadUrl>
+    </li>
+  </modDependencies>
+  <loadAfter>
+    <li>DankPyon.Medieval.Overhaul</li>
+    <li>CETeam.CombatExtended</li>
+  </loadAfter>
+</ModMetaData>
