@@ -12,7 +12,7 @@ namespace MSC.Melee
 
         public static MeleeGameComponent Instance => Current.Game?.GetComponent<MeleeGameComponent>();
 
-        public MeleeGameComponent(Game game) : base(game)
+        public MeleeGameComponent()
         {
         }
 
