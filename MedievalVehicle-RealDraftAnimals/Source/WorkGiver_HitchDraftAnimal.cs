@@ -7,8 +7,9 @@ using Vehicles;
 namespace MedievalVehicleDraftAnimals;
 
 /// <summary>
-/// Only scans carts with explicit pending requests. XML registration is deferred
-/// until the concrete hitch driver and verified VF transfer adapter are ready.
+/// Request-indexed work dispatch. Uses WorkGiver.NonScanJob so the small,
+/// explicit pending-cart index is the authoritative scheduler; it does not
+/// depend on scanner ThingRequest defaults or scanThings enumeration.
 /// </summary>
 public sealed class WorkGiver_HitchDraftAnimal : WorkGiver_Scanner
 {
@@ -17,10 +18,39 @@ public sealed class WorkGiver_HitchDraftAnimal : WorkGiver_Scanner
 
     public override PathEndMode PathEndMode => PathEndMode.Touch;
 
+    // RimWorld calls NonScanJob before scanner enumeration for every enabled
+    // WorkGiver. Only pending carts (at most two requests each) are considered.
+    public override Job NonScanJob(Pawn pawn)
+    {
+        if (pawn?.Map == null) return null;
+        DraftHitchRequests requests = pawn.Map.GetComponent<DraftHitchRequests>();
+        if (requests == null) return null;
+
+        DraftHitchRequest bestRequest = null;
+        IntVec3 bestCell = IntVec3.Invalid;
+        float bestDistance = float.MaxValue;
+
+        foreach (VehiclePawn cart in requests.PendingCarts)
+        {
+            if (!TryFind(pawn, cart, false,
+                out DraftHitchRequest candidate, out IntVec3 cell, out _))
+                continue;
+
+            float distance = (cell - pawn.Position).LengthHorizontalSquared;
+            if (distance >= bestDistance) continue;
+
+            bestDistance = distance;
+            bestRequest = candidate;
+            bestCell = cell;
+        }
+
+        return bestRequest == null ? null : MakeJob(bestRequest, bestCell);
+    }
+
     public override IEnumerable<Thing> PotentialWorkThingsGlobal(Pawn pawn)
     {
         if (pawn?.Map == null) yield break;
-        var requests = pawn.Map.GetComponent<DraftHitchRequests>();
+        DraftHitchRequests requests = pawn.Map.GetComponent<DraftHitchRequests>();
         if (requests == null) yield break;
         foreach (VehiclePawn cart in requests.PendingCarts)
             if (cart != null && cart.Spawned && cart.Map == pawn.Map)
@@ -29,14 +59,19 @@ public sealed class WorkGiver_HitchDraftAnimal : WorkGiver_Scanner
 
     public override bool HasJobOnThing(Pawn pawn, Thing t, bool forced = false)
     {
-        return TryFind(pawn, t as VehiclePawn, forced, out _, out _);
+        return TryFind(pawn, t as VehiclePawn, forced, out _, out _, out _);
     }
 
     public override Job JobOnThing(Pawn pawn, Thing t, bool forced = false)
     {
         if (!TryFind(pawn, t as VehiclePawn, forced,
-            out DraftHitchRequest request, out IntVec3 cell))
+            out DraftHitchRequest request, out IntVec3 cell, out _))
             return null;
+        return MakeJob(request, cell);
+    }
+
+    private static Job MakeJob(DraftHitchRequest request, IntVec3 cell)
+    {
         JobDef def = DefFor(request);
         if (def == null) return null;
         Job job = JobMaker.MakeJob(def, request.Animal, request.Cart, cell);
@@ -47,55 +82,99 @@ public sealed class WorkGiver_HitchDraftAnimal : WorkGiver_Scanner
     }
 
     private static JobDef DefFor(DraftHitchRequest request) =>
-        DefDatabase<JobDef>.GetNamedSilentFail(request.Unhitch ? UnhitchJobDefName : JobDefName);
+        request == null ? null : DefDatabase<JobDef>.GetNamedSilentFail(
+            request.Unhitch ? UnhitchJobDefName : JobDefName);
 
-    private static bool TryFind(Pawn pawn, VehiclePawn cart, bool forced,
-        out DraftHitchRequest request, out IntVec3 cell)
+    internal static bool TryFind(Pawn pawn, VehiclePawn cart, bool forced,
+        out DraftHitchRequest request, out IntVec3 cell, out string reason)
     {
         request = null;
         cell = IntVec3.Invalid;
-        if (pawn?.Map == null || pawn.roping == null ||
-            !DraftRolePolicy.IsTargetCart(cart) || !cart.Spawned ||
-            cart.Map != pawn.Map || cart.Faction != pawn.Faction ||
-            cart.vehiclePather.Moving || cart.IsForbidden(pawn) ||
-            !pawn.CanReserve(cart, ignoreOtherReservations: forced))
-            return false;
+        reason = "no matching pending request";
 
-        var requests = pawn.Map.GetComponent<DraftHitchRequests>();
-        if (requests == null) return false;
-        foreach (DraftHitchRequest candidate in requests.ForCart(cart))
+        if (pawn?.Map == null) { reason = "worker has no map"; return false; }
+        if (pawn.roping == null) { reason = "worker has no roping tracker"; return false; }
+        if (!DraftRolePolicy.IsTargetCart(cart)) { reason = "target is not an RX97 draft cart"; return false; }
+        if (!cart.Spawned || cart.Map != pawn.Map) { reason = "cart is not spawned on worker map"; return false; }
+        if (cart.Faction != pawn.Faction) { reason = "cart faction differs from worker"; return false; }
+        if (cart.vehiclePather.Moving) { reason = "cart is moving"; return false; }
+        if (cart.IsForbidden(pawn)) { reason = "cart is forbidden"; return false; }
+        if (!pawn.CanReserve(cart, ignoreOtherReservations: forced))
+        { reason = "cart is reserved by another pawn"; return false; }
+
+        DraftHitchRequests requests = pawn.Map.GetComponent<DraftHitchRequests>();
+        if (requests == null) { reason = "map request component missing"; return false; }
+        IReadOnlyList<DraftHitchRequest> pending = requests.ForCart(cart);
+        if (pending.Count == 0) { reason = "cart has no indexed pending request"; return false; }
+
+        string lastFailure = "no request passed validation";
+        foreach (DraftHitchRequest candidate in pending)
         {
-            if (!requests.IsLive(candidate) || DefFor(candidate) == null) continue;
+            if (!requests.IsLive(candidate))
+            {
+                lastFailure = "request is stale or no longer eligible";
+                continue;
+            }
+            if (DefFor(candidate) == null)
+            {
+                lastFailure = candidate.Unhitch ? "unhitch JobDef missing" : "hitch JobDef missing";
+                continue;
+            }
+
             Pawn animal = candidate.Animal;
             if (candidate.Unhitch)
             {
-                // The animal remains in the cart holder until work completes.
-                // Reserve the cart and the interaction cell, never path to or
-                // reserve a despawned animal as if it were a map target.
-                if (pawn.roping.IsRopingOthers) continue;
+                // A held animal is not a map target. Never test its map-cell
+                // walkability; reserve only the cart and worker's approach.
+                if (pawn.roping.IsRopingOthers)
+                {
+                    lastFailure = "worker is already leading another animal";
+                    continue;
+                }
             }
-            else if (animal.roping == null || animal.IsForbidden(pawn) ||
-                !CanLeadOnly(pawn, animal) ||
-                (animal.roping.RopedByPawn != null && animal.roping.RopedByPawn != pawn) ||
-                !pawn.CanReserve(animal, ignoreOtherReservations: forced) ||
-                !pawn.CanReach(animal, PathEndMode.Touch, Danger.Some))
-                continue;
+            else
+            {
+                if (animal == null || !animal.Spawned || animal.Map != pawn.Map)
+                { lastFailure = "draft animal is not spawned on this map"; continue; }
+                if (animal.roping == null)
+                { lastFailure = "animal has no roping tracker"; continue; }
+                if (animal.IsForbidden(pawn))
+                { lastFailure = "animal is forbidden"; continue; }
+                if (!CanLeadOnly(pawn, animal))
+                { lastFailure = "worker is leading a different animal"; continue; }
+                if (animal.roping.RopedByPawn != null && animal.roping.RopedByPawn != pawn)
+                { lastFailure = "animal is already roped by another pawn"; continue; }
+                if (!pawn.CanReserve(animal, ignoreOtherReservations: forced))
+                { lastFailure = "animal is reserved by another pawn"; continue; }
+                if (!pawn.CanReach(animal, PathEndMode.Touch, Danger.Some))
+                { lastFailure = "worker cannot reach animal"; continue; }
+            }
 
             foreach (IntVec3 approach in cart.SurroundingCells)
             {
                 if (!approach.IsValid || !approach.InBounds(pawn.Map) ||
                     !approach.WalkableBy(pawn.Map, pawn) ||
-                    !approach.WalkableBy(pawn.Map, animal) ||
                     !pawn.CanReserve(approach, ignoreOtherReservations: forced) ||
-                    !pawn.CanReach(approach, PathEndMode.OnCell, Danger.Some) ||
-                    (!candidate.Unhitch &&
+                    !pawn.CanReach(approach, PathEndMode.OnCell, Danger.Some))
+                    continue;
+
+                if (!candidate.Unhitch &&
+                    (!approach.WalkableBy(pawn.Map, animal) ||
                      !animal.CanReach(approach, PathEndMode.OnCell, Danger.Some)))
                     continue;
+
                 request = candidate;
                 cell = approach;
+                reason = "eligible";
                 return true;
             }
+
+            lastFailure = candidate.Unhitch
+                ? "no reachable worker approach cell beside cart"
+                : "no shared reachable approach cell for worker and animal";
         }
+
+        reason = lastFailure;
         return false;
     }
 
