@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ModMetaData>
-  <name>Medieval Combat Stances</name>
+  <name>MSC: Melee</name>
   <author>Allen</author>
-  <packageId>allen.medievalcombatstances</packageId>
+  <packageId>allen.msc.melee</packageId>
   <supportedVersions>
     <li>1.7</li>
   </supportedVersions>
   <modVersion>0.1.0-alpha</modVersion>
   <description>
-    A Combat Extended melee stance and weapon mastery framework. Five mutually exclusive melee stances, event-based fatigue, dynamic NPC stance AI, and independent weapon mastery. Prioritizes Medieval Overhaul compatibility.
+    MSC unified combat system — melee module. Five melee stances, event-based melee fatigue, dynamic NPC stance AI, and independent melee weapon mastery. Designed to coexist with MSC: Range as a sibling module. Prioritizes Combat Extended and Medieval Overhaul compatibility.
   </description>
   <modDependencies>
     <li>

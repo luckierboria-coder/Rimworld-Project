@@ -1,14 +1,14 @@
 using System.Collections.Generic;
 
-namespace MedievalCombatStances
+namespace MSC.Melee
 {
-    public static class MCSSettingsCatalog
+    public static class MeleeSettingsCatalog
     {
-        private static readonly List<MCSNumericSetting> entries = new List<MCSNumericSetting>();
-        private static readonly Dictionary<string, MCSNumericSetting> byKey = new Dictionary<string, MCSNumericSetting>();
+        private static readonly List<NumericSettingDefinition> entries = new List<NumericSettingDefinition>();
+        private static readonly Dictionary<string, NumericSettingDefinition> byKey = new Dictionary<string, NumericSettingDefinition>();
         private static bool registered;
 
-        public static IReadOnlyList<MCSNumericSetting> All
+        public static IReadOnlyList<NumericSettingDefinition> All
         {
             get
             {
@@ -120,10 +120,10 @@ namespace MedievalCombatStances
             }
         }
 
-        public static MCSNumericSetting Get(string key)
+        public static NumericSettingDefinition Get(string key)
         {
             EnsureRegistered();
-            return byKey.TryGetValue(key, out MCSNumericSetting setting) ? setting : null;
+            return byKey.TryGetValue(key, out NumericSettingDefinition setting) ? setting : null;
         }
 
         private static void Add(string group, string key, string label, float defaultValue, float minValue, float maxValue, float step)
@@ -131,7 +131,7 @@ namespace MedievalCombatStances
             if (byKey.ContainsKey(key))
                 return;
 
-            MCSNumericSetting setting = new MCSNumericSetting(group, key, label, defaultValue, minValue, maxValue, step);
+            NumericSettingDefinition setting = new NumericSettingDefinition(group, key, label, defaultValue, minValue, maxValue, step);
             byKey.Add(key, setting);
             entries.Add(setting);
         }

@@ -8,7 +8,7 @@
 
 ## Mod / 项目
 
-- [Medieval Combat Stances (MCS)](./Medieval-Combat-Stances-1.7/) — RimWorld 1.7 + CE 近战姿态与武器熟练度系统；M0 规格已冻结，当前进行工程初始化和接口审计。
+- [MSC: Melee](./MSC-Melee-1.7/) — MSC 统一战斗体系中的近战模块；RimWorld 1.7 + CE，M0 规格已冻结，姿态/疲劳核心实现中。
 
 
 - [Mrd Bedless Lovin — RimWorld 1.5 Backport](./Mrd-Bedless-Lovin-1.5-Backport/) — RimWorld 1.5 回移植，含英文/简中本地化、源码和本地构建脚本。
@@ -33,7 +33,7 @@ Personal RimWorld game project.
 
 ## Mods / Projects
 
-- [Medieval Combat Stances (MCS)](./Medieval-Combat-Stances-1.7/) — RimWorld 1.7 + CE melee stances and weapon mastery; M0 requirements frozen, repository bootstrap and API audit in progress.
+- [MSC: Melee](./MSC-Melee-1.7/) — Melee module in the unified MSC combat system; RimWorld 1.7 + CE, M0 frozen, stance/fatigue core implementation in progress.
 
 
 - [Mrd Bedless Lovin — RimWorld 1.5 Backport](./Mrd-Bedless-Lovin-1.5-Backport/) — RimWorld 1.5 backport with English / Simplified Chinese localization, source code and local build script.

@@ -2,21 +2,21 @@
 
 状态：用户批准并冻结（2026-12-15）。任何变更必须由用户明确批准。
 
-## 1. 项目范围 / Scope
+## 1. 项目范围与 MSC 体系 / Scope and MSC System
 
 ### 中文
 - 目标：RimWorld 1.7，Combat Extended 必需，Medieval Overhaul 优先适配。
-- MCS 是独立 Mod，不依赖 Combat Stands。
+- MSC: Melee 是 MSC 统一体系中的近战模块，不依赖 Combat Stands；MSC: Range 是同体系的远程兄弟模块。两个模块保持独立安装，不建立未经批准的硬依赖。
 - 仅人形 Pawn 适用姿态与武器熟练度。
-- 所有姿态效果仅影响近战机制；远程战斗由其他 Mod 管理，MCS 不改变远程属性或远程疲劳。
+- 所有姿态效果仅影响近战机制；远程战斗由其他 Mod 管理，MSC: Melee 不改变远程属性或远程疲劳。
 - 不开发独立耐力系统。
 - 所有有数值的参数都必须能在游戏内 Mod Settings 调整，不允许把平衡数值硬编码为不可配置项。
 
 ### English
 - Target: RimWorld 1.7, Combat Extended required, Medieval Overhaul prioritized.
-- MCS is standalone and does not depend on Combat Stands.
+- MSC: Melee is the melee module in the unified MSC system and does not depend on Combat Stands; MSC: Range is its ranged sibling. The two modules remain independently installable and have no unapproved hard dependency.
 - Stances and weapon mastery apply only to humanlike pawns.
-- All stance effects are melee-only. Ranged combat is managed by another mod; MCS does not modify ranged stats or ranged fatigue.
+- All stance effects are melee-only. Ranged combat is managed by another mod; MSC: Melee does not modify ranged stats or ranged fatigue.
 - No separate stamina system.
 - Every numeric parameter must be adjustable in in-game Mod Settings; balance values must not be hard-coded as non-configurable constants.
 
@@ -221,7 +221,7 @@
 - 熟练度影响近战命中、攻击速度/攻击冷却，以及武器具备招架能力时的招架能力；徒手熟练度也影响徒手命中、攻击速度和招架。
 - 不直接增加武器伤害或护甲穿透。
 - 显示在 Pawn 信息卡 Skills 页面新增的武器熟练度区域；当前装备武器类别的熟练度也显示在武器信息/提示中。
-- 分类数据只存在 MCS 自己的 XML/Defs 中：显式 DefName 映射，内置原版、CE、MO 分类；其他 Mod 可通过独立兼容 XML 扩展；未识别近战武器归入“其他”；徒手是独立类别。
+- 分类数据只存在 MSC: Melee 自己的 XML/Defs 中：显式 DefName 映射，内置原版、CE、MO 分类；其他 Mod 可通过独立兼容 XML 扩展；未识别近战武器归入“其他”；徒手是独立类别。
 - 严禁向原版、CE、MO 或其他 Mod 的 Def 注入分类字段或修改其底层 Def。
 - 所有经验值、成长曲线、等级影响和 NPC 初始随机分布均可配置。
 
@@ -235,7 +235,7 @@
 - Mastery affects melee hit accuracy, attack speed/cooldown, and parry when the weapon supports parrying. Unarmed mastery affects unarmed hit accuracy, attack speed, and parry as well.
 - Mastery does not directly increase weapon damage or armor penetration.
 - Display mastery in a new Weapon Mastery section on the Pawn Skills page; show the equipped weapon category's mastery in weapon information/tooltips.
-- Classification data exists only in MCS-owned XML/Defs: explicit DefName mappings, built-in vanilla/CE/MO mappings, and separate compatibility XML for other mods. Unknown melee weapons fall back to Other; Unarmed is separate.
+- Classification data exists only in MSC: Melee-owned XML/Defs: explicit DefName mappings, built-in vanilla/CE/MO mappings, and separate compatibility XML for other mods. Unknown melee weapons fall back to Other; Unarmed is separate.
 - Never inject classification fields into or modify the underlying Defs of vanilla, CE, MO, or other mods.
 - XP values, growth curves, level effects, and NPC starting distributions are configurable.
 
@@ -264,11 +264,11 @@ All numeric values must be exposed in Mod Settings, including at minimum:
 ## 9. 存档与验收 / Saves and Acceptance
 
 ### 中文
-- 支持在现有存档中加入 MCS；Pawn 姿态、疲劳、训练器解锁和熟练度数据必须正确保存/读取。
+- 支持在现有存档中加入 MSC: Melee；Pawn 姿态、疲劳、训练器解锁和熟练度数据必须正确保存/读取。
 - 测试矩阵见 Tests/M0-ACCEPTANCE.md。
 - 只有编译、自动测试和真实游戏验证分别通过后，才能分别标记对应状态；不得用编译通过代替游戏内验收。
 
 ### English
-- MCS must be addable to existing saves. Pawn stance, fatigue, trainer unlocks, and mastery data must save/load correctly.
+- MSC: Melee must be addable to existing saves. Pawn stance, fatigue, trainer unlocks, and mastery data must save/load correctly.
 - See Tests/M0-ACCEPTANCE.md for the acceptance matrix.
 - Compilation, automated tests, and actual in-game validation must be tracked separately; compilation must never be presented as in-game acceptance.

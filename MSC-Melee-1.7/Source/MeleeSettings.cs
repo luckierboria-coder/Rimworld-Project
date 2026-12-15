@@ -3,9 +3,9 @@ using System.Globalization;
 using UnityEngine;
 using Verse;
 
-namespace MedievalCombatStances
+namespace MSC.Melee
 {
-    public sealed class MCSSettings : ModSettings
+    public sealed class MeleeSettings : ModSettings
     {
         private Dictionary<string, float> numericValues = new Dictionary<string, float>();
         private bool enableNpcAutoStance = true;
@@ -13,17 +13,17 @@ namespace MedievalCombatStances
 
         public float GetValue(string key)
         {
-            MCSSettingsCatalog.EnsureRegistered();
+            MeleeSettingsCatalog.EnsureRegistered();
             if (numericValues != null && numericValues.TryGetValue(key, out float value))
                 return value;
 
-            MCSNumericSetting definition = MCSSettingsCatalog.Get(key);
+            NumericSettingDefinition definition = MeleeSettingsCatalog.Get(key);
             return definition != null ? definition.DefaultValue : 0f;
         }
 
         public void SetValue(string key, float value)
         {
-            MCSNumericSetting definition = MCSSettingsCatalog.Get(key);
+            NumericSettingDefinition definition = MeleeSettingsCatalog.Get(key);
             if (definition == null)
                 return;
 
@@ -54,7 +54,7 @@ namespace MedievalCombatStances
                 if (numericValues == null)
                     numericValues = new Dictionary<string, float>();
 
-                foreach (MCSNumericSetting definition in MCSSettingsCatalog.All)
+                foreach (NumericSettingDefinition definition in MeleeSettingsCatalog.All)
                 {
                     if (!numericValues.ContainsKey(definition.Key))
                         numericValues[definition.Key] = definition.DefaultValue;
@@ -64,9 +64,9 @@ namespace MedievalCombatStances
 
         public void DoWindowContents(Rect inRect)
         {
-            MCSSettingsCatalog.EnsureRegistered();
+            MeleeSettingsCatalog.EnsureRegistered();
 
-            IReadOnlyList<MCSNumericSetting> entries = MCSSettingsCatalog.All;
+            IReadOnlyList<NumericSettingDefinition> entries = MeleeSettingsCatalog.All;
             float viewHeight = 52f + entries.Count * 30f;
             Rect viewRect = new Rect(0f, 0f, inRect.width - 18f, viewHeight);
 
@@ -80,7 +80,7 @@ namespace MedievalCombatStances
             y += 32f;
 
             string currentGroup = null;
-            foreach (MCSNumericSetting definition in entries)
+            foreach (NumericSettingDefinition definition in entries)
             {
                 if (currentGroup != definition.Group)
                 {

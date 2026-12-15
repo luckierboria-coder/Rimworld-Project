@@ -19,7 +19,7 @@
 | T11 | 训练器生成 | 仅稀有战斗/武器商人；每商人一种类型；指定任务类型可奖励一种；数量/概率可配置 |
 | T12 | NPC AI | 所有非玩家阵营人形 Pawn 适用；动态选择与切换；只选已解锁姿态；设置可关闭 |
 | T13 | NPC AI 性能 | 仅战斗中评估；脱战解除；无每 Tick 全地图扫描；Pawn 数增加时开销受控 |
-| T14 | 武器分类 | 11 类正确；未知武器归 Other；徒手独立；分类只存在 MCS 文件 |
+| T14 | 武器分类 | 11 类正确；未知武器归 Other；徒手独立；分类只存在 MSC: Melee 文件 |
 | T15 | 武器熟练度成长 | 命中正常经验、落空较少、成功招架少量；独立 Pawn 存档；1–10 封顶 |
 | T16 | 生成 Pawn 专精 | 所有阵营人形 Pawn 适用；偏向生成时携带武器类别；格斗技能越高主修初始等级越高 |
 | T17 | 熟练度效果 | 命中、攻击冷却、可招架武器招架正确；徒手同样生效；不增加伤害/穿甲 |
@@ -45,7 +45,7 @@
 | T11 | Trainer generation | Only rare combat/weapon traders; one type per trader; supported quests may reward one type; quantity/chance configurable |
 | T12 | NPC AI | All non-player factions' humanlike Pawns; dynamic selection/switching; unlocked stances only; can be disabled in settings |
 | T13 | NPC AI performance | Evaluates only in combat; cancels after combat; no every-tick full-map scan; bounded overhead as Pawn count grows |
-| T14 | Weapon classification | All 11 categories correct; unknown weapons fall back to Other; Unarmed separate; classification exists only in MCS files |
+| T14 | Weapon classification | All 11 categories correct; unknown weapons fall back to Other; Unarmed separate; classification exists only in MSC: Melee files |
 | T15 | Weapon mastery growth | Normal XP on hit, lower on miss, small XP on successful parry; Pawn-local save; cap at 1–10 |
 | T16 | Generated Pawn specialization | All factions' humanlike Pawns; favors generated starting weapon category; higher Melee skill yields higher primary starting level |
 | T17 | Mastery effects | Hit, attack cooldown, and parry for parry-capable weapons work; Unarmed works too; no damage/penetration increase |

@@ -1,6 +1,6 @@
-namespace MedievalCombatStances
+namespace MSC.Melee
 {
-    public sealed class MCSNumericSetting
+    public sealed class NumericSettingDefinition
     {
         public string Group { get; }
         public string Key { get; }
@@ -10,14 +10,7 @@ namespace MedievalCombatStances
         public float MaxValue { get; }
         public float Step { get; }
 
-        public MCSNumericSetting(
-            string group,
-            string key,
-            string label,
-            float defaultValue,
-            float minValue,
-            float maxValue,
-            float step)
+        public NumericSettingDefinition(string group, string key, string label, float defaultValue, float minValue, float maxValue, float step)
         {
             Group = group;
             Key = key;
