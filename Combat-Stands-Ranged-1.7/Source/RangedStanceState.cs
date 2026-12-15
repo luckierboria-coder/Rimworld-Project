@@ -5,10 +5,11 @@ namespace Allen.CombatStandsRanged
 {
     public sealed class RangedStanceState : IExposable
     {
+        private const float TicksPerInGameHour = 2500f;
+
         private int pawnId = -1;
         private string activeStanceDefName;
         private float fatigue;
-        private float recoveryPerTick;
         private int lastUpdatedTick = -1;
 
         public int PawnId => pawnId;
@@ -24,14 +25,17 @@ namespace Allen.CombatStandsRanged
             this.pawnId = pawnId;
         }
 
-        public void Advance(int currentTick, RangedStanceDef activeDef)
+        public void Advance(int currentTick, RangedStanceDef activeDef, CombatStandsRangedSettings settings)
         {
+            float maximum = settings?.MaximumFatigue ?? 100f;
+            fatigue = Math.Max(0f, Math.Min(fatigue, maximum));
+
             if (lastUpdatedTick < 0 || currentTick < lastUpdatedTick)
             {
                 lastUpdatedTick = currentTick;
-                if (activeDef != null)
+                if (activeDef != null && fatigue >= maximum)
                 {
-                    recoveryPerTick = Math.Max(0f, activeDef.recoveryPerTick);
+                    activeStanceDefName = null;
                 }
                 return;
             }
@@ -42,15 +46,23 @@ namespace Allen.CombatStandsRanged
                 return;
             }
 
-            if (activeDef != null)
+            if (activeDef != null && !string.IsNullOrEmpty(activeStanceDefName))
             {
-                float gain = Math.Max(0f, activeDef.fatiguePerTick) * elapsedTicks;
-                fatigue = Math.Min(100f, fatigue + gain);
-                recoveryPerTick = Math.Max(0f, activeDef.recoveryPerTick);
+                float baseGain = settings?.FatigueGainPerHour ?? 5f;
+                float multiplier = settings?.GetMultiplier(activeDef) ?? activeDef.defaultFatigueMultiplier;
+                float gain = baseGain * Math.Max(0f, multiplier) * elapsedTicks / TicksPerInGameHour;
+                fatigue = Math.Min(maximum, fatigue + gain);
+
+                // MCS rule (provisional): reaching the cap automatically ends the active stance.
+                if (fatigue >= maximum)
+                {
+                    activeStanceDefName = null;
+                }
             }
             else
             {
-                float recovery = recoveryPerTick * elapsedTicks;
+                float recoveryPerHour = settings?.FatigueRecoveryPerHour ?? 10f;
+                float recovery = recoveryPerHour * elapsedTicks / TicksPerInGameHour;
                 fatigue = Math.Max(0f, fatigue - recovery);
             }
 
@@ -65,7 +77,6 @@ namespace Allen.CombatStandsRanged
             }
 
             activeStanceDefName = stance.defName;
-            recoveryPerTick = Math.Max(0f, stance.recoveryPerTick);
             lastUpdatedTick = currentTick;
         }
 
@@ -80,7 +91,6 @@ namespace Allen.CombatStandsRanged
             Scribe_Values.Look(ref pawnId, "pawnId", -1);
             Scribe_Values.Look(ref activeStanceDefName, "activeStanceDefName");
             Scribe_Values.Look(ref fatigue, "fatigue", 0f);
-            Scribe_Values.Look(ref recoveryPerTick, "recoveryPerTick", 0f);
             Scribe_Values.Look(ref lastUpdatedTick, "lastUpdatedTick", -1);
         }
     }

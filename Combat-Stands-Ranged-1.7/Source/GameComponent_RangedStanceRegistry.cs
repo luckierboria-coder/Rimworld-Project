@@ -55,7 +55,7 @@ namespace Allen.CombatStandsRanged
                 state.Deactivate(currentTick);
             }
 
-            state.Advance(currentTick, activeDef);
+            state.Advance(currentTick, activeDef, CombatStandsRangedMod.CurrentSettings);
             return state;
         }
 
@@ -83,13 +83,28 @@ namespace Allen.CombatStandsRanged
             }
 
             RangedStanceState state = GetState(pawn);
-            if (state == null || state.Fatigue >= 100f)
+            if (state == null)
             {
-                reason = "Pawn is too fatigued to activate a stance.";
+                reason = "Ranged stance state is unavailable.";
                 return false;
             }
 
-            // A single DefName is stored, so selecting a new stance replaces the previous one.
+            // Selecting the already active stance is a no-op, not a new activation.
+            if (state.ActiveStanceDefName == stance.defName)
+            {
+                return true;
+            }
+
+            CombatStandsRangedSettings settings = CombatStandsRangedMod.CurrentSettings;
+            float blockThreshold = settings?.ActivationBlockThreshold ?? 75f;
+            if (state.Fatigue >= blockThreshold)
+            {
+                reason = "Fatigue is too high to activate or switch to a new stance.";
+                return false;
+            }
+
+            // No cooldown: below the fatigue threshold, a Pawn may switch immediately.
+            // A single active DefName guarantees stance exclusivity.
             state.Activate(stance, Find.TickManager.TicksGame);
             return true;
         }

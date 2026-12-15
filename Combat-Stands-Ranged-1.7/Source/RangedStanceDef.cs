@@ -5,7 +5,8 @@ namespace Allen.CombatStandsRanged
     public sealed class RangedStanceDef : Def
     {
         public int requiredShootingLevel;
-        public float fatiguePerTick;
-        public float recoveryPerTick;
+
+        // Default per-stance multiplier. Players can override it in Mod Settings.
+        public float defaultFatigueMultiplier = 1f;
     }
 }

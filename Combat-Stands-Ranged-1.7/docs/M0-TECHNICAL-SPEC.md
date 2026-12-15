@@ -11,49 +11,92 @@
 - 不依赖 Combat Stands 原 Mod 的代码；只借鉴姿态成长、互斥和疲劳理念。
 - M0 只实现框架，不改变实际射击结果。
 
-### English
+## 2. 运行时职责 / Runtime ownership
 
-- Target: RimWorld 1.7; primary environment CE + MO.
-- CE is required; MO is a priority compatibility target but not a hard dependency.
-- Harmony is required.
-- CE Tactical Actions is an optional coexistence target. This mod does not implement its crouching, prone, crawling or cover actions.
-- No code dependency on the original Combat Stands mod; only its stance progression, exclusivity and fatigue concepts are adopted.
-- M0 implements the framework only and does not change actual shooting outcomes.
-
-## 2. Runtime ownership / 运行时职责
-
-| System | Responsibility |
+| 系统 | 职责 |
 | --- | --- |
-| Combat Extended | Projectile simulation, hit resolution, ammunition, reload, penetration, damage, native aim/fire modes |
-| Combat Stands: Ranged | Stance selection/state, skill unlock, mutual exclusion, fatigue |
-| Medieval Overhaul | Weapon content; no hardcoded weapon names |
-| CE Tactical Actions | Optional tactical movement/posture actions |
+| Combat Extended | 弹道、命中、弹药、装填、穿甲、伤害及原生瞄准/射击模式 |
+| Combat Stands: Ranged | 姿态状态、技能解锁、互斥、MCS 同款疲劳规则 |
+| Medieval Overhaul | 武器内容；不硬编码武器 DefName |
+| CE Tactical Actions | 可选的战术移动/姿态动作 |
 
-## 3. M0 state model / M0 状态模型
+## 3. 疲劳系统：复用 MCS 规则 / Fatigue system: reuse MCS rules
 
 ### 中文
 
-- RangedStanceDef：数据驱动的姿态定义，包含射击技能门槛、疲劳增长速率和恢复速率。
-- RangedStanceState：每个 Pawn 的当前姿态 DefName、疲劳值、恢复速率和最后更新时间。
-- GameComponent_RangedStanceRegistry：统一保存 Pawn 状态，使用 Scribe 持久化。
-- 一个 Pawn 只有一个 ActiveStanceDefName，切换姿态即替换旧姿态，天然保证互斥。
-- 射击技能决定是否满足解锁门槛；M0 不引入独立武器熟练度。
-- 疲劳范围为 0–100。姿态激活时按 Def 配置增长；退出后按保存的恢复速率下降。
-- 使用惰性时间结算：Pawn 状态被读取或修改时，根据 TicksGame - LastUpdatedTick 结算疲劳，不对全地图 Pawn 做逐 Tick 扫描。
-- M0 暂无姿态 Def、玩家 Gizmo、射击属性修正或 NPC 决策；这些在后续阶段实现。
+本 Mod 直接采用隔壁 MCS 已确定的疲劳规则，不另造“战斗体力”资源，也不依赖 MCS Mod 在运行时提供程序集。
+
+- 每个 Pawn 独立拥有 0–100 疲劳值。
+- 只要维持任意一种姿态，疲劳就随时间增长。
+- 每种姿态有独立的疲劳增长倍率；默认倍率为 1.0，可在 Mod Settings 中逐项调整。
+- 不维持任何姿态时，疲劳随时间恢复。
+- 疲劳达到/超过阻断阈值时，禁止启动或切换到新的姿态。
+- 不设置姿态切换冷却；低于阻断阈值且满足其他条件时可立即切换。
+- 暂按 MCS 讨论中的方案 A：疲劳达到上限时自动解除当前姿态。该规则仍标记为暂定，后续可按用户决定调整。
+- 疲劳只限制姿态系统，不直接削弱 Pawn 的基础射击能力、近战能力或 CE 的底层计算。
+- 所有数值都可在 Mod Settings 调整：基础增长速率、恢复速率、阻断阈值、疲劳上限，以及每种姿态的增长倍率。
+- 采用惰性时间结算，按游戏 Tick 差值换算游戏小时；不对全地图 Pawn 逐 Tick 扫描。
+
+**当前暂定默认值（非 MCS 已确认原始数值）：**
+
+| 参数 | 初始值 |
+| --- | ---: |
+| 疲劳增长 | 5 点 / 游戏小时 |
+| 无姿态时恢复 | 10 点 / 游戏小时 |
+| 新姿态阻断阈值 | 75 |
+| 疲劳上限 | 100 |
+| 每姿态增长倍率 | 1.0x |
+
+由于当前可检索的 MCS 项目资料没有提供其数值默认值，这些只是本 Mod 的可调初始值，不宣称与 MCS 的原始数值完全一致。
 
 ### English
 
-- RangedStanceDef: data-driven stance definition containing the Shooting-skill threshold, fatigue accumulation rate and recovery rate.
-- RangedStanceState: per-Pawn active stance DefName, fatigue, recovery rate and last-update tick.
-- GameComponent_RangedStanceRegistry: central Pawn-state registry persisted through Scribe.
-- A Pawn stores only one ActiveStanceDefName; selecting another stance replaces the previous one and guarantees exclusivity.
-- Shooting skill gates unlocks; independent weapon proficiency is not introduced in M0.
-- Fatigue ranges from 0–100. It accumulates at the active Def's configured rate and recovers at the stored recovery rate after the stance is cleared.
-- Time is accounted lazily: fatigue is calculated from TicksGame - LastUpdatedTick when a Pawn state is read or changed. No per-tick scan of every Pawn on the map is required.
-- M0 has no stance Defs, player Gizmos, shooting-stat modifiers or NPC decisions yet; those are later-phase work.
+This mod adopts the established MCS fatigue rules. It does not create a separate stamina resource and does not require the MCS mod assembly at runtime.
 
-## 4. CE API probe / CE 接口探针
+- Each Pawn has an independent fatigue value from 0 to 100.
+- Maintaining any stance increases fatigue over time.
+- Each stance has its own fatigue accumulation multiplier, adjustable individually in Mod Settings; the initial default is 1.0x.
+- Fatigue recovers over time whenever no stance is maintained.
+- At or above the activation-block threshold, a Pawn cannot activate or switch to a new stance.
+- There is no stance-switch cooldown. A Pawn may switch immediately whenever fatigue is below the threshold and other conditions are met.
+- Provisional MCS option A: reaching the fatigue cap automatically cancels the active stance. This remains provisional and can be changed later at the user's direction.
+- Fatigue only constrains the stance system. It does not directly weaken baseline shooting, melee ability or CE's underlying calculations.
+- All numeric values are adjustable in Mod Settings: base accumulation rate, recovery rate, activation-block threshold, fatigue cap and each stance's accumulation multiplier.
+- Time is accounted lazily from game-tick deltas converted to in-game hours; no per-tick scan of all map Pawns is performed.
+
+**Current provisional defaults (not verified as MCS's original numeric defaults):**
+
+| Setting | Initial value |
+| --- | ---: |
+| Fatigue gain | 5 points / in-game hour |
+| Recovery while no stance is active | 10 points / in-game hour |
+| New-stance activation block threshold | 75 |
+| Fatigue cap | 100 |
+| Per-stance accumulation multiplier | 1.0x |
+
+The MCS numeric defaults were not present in the retrievable project material. These are adjustable initial values for this mod and are not claimed to be exact copies of MCS's original numbers.
+
+## 4. 姿态状态模型 / Stance state model
+
+### 中文
+
+- RangedStanceDef：姿态定义，包含 Shooting 技能门槛和默认疲劳倍率。
+- RangedStanceState：每个 Pawn 的当前姿态 DefName、疲劳值和最后更新时间。
+- GameComponent_RangedStanceRegistry：统一保存 Pawn 状态，使用 Scribe 持久化。
+- 一个 Pawn 同时只能维持一种姿态；新姿态替换旧姿态。
+- Shooting 技能决定是否满足解锁门槛；不引入独立武器熟练度。
+- 玩家主动选择姿态；NPC 自主选择留待后续阶段。
+
+### English
+
+- RangedStanceDef contains the Shooting-skill requirement and default fatigue multiplier.
+- RangedStanceState stores each Pawn's active stance DefName, fatigue and last-update tick.
+- GameComponent_RangedStanceRegistry stores Pawn states and persists them through Scribe.
+- A Pawn can maintain only one stance at a time; selecting another stance replaces the previous one.
+- Shooting skill controls unlocks; no separate weapon-proficiency system is introduced.
+- Players select stances manually; autonomous NPC selection is deferred to a later phase.
+
+## 5. CE API probe / CE 接口探针
 
 ### 中文
 
@@ -83,9 +126,9 @@ Source locations reviewed:
 
 M1 should first validate a StatPart integration on Pawn-side AimingAccuracy to modify stance-based aiming stability. Do not alter projectile simulation, penetration, damage or ShotSpread; do not take over CE Aim Mode / Fire Mode.
 
-**Limitation:** This is a probe of public upstream source, not validation against the user's local CE DLL or actual game runtime. Before implementation, confirm method signatures and load order against the user's installed CE version.
+**Limitation:** This is a probe of public upstream source, not validation against the user's local CE DLL or actual game runtime. Before implementation, confirm method signatures and load order against the user's installed CE build.
 
-## 5. MO compatibility / MO 兼容
+## 6. MO compatibility / MO 兼容
 
 ### 中文
 
@@ -103,7 +146,7 @@ M1 should first validate a StatPart integration on Pawn-side AimingAccuracy to m
 - Unconfigured third-party ranged weapons must safely fall back without changing CE behavior.
 - MO-specific configuration must live in optional patches and be based on actual loaded MO Defs.
 
-## 6. M0 acceptance / M0 验收
+## 7. M0 验收 / M0 acceptance
 
 ### 中文
 
@@ -112,9 +155,11 @@ M1 should first validate a StatPart integration on Pawn-side AimingAccuracy to m
 3. Pawn 状态能通过 Scribe 保存和恢复。
 4. 一个 Pawn 同时只能有一个激活姿态。
 5. 射击技能不足时不能激活对应姿态。
-6. 疲劳可惰性增长和恢复，且不需要逐 Tick 扫描全地图 Pawn。
-7. 没有姿态激活时，不改变 CE 射击计算。
-8. 通过编译不代表游戏内验收；需另行记录真实运行测试。
+6. 疲劳在维持姿态时增长、无姿态时恢复。
+7. 阈值阻止新姿态；无冷却；达到上限自动解除姿态（暂定）。
+8. 所有疲劳数值及各姿态倍率均可在 Mod Settings 调整。
+9. 无姿态激活时，不改变 CE 射击计算。
+10. 通过编译不代表游戏内验收；需另行记录真实运行测试。
 
 ### English
 
@@ -123,6 +168,8 @@ M1 should first validate a StatPart integration on Pawn-side AimingAccuracy to m
 3. Pawn state survives Scribe save/load.
 4. A Pawn can have only one active stance.
 5. A Pawn below the required Shooting level cannot activate the stance.
-6. Fatigue accumulation and recovery are lazy and require no per-tick map-wide Pawn scan.
-7. With no stance active, CE shooting calculations remain unchanged.
-8. Compilation is not in-game acceptance; runtime testing must be recorded separately.
+6. Fatigue rises while maintaining a stance and recovers while no stance is active.
+7. The threshold blocks new stances; there is no cooldown; reaching the cap cancels the active stance (provisional).
+8. All fatigue values and per-stance multipliers are adjustable in Mod Settings.
+9. With no stance active, CE shooting calculations remain unchanged.
+10. Compilation is not in-game acceptance; runtime testing must be recorded separately.
