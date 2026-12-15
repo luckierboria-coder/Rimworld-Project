@@ -10,7 +10,29 @@ namespace MSC.Melee
     internal static class MeleeHarmonyPatches
     {
         [ThreadStatic] private static Pawn activeTryCastCaster;
+        [ThreadStatic] private static bool activeTryCastWasMaster;
         [ThreadStatic] private static Pawn activeRiposter;
+        [ThreadStatic] private static bool activeRiposterWasMaster;
+
+        private struct TryCastState
+        {
+            public Pawn previousCaster;
+            public bool previousWasMaster;
+        }
+
+        private struct RiposteState
+        {
+            public Pawn previousRiposter;
+            public bool previousWasMaster;
+        }
+
+        private struct PawnTakeDamageState
+        {
+            public bool wasDowned;
+            public bool wasDead;
+            public Pawn meleeAttacker;
+            public bool attackerWasMaster;
+        }
 
         public static void Install(Harmony harmony, Type ceMeleeVerb)
         {
@@ -19,7 +41,8 @@ namespace MSC.Melee
             {
                 harmony.Patch(tryCastShot,
                     prefix: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(TryCastShotPrefix)),
-                    finalizer: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(TryCastShotFinalizer)));
+                    finalizer: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(TryCastShotFinalizer)),
+                    postfix: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(TryCastShotPostfix)));
             }
             else
             {
@@ -56,9 +79,15 @@ namespace MSC.Melee
 
             MethodInfo takeDamage = AccessTools.Method(typeof(Pawn), nameof(Pawn.TakeDamage), new[] { typeof(DamageInfo) });
             if (takeDamage != null)
-                harmony.Patch(takeDamage, prefix: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(TakeDamagePrefix)));
+            {
+                harmony.Patch(takeDamage,
+                    prefix: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(TakeDamagePrefix)),
+                    postfix: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(TakeDamagePostfix)));
+            }
             else
-                Log.Warning("[MSC: Melee] Pawn.TakeDamage(DamageInfo) was not found; stance riposte damage modifiers were not installed.");
+            {
+                Log.Warning("[MSC: Melee] Pawn.TakeDamage(DamageInfo) was not found; riposte damage and Master event hooks were not installed.");
+            }
 
             MethodInfo pawnGetGizmos = AccessTools.Method(typeof(Pawn), nameof(Pawn.GetGizmos));
             if (pawnGetGizmos != null)
@@ -67,11 +96,18 @@ namespace MSC.Melee
                 Log.Warning("[MSC: Melee] Pawn.GetGizmos was not found; stance Gizmos were not installed.");
         }
 
-        public static void TryCastShotPrefix(Verb __instance, out Pawn __state)
+        public static void TryCastShotPrefix(Verb __instance, out TryCastState __state)
         {
-            __state = activeTryCastCaster;
+            __state = new TryCastState
+            {
+                previousCaster = activeTryCastCaster,
+                previousWasMaster = activeTryCastWasMaster
+            };
+
             Pawn caster = __instance?.CasterPawn;
             activeTryCastCaster = caster;
+            activeTryCastWasMaster = caster != null &&
+                MeleeGameComponent.Instance?.GetStance(caster) == MeleeStance.Master;
 
             if (caster == null || (caster.stances != null && caster.stances.FullBodyBusy))
                 return;
@@ -79,26 +115,54 @@ namespace MSC.Melee
             MeleeGameComponent.Instance?.AddAttackFatigue(caster);
         }
 
-        public static Exception TryCastShotFinalizer(Pawn __state, Exception __exception)
+        public static void TryCastShotPostfix(bool __result, TryCastState __state)
         {
-            activeTryCastCaster = __state;
+            if (!__result && activeTryCastCaster != null &&
+                !(activeTryCastCaster.stances != null && activeTryCastCaster.stances.FullBodyBusy))
+            {
+                // A false result after a valid TryCastShot is a miss, dodge, or parry.
+                // The attacking weapon still receives the lower miss XP; a successful parry
+                // independently grants XP to the defender in DoParryPrefix.
+                MeleeWeaponMastery.RecordMiss(activeTryCastCaster);
+            }
+        }
+
+        public static Exception TryCastShotFinalizer(TryCastState __state, Exception __exception)
+        {
+            activeTryCastCaster = __state.previousCaster;
+            activeTryCastWasMaster = __state.previousWasMaster;
             return __exception;
         }
 
         public static void ApplyMeleeDamagePostfix(Verb __instance, LocalTargetInfo target)
         {
+            Pawn attacker = __instance?.CasterPawn;
+            if (attacker != null)
+                MeleeWeaponMastery.RecordHit(attacker);
+
             Pawn targetPawn = target.Thing as Pawn;
             if (targetPawn != null)
                 MeleeGameComponent.Instance?.AddReceivedHitFatigue(targetPawn);
         }
 
-        public static void DoParryPrefix(Verb __instance, Pawn defender, bool isRiposte, out Pawn __state)
+        public static void DoParryPrefix(Verb __instance, Pawn defender, Thing parryThing, bool isRiposte, out RiposteState __state)
         {
-            __state = activeRiposter;
-            if (!isRiposte || defender == null)
+            __state = new RiposteState
+            {
+                previousRiposter = activeRiposter,
+                previousWasMaster = activeRiposterWasMaster
+            };
+
+            if (defender == null)
+                return;
+
+            MeleeWeaponMastery.RecordParry(defender, parryThing);
+
+            if (!isRiposte)
                 return;
 
             activeRiposter = defender;
+            activeRiposterWasMaster = MeleeGameComponent.Instance?.GetStance(defender) == MeleeStance.Master;
             MeleeGameComponent.Instance?.AddAttackFatigue(defender);
         }
 
@@ -110,12 +174,16 @@ namespace MSC.Melee
             // CE shield-bash ripostes call caster.TakeDamage directly and bypass ApplyMeleeDamageToTarget.
             Pawn originalAttacker = __instance?.CasterPawn;
             if (originalAttacker != null)
+            {
                 MeleeGameComponent.Instance?.AddReceivedHitFatigue(originalAttacker);
+                MeleeWeaponMastery.RecordHit(defender);
+            }
         }
 
-        public static Exception DoParryFinalizer(Pawn __state, Exception __exception)
+        public static Exception DoParryFinalizer(RiposteState __state, Exception __exception)
         {
-            activeRiposter = __state;
+            activeRiposter = __state.previousRiposter;
+            activeRiposterWasMaster = __state.previousWasMaster;
             return __exception;
         }
 
@@ -132,14 +200,49 @@ namespace MSC.Melee
                 baseChance *= Setting("Stance.Skirmish.CounterFactor", 0.80f);
         }
 
-        public static void TakeDamagePrefix(Pawn __instance, ref DamageInfo dinfo)
+        public static void TakeDamagePrefix(Pawn __instance, ref DamageInfo dinfo, out PawnTakeDamageState __state)
         {
-            if (activeRiposter == null || __instance == null || dinfo.Instigator != activeRiposter)
+            Pawn meleeAttacker = null;
+            bool attackerWasMaster = false;
+
+            if (activeRiposter != null && dinfo.Instigator == activeRiposter)
+            {
+                meleeAttacker = activeRiposter;
+                attackerWasMaster = activeRiposterWasMaster;
+
+                float factor = MeleeGameComponent.Instance?.GetRiposteDamageFactor(activeRiposter) ?? 1f;
+                if (factor != 1f)
+                    dinfo.SetAmount(dinfo.Amount * factor);
+            }
+            else if (activeTryCastCaster != null && dinfo.Instigator == activeTryCastCaster)
+            {
+                meleeAttacker = activeTryCastCaster;
+                attackerWasMaster = activeTryCastWasMaster;
+            }
+
+            __state = new PawnTakeDamageState
+            {
+                wasDowned = __instance != null && __instance.Downed,
+                wasDead = __instance != null && __instance.Dead,
+                meleeAttacker = meleeAttacker,
+                attackerWasMaster = attackerWasMaster
+            };
+        }
+
+        public static void TakeDamagePostfix(Pawn __instance, PawnTakeDamageState __state)
+        {
+            if (__instance == null || __state.meleeAttacker == null || !__state.attackerWasMaster)
                 return;
 
-            float factor = MeleeGameComponent.Instance?.GetRiposteDamageFactor(activeRiposter) ?? 1f;
-            if (factor != 1f)
-                dinfo.SetAmount(dinfo.Amount * factor);
+            MeleeGameComponent component = MeleeGameComponent.Instance;
+            if (component == null)
+                return;
+
+            if (!__state.wasDowned && __instance.Downed)
+                component.RecoverMasterEventFatigue(__state.meleeAttacker, false);
+
+            if (!__state.wasDead && __instance.Dead)
+                component.RecoverMasterEventFatigue(__state.meleeAttacker, true);
         }
 
         public static void PawnGetGizmosPostfix(Pawn __instance, ref IEnumerable<Gizmo> __result)

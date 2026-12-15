@@ -70,10 +70,12 @@ namespace MSC.Melee
             AddEventFatigue(pawn, "Fatigue.ReceivedMeleeHitBase");
         }
 
+        // Caller must snapshot that the source Pawn was in Master when the melee action began.
+        // This intentionally does not require the stance to remain active after the attack's fatigue event.
         public void RecoverMasterEventFatigue(Pawn pawn, bool killEvent)
         {
             PawnMeleeState state = GetState(pawn);
-            if (state == null || state.stance != MeleeStance.Master)
+            if (state == null)
                 return;
 
             string key = killEvent ? "Fatigue.Master.KillRecoveryPercent" : "Fatigue.Master.DownedRecoveryPercent";
