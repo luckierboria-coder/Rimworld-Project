@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Reflection;
+using System.Reflection;
 using System.Reflection.Emit;
 using HarmonyLib;
 using RimWorld;
@@ -12,18 +13,20 @@ namespace MSC.Melee
     {
         private const float SummaryHeight = 180f;
         private static readonly HashSet<ITab_Pawn_Character> extendedTabs = new HashSet<ITab_Pawn_Character>();
+        private static readonly FieldInfo sizeField = AccessTools.Field(typeof(InspectTabBase), "size");
+        private static readonly MethodInfo pawnGetter = AccessTools.Method(typeof(ITab_Pawn_Character), "get_PawnToShowInfoAbout");
 
         public static void Install(Harmony harmony)
         {
             MethodInfo updateSize = AccessTools.Method(typeof(ITab_Pawn_Character), "UpdateSize");
-            if (updateSize != null)
+            if (updateSize != null && sizeField != null && pawnGetter != null)
             {
                 harmony.Patch(updateSize,
                     prefix: new HarmonyMethod(typeof(MeleeMasteryTabPatches), nameof(UpdateSizePrefix)),
                     postfix: new HarmonyMethod(typeof(MeleeMasteryTabPatches), nameof(UpdateSizePostfix)));
             }
             else
-                Log.Warning("[MSC: Melee] ITab_Pawn_Character.UpdateSize was not found; Skills-page mastery panel is disabled.");
+                Log.Warning("[MSC: Melee] Character tab size/Pawn accessors were not found; Skills-page mastery panel height extension is disabled.");
 
             MethodInfo fillTab = AccessTools.Method(typeof(ITab_Pawn_Character), "FillTab");
             if (fillTab != null)
@@ -40,17 +43,23 @@ namespace MSC.Melee
 
         public static void UpdateSizePrefix(ITab_Pawn_Character __instance)
         {
-            if (__instance != null && extendedTabs.Remove(__instance))
-                __instance.size = new Vector2(__instance.size.x, Mathf.Max(0f, __instance.size.y - SummaryHeight));
+            if (__instance != null && extendedTabs.Remove(__instance) && sizeField != null)
+            {
+                Vector2 size = (Vector2)sizeField.GetValue(__instance);
+                size.y = Mathf.Max(0f, size.y - SummaryHeight);
+                sizeField.SetValue(__instance, size);
+            }
         }
 
         public static void UpdateSizePostfix(ITab_Pawn_Character __instance)
         {
-            Pawn pawn = __instance?.PawnToShowInfoAbout;
-            if (pawn == null || pawn.RaceProps == null || !pawn.RaceProps.Humanlike)
+            Pawn pawn = __instance == null || pawnGetter == null ? null : pawnGetter.Invoke(__instance, null) as Pawn;
+            if (pawn == null || pawn.RaceProps == null || !pawn.RaceProps.Humanlike || sizeField == null)
                 return;
 
-            __instance.size = new Vector2(__instance.size.x, __instance.size.y + SummaryHeight);
+            Vector2 size = (Vector2)sizeField.GetValue(__instance);
+            size.y += SummaryHeight;
+            sizeField.SetValue(__instance, size);
             extendedTabs.Add(__instance);
         }
 
