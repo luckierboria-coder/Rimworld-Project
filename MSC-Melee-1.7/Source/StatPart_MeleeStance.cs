@@ -68,7 +68,7 @@ namespace MSC.Melee
 
                 case "MoveSpeed":
                     factor = MoveSpeedFactor(stance);
-                    if (factor != 1f) val *= factor;
+                    if (factor != 1f) val *= 1f + (factor - 1f) * fit;
                     break;
             }
         }
