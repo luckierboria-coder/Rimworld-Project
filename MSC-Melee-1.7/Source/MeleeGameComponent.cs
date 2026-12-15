@@ -34,6 +34,25 @@ namespace MSC.Melee
             return created;
         }
 
+        public MeleeStance GetStance(Pawn pawn)
+        {
+            return GetState(pawn)?.stance ?? MeleeStance.None;
+        }
+
+        public float GetRiposteDamageFactor(Pawn riposter)
+        {
+            MeleeStance stance = GetStance(riposter);
+            switch (stance)
+            {
+                case MeleeStance.Counter:
+                    return Setting("Stance.Counter.RiposteDamageFactor", 1.15f);
+                case MeleeStance.Skirmish:
+                    return Setting("Stance.Skirmish.CounterFactor", 0.80f);
+                default:
+                    return 1f;
+            }
+        }
+
         public void GrantPermanentUnlock(Pawn pawn, MeleeStance stance)
         {
             GetState(pawn, true)?.GrantPermanentUnlock(stance);
