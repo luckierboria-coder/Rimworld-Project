@@ -198,10 +198,14 @@ namespace MSC.Melee
                 return;
 
             MeleeStance stance = MeleeGameComponent.Instance?.GetStance(attacker) ?? MeleeStance.None;
+            float fit = MeleeWeaponMastery.GetWeaponFitCoefficient(attacker, stance);
             if (stance == MeleeStance.Counter)
-                baseChance += Setting("Stance.Counter.RiposteChanceOffset", 0.10f);
+                baseChance += Setting("Stance.Counter.RiposteChanceOffset", 0.10f) * fit;
             else if (stance == MeleeStance.Skirmish)
-                baseChance *= Setting("Stance.Skirmish.CounterFactor", 0.80f);
+            {
+                float factor = Setting("Stance.Skirmish.CounterFactor", 0.80f);
+                baseChance *= 1f + (factor - 1f) * fit;
+            }
         }
 
         public static void TakeDamagePrefix(Pawn __instance, ref DamageInfo dinfo, out PawnTakeDamageState __state)
