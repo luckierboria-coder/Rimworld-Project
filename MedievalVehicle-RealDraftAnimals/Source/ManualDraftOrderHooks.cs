@@ -17,8 +17,8 @@ namespace MedievalVehicleDraftAnimals;
 internal static class ManualDraftOrderHooks
 {
     internal static MethodInfo Target() =>
-        AccessTools.Method(typeof(FloatMenuMakerMap), nameof(FloatMenuMakerMap.AddHumanlikeOrders),
-            new[] { typeof(Vector3), typeof(Pawn), typeof(List<FloatMenuOption>), typeof(bool) });
+        AccessTools.Method(typeof(FloatMenuMakerMap), "AddHumanlikeOrders",
+            new[] { typeof(Vector3), typeof(Pawn), typeof(List<FloatMenuOption>) });
 
     internal static void AddHumanlikeOrdersPostfix(
         Vector3 __0, Pawn __1, List<FloatMenuOption> __2)
