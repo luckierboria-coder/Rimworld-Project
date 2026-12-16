@@ -55,7 +55,7 @@ namespace MSC.Melee
                 {
                     defaultLabel = label,
                     defaultDesc = description,
-                    icon = StanceUI.Icon,
+                    icon = StanceUI.IconFor(key),
                     action = delegate
                     {
                         if (!MeleeStanceController.TryToggle(pawn, capturedStance, out string reason))

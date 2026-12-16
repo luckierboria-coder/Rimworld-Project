@@ -26,7 +26,7 @@ namespace MSC.Range
                 {
                     defaultLabel = "MSC_UI_Range".Translate() + ": " + def.LabelCap + (on ? (string)"MSC_UI_On".Translate() : ""),
                     defaultDesc = StanceUI.Description(def.defName, stamina, maximum, on),
-                    icon = StanceUI.Icon,
+                    icon = StanceUI.IconFor(def.defName),
                     action = () => {
                         if (registry.GetActiveStance(pawn) == captured) registry.ClearStance(pawn);
                         else if (!registry.TrySetStance(pawn, captured, out string reason))

@@ -129,3 +129,7 @@ Runtime log from 1.7.4985 rev1269 confirms no repeated MSC constructor or TakeDa
 New transient marker displays current melee/ranged stance, numeric contributions, weapon fit and stamina multiplier, without actual Hediff stat modifiers. Save-time filter omits the derived marker, restores original list in finalizer, and does not enable marker if hook install fails. Existing staggered scheduler recreates active markers after loading. Preparation button requires pause, confirmation, backup and new save; marks current Game disabled, removes own GameComponents, removes known markers, clears projectile credits and prevents subsequent new MSC state. Actual save round trip and CE/Hediff interactions require runtime test. No balance change in code defaults.
 
 - Follow-up: move generic stance marker mutations out of stat/health callbacks via per-game event queue and flush in existing game component tick, keeping player gizmo feedback immediate. Native health hover uses TipStringExtra. Cleanup failure UI remains explicit; no persistent game reference in uninstall latch. Display riposte offset only if CE transpiler matched. 
+
+
+## 2026-12-16 — Native stance Gizmo icons
+Assign all ten stance buttons to existing MO/CE/vanilla resources with per-key lazy cache and native fallback. No new textures or dependencies; mobility/master symbols intentionally shared across melee/ranged. Asset paths/Def names checked against upstream, actual in-game render pending.
