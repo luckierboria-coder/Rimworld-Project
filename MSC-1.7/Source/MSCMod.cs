@@ -128,7 +128,7 @@ namespace MSC
             l.GapLine();
             if (Current.Game != null && !SafeUninstall.Prepared && l.ButtonText("MSC_Uninstall_Button".Translate()))
                 Find.WindowStack.Add(Dialog_MessageBox.CreateConfirmation("MSC_Uninstall_Confirm".Translate(), SafeUninstall.Prepare, true));
-            if (SafeUninstall.Prepared) l.Label("MSC_Uninstall_Done".Translate());
+            if (SafeUninstall.Prepared) l.Label((SafeUninstall.Failed ? "MSC_Uninstall_Failed" : "MSC_Uninstall_Done").Translate());
             l.End();
             Widgets.EndScrollView();
         }

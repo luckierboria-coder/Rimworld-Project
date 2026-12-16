@@ -11,8 +11,10 @@ namespace MSC.Core
     {
         // Deliberately session/game-local. Preparing is irreversible in this
         // running game; reopening a pre-cleanup backup restores original data.
-        private static Game preparedGame;
-        internal static bool Prepared => preparedGame != null && preparedGame == Current.Game;
+        private static WeakReference<Game> preparedGame;
+        private static bool failed;
+        internal static bool Prepared => preparedGame != null && preparedGame.TryGetTarget(out var game) && game == Current.Game;
+        internal static bool Failed => Prepared && failed;
         internal static void Prepare()
         {
             var game = Current.Game;
@@ -22,8 +24,10 @@ namespace MSC.Core
             {
                 // Capture and purge all vanilla known pawn locations. The save
                 // filter independently excludes markers in mod-owned containers.
-                preparedGame = game;
-                foreach (var pawn in PawnsFinder.All_AliveOrDead) StanceHealthMarker.Remove(pawn);
+                preparedGame = new WeakReference<Game>(game);
+                failed = false;
+                StanceHealthMarker.ClearPending();
+                foreach (var pawn in new System.Collections.Generic.List<Pawn>(PawnsFinder.All_AliveOrDead)) StanceHealthMarker.Remove(pawn);
                 RangeCombatHooks.ClearLaunchCredits();
                 game.components.RemoveAll(c => c is StaminaGameComponent || c is MeleeGameComponent ||
                     c is GameComponent_RangedStanceRegistry);
@@ -32,6 +36,7 @@ namespace MSC.Core
             }
             catch (Exception e)
             {
+                failed = true;
                 Log.Error("[MSC] Safe uninstall failed; do not save this session. Reload backup: " + e);
                 Messages.Message("MSC_Uninstall_Failed".Translate(), MessageTypeDefOf.RejectInput, false);
             }

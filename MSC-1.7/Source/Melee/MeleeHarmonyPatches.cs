@@ -272,6 +272,7 @@ namespace MSC.Melee
         // CE computes one deflectChance local, then uses it for two distinct rolls:
         // first damage deflection, then riposte. Preserve the first roll and patch
         // only the second. Require a unique verified IL pattern; never guess.
+        internal static bool RiposteRollBound { get; private set; }
         public static IEnumerable<CodeInstruction> MeleeRollTranspiler(IEnumerable<CodeInstruction> instructions)
         {
             var code = new List<CodeInstruction>(ShieldEligibilityTranspiler(instructions));
@@ -313,6 +314,7 @@ namespace MSC.Melee
             call.labels.AddRange(code[match].labels);
             code[match].labels.Clear();
             code.Insert(match, call);
+            RiposteRollBound = true;
             Log.Message("[MSC] CE deflection and riposte probability rolls separated.");
             return code;
         }

@@ -13,7 +13,7 @@ namespace MSC.Core
     public sealed class Hediff_StanceMarker : Hediff
     {
         public override string LabelBase => StanceHealthMarker.Name(pawn);
-        public override string Description => StanceHealthMarker.Effects(pawn);
+        public override string TipStringExtra => StanceHealthMarker.Effects(pawn);
         public override bool ShouldRemove => !StanceHealthMarker.HasStance(pawn);
     }
 
@@ -21,6 +21,28 @@ namespace MSC.Core
     {
         private static bool installed;
         private static HediffDef markerDef;
+        private static Game pendingGame;
+        private static readonly HashSet<Pawn> pending = new();
+        private static readonly List<Pawn> processing = new();
+
+        internal static void Queue(Pawn pawn)
+        {
+            if (!installed || SafeUninstall.Prepared || pawn == null) return;
+            if (pendingGame != Current.Game) { pending.Clear(); pendingGame = Current.Game; }
+            pending.Add(pawn);
+        }
+
+        internal static void Flush()
+        {
+            if (pendingGame != Current.Game) { pending.Clear(); pendingGame = Current.Game; }
+            if (pending.Count == 0 || SafeUninstall.Prepared) return;
+            processing.AddRange(pending);
+            pending.Clear();
+            try { foreach (var pawn in processing) Sync(pawn); }
+            finally { processing.Clear(); }
+        }
+
+        internal static void ClearPending() { pending.Clear(); processing.Clear(); pendingGame = null; }
         internal static bool HasStance(Pawn pawn) => CombatStamina.Eligible(pawn) &&
             !pawn.Downed && CombatStamina.HasRawStance(pawn);
 
@@ -118,7 +140,8 @@ namespace MSC.Core
                 if (melee == MeleeStance.Skirmish || melee == MeleeStance.Counter)
                 {
                     if (pawn.equipment?.Primary?.def?.IsRangedWeapon != true) Line("MSC_Set_Move", F(V("MoveSpeedFactor")));
-                    Line("MSC_Marker_Riposte", V("RiposteChanceOffset") * fit, true);
+                    if (MeleeHarmonyPatches.RiposteRollBound) Line("MSC_Marker_Riposte", V("RiposteChanceOffset") * fit, true);
+                    else sb.AppendLine("MSC_Marker_RiposteUnavailable".Translate());
                 }
                 if (melee == MeleeStance.Master)
                 {

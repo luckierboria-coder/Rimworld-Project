@@ -31,6 +31,7 @@ namespace MSC.Range
                         if (registry.GetActiveStance(pawn) == captured) registry.ClearStance(pawn);
                         else if (!registry.TrySetStance(pawn, captured, out string reason))
                             Messages.Message(reason, MessageTypeDefOf.RejectInput, false);
+                        StanceHealthMarker.Sync(pawn);
                     }
                 };
                 if (!on && !CombatStamina.CanActivate(pawn)) command.Disable("MSC_UI_StaminaLow".Translate());

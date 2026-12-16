@@ -226,4 +226,5 @@
   <MSC_Uninstall_Pause>Pause the game before cleanup.</MSC_Uninstall_Pause>
   <MSC_Uninstall_Done>MSC cleanup prepared. Save under a NEW name now, exit and disable MSC before loading that save.</MSC_Uninstall_Done>
   <MSC_Uninstall_Failed>Cleanup failed. Do not save; reload your backup.</MSC_Uninstall_Failed>
+  <MSC_Marker_RiposteUnavailable>CE riposte roll not bound; native probability retained.</MSC_Marker_RiposteUnavailable>
 </LanguageData>

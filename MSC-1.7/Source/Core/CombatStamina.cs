@@ -58,7 +58,7 @@ namespace MSC.Core
         internal static void StanceChanged(Pawn pawn)
         {
             if (Eligible(pawn)) Pool?.SetStance(pawn);
-            StanceHealthMarker.Sync(pawn);
+            StanceHealthMarker.Queue(pawn);
         }
         public static float AttackMinimum => StaminaMath.AttackThreshold(CoreMod.Settings?.attackMinimum ?? 10f, Maximum);
         public static float SlowThreshold => StaminaMath.SlowThreshold(CoreMod.Settings?.slowThreshold ?? 30f, AttackMinimum, Maximum);

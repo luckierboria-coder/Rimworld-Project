@@ -120,6 +120,7 @@ namespace MSC.Melee
         public override void GameComponentTick()
         {
             base.GameComponentTick();
+            StanceHealthMarker.Flush();
             if (activeStates == null || activeStates.Count == 0) return;
             for (int i = activeStates.Count - 1; i >= 0; i--)
             {

@@ -30,6 +30,7 @@ namespace MSC.Melee
             {
                 state.stance = MeleeStance.None;
                 component.NotifyStateChanged(state);
+                StanceHealthMarker.Sync(pawn);
                 return true;
             }
 
@@ -63,6 +64,7 @@ namespace MSC.Melee
             global::MSC.Range.GameComponent_RangedStanceRegistry.Instance?.ClearStance(pawn);
             state.stance = requested;
             component.NotifyStateChanged(state);
+            StanceHealthMarker.Sync(pawn);
             return true;
         }
 
