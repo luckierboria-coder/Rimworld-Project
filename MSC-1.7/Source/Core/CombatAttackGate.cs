@@ -64,7 +64,11 @@ namespace MSC.Core
                         Type type = props?.verbClass;
                         if (type == null || !typeof(Verb).IsAssignableFrom(type)) continue;
                         for (var t = type; t != null && t != typeof(Verb); t = t.BaseType)
-                            if (discovered.Add(t)) PatchVerbType(harmony, t);
+                            if (discovered.Add(t))
+                            {
+                                PatchVerbType(harmony, t);
+                                global::MSC.Range.RangeCombatHooks.RegisterShotOverride(harmony, t);
+                            }
                     }
                 }
                 Log.Message("[MSC] Exhaustion gate audited " + discovered.Count + " loaded weapon Verb types.");

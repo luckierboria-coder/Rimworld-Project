@@ -48,7 +48,9 @@ namespace MSC.Core
         private static WeaponStaminaSettings S => global::MSC.MSCMod.Settings?.core?.weaponCosts ?? defaults;
         private static readonly MethodInfo recoilGetter = AccessTools.PropertyGetter(
             AccessTools.TypeByName("CombatExtended.Verb_LaunchProjectileCE") ?? typeof(Verb), "RecoilAmount");
-        private static bool recoilFailureLogged;
+        private static readonly MethodInfo projectileGetter = AccessTools.PropertyGetter(
+            AccessTools.TypeByName("CombatExtended.Verb_LaunchProjectileCE") ?? typeof(Verb), "Projectile");
+        private static bool recoilFailureLogged, projectileFailureLogged;
 
         private static float Term(float value, float reference, float weight)
         {
@@ -57,10 +59,14 @@ namespace MSC.Core
                 (Mathf.Sqrt(value / Mathf.Max(0.01f, reference)) - 1f);
         }
 
-        private static float Final(float factor, ThingDef source)
+        private static float SourceMultiplier(ThingDef source)
+            => source != null && S.sourceFactors.TryGetValue(source.defName, out float modifier) && float.IsFinite(modifier)
+                ? Mathf.Clamp(modifier, 0.05f, 10f) : 1f;
+
+        private static float Final(float factor, ThingDef source, ThingDef ammo = null)
         {
-            if (source != null && S.sourceFactors.TryGetValue(source.defName, out float modifier) && float.IsFinite(modifier))
-                factor *= Mathf.Clamp(modifier, 0.05f, 10f);
+            factor *= SourceMultiplier(source);
+            if (ammo != source) factor *= SourceMultiplier(ammo);
             float min = Mathf.Clamp(S.minimumFactor, 0.05f, 10f);
             return Mathf.Clamp(factor, min, Mathf.Max(min, Mathf.Clamp(S.maximumFactor, 0.05f, 20f)));
         }
@@ -97,8 +103,18 @@ namespace MSC.Core
                     { recoilFailureLogged = true; Log.Warning("[MSC] CE recoil read failed; using weapon mass only: " + e.Message); }
                 }
             }
+            ThingDef ammo = null;
+            if (projectileGetter != null && S.sourceFactors.Count > 0)
+            {
+                try { ammo = projectileGetter.Invoke(verb, null) as ThingDef; }
+                catch (Exception e)
+                {
+                    if (!projectileFailureLogged)
+                    { projectileFailureLogged = true; Log.Warning("[MSC] CE projectile read failed: " + e.Message); }
+                }
+            }
             return Final(1f + MassTerm(weapon, S.rangedMassWeight) +
-                Term(recoil, S.recoilReference, S.rangedRecoilWeight), weapon?.def);
+                Term(recoil, S.recoilReference, S.rangedRecoilWeight), weapon?.def, ammo);
         }
 
         public static float Hit(DamageInfo info, bool ranged, ThingDef source = null)

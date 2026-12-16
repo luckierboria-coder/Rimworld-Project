@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 using HarmonyLib;
 using MSC.Core;
@@ -20,12 +21,35 @@ namespace MSC.Range
             public ThingDef source;
             public bool charged;
         }
+        private struct ShotFrame
+        {
+            public Verb verb;
+            public Pawn actor;
+            public float factor;
+            public bool succeeded;
+        }
+        public struct ShotScope
+        {
+            internal bool owns, entered;
+            internal Verb previousVerb;
+            internal Pawn previousActor;
+            internal float previousFactor;
+            internal bool previousSucceeded;
+        }
+        [ThreadStatic] private static ShotFrame currentShot;
+        private static Type launchType;
+        private static readonly HashSet<MethodBase> shotMethods = new();
+        private static readonly FieldInfo explosionProjectile = AccessTools.Field(typeof(Explosion), "projectile");
         private static readonly ConditionalWeakTable<Thing, HashSet<int>> blastTargets = new();
 
         public static void Install(Harmony harmony)
         {
-            Patch(harmony, "CombatExtended.Verb_LaunchProjectileCE", "TryCastShot", Type.EmptyTypes,
-                null, nameof(ShotPostfix), null);
+            launchType = AccessTools.TypeByName("CombatExtended.Verb_LaunchProjectileCE");
+            if (launchType == null) Log.Error("[MSC] Required CE launch class missing.");
+            else RegisterShotOverride(harmony, launchType);
+            // CE grenade and world-target mortar overrides can bypass the base launch method.
+            RegisterShotOverride(harmony, AccessTools.TypeByName("CombatExtended.Verb_ThrowGrenade"));
+            RegisterShotOverride(harmony, AccessTools.TypeByName("CombatExtended.Verb_ShootMortarCE"));
             Patch(harmony, "CombatExtended.BulletCE", "Impact", new[] { typeof(Thing) },
                 nameof(ImpactPrefix), null, nameof(ImpactFinalizer));
             Patch(harmony, "CombatExtended.ExplosionCE", "Tick", Type.EmptyTypes,
@@ -47,11 +71,52 @@ namespace MSC.Range
             catch (Exception e) { Log.Error("[MSC] CE stamina hook failed: " + method + " : " + e); }
         }
 
-        // CE's base launch method returns true only after a shot is launched;
-        // patch the base, not Verb_ShootCE as well, and do not count each pellet.
-        public static void ShotPostfix(Verb __instance, bool __result)
+        // Discover derived CE weapon verbs during the existing one-time Def audit.
+        internal static void RegisterShotOverride(Harmony harmony, Type type)
         {
-            if (__result) GameComponent_RangedStanceRegistry.Instance?.RecordAttack(CombatAttackGate.Actor(__instance), WeaponStaminaCost.RangedAttack(__instance));
+            if (launchType == null || type == null || !launchType.IsAssignableFrom(type)) return;
+            var method = AccessTools.DeclaredMethod(type, "TryCastShot", Type.EmptyTypes);
+            if (method == null || method.IsAbstract || method.ReturnType != typeof(bool) || !shotMethods.Add(method)) return;
+            try
+            {
+                harmony.Patch(method,
+                    prefix: new HarmonyMethod(typeof(RangeCombatHooks), nameof(ShotPrefix)) { priority = Priority.Last },
+                    postfix: new HarmonyMethod(typeof(RangeCombatHooks), nameof(ShotPostfix)),
+                    finalizer: new HarmonyMethod(typeof(RangeCombatHooks), nameof(ShotFinalizer)));
+            }
+            catch (Exception e) { Log.Error("[MSC] CE launch accounting hook failed: " + method + " : " + e.Message); }
+        }
+
+        public static void ShotPrefix(Verb __instance, out ShotScope __state)
+        {
+            __state = default;
+            if (currentShot.verb == __instance)
+            {
+                __state.entered = true;
+                return;
+            }
+            var actor = CombatAttackGate.Actor(__instance);
+            if (!CombatStamina.Eligible(actor) || !CombatStamina.CanAttack(actor)) return;
+            __state = new ShotScope { entered = true, owns = true, previousVerb = currentShot.verb,
+                previousActor = currentShot.actor, previousFactor = currentShot.factor, previousSucceeded = currentShot.succeeded };
+            // Snapshot equipment/ammo before single-use weapons destroy themselves or reload.
+            currentShot = new ShotFrame { verb = __instance, actor = actor,
+                factor = WeaponStaminaCost.RangedAttack(__instance) };
+        }
+
+        public static void ShotPostfix(Verb __instance, bool __result, ShotScope __state)
+        {
+            if (__state.entered && __result && currentShot.verb == __instance) currentShot.succeeded = true;
+        }
+
+        public static Exception ShotFinalizer(ShotScope __state, Exception __exception)
+        {
+            if (!__state.owns) return __exception;
+            var done = currentShot;
+            currentShot = new ShotFrame { verb = __state.previousVerb, actor = __state.previousActor,
+                factor = __state.previousFactor, succeeded = __state.previousSucceeded };
+            if (done.succeeded) GameComponent_RangedStanceRegistry.Instance?.RecordAttack(done.actor, done.factor);
+            return __exception;
         }
 
         // Scope one actual primary CE damage submission per bullet impact.
@@ -100,7 +165,11 @@ namespace MSC.Range
         {
             if (activeExplosion == null || !CombatStamina.Eligible(pawn) || info.Amount <= 0f) return;
             if (blastTargets.GetOrCreateValue(activeExplosion).Add(pawn.thingIDNumber))
-                GameComponent_RangedStanceRegistry.Instance?.RecordReceivedHit(pawn, WeaponStaminaCost.Hit(info, true));
+            {
+                // Preserve actual explosive projectile identity, if CE supplies one.
+                var source = explosionProjectile?.GetValue(activeExplosion) as ThingDef;
+                GameComponent_RangedStanceRegistry.Instance?.RecordReceivedHit(pawn, WeaponStaminaCost.Hit(info, true, source));
+            }
         }
     }
 }

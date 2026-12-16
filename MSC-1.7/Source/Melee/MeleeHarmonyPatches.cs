@@ -207,7 +207,7 @@ namespace MSC.Melee
 
             activeRiposter = defender;
             activeRiposterWasMaster = MeleeGameComponent.Instance?.GetStance(defender) == MeleeStance.Master;
-            if (parryThing is Apparel)
+            if (parryThing is Apparel_Shield)
             {
                 __state.shieldScope = true;
                 __state.hitScope = EnterHit(__instance?.CasterPawn, defender);

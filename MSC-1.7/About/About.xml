@@ -5,10 +5,10 @@
   <packageId>allen.msc</packageId>
   <supportedVersions><li>1.7</li></supportedVersions>
   <modVersion>0.1.0-alpha</modVersion>
-  <description>Unified melee and ranged combat stances, combat stamina and melee weapon mastery. Requires Combat Extended; prioritizes Medieval Overhaul.</description>
+  <description>Unified melee and ranged combat stances, and weapon-dependent combat stamina. Requires Combat Extended; prioritizes Medieval Overhaul.</description>
   <modDependencies>
     <li><packageId>brrainz.harmony</packageId><displayName>Harmony</displayName><downloadUrl>https://github.com/pardeike/HarmonyRimWorld/releases/latest</downloadUrl></li>
     <li><packageId>CETeam.CombatExtended</packageId><displayName>Combat Extended</displayName><downloadUrl>https://github.com/CombatExtended-Continued/CombatExtended</downloadUrl></li>
   </modDependencies>
-  <loadAfter><li>brrainz.harmony</li><li>CETeam.CombatExtended</li><li>DankPyon.Medieval.Overhaul</li></loadAfter>
+  <loadAfter><li>brrainz.harmony</li><li>CETeam.CombatExtended</li><li>DankPyon.Medieval.Overhaul</li><li>Jaxe.RimHUD</li></loadAfter>
 </ModMetaData>
