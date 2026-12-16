@@ -30,6 +30,7 @@ namespace MSC.Melee
             MeleeWeaponClassifier.Schedule();
             MeleeHarmonyPatches.Install(harmony, ceMeleeVerb);
             global::MSC.Range.RangeCombatHooks.Install(harmony);
+            global::MSC.Range.RangedStanceEffects.Install(harmony);
             MeleeMasteryTabPatches.Install(harmony);
             Log.Message("[MSC: Melee] Bootstrap initialized. CE melee entry point found: " + ceMeleeVerb.FullName);
             Log.Message("[MSC: Melee] Settings registry contains " + MeleeSettingsCatalog.All.Count + " numeric parameters.");

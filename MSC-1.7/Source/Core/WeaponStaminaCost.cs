@@ -108,8 +108,7 @@ namespace MSC.Core
             var armorCategory = info.Def?.armorCategory;
             float reference = armorCategory == DamageArmorCategoryDefOf.Sharp
                 ? S.sharpPenetrationReference : S.bluntPenetrationReference;
-            float penetration = armorCategory == DamageArmorCategoryDefOf.Sharp ||
-                armorCategory == DamageArmorCategoryDefOf.Blunt ? info.ArmorPenetrationInt : -1f;
+            float penetration = armorCategory != null && (armorCategory.defName == "Sharp" || armorCategory.defName == "Blunt") ? info.ArmorPenetrationInt : -1f;
             return Final(1f + Term(info.Amount, S.damageReference, damageWeight) +
                 Term(penetration, reference, penetrationWeight), source ?? info.Weapon);
         }

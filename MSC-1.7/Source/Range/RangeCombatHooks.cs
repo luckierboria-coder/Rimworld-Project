@@ -69,6 +69,13 @@ namespace MSC.Range
             return __exception;
         }
 
+        public static Pawn MasterAttacker(Pawn victim, DamageInfo info)
+        {
+            if (impactTarget != victim && activeExplosion == null) return null;
+            var attacker = info.Instigator as Pawn;
+            return GameComponent_RangedStanceRegistry.Instance?.IsMaster(attacker) == true ? attacker : null;
+        }
+
         public static void RecordProjectileHit(Pawn pawn, DamageInfo info)
         {
             if (impactCharged || pawn != impactTarget || !CombatStamina.Eligible(pawn) || info.Amount <= 0f) return;

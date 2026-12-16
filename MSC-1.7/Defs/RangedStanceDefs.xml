@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <MSC.Range.RangedStanceDef>
+    <defName>MSC_Range_Precision</defName>
+    <label>Precision / 精确</label>
+    <requiredShootingLevel>6</requiredShootingLevel>
+    <defaultStaminaCostMultiplier>1.25</defaultStaminaCostMultiplier>
+    <accuracyOffset>0.1</accuracyOffset>
+    <warmupFactor>1.2</warmupFactor>
+    <swayFactor>1</swayFactor>
+    <moveFactor>1</moveFactor>
+  </MSC.Range.RangedStanceDef>
+  <MSC.Range.RangedStanceDef>
+    <defName>MSC_Range_Rapid</defName>
+    <label>Rapid / 速射</label>
+    <requiredShootingLevel>6</requiredShootingLevel>
+    <defaultStaminaCostMultiplier>1.25</defaultStaminaCostMultiplier>
+    <accuracyOffset>-0.1</accuracyOffset>
+    <warmupFactor>0.8</warmupFactor>
+    <swayFactor>1</swayFactor>
+    <moveFactor>1</moveFactor>
+  </MSC.Range.RangedStanceDef>
+  <MSC.Range.RangedStanceDef>
+    <defName>MSC_Range_Skirmish</defName>
+    <label>Skirmish / 游射</label>
+    <requiredShootingLevel>12</requiredShootingLevel>
+    <defaultStaminaCostMultiplier>1.5</defaultStaminaCostMultiplier>
+    <accuracyOffset>0</accuracyOffset>
+    <warmupFactor>1</warmupFactor>
+    <swayFactor>1.2</swayFactor>
+    <moveFactor>1.1</moveFactor>
+  </MSC.Range.RangedStanceDef>
+  <MSC.Range.RangedStanceDef>
+    <defName>MSC_Range_Steady</defName>
+    <label>Steady / 固守</label>
+    <requiredShootingLevel>12</requiredShootingLevel>
+    <defaultStaminaCostMultiplier>1.5</defaultStaminaCostMultiplier>
+    <accuracyOffset>0</accuracyOffset>
+    <warmupFactor>1</warmupFactor>
+    <swayFactor>0.8</swayFactor>
+    <moveFactor>0.9</moveFactor>
+  </MSC.Range.RangedStanceDef>
+  <MSC.Range.RangedStanceDef>
+    <defName>MSC_Range_Master</defName>
+    <label>Master / 大师</label>
+    <requiredShootingLevel>18</requiredShootingLevel>
+    <defaultStaminaCostMultiplier>1.25</defaultStaminaCostMultiplier>
+    <accuracyOffset>0.1</accuracyOffset>
+    <warmupFactor>0.85</warmupFactor>
+    <swayFactor>0.8</swayFactor>
+    <moveFactor>1</moveFactor>
+  </MSC.Range.RangedStanceDef>
+</Defs>

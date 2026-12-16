@@ -62,6 +62,33 @@ namespace MSC.Range
             return state;
         }
 
+        public bool IsUnlocked(Pawn pawn, RangedStanceDef def)
+        {
+            if (pawn == null || def == null) return false;
+            float level = CombatStandsRangedMod.CurrentSettings?.GetEffect(def, "unlock") ?? def.requiredShootingLevel;
+            return (pawn.skills?.GetSkill(SkillDefOf.Shooting)?.Level ?? -1) >= level;
+        }
+        private bool CanMaintain(Pawn pawn, RangedStanceDef def)
+            => CombatStamina.Eligible(pawn) && !pawn.Downed &&
+                (pawn.health?.capacities?.CapableOf(PawnCapacityDefOf.Consciousness) ?? false) &&
+                (pawn.Faction == Faction.OfPlayer ? pawn.Drafted : global::MSC.Melee.MeleeNpcStanceAI.IsInCombat(pawn)) &&
+                IsUnlocked(pawn, def);
+        public RangedStanceDef GetActiveStance(Pawn pawn)
+        {
+            if (pawn == null || !statesByPawn.TryGetValue(pawn.thingIDNumber, out var state)) return null;
+            var def = ResolveActiveDef(state.ActiveStanceDefName);
+            if (def == null) return null;
+            if (!CanMaintain(pawn, def)) { ClearStance(pawn); return null; }
+            return def;
+        }
+        public void ValidateActive(Pawn pawn) { GetActiveStance(pawn); }
+        public bool IsMaster(Pawn pawn) => GetActiveStance(pawn)?.defName == "MSC_Range_Master";
+        public void RecoverMaster(Pawn pawn, bool killed)
+        {
+            var settings = CombatStandsRangedMod.CurrentSettings;
+            float percent = killed ? settings?.masterKillRecovery ?? 10f : settings?.masterDownRecovery ?? 10f;
+            CombatStamina.Restore(pawn, CombatStamina.Maximum * UnityEngine.Mathf.Clamp(percent, 0f, 100f) / 100f);
+        }
         public bool TrySetStance(Pawn pawn, RangedStanceDef stance, out string reason)
         {
             reason = null;
@@ -78,10 +105,9 @@ namespace MSC.Range
                 return false;
             }
 
-            SkillRecord shooting = pawn.skills?.GetSkill(SkillDefOf.Shooting);
-            if (shooting == null || shooting.Level < stance.requiredShootingLevel)
+            if (!CanMaintain(pawn, stance))
             {
-                reason = "Shooting skill requirement is not met.";
+                reason = "Shooting level, draft or combat-state requirement is not met.";
                 return false;
             }
 
@@ -137,8 +163,7 @@ namespace MSC.Range
 
         public float GetActiveStanceCostMultiplier(Pawn pawn)
         {
-            if (pawn == null || !statesByPawn.TryGetValue(pawn.thingIDNumber, out var state)) return 1f;
-            var def = ResolveActiveDef(state.ActiveStanceDefName);
+            var def = GetActiveStance(pawn);
             if (def == null) return 1f;
             return UnityEngine.Mathf.Clamp(CombatStandsRangedMod.CurrentSettings?.GetMultiplier(def)
                 ?? def.defaultStaminaCostMultiplier, 1.05f, 10f);

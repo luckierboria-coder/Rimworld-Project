@@ -14,6 +14,7 @@ namespace MSC.Melee
             if (pawn == null || !pawn.RaceProps.Humanlike)
                 return;
 
+            if (statName == "MoveSpeed") val *= global::MSC.Range.RangedStanceEffects.MovementFactor(pawn);
             PawnMeleeState state = MeleeGameComponent.Instance?.GetState(pawn);
             if (state == null || state.stance == MeleeStance.None)
                 return;

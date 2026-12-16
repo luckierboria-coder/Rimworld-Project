@@ -55,6 +55,7 @@ namespace MSC.Melee
             public bool wasDead;
             public Pawn meleeAttacker;
             public bool attackerWasMaster;
+            public Pawn rangedMaster;
         }
 
         public static void Install(Harmony harmony, Type ceMeleeVerb)
@@ -300,14 +301,21 @@ namespace MSC.Melee
                 wasDowned = victim.Downed,
                 wasDead = victim.Dead,
                 meleeAttacker = meleeAttacker,
-                attackerWasMaster = attackerWasMaster
+                attackerWasMaster = attackerWasMaster,
+                rangedMaster = global::MSC.Range.RangeCombatHooks.MasterAttacker(victim, dinfo)
             };
         }
 
         public static void TakeDamagePostfix(Thing __instance, PawnTakeDamageState __state)
         {
-            if (!(__instance is Pawn victim) || __state.meleeAttacker == null || !__state.attackerWasMaster)
-                return;
+            if (!(__instance is Pawn victim)) return;
+            if (__state.rangedMaster != null)
+            {
+                var range = global::MSC.Range.GameComponent_RangedStanceRegistry.Instance;
+                if (!__state.wasDowned && victim.Downed) range?.RecoverMaster(__state.rangedMaster, false);
+                if (!__state.wasDead && victim.Dead) range?.RecoverMaster(__state.rangedMaster, true);
+            }
+            if (__state.meleeAttacker == null || !__state.attackerWasMaster) return;
 
             MeleeGameComponent component = MeleeGameComponent.Instance;
             if (component == null)
@@ -322,6 +330,7 @@ namespace MSC.Melee
 
         public static void PawnTickPostfix(Pawn __instance)
         {
+            global::MSC.Range.GameComponent_RangedStanceRegistry.Instance?.ValidateActive(__instance);
             MeleeNpcStanceAI.OnPawnTick(__instance);
         }
 
@@ -350,7 +359,7 @@ namespace MSC.Melee
 
         public static void PawnGetGizmosPostfix(Pawn __instance, ref IEnumerable<Gizmo> __result)
         {
-            __result = MeleeGizmoUtility.Append(__result, __instance);
+            __result = global::MSC.Range.RangedStanceGizmos.Append(MeleeGizmoUtility.Append(__result, __instance), __instance);
         }
 
         private static float Setting(string key, float fallback)

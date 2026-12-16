@@ -28,3 +28,7 @@ English: Prior CI 49684475638 succeeded at 1a1f3f5499e337934e00a3c2711f7fc4c02cb
 
 中文：耐力设置页已增加全部武器模型权重、参考值、上下限以及输入实际 ThingDef DefName 后独立调整/重置来源倍率的界面。徒手时排除 Pawn 自身作为武器质量。CI 仍未完成。
 English: Stamina settings now expose all weapon-model weights, references, bounds, and exact loaded ThingDef source multiplier editing/reset. Exclude the Pawn itself from unarmed weapon mass. CI is pending.
+
+## 2026-12-16 — 五远程姿态 / Five ranged stances
+中文：用户批准精确、速射、游射、固守、大师。新增五个 Def、可调解锁与属性、CE 瞄准/准备/晃动 getter、移动修正、玩家 Gizmo、状态取消及大师命中事件恢复初稿。修复上一 CI 49686158435 的 DamageArmorCategoryDefOf.Blunt 编译错误（按 DefName 区分）。远程 NPC AI、额外 AimedShot 瞄准阶段、特殊 Verb、实际游戏兼容及事件去重仍需验证。默认值及暂定技术决策见 docs/RANGED-STANCES.md。
+English: Added five approved ranged stance Defs, configurable unlocks/effects, CE accuracy/warmup/sway hooks, movement modifier, player Gizmos, cancellation and preliminary Master impact recovery. Fixed CI 49686158435's missing DamageArmorCategoryDefOf.Blunt using DefName. Ranged NPC AI, extra AimedShot aim phase, special verbs, runtime compatibility and event dedup remain outstanding. Defaults and provisional technical decisions documented in docs/RANGED-STANCES.md.
