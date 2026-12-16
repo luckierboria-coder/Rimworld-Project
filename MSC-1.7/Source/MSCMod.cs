@@ -60,7 +60,7 @@ namespace MSC
 
         private void DrawStamina(Rect rect)
         {
-            var view = new Rect(0f, 0f, rect.width - 20f, 1500f);
+            var view = new Rect(0f, 0f, rect.width - 20f, 1770f);
             Widgets.BeginScrollView(rect, ref staminaScroll, view);
             var l = new Listing_Standard();
             l.Begin(view);
@@ -70,6 +70,14 @@ namespace MSC
             Settings.core.activationMinimum = l.Slider(CombatStamina.ActivationMinimum, 0f, CombatStamina.Maximum);
             l.Label("MSC_Set_Recover".Translate() + CombatStamina.Recovery.ToString("0.00"));
             Settings.core.recoveryPerSecond = l.Slider(CombatStamina.Recovery, 0f, 100f);
+            l.Label("MSC_Set_CombatRecover".Translate() + CombatStamina.CombatRecoveryFactor.ToString("0.00"));
+            Settings.core.combatRecoveryFactor = l.Slider(CombatStamina.CombatRecoveryFactor, 0f, 1f);
+            l.Label("MSC_Set_StanceRecover".Translate() + CombatStamina.StanceCombatRecoveryFactor.ToString("0.00"));
+            Settings.core.stanceCombatRecoveryFactor = l.Slider(CombatStamina.StanceCombatRecoveryFactor, 0f, Mathf.Max(0.0001f, CombatStamina.CombatRecoveryFactor));
+            l.Label("MSC_Set_RecoveryMemory".Translate() + CombatStamina.RecoveryCombatMemoryTicks);
+            Settings.core.recoveryCombatMemoryTicks = Mathf.RoundToInt(l.Slider(CombatStamina.RecoveryCombatMemoryTicks, 1f, 36000f));
+            l.Label("MSC_Set_MinParry".Translate() + CombatStamina.MinimumParryEfficiency.ToString("0.00"));
+            Settings.core.minimumParryEfficiency = l.Slider(CombatStamina.MinimumParryEfficiency, 0.01f, 1f);
             l.Label("MSC_Set_N".Translate() + CombatStamina.AttackMinimum.ToString("0.00"));
             Settings.core.attackMinimum = l.Slider(CombatStamina.AttackMinimum, 0.01f, CombatStamina.Maximum - 0.01f);
             l.Label("MSC_Set_M".Translate() + CombatStamina.SlowThreshold.ToString("0.00"));

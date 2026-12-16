@@ -51,7 +51,10 @@ namespace MSC.Melee
                     break;
 
                 case "MeleeWeapon_CooldownMultiplier":
-                    factor = CooldownFactor(stance);
+                    // Counter's slower active attack must not also slow native
+                    // parry tracker recharge or the instantaneous CE riposte.
+                    factor = stance == MeleeStance.Counter && MeleeHarmonyPatches.InDefenseScope(pawn)
+                        ? 1f : CooldownFactor(stance);
                     if (factor != 1f) val *= 1f + (factor - 1f) * fit;
                     break;
 
@@ -117,7 +120,7 @@ namespace MSC.Melee
                 case MeleeStance.Guard: return Setting("Stance.Guard.CooldownMultiplier", 1.10f);
                 case MeleeStance.Offense: return Setting("Stance.Offense.CooldownMultiplier", 0.90f);
                 case MeleeStance.Skirmish: return Setting("Stance.Skirmish.CooldownMultiplier", 0.90f);
-                case MeleeStance.Counter: return Setting("Stance.Counter.CooldownMultiplier", 1.10f);
+                case MeleeStance.Counter: return Setting("Stance.Counter.CooldownMultiplier", 1.25f);
                 default: return 1f;
             }
         }

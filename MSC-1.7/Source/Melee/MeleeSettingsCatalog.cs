@@ -29,7 +29,7 @@ namespace MSC.Melee
             Add("Unlocks", "Unlock.Master", "Master unlock: Melee level", 18f, 1f, 20f, 1f);
 
             Add("Combat stamina", "Fatigue.DodgeBase", "Stamina cost per successful dodge", 1f, 0.1f, 100f, 0.1f);
-            Add("Combat stamina", "Fatigue.BlockBase", "Stamina cost per successful shield block", 1f, 0.1f, 100f, 0.1f);
+            Add("Combat stamina", "Fatigue.BlockBase", "Stamina cost per successful shield block", 0.35f, 0.1f, 100f, 0.1f);
             Add("Combat stamina", "Fatigue.RiposteBase", "Base stamina cost per executed riposte", 2f, 0.1f, 100f, 0.1f);
             Add("Combat stamina", "Fatigue.MeleeAttackBase", "Stamina cost per initiated melee attack", 2f, 0.1f, 100f, 0.1f);
             Add("Combat stamina", "Fatigue.ReceivedMeleeHitBase", "Stamina cost per received melee hit", 1.5f, 0.1f, 100f, 0.1f);
@@ -46,7 +46,8 @@ namespace MSC.Melee
 
             Add("Stance: Skirmish / Counter", "Stance.Skirmish.DodgeOffset", "Skirmish: melee dodge offset (Counter mirrored)", 0.15f, 0f, 3f, 0.01f);
             Add("Stance: Skirmish / Counter", "Stance.Skirmish.MoveSpeedFactor", "Skirmish: movement speed factor (Counter mirrored)", 1.10f, 1f, 1.9f, 0.01f);
-            Add("Stance: Skirmish / Counter", "Stance.Skirmish.CooldownMultiplier", "Skirmish: melee cooldown multiplier (Counter mirrored)", 0.90f, 0.1f, 1f, 0.01f);
+            Add("Stance: Skirmish / Counter", "Stance.Skirmish.CooldownMultiplier", "Skirmish: melee cooldown multiplier", 0.90f, 0.1f, 1f, 0.01f);
+            Add("Stance: Skirmish / Counter", "Stance.Counter.CooldownMultiplier", "Counter: active melee attack cooldown multiplier", 1.25f, 1f, 3f, 0.01f);
             Add("Stance: Skirmish / Counter", "Stance.Skirmish.ParryOffset", "Skirmish: melee parry offset (Counter mirrored)", -0.10f, -3f, 0f, 0.01f);
             Add("Stance: Skirmish / Counter", "Stance.Skirmish.RiposteChanceOffset", "Skirmish: riposte chance offset (Counter mirrored)", -0.10f, -1f, 0f, 0.01f);
             Add("Stance: Skirmish / Counter", "Stance.Skirmish.HeavyWeaponFactor", "Skirmish: heavy weapon fit factor", 0.80f, 0f, 5f, 0.01f);

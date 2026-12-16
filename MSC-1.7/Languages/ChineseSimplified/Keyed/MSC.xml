@@ -16,7 +16,7 @@
   <MSC_Melee_Skirmish>游击</MSC_Melee_Skirmish>
   <MSC_Melee_Skirmish_Desc>提升闪避、移速和攻速，降低招架及反击概率。</MSC_Melee_Skirmish_Desc>
   <MSC_Melee_Counter>反击</MSC_Melee_Counter>
-  <MSC_Melee_Counter_Desc>提升招架和反击概率，降低闪避、移速和攻速。</MSC_Melee_Counter_Desc>
+  <MSC_Melee_Counter_Desc>提升招架和反击概率，降低闪避、移速和主动近战攻速。</MSC_Melee_Counter_Desc>
   <MSC_Melee_Master>大师</MSC_Melee_Master>
   <MSC_Melee_Master_Desc>提升近战命中、暴击和招架；击倒或击杀恢复耐力。</MSC_Melee_Master_Desc>
   <MSC_Range_Precision>精确</MSC_Range_Precision>
@@ -33,7 +33,7 @@
   <MSC_Set_Max>战斗耐力上限：</MSC_Set_Max>
   <MSC_Set_Activate>启动最低耐力：</MSC_Set_Activate>
   <MSC_Set_Recover>每60游戏Tick恢复：</MSC_Set_Recover>
-  <MSC_Set_N>N — 禁止攻击阈值：</MSC_Set_N>
+  <MSC_Set_N>N — 禁止耗耐动作阈值：</MSC_Set_N>
   <MSC_Set_M>M — 减速阈值：</MSC_Set_M>
   <MSC_Set_LowMove>低耐力移速倍率：</MSC_Set_LowMove>
   <MSC_Set_WeaponModel>武器耐力模型</MSC_Set_WeaponModel>
@@ -90,7 +90,7 @@
   <MSC_Num_Stance_Guard_DamageFactor>防御攻击伤害倍率（进攻镜像）</MSC_Num_Stance_Guard_DamageFactor>
   <MSC_Num_Stance_Skirmish_DodgeOffset>游击闪避偏移（反击镜像）</MSC_Num_Stance_Skirmish_DodgeOffset>
   <MSC_Num_Stance_Skirmish_MoveSpeedFactor>游击移速倍率（反击镜像）</MSC_Num_Stance_Skirmish_MoveSpeedFactor>
-  <MSC_Num_Stance_Skirmish_CooldownMultiplier>游击攻击冷却倍率（反击镜像）</MSC_Num_Stance_Skirmish_CooldownMultiplier>
+  <MSC_Num_Stance_Skirmish_CooldownMultiplier>游击攻击冷却倍率</MSC_Num_Stance_Skirmish_CooldownMultiplier>
   <MSC_Num_Stance_Skirmish_ParryOffset>游击招架偏移（反击镜像）</MSC_Num_Stance_Skirmish_ParryOffset>
   <MSC_Num_Stance_Skirmish_RiposteChanceOffset>游击反击概率偏移（反击镜像）</MSC_Num_Stance_Skirmish_RiposteChanceOffset>
   <MSC_Num_Stance_Skirmish_HeavyWeaponFactor>游击重武器适配系数</MSC_Num_Stance_Skirmish_HeavyWeaponFactor>
@@ -205,4 +205,9 @@
   <MSC_Num_AI_Range_MasterThreatFactor>远程大师威胁敏感度</MSC_Num_AI_Range_MasterThreatFactor>
   <MSC_Num_Fatigue_BlockBase>成功盾牌格挡基础耐力消耗</MSC_Num_Fatigue_BlockBase>
   <MSC_Num_Fatigue_RiposteBase>反击基础耐力消耗</MSC_Num_Fatigue_RiposteBase>
+  <MSC_Set_CombatRecover>战斗中无架势耐力恢复倍率：</MSC_Set_CombatRecover>
+  <MSC_Set_StanceRecover>战斗中启用架势耐力恢复倍率：</MSC_Set_StanceRecover>
+  <MSC_Set_RecoveryMemory>战斗恢复判定记忆（Tick）：</MSC_Set_RecoveryMemory>
+  <MSC_Set_MinParry>力竭最低招架效率：</MSC_Set_MinParry>
+  <MSC_Num_Stance_Counter_CooldownMultiplier>反击架势主动近战攻击冷却倍率</MSC_Num_Stance_Counter_CooldownMultiplier>
 </LanguageData>

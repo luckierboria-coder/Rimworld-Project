@@ -58,10 +58,10 @@ namespace MSC.Range
 
             if (!string.IsNullOrEmpty(state.ActiveStanceDefName) && activeDef == null)
             {
-                state.Deactivate(currentTick);
+                ClearStance(pawn);
             }
 
-            if (CombatStamina.Read(pawn) <= 0f) state.Deactivate(currentTick);
+            if (CombatStamina.Read(pawn) <= 0f) ClearStance(pawn);
             return state;
         }
 
@@ -82,6 +82,8 @@ namespace MSC.Range
             { ClearStance(pawn); return null; }
             return def;
         }
+        internal bool HasRawStance(Pawn pawn) => pawn != null &&
+            statesByPawn.TryGetValue(pawn.thingIDNumber, out var state) && !string.IsNullOrEmpty(state.ActiveStanceDefName);
         public void ValidateActive(Pawn pawn) { GetActiveStance(pawn); }
         internal float QuoteEvent(Pawn pawn, bool received, float factor)
         {
@@ -141,6 +143,7 @@ namespace MSC.Range
             // A single active DefName guarantees stance exclusivity.
             global::MSC.Melee.MeleeGameComponent.Instance?.ClearDepletedStance(pawn);
             state.Activate(stance, Find.TickManager.TicksGame);
+            CombatStamina.StanceChanged(pawn);
             return true;
         }
 
@@ -153,8 +156,12 @@ namespace MSC.Range
 
         public void ClearStance(Pawn pawn)
         {
-            if (pawn != null && statesByPawn.TryGetValue(pawn.thingIDNumber, out var state))
+            if (pawn != null && statesByPawn.TryGetValue(pawn.thingIDNumber, out var state) &&
+                !string.IsNullOrEmpty(state.ActiveStanceDefName))
+            {
                 state.Deactivate(Find.TickManager.TicksGame);
+                CombatStamina.StanceChanged(pawn);
+            }
         }
 
         // Call exactly once per verified CE ranged attack attempt / actual ranged hit.

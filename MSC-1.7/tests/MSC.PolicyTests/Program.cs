@@ -51,4 +51,14 @@ Check(StaminaMath.ReserveThreshold(100f, 10f, 1f) < 100f, "reserve cannot equal 
 Check(StaminaMath.ResumeThreshold(100f, 99.99f, 1f, 25f) <= 100f, "resume bounded by pool");
 Check(StaminaMath.CanRiposteAfterDefense(10f, 0f, 10f), "free parry permits riposte at N");
 Check(!StaminaMath.CanRiposteAfterDefense(9f, 0f, 10f), "free parry below N cannot lead to riposte");
+Near(StaminaMath.ParryEfficiency(30f, 30f, 0.5f), 1f, "parry unchanged at M");
+Near(StaminaMath.ParryEfficiency(15f, 30f, 0.5f), 0.75f, "parry declines continuously below M");
+Near(StaminaMath.ParryEfficiency(0f, 30f, 0.5f), 0.5f, "free parry retains exhausted floor");
+Near(StaminaMath.CombatRecoveryFactor(0.5f, 0.8f, true), 0.5f, "stance recovery never exceeds unposed combat recovery");
+Near(StaminaMath.RecoverSegmented(20f, 0, 60, 0, 1f, 0.5f, 0.25f, false, 100f), 21f, "noncombat recovery");
+Near(StaminaMath.RecoverSegmented(20f, 0, 60, 60, 1f, 0.5f, 0.25f, false, 100f), 20.5f, "combat no stance recovery");
+Near(StaminaMath.RecoverSegmented(20f, 0, 60, 60, 1f, 0.5f, 0.25f, true, 100f), 20.25f, "combat stance recovery");
+Near(StaminaMath.RecoverSegmented(20f, 0, 120, 60, 1f, 0.5f, 0.25f, true, 100f), 21.25f, "combat expires mid lazy interval");
+float beforeSwitch = StaminaMath.RecoverSegmented(20f, 0, 60, 120, 1f, 0.5f, 0.25f, true, 100f);
+Near(StaminaMath.RecoverSegmented(beforeSwitch, 60, 120, 120, 1f, 0.5f, 0.25f, false, 100f), 20.75f, "stance switch settles old rate before new rate");
 Console.WriteLine($"MSC policy checks passed: {passed}");

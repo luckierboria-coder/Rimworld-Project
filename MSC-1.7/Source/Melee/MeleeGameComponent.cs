@@ -43,6 +43,7 @@ namespace MSC.Melee
         public void NotifyStateChanged(PawnMeleeState state)
         {
             if (state?.pawn == null) return;
+            CombatStamina.StanceChanged(state.pawn);
             int id = state.pawn.thingIDNumber;
             bool needsTick = state.stance != MeleeStance.None;
             if (needsTick)
@@ -138,7 +139,10 @@ namespace MSC.Melee
                     (CannotMaintainStance(pawn) ||
                      !MeleeStanceController.IsUnlocked(pawn, state.stance) ||
                      (pawn.Faction != Faction.OfPlayer && !MeleeNpcStanceAI.IsInCombat(pawn))))
+                {
                     state.stance = MeleeStance.None;
+                    CombatStamina.StanceChanged(pawn);
+                }
                 if (state.stance == MeleeStance.None) RemoveActiveAt(i);
             }
         }

@@ -105,3 +105,8 @@ First CI 49754049073 passed; second CI 49754302233 passed compilation, 28 policy
 ## 用户更正：招架免费 / Free parry correction
 - 上一版 63354e9 CI 49755070035 通过。取消普通武器/徒手招架耐力消耗和 N 限制，删除招架消耗设置及翻译。保留盾牌格挡、闪避、反击消耗与门控。优先在 CE TryCastShot 原生盾牌类型检查处过滤低耐力盾牌，仍由 CE 判定武器/徒手招架；若 IL 锚点缺失，在 DoParry 改用 CE 原生非盾牌招架对象，调用方可能仍显示盾牌音效/战报。新增两项反击边界策略测试；旧存档设置中的 ParryBase 不再读取。新 CI 待验证，实际 CE 盾牌分支、徒手招架及低耐力行为由用户实测。
 - Previous CI 49755070035 passed. Ordinary weapon/unarmed parry no longer costs stamina or gates on N. Shield block, dodge and riposte still cost and gate. Filter exhausted shield selection in native CE TryCastShot, preserving the native non-shield parry branch; fallback uses CE's non-shield parry object in DoParry if the IL anchor is missing (caller text/sound may differ). Two additional riposte-boundary policy checks. Legacy ParryBase setting unused. New CI pending; runtime tests by user.
+
+
+## 2026-12-16 平衡修订 / Balance amendment
+- 上一版免费招架 CI 49755627595 已通过。本轮批准四项：低耐力招架效率渐降但不禁用；自然恢复分状态，复用 CE 事件和已有错峰调度；降低盾牌格挡消耗；反击主动攻击冷却独立调整，防御上下文不施加反击架势主动冷却惩罚。大师恢复原样。新增生产数学策略九项检查（共46项）。具体默认及迁移见 docs/2026-12-16-BALANCE-AMENDMENT.md。未新增全图扫描，额外只在已有调度周期处理有人形耐力记录者。CE 格挡与招架共用概率，实际行为、性能和存档待用户实测。CI 待验证。
+- Prior free-parry CI 49755627595 passed. Approved four changes: fatigue-scaled free parry, state-dependent recovery with existing events/scheduler, lower shield block cost, independently slower Counter active attack cooldown exempting defensive context. Master rewards unchanged. Nine new production math checks (46 total). Selected defaults/migration documented. No new map scan. Native parry/block share a roll; runtime and performance user-tested. CI pending.

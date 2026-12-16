@@ -25,6 +25,8 @@ namespace MSC.Melee
                pawn == activeTryCastCaster ? activeAttackVerb : null;
         [ThreadStatic] private static bool activeTryCastWasMaster;
         [ThreadStatic] private static Pawn activeRiposter;
+        [ThreadStatic] private static Pawn activeParryDefender;
+        internal static bool InDefenseScope(Pawn pawn) => pawn != null && (pawn == activeRiposter || pawn == activeParryDefender);
         [ThreadStatic] private static bool activeRiposterWasMaster;
         [ThreadStatic] private static Pawn meleeHitTarget;
         [ThreadStatic] private static Pawn meleeHitAttacker;
@@ -53,6 +55,7 @@ namespace MSC.Melee
             public Pawn previousCaster;
             public bool previousWasMaster;
             public Pawn caster;
+            public Pawn target;
             public bool validAttempt, entered, executed;
             public Verb previousVerb;
             public Pawn previousDodger;
@@ -62,6 +65,7 @@ namespace MSC.Melee
         public struct RiposteState
         {
             public Pawn previousRiposter;
+            public Pawn previousParryDefender;
             public bool previousWasMaster;
             public bool shieldScope;
             public Pawn defender;
@@ -274,7 +278,10 @@ namespace MSC.Melee
             dodger = null; dodgeCost = 0f; attackReward = 0f;
             __state.validAttempt = caster != null && !(caster.stances?.FullBodyBusy ?? false);
             if (__state.validAttempt)
+            {
+                __state.target = __instance.CurrentTarget.Pawn;
                 __state.cost = MeleeGameComponent.QuoteAttack(caster, WeaponStaminaCost.MeleeAttack(__instance));
+            }
             return true;
         }
 
@@ -290,6 +297,7 @@ namespace MSC.Melee
             dodgeCost = __state.previousDodgeCost; attackReward = __state.previousReward;
             if (__exception == null && __state.validAttempt && __state.executed)
             {
+                CombatStamina.MarkCombat(__state.target);
                 CombatStamina.Spend(__state.caster, __state.cost);
                 CombatStamina.Spend(defender, defenseCost);
                 CombatStamina.Restore(__state.caster, reward);
@@ -344,9 +352,10 @@ namespace MSC.Melee
             __state = new RiposteState
             {
                 previousRiposter = activeRiposter, previousWasMaster = activeRiposterWasMaster,
-                previousReward = riposteReward, defender = defender
+                previousReward = riposteReward, defender = defender, previousParryDefender = activeParryDefender
             };
             riposteReward = 0f;
+            activeParryDefender = defender;
             if (defender == null) return;
             bool shield = parryThing != null && ceShieldType?.IsInstanceOfType(parryThing) == true;
             if (shield && !CombatStamina.CanAttack(defender))
@@ -379,8 +388,10 @@ namespace MSC.Melee
             float reward = riposteReward;
             activeRiposter = __state.previousRiposter; activeRiposterWasMaster = __state.previousWasMaster;
             riposteReward = __state.previousReward;
+            activeParryDefender = __state.previousParryDefender;
             if (__exception == null)
             {
+                CombatStamina.MarkCombat(__state.defender); // Free parry is still combat activity.
                 CombatStamina.Spend(__state.defender, __state.defenseCost);
                 CombatStamina.Spend(__state.defender, __state.shieldCost);
                 CombatStamina.Restore(__state.defender, reward);
@@ -390,6 +401,13 @@ namespace MSC.Melee
 
         public static void ComparativeChancePostfix(Pawn attacker, Pawn defender, StatDef stat, ref float __result)
         {
+            // CE's comparative parry result is the shared native defensive roll.
+            // Do not change skill, raw stats, native parry capacity, or consume stamina here.
+            if (stat?.defName == "MeleeParryChance")
+            {
+                if (__result > 0f) __result *= CombatStamina.ParryEfficiency(attacker);
+                return;
+            }
             if (activeTryCastCaster == null || attacker == null || attacker == activeTryCastCaster ||
                 defender != activeTryCastCaster || stat?.defName != "MeleeCritChance") return;
             // CE uses its comparative crit roll for the defender's riposte.

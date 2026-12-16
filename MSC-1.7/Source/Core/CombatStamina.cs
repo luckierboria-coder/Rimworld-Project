@@ -9,6 +9,9 @@ namespace MSC.Core
     {
         public float maximum = 100f, activationMinimum = 25f, recoveryPerSecond = 0.5f;
         public float attackMinimum = 10f, slowThreshold = 30f, lowMovementFactor = 0.5f;
+        public float minimumParryEfficiency = 0.5f;
+        public float combatRecoveryFactor = 0.5f, stanceCombatRecoveryFactor = 0.25f;
+        public int recoveryCombatMemoryTicks = 300;
         public WeaponStaminaSettings weaponCosts = new WeaponStaminaSettings();
         public void ExposeData()
         {
@@ -20,6 +23,10 @@ namespace MSC.Core
             Scribe_Values.Look(ref lowMovementFactor, "lowMovementFactor", 0.5f);
             Scribe_Values.Look(ref activationMinimum, "activationMinimum", 25f);
             Scribe_Values.Look(ref recoveryPerSecond, "recoveryPerSecond", 0.5f);
+            Scribe_Values.Look(ref minimumParryEfficiency, "minimumParryEfficiency", 0.5f);
+            Scribe_Values.Look(ref combatRecoveryFactor, "combatRecoveryFactor", 0.5f);
+            Scribe_Values.Look(ref stanceCombatRecoveryFactor, "stanceCombatRecoveryFactor", 0.25f);
+            Scribe_Values.Look(ref recoveryCombatMemoryTicks, "recoveryCombatMemoryTicks", 300);
         }
     }
 
@@ -33,6 +40,25 @@ namespace MSC.Core
         public static float Maximum => Mathf.Clamp(CoreMod.Settings?.maximum ?? 100f, 1f, 1000f);
         public static float ActivationMinimum => Mathf.Clamp(CoreMod.Settings?.activationMinimum ?? 25f, 0f, Maximum);
         public static float Recovery => Mathf.Clamp(CoreMod.Settings?.recoveryPerSecond ?? 0.5f, 0f, 100f);
+        public static float MinimumParryEfficiency => Mathf.Clamp(CoreMod.Settings?.minimumParryEfficiency ?? 0.5f, 0.01f, 1f);
+        public static float CombatRecoveryFactor => Mathf.Clamp01(CoreMod.Settings?.combatRecoveryFactor ?? 0.5f);
+        public static float StanceCombatRecoveryFactor => Mathf.Clamp(CoreMod.Settings?.stanceCombatRecoveryFactor ?? 0.25f, 0f, CombatRecoveryFactor);
+        public static int RecoveryCombatMemoryTicks => Mathf.Clamp(CoreMod.Settings?.recoveryCombatMemoryTicks ?? 300, 1, 36000);
+        public static float ParryEfficiency(Pawn pawn)
+            => !Eligible(pawn) || Pool == null ? 1f : StaminaMath.ParryEfficiency(Pool.Read(pawn), SlowThreshold, MinimumParryEfficiency);
+        internal static bool HasRecoveryRecord(Pawn pawn) => Eligible(pawn) && Pool?.Contains(pawn) == true;
+        internal static void MarkCombat(Pawn pawn, int minimumWindow = 0)
+        {
+            if (Eligible(pawn)) Pool?.MarkCombat(pawn, Mathf.Max(RecoveryCombatMemoryTicks, minimumWindow));
+        }
+        internal static bool HasRawStance(Pawn pawn)
+            => (global::MSC.Melee.MeleeGameComponent.Instance?.GetStance(pawn) ?? global::MSC.Melee.MeleeStance.None)
+                != global::MSC.Melee.MeleeStance.None ||
+                global::MSC.Range.GameComponent_RangedStanceRegistry.Instance?.HasRawStance(pawn) == true;
+        internal static void StanceChanged(Pawn pawn)
+        {
+            if (Eligible(pawn)) Pool?.SetStance(pawn);
+        }
         public static float AttackMinimum => StaminaMath.AttackThreshold(CoreMod.Settings?.attackMinimum ?? 10f, Maximum);
         public static float SlowThreshold => StaminaMath.SlowThreshold(CoreMod.Settings?.slowThreshold ?? 30f, AttackMinimum, Maximum);
         public static float LowMovementFactor => Mathf.Clamp(CoreMod.Settings?.lowMovementFactor ?? 0.5f, 0.05f, 1f);
@@ -99,7 +125,7 @@ namespace MSC.Core
         {
             var pool = Pool;
             if (pool == null || amount <= 0f || !float.IsFinite(amount) || !Eligible(pawn)) return;
-            if (pool.Adjust(pawn, -amount) <= 0f) Depleted?.Invoke(pawn);
+            if (pool.Adjust(pawn, -amount, true) <= 0f) Depleted?.Invoke(pawn);
         }
         public static void Restore(Pawn pawn, float amount)
         {
@@ -113,10 +139,16 @@ namespace MSC.Core
     {
         public float remaining;
         public int lastTick;
+        public int combatUntil;
+        public bool activeStance;
+        public bool stanceKnown;
         public void ExposeData()
         {
             Scribe_Values.Look(ref remaining, "remaining");
             Scribe_Values.Look(ref lastTick, "lastTick");
+            Scribe_Values.Look(ref combatUntil, "combatUntil", 0);
+            Scribe_Values.Look(ref activeStance, "recoveryActiveStance", false);
+            Scribe_Values.Look(ref stanceKnown, "recoveryStanceKnown", false);
         }
     }
 
@@ -125,26 +157,67 @@ namespace MSC.Core
         private Dictionary<int, StaminaRecord> records = new Dictionary<int, StaminaRecord>();
         public StaminaGameComponent(Game game) {}
         private static int Now => Find.TickManager?.TicksGame ?? 0;
+        internal bool Contains(Pawn pawn) => pawn != null && records.ContainsKey(pawn.thingIDNumber);
+        private static StaminaRecord NewRecord(Pawn pawn, float remaining, int now)
+            => new StaminaRecord { remaining = remaining, lastTick = now,
+                activeStance = CombatStamina.HasRawStance(pawn), stanceKnown = true };
+        private static void Settle(Pawn pawn, StaminaRecord record, int tick)
+        {
+            if (!record.stanceKnown)
+            {
+                record.activeStance = CombatStamina.HasRawStance(pawn);
+                record.stanceKnown = true;
+            }
+            if (tick <= record.lastTick) return;
+            record.remaining = StaminaMath.RecoverSegmented(record.remaining, record.lastTick, tick, record.combatUntil,
+                CombatStamina.Recovery, CombatStamina.CombatRecoveryFactor, CombatStamina.StanceCombatRecoveryFactor,
+                record.activeStance, CombatStamina.Maximum);
+            record.lastTick = tick;
+        }
         public float Read(Pawn pawn)
         {
             if (!CombatStamina.Eligible(pawn)) return 0f;
             int id = pawn.thingIDNumber;
             if (!records.TryGetValue(id, out var record)) return CombatStamina.Maximum;
             int tick = Now;
-            int elapsed = Math.Max(0, tick - record.lastTick);
-            record.remaining = StaminaMath.Recover(record.remaining, elapsed, CombatStamina.Recovery, CombatStamina.Maximum);
-            record.lastTick = tick;
-            if (record.remaining >= CombatStamina.Maximum) records.Remove(id);
+            Settle(pawn, record, tick);
+            record.remaining = Mathf.Clamp(record.remaining, 0f, CombatStamina.Maximum);
+            if (record.remaining >= CombatStamina.Maximum && record.combatUntil <= tick) records.Remove(id);
             return record.remaining;
         }
-        public float Adjust(Pawn pawn, float delta)
+        internal void SetStance(Pawn pawn)
+        {
+            if (!records.TryGetValue(pawn.thingIDNumber, out var record)) return;
+            // Old stance is stored on the record, so settle at the transition
+            // even though the actual stance state has already changed.
+            Settle(pawn, record, Now);
+            record.activeStance = CombatStamina.HasRawStance(pawn);
+            record.stanceKnown = true;
+        }
+        internal void MarkCombat(Pawn pawn, int window)
+        {
+            int now = Now, id = pawn.thingIDNumber;
+            int until = now + window;
+            if (records.TryGetValue(id, out var record))
+            {
+                if (record.combatUntil >= until) return;
+                Settle(pawn, record, now);
+            }
+            else records[id] = record = NewRecord(pawn, CombatStamina.Maximum, now);
+            record.combatUntil = until;
+        }
+        public float Adjust(Pawn pawn, float delta, bool combatEvent = false)
         {
             if (!CombatStamina.Eligible(pawn)) return 0f;
-            float result = StaminaMath.Adjust(Read(pawn), delta, CombatStamina.Maximum);
-            if (result >= CombatStamina.Maximum) records.Remove(pawn.thingIDNumber);
-            else if (records.TryGetValue(pawn.thingIDNumber, out var record))
-            { record.remaining = result; record.lastTick = Now; }
-            else records[pawn.thingIDNumber] = new StaminaRecord { remaining = result, lastTick = Now };
+            int now = Now, id = pawn.thingIDNumber;
+            if (!records.TryGetValue(id, out var record))
+                records[id] = record = NewRecord(pawn, CombatStamina.Maximum, now);
+            else Settle(pawn, record, now);
+            float result = StaminaMath.Adjust(record.remaining, delta, CombatStamina.Maximum);
+            record.remaining = result;
+            record.lastTick = now;
+            if (combatEvent) record.combatUntil = Math.Max(record.combatUntil, now + CombatStamina.RecoveryCombatMemoryTicks);
+            if (result >= CombatStamina.Maximum && record.combatUntil <= now) records.Remove(id);
             return result;
         }
         public void Forget(Pawn pawn) { if (pawn != null) records.Remove(pawn.thingIDNumber); }

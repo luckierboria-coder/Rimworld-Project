@@ -25,6 +25,24 @@ namespace MSC.Core
             => remaining > 0f && remaining >= threshold;
         internal static float Recover(float remaining, int elapsed, float perSecond, float maximum)
             => Math.Clamp(remaining + Math.Max(0, elapsed) * (perSecond / 60f), 0f, maximum);
+        internal static float ParryEfficiency(float remaining, float threshold, float minimum)
+        {
+            float floor = Math.Clamp(minimum, 0.01f, 1f);
+            float fraction = Math.Clamp(remaining / Math.Max(ThresholdGap, threshold), 0f, 1f);
+            return floor + (1f - floor) * fraction;
+        }
+        internal static float CombatRecoveryFactor(float combatFactor, float stanceFactor, bool activeStance)
+            => activeStance ? Math.Clamp(stanceFactor, 0f, Math.Clamp(combatFactor, 0f, 1f))
+                : Math.Clamp(combatFactor, 0f, 1f);
+        internal static float RecoverSegmented(float remaining, int lastTick, int now, int combatUntil,
+            float perSecond, float combatFactor, float stanceFactor, bool activeStance, float maximum)
+        {
+            int elapsed = Math.Max(0, now - lastTick);
+            int combatTicks = Math.Clamp(combatUntil - lastTick, 0, elapsed);
+            float weightedTicks = elapsed - combatTicks +
+                combatTicks * CombatRecoveryFactor(combatFactor, stanceFactor, activeStance);
+            return Math.Clamp(remaining + weightedTicks * (perSecond / 60f), 0f, maximum);
+        }
         internal static float Adjust(float remaining, float delta, float maximum)
             => Math.Clamp(remaining + delta, 0f, maximum);
         internal static float StanceMultiplier(float melee, float ranged) => Math.Max(melee, ranged);

@@ -16,7 +16,7 @@
   <MSC_Melee_Skirmish>Skirmish</MSC_Melee_Skirmish>
   <MSC_Melee_Skirmish_Desc>Mobile stance: improves dodge, movement and attack speed, at the cost of parry and riposte chance.</MSC_Melee_Skirmish_Desc>
   <MSC_Melee_Counter>Counter</MSC_Melee_Counter>
-  <MSC_Melee_Counter_Desc>Counter stance: improves parry and riposte chance, at the cost of dodge, movement and attack speed.</MSC_Melee_Counter_Desc>
+  <MSC_Melee_Counter_Desc>Counter stance: improves parry and riposte chance, at the cost of dodge, movement and active melee attack speed.</MSC_Melee_Counter_Desc>
   <MSC_Melee_Master>Master</MSC_Melee_Master>
   <MSC_Melee_Master_Desc>Improves melee accuracy, critical chance and parry; downs and kills restore stamina.</MSC_Melee_Master_Desc>
   <MSC_Range_Precision>Precision</MSC_Range_Precision>
@@ -90,7 +90,7 @@
   <MSC_Num_Stance_Guard_DamageFactor>Guard: melee damage factor (Offense mirrored)</MSC_Num_Stance_Guard_DamageFactor>
   <MSC_Num_Stance_Skirmish_DodgeOffset>Skirmish: melee dodge offset (Counter mirrored)</MSC_Num_Stance_Skirmish_DodgeOffset>
   <MSC_Num_Stance_Skirmish_MoveSpeedFactor>Skirmish: movement speed factor (Counter mirrored)</MSC_Num_Stance_Skirmish_MoveSpeedFactor>
-  <MSC_Num_Stance_Skirmish_CooldownMultiplier>Skirmish: melee cooldown multiplier (Counter mirrored)</MSC_Num_Stance_Skirmish_CooldownMultiplier>
+  <MSC_Num_Stance_Skirmish_CooldownMultiplier>Skirmish: melee cooldown multiplier</MSC_Num_Stance_Skirmish_CooldownMultiplier>
   <MSC_Num_Stance_Skirmish_ParryOffset>Skirmish: melee parry offset (Counter mirrored)</MSC_Num_Stance_Skirmish_ParryOffset>
   <MSC_Num_Stance_Skirmish_RiposteChanceOffset>Skirmish: riposte chance offset (Counter mirrored)</MSC_Num_Stance_Skirmish_RiposteChanceOffset>
   <MSC_Num_Stance_Skirmish_HeavyWeaponFactor>Skirmish: heavy weapon fit factor</MSC_Num_Stance_Skirmish_HeavyWeaponFactor>
@@ -205,4 +205,9 @@
   <MSC_Num_AI_Range_MasterThreatFactor>Ranged master threat sensitivity</MSC_Num_AI_Range_MasterThreatFactor>
   <MSC_Num_Fatigue_BlockBase>Stamina cost per successful shield block</MSC_Num_Fatigue_BlockBase>
   <MSC_Num_Fatigue_RiposteBase>Base stamina cost per executed riposte</MSC_Num_Fatigue_RiposteBase>
+  <MSC_Set_CombatRecover>Combat recovery multiplier (no stance): </MSC_Set_CombatRecover>
+  <MSC_Set_StanceRecover>Combat recovery multiplier (active stance): </MSC_Set_StanceRecover>
+  <MSC_Set_RecoveryMemory>Combat recovery memory (ticks): </MSC_Set_RecoveryMemory>
+  <MSC_Set_MinParry>Minimum exhausted parry efficiency: </MSC_Set_MinParry>
+  <MSC_Num_Stance_Counter_CooldownMultiplier>Counter: active melee attack cooldown multiplier</MSC_Num_Stance_Counter_CooldownMultiplier>
 </LanguageData>

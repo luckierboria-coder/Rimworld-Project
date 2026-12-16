@@ -32,7 +32,7 @@ namespace MSC.Melee
         {
             if (pawn == null || !pawn.Spawned || pawn.Map == null ||
                 pawn.RaceProps == null || !pawn.RaceProps.Humanlike ||
-                pawn.Faction == Faction.OfPlayer || Find.TickManager == null)
+                Find.TickManager == null)
                 return;
 
             int tick = Find.TickManager.TicksGame;
@@ -46,6 +46,22 @@ namespace MSC.Melee
             if ((tick + pawn.thingIDNumber) % interval != 0)
                 return;
 
+            // Reuse existing staggered scheduler for depleted player and NPC pools.
+            // Combat events mark themselves even if the native AI has no enemy target.
+            bool hasRecoveryRecord = CombatStamina.HasRecoveryRecord(pawn);
+            if (pawn.Faction == Faction.OfPlayer)
+            {
+                if (hasRecoveryRecord && IsInCombat(pawn)) CombatStamina.MarkCombat(pawn, interval);
+                else if (hasRecoveryRecord) CombatStamina.Read(pawn);
+                return;
+            }
+            bool inCombat = IsInCombat(pawn);
+            if (hasRecoveryRecord)
+            {
+                if (inCombat) CombatStamina.MarkCombat(pawn, interval);
+                else CombatStamina.Read(pawn);
+            }
+
             MeleeGameComponent component = MeleeGameComponent.Instance;
             if (component == null)
                 return;
@@ -58,7 +74,7 @@ namespace MSC.Melee
                 return;
             }
 
-            if (!IsInCombat(pawn))
+            if (!inCombat)
             {
                 CancelCurrentStance(component, state);
                 global::MSC.Range.GameComponent_RangedStanceRegistry.Instance?.ClearStance(pawn);

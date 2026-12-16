@@ -10,6 +10,7 @@ namespace MSC.Melee
         internal static int Revision { get; private set; }
         private Dictionary<string, float> numericValues = new Dictionary<string, float>();
         private bool enableNpcAutoStance = true;
+        private int balanceRevision = 1;
         private Vector2 scrollPosition = Vector2.zero;
 
         public float GetValue(string key)
@@ -27,7 +28,6 @@ namespace MSC.Melee
                 case "Stance.Counter.ParryOffset": return -GetValue("Stance.Skirmish.ParryOffset");
                 case "Stance.Counter.DodgeOffset": return -GetValue("Stance.Skirmish.DodgeOffset");
                 case "Stance.Counter.MoveSpeedFactor": return 2f - GetValue("Stance.Skirmish.MoveSpeedFactor");
-                case "Stance.Counter.CooldownMultiplier": return 2f - GetValue("Stance.Skirmish.CooldownMultiplier");
                 case "Stance.Counter.RiposteChanceOffset": return -GetValue("Stance.Skirmish.RiposteChanceOffset");
             }
             if (numericValues != null && numericValues.TryGetValue(key, out float value))
@@ -77,11 +77,23 @@ namespace MSC.Melee
         {
             Scribe_Collections.Look(ref numericValues, "numericValues", LookMode.Value, LookMode.Value);
             Scribe_Values.Look(ref enableNpcAutoStance, "enableNpcAutoStance", true);
+            Scribe_Values.Look(ref balanceRevision, "balanceRevision", 0);
 
             if (Scribe.mode == LoadSaveMode.PostLoadInit)
             {
                 if (numericValues == null)
                     numericValues = new Dictionary<string, float>();
+
+                // Old UI persisted all defaults. Migrate the previous default only;
+                // preserve explicitly different custom shield costs.
+                if (balanceRevision < 1)
+                {
+                    if (numericValues.TryGetValue("Fatigue.BlockBase", out float block) && Mathf.Approximately(block, 1f))
+                        numericValues["Fatigue.BlockBase"] = 0.35f;
+                    // Counter cooldown was derived before this version; old stored values were ignored.
+                    numericValues.Remove("Stance.Counter.CooldownMultiplier");
+                    balanceRevision = 1;
+                }
 
                 foreach (NumericSettingDefinition definition in MeleeSettingsCatalog.All)
                 {
