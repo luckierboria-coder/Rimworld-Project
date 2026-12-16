@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using Verse;
+using Verse.AI;
 using RimWorld;
 
 namespace MSC.Melee
@@ -199,7 +200,7 @@ namespace MSC.Melee
             float weapon;
             float armor;
             float health;
-            float fatigueMultiplier = stance == MeleeStance.Skirmish || stance == MeleeStance.Counter ? 1.5f : 1f;
+            float fatigueMultiplier = Setting("Fatigue.Multiplier." + stance, 1f);
             float fatigue = 1f - Mathf.Clamp01(s.fatigue * fatigueMultiplier);
             float skill;
             switch (stance)

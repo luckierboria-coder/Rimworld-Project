@@ -43,3 +43,8 @@
 - Unified-system constraint: MSC: Range must reuse the MSC fatigue framework, not invent a separate battle-stamina system. Current working model tracks melee/ranged fatigue separately while sharing event/recovery/threshold rules; single-pool vs dual-channel and MSC.Core vs shared-API architecture remain unfrozen.
 - Validation boundary: compile-only. Runtime StatPart registration, Harmony coverage, XML Def loading, UI transpiler, saves, and actual in-game behavior remain unverified.
 - Next: finish dynamic NPC stance AI, then trainer/economy generation, followed by an installable test package.
+
+## 2026-12-16 — NPC AI build repair
+- Confirmed official identity MSC: Melee (allen.msc.melee), sibling MSC: Range. Historical branch slug retained.
+- NPC AI source already exists; CI run #70 failed due to missing Verse.AI import and inaccessible Pawn.Tick nameof reference. Corrected both, removed duplicate using, and connected AI fatigue scoring to configured stance multipliers.
+- New commit requires CI verification; no runtime validation claimed. Trainers and economy remain outstanding.

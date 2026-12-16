@@ -91,7 +91,7 @@ namespace MSC.Melee
                 Log.Warning("[MSC: Melee] Pawn.TakeDamage(DamageInfo) was not found; riposte damage and Master event hooks were not installed.");
             }
 
-            MethodInfo pawnTick = AccessTools.DeclaredMethod(typeof(Pawn), nameof(Pawn.Tick));
+            MethodInfo pawnTick = AccessTools.DeclaredMethod(typeof(Pawn), "Tick");
             if (pawnTick != null)
                 harmony.Patch(pawnTick, postfix: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(PawnTickPostfix)));
             else
