@@ -33,21 +33,20 @@ namespace MSC.Core
         public static float Maximum => Mathf.Clamp(CoreMod.Settings?.maximum ?? 100f, 1f, 1000f);
         public static float ActivationMinimum => Mathf.Clamp(CoreMod.Settings?.activationMinimum ?? 25f, 0f, Maximum);
         public static float Recovery => Mathf.Clamp(CoreMod.Settings?.recoveryPerSecond ?? 0.5f, 0f, 100f);
-        private const float ThresholdGap = 0.01f;
-        public static float AttackMinimum => Mathf.Clamp(CoreMod.Settings?.attackMinimum ?? 10f, ThresholdGap, Maximum - ThresholdGap);
-        public static float SlowThreshold => Mathf.Clamp(CoreMod.Settings?.slowThreshold ?? 30f, AttackMinimum + ThresholdGap, Maximum);
+        public static float AttackMinimum => StaminaMath.AttackThreshold(CoreMod.Settings?.attackMinimum ?? 10f, Maximum);
+        public static float SlowThreshold => StaminaMath.SlowThreshold(CoreMod.Settings?.slowThreshold ?? 30f, AttackMinimum, Maximum);
         public static float LowMovementFactor => Mathf.Clamp(CoreMod.Settings?.lowMovementFactor ?? 0.5f, 0.05f, 1f);
         public static bool CanAttack(Pawn pawn)
         {
             if (!Eligible(pawn)) return true;
             var pool = Pool;
-            return pool == null || pool.Read(pawn) >= AttackMinimum;
+            return pool == null || StaminaMath.CanAttack(pool.Read(pawn), AttackMinimum);
         }
         public static float MovementFactor(Pawn pawn)
         {
             if (!Eligible(pawn)) return 1f;
             var pool = Pool;
-            return pool != null && pool.Read(pawn) < SlowThreshold ? LowMovementFactor : 1f;
+            return pool == null ? 1f : StaminaMath.MovementFactor(pool.Read(pawn), SlowThreshold, LowMovementFactor);
         }
         public static event Action<Pawn> Depleted;
         private static Game cachedGame;
@@ -67,7 +66,7 @@ namespace MSC.Core
         {
             if (Pool == null) return false;
             float stamina = Read(pawn);
-            return stamina > 0f && stamina >= ActivationMinimum;
+            return StaminaMath.CanActivate(stamina, ActivationMinimum);
         }
         // A single cost policy for all four combat event types; no stance gate.
         public static float ActiveStanceCostMultiplier(Pawn pawn)
@@ -82,7 +81,7 @@ namespace MSC.Core
             float rangedMultiplier = global::MSC.Range.GameComponent_RangedStanceRegistry.Instance?
                 .GetActiveStanceCostMultiplier(pawn) ?? 1f;
             // If both stance types remain active, charge the larger multiplier once.
-            return Mathf.Max(meleeMultiplier, rangedMultiplier);
+            return StaminaMath.StanceMultiplier(meleeMultiplier, rangedMultiplier);
         }
 
         public static void SpendCombatEvent(Pawn pawn, float baseCost)
@@ -128,7 +127,7 @@ namespace MSC.Core
             if (!records.TryGetValue(id, out var record)) return CombatStamina.Maximum;
             int tick = Now;
             int elapsed = Math.Max(0, tick - record.lastTick);
-            record.remaining = Mathf.Clamp(record.remaining + elapsed * (CombatStamina.Recovery / 60f), 0f, CombatStamina.Maximum);
+            record.remaining = StaminaMath.Recover(record.remaining, elapsed, CombatStamina.Recovery, CombatStamina.Maximum);
             record.lastTick = tick;
             if (record.remaining >= CombatStamina.Maximum) records.Remove(id);
             return record.remaining;
@@ -136,7 +135,7 @@ namespace MSC.Core
         public float Adjust(Pawn pawn, float delta)
         {
             if (!CombatStamina.Eligible(pawn)) return 0f;
-            float result = Mathf.Clamp(Read(pawn) + delta, 0f, CombatStamina.Maximum);
+            float result = StaminaMath.Adjust(Read(pawn), delta, CombatStamina.Maximum);
             if (result >= CombatStamina.Maximum) records.Remove(pawn.thingIDNumber);
             else if (records.TryGetValue(pawn.thingIDNumber, out var record))
             { record.remaining = result; record.lastTick = Now; }

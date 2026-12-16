@@ -26,6 +26,19 @@ jobs:
           if ($about.ModMetaData.packageId -ne 'allen.msc') { throw 'Unexpected package ID' }
           if (@(Get-ChildItem MSC-1.7 -Recurse -Filter About.xml).Count -ne 1) { throw 'Expected one About.xml' }
           Get-ChildItem MSC-1.7 -Recurse -Filter *.xml | ForEach-Object { [xml](Get-Content -Raw $_.FullName) | Out-Null }
+      - name: Validate translation keys
+        shell: pwsh
+        run: |
+          [xml]$en = Get-Content -Raw -Encoding UTF8 'MSC-1.7/Languages/English/Keyed/MSC.xml'
+          [xml]$zh = Get-Content -Raw -Encoding UTF8 'MSC-1.7/Languages/ChineseSimplified/Keyed/MSC.xml'
+          $a = @($en.LanguageData.ChildNodes | Where-Object NodeType -eq Element | ForEach-Object Name)
+          $b = @($zh.LanguageData.ChildNodes | Where-Object NodeType -eq Element | ForEach-Object Name)
+          if ($a.Count -eq 0 -or $a.Count -ne @($a | Sort-Object -Unique).Count -or $b.Count -ne @($b | Sort-Object -Unique).Count -or (Compare-Object ($a | Sort-Object) ($b | Sort-Object))) { throw 'Translation key mismatch or duplicate' }
+      - name: Run production stamina policy regression tests
+        shell: pwsh
+        run: |
+          dotnet run --project MSC-1.7/tests/MSC.PolicyTests/MSC.PolicyTests.csproj -c Release
+          if ($LASTEXITCODE -ne 0) { throw 'MSC policy regression failed' }
       - name: Build MSC
         shell: pwsh
         run: |
@@ -34,6 +47,23 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'MSC build failed' }
           $dlls = @(Get-ChildItem $out -Filter *.dll)
           if ($dlls.Count -ne 1 -or $dlls[0].Name -ne 'MSC.dll') { throw 'Expected only MSC.dll' }
+      - name: Stage installable test candidate
+        shell: pwsh
+        run: |
+          $stage = Join-Path $env:RUNNER_TEMP 'msc-candidate/MSC'
+          New-Item -ItemType Directory -Force -Path "$stage/1.7/Assemblies" | Out-Null
+          foreach ($entry in @('About','Defs','Languages','Compatibility','LoadFolders.xml')) {
+            Copy-Item "MSC-1.7/$entry" $stage -Recurse -Force
+          }
+          Copy-Item "$env:RUNNER_TEMP/msc-build/MSC.dll" "$stage/1.7/Assemblies/MSC.dll"
+          if (@(Get-ChildItem $stage -Recurse -Filter *.dll).Count -ne 1) { throw 'Unexpected packaged assembly' }
+          if (-not (Test-Path "$stage/About/About.xml")) { throw 'Missing package metadata' }
+          Compress-Archive -Path $stage -DestinationPath "$env:RUNNER_TEMP/MSC-0.1.0-alpha-test-candidate.zip" -Force
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MSC-0.1.0-alpha-test-candidate
+          path: ${{ runner.temp }}/MSC-0.1.0-alpha-test-candidate.zip
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: MSC-0.1.0-alpha-compile-only

@@ -62,3 +62,8 @@ Prior NPC AI CI 49688712546 passed at 29205c9. Added independent N/M exhaustion 
 ## UI and localization / 界面及本地化
 - Added English and Simplified Chinese keyed resources for stance labels/descriptions, stamina HUD, activation errors, numeric settings and AI/weapon-fit settings. Ranged Def labels have Chinese DefInjected translations. Gizmos distinguish melee/ranged and show active/disabled status; low stamina disables inactive stance commands, active stance can always be toggled off. Cache original game fallback icon and static melee stance list; no combat-time art loading. RimHUD optional translation is conditional. Real UI layout/translation loading and final art remain untested. No third-party textures copied without permission.
 - 增加中英 Keyed 资源、远程 DefInjected 翻译及可选 RimHUD 翻译；姿态命令区分近/远程，显示激活状态，耐力不足时禁用未启用命令但保留关闭功能。原版临时图标与近战列表缓存。未复制未获授权的第三方贴图。真实 UI、语言加载及正式图标仍待验证。
+
+
+## 2026-12-16 — 回归测试与安装候选包 / Regression tests and install candidate
+上一版本 e6fbf8d7c96a7135e8c6f7e898d40ece638c4559 本地化 CI 49699963771 成功。提取生产耐力策略纯函数 StaminaMath，新增同源码29项策略边界检查（以实际运行输出为准），CI 增加双语键集合校验及仅包含必要文件的单 DLL 测试候选 ZIP。CE 特殊 Hediff 反击添加可选原版方法 Hook：反击扣攻击者耐力，实际 DamageInfo 才扣受击耐力；无法识别签名则警告，非伤害 Hediff 是否属于受击仍不擅自推断。当前新 CI 尚待确认；不代表实机兼容。测试计划见 docs/TEST-PLAN.md。正式图标仍为原版临时图标。
+Prior localization CI 49699963771 passed at e6fbf8d7c96a7135e8c6f7e898d40ece638c4559. Extracted production StaminaMath policy, added linked-source regression checks, bilingual key parity and single-DLL install candidate ZIP to CI. Optional native Hediff riposte hook charges attacker and charges victim only for actual DamageInfo; warns on unavailable signature, does not infer non-damage Hediff hit semantics. New CI pending; no runtime compatibility claim. See docs/TEST-PLAN.md. Native temporary icon remains.

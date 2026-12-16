@@ -81,6 +81,20 @@ namespace MSC.Melee
             else
                 Log.Warning("[MSC: Melee] CE ApplyMeleeDamageToTarget(LocalTargetInfo) was not found; received-hit fatigue hook was not installed.");
 
+            // CE explicitly invokes the vanilla Hediff melee verb for this riposte branch.
+            var hediffType = AccessTools.TypeByName("Verse.Verb_MeleeApplyHediff")
+                ?? AccessTools.TypeByName("RimWorld.Verb_MeleeApplyHediff");
+            var hediffApply = hediffType == null ? null :
+                AccessTools.DeclaredMethod(hediffType, "ApplyMeleeDamageToTarget", new[] { typeof(LocalTargetInfo) });
+            if (hediffApply != null)
+            {
+                try { harmony.Patch(hediffApply,
+                    prefix: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(HediffRipostePrefix)),
+                    finalizer: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(HediffRiposteFinalizer))); }
+                catch (Exception e) { Log.Warning("[MSC] Hediff riposte hook unavailable: " + e.Message); }
+            }
+            else Log.Warning("[MSC] Hediff riposte signature not found; special direct-effect riposte needs verification.");
+
             MethodInfo doParry = AccessTools.Method(ceMeleeVerb, "DoParry", new[] { typeof(Pawn), typeof(Thing), typeof(bool), typeof(bool) });
             if (doParry != null)
             {
@@ -187,6 +201,29 @@ namespace MSC.Melee
         public static Exception ApplyMeleeDamageFinalizer(HitScope __state, Exception __exception)
         {
             ExitHit(__state);
+            return __exception;
+        }
+
+        public struct HediffRiposteScope
+        {
+            public bool entered;
+            public HitScope hit;
+        }
+
+        public static void HediffRipostePrefix(Verb __instance, LocalTargetInfo __0, out HediffRiposteScope __state)
+        {
+            __state = default;
+            var attacker = __instance?.CasterPawn;
+            if (attacker == null || attacker != activeRiposter) return;
+            __state.entered = true;
+            __state.hit = EnterHit(__0.Thing as Pawn, attacker);
+            // A non-damaging Hediff application still costs the attacking pawn stamina.
+            MeleeGameComponent.Instance?.AddAttackFatigue(attacker, WeaponStaminaCost.MeleeAttack(__instance));
+        }
+
+        public static Exception HediffRiposteFinalizer(HediffRiposteScope __state, Exception __exception)
+        {
+            if (__state.entered) ExitHit(__state.hit);
             return __exception;
         }
 

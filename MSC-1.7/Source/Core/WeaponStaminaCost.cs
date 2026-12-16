@@ -53,11 +53,7 @@ namespace MSC.Core
         private static bool recoilFailureLogged, projectileFailureLogged;
 
         private static float Term(float value, float reference, float weight)
-        {
-            if (!float.IsFinite(value) || value < 0f) return 0f;
-            return Mathf.Clamp(weight, 0f, 2f) *
-                (Mathf.Sqrt(value / Mathf.Max(0.01f, reference)) - 1f);
-        }
+            => StaminaMath.WeightedTerm(value, reference, weight);
 
         private static float SourceMultiplier(ThingDef source)
             => source != null && S.sourceFactors.TryGetValue(source.defName, out float modifier) && float.IsFinite(modifier)

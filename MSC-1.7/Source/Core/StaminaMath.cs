@@ -1,0 +1,29 @@
+using System;
+
+namespace MSC.Core
+{
+    // Runtime-independent policy shared by the mod and the CI regression runner.
+    internal static class StaminaMath
+    {
+        internal const float ThresholdGap = 0.01f;
+        internal static float AttackThreshold(float configured, float maximum)
+            => Math.Clamp(configured, ThresholdGap, maximum - ThresholdGap);
+        internal static float SlowThreshold(float configured, float attack, float maximum)
+            => Math.Clamp(configured, attack + ThresholdGap, maximum);
+        internal static bool CanAttack(float remaining, float threshold) => remaining >= threshold;
+        internal static float MovementFactor(float remaining, float threshold, float factor)
+            => remaining < threshold ? factor : 1f;
+        internal static bool CanActivate(float remaining, float threshold)
+            => remaining > 0f && remaining >= threshold;
+        internal static float Recover(float remaining, int elapsed, float perSecond, float maximum)
+            => Math.Clamp(remaining + Math.Max(0, elapsed) * (perSecond / 60f), 0f, maximum);
+        internal static float Adjust(float remaining, float delta, float maximum)
+            => Math.Clamp(remaining + delta, 0f, maximum);
+        internal static float StanceMultiplier(float melee, float ranged) => Math.Max(melee, ranged);
+        internal static float WeightedTerm(float value, float reference, float weight)
+        {
+            if (!float.IsFinite(value) || value < 0f) return 0f;
+            return Math.Clamp(weight, 0f, 2f) * (MathF.Sqrt(value / Math.Max(0.01f, reference)) - 1f);
+        }
+    }
+}
