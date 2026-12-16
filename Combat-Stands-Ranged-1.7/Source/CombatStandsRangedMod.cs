@@ -1,7 +1,8 @@
 using UnityEngine;
 using Verse;
+using MSC.Core;
 
-namespace Allen.CombatStandsRanged
+namespace MSC.Range
 {
     public sealed class CombatStandsRangedMod : Mod
     {
@@ -14,12 +15,13 @@ namespace Allen.CombatStandsRanged
         {
             instance = this;
             GetSettings<CombatStandsRangedSettings>();
-            Log.Message("[Combat Stands: Ranged] M0 framework loaded.");
+            CombatStamina.Depleted += pawn => GameComponent_RangedStanceRegistry.Instance?.ClearStance(pawn);
+            Log.Message("[MSC: Range] M0 framework loaded.");
         }
 
         public override string SettingsCategory()
         {
-            return "Combat Stands: Ranged";
+            return "MSC: Range";
         }
 
         public override void DoSettingsWindowContents(Rect inRect)

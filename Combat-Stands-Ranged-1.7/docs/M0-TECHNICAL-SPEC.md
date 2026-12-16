@@ -1,3 +1,7 @@
+# 2026-12-16 approved amendment / 已批准修订
+[MSC shared combat stamina](../../MSC-Core-1.7/README.md) supersedes the entire former fatigue section and conflicting state/acceptance clauses below. MSC: Range uses MSC.Core as a required dependency, no local fatigue value or time-based fatigue gain. Valid ranged attack attempts and actual ranged hits debit the same pool used by Melee. Ranged CE hook binding is still pending. Range event cost defaults (1 each) are developer-selected and configurable.
+统一战斗耐力规格优先于以下历史条款；不再使用独立疲劳池及维持姿态时增长机制。
+
 # M0 技术规格 / M0 Technical Specification
 
 ## 1. 项目边界 / Project boundaries

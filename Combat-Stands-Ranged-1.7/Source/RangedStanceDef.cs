@@ -1,12 +1,12 @@
 using Verse;
 
-namespace Allen.CombatStandsRanged
+namespace MSC.Range
 {
     public sealed class RangedStanceDef : Def
     {
         public int requiredShootingLevel;
 
         // Default per-stance multiplier. Players can override it in Mod Settings.
-        public float defaultFatigueMultiplier = 1f;
+        public float defaultStaminaCostMultiplier = 1f;
     }
 }

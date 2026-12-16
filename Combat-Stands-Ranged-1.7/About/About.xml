@@ -1,13 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ModMetaData>
-  <name>Combat Stands: Ranged</name>
+  <name>MSC: Range</name>
   <author>Allen</author>
-  <packageId>Allen.CombatStandsRanged</packageId>
+  <packageId>allen.msc.range</packageId>
   <supportedVersions>
     <li>1.7</li>
   </supportedVersions>
   <description>独立的远程战斗姿态框架。需要 Combat Extended；优先适配 Medieval Overhaul。 / An independent ranged-combat stance framework. Requires Combat Extended; prioritizes Medieval Overhaul compatibility.</description>
   <modDependencies>
+    <li><packageId>allen.msc.core</packageId><displayName>MSC: Core</displayName></li>
     <li>
       <packageId>brrainz.harmony</packageId>
       <displayName>Harmony</displayName>

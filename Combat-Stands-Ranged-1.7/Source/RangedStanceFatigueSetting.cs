@@ -1,17 +1,17 @@
 using Verse;
 
-namespace Allen.CombatStandsRanged
+namespace MSC.Range
 {
-    public sealed class RangedStanceFatigueSetting : IExposable
+    public sealed class RangedStanceCostSetting : IExposable
     {
         public string stanceDefName;
         public float multiplier = 1f;
 
-        public RangedStanceFatigueSetting()
+        public RangedStanceCostSetting()
         {
         }
 
-        public RangedStanceFatigueSetting(string stanceDefName, float multiplier)
+        public RangedStanceCostSetting(string stanceDefName, float multiplier)
         {
             this.stanceDefName = stanceDefName;
             this.multiplier = multiplier;

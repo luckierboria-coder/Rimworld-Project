@@ -3,11 +3,12 @@
   <PropertyGroup>
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
-    <AssemblyName>CombatStandsRanged</AssemblyName>
-    <RootNamespace>Allen.CombatStandsRanged</RootNamespace>
+    <AssemblyName>MSC.Range</AssemblyName>
+    <RootNamespace>MSC.Range</RootNamespace>
     <OutputPath>..\1.7\Assemblies\</OutputPath>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <DebugType>none</DebugType>
     <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
   </PropertyGroup>
+<ItemGroup><ProjectReference Include="../../MSC-Core-1.7/Source/MSC.Core.csproj" Private="false" /></ItemGroup>
 </Project>

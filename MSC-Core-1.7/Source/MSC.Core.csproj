@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+<PropertyGroup><TargetFramework>net10.0</TargetFramework><AssemblyName>MSC.Core</AssemblyName><RootNamespace>MSC.Core</RootNamespace><LangVersion>14</LangVersion><Nullable>disable</Nullable><OutputPath>../1.7/Assemblies/</OutputPath><AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath><CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies></PropertyGroup>
+<ItemGroup><PackageReference Include="Krafs.Rimworld.Ref" Version="1.7.5021-unstable" ExcludeAssets="runtime"><PrivateAssets>all</PrivateAssets></PackageReference></ItemGroup>
+</Project>

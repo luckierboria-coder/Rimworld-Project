@@ -57,3 +57,9 @@
 
 1. Validate settings UI, fatigue gain/recovery, threshold blocking and cap cancellation in RimWorld 1.7 + CE + MO.
 2. Continue M1: the first functional ranged stance and CE stat integration.
+
+## 2026-12-16 — MSC: Range shared resource
+- Renamed display/package/assembly/namespace to MSC: Range / allen.msc.range / MSC.Range / MSC.Range.dll; historical source directory and file names retained for CI history.
+- Core is the sole stamina owner. Removed Range's own fatigue meter and time-driven gain, wired activation gating, depletion cancellation and ranged event adapter methods to Core. Actual CE ranged attack/hit hook binding is not implemented yet.
+- Core files are identical to Melee branch snapshot 3fb39d755de07066e263dfb5f063595da4bc9f08; merge should retain one Core directory, not duplicate assemblies in installed modules.
+- New code requires CI and runtime validation; old prototype save migration not implemented.

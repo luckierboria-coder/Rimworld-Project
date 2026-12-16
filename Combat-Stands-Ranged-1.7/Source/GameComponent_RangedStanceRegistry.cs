@@ -1,13 +1,16 @@
 using System.Collections.Generic;
 using RimWorld;
 using Verse;
+using MSC.Core;
 
-namespace Allen.CombatStandsRanged
+namespace MSC.Range
 {
     public sealed class GameComponent_RangedStanceRegistry : GameComponent
     {
         private List<RangedStanceState> states = new List<RangedStanceState>();
         private Dictionary<int, RangedStanceState> statesByPawn = new Dictionary<int, RangedStanceState>();
+
+        public GameComponent_RangedStanceRegistry(Game game) {}
 
         public static GameComponent_RangedStanceRegistry Instance
         {
@@ -55,7 +58,7 @@ namespace Allen.CombatStandsRanged
                 state.Deactivate(currentTick);
             }
 
-            state.Advance(currentTick, activeDef, CombatStandsRangedMod.CurrentSettings);
+            if (CombatStamina.Read(pawn) <= 0f) state.Deactivate(currentTick);
             return state;
         }
 
@@ -95,15 +98,13 @@ namespace Allen.CombatStandsRanged
                 return true;
             }
 
-            CombatStandsRangedSettings settings = CombatStandsRangedMod.CurrentSettings;
-            float blockThreshold = settings?.ActivationBlockThreshold ?? 75f;
-            if (state.Fatigue >= blockThreshold)
+            if (!CombatStamina.CanActivate(pawn))
             {
-                reason = "Fatigue is too high to activate or switch to a new stance.";
+                reason = "Combat stamina is too low to activate or switch to a new stance.";
                 return false;
             }
 
-            // No cooldown: below the fatigue threshold, a Pawn may switch immediately.
+            // No cooldown: with sufficient combat stamina, a Pawn may switch immediately.
             // A single active DefName guarantees stance exclusivity.
             state.Activate(stance, Find.TickManager.TicksGame);
             return true;
@@ -111,11 +112,22 @@ namespace Allen.CombatStandsRanged
 
         public void ClearStance(Pawn pawn)
         {
-            RangedStanceState state = GetState(pawn);
-            if (state != null)
-            {
+            if (pawn != null && statesByPawn.TryGetValue(pawn.thingIDNumber, out var state))
                 state.Deactivate(Find.TickManager.TicksGame);
-            }
+        }
+
+        // Call exactly once per verified CE ranged attack attempt / actual ranged hit.
+        // CE hook binding is deliberately separate from this shared-pool adapter.
+        public void RecordAttack(Pawn pawn) => SpendForEvent(pawn, false);
+        public void RecordReceivedHit(Pawn pawn) => SpendForEvent(pawn, true);
+        private void SpendForEvent(Pawn pawn, bool received)
+        {
+            if (pawn == null || !statesByPawn.TryGetValue(pawn.thingIDNumber, out var state)) return;
+            var def = ResolveActiveDef(state.ActiveStanceDefName);
+            if (def == null) return;
+            var settings = CombatStandsRangedMod.CurrentSettings;
+            float cost = received ? settings?.receivedHitCost ?? 1f : settings?.attackCost ?? 1f;
+            CombatStamina.Spend(pawn, cost * (settings?.GetMultiplier(def) ?? def.defaultStaminaCostMultiplier));
         }
 
         private static RangedStanceDef ResolveActiveDef(string defName)
