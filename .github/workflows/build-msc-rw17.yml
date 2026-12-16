@@ -1,0 +1,77 @@
+name: MSC RimWorld 1.7 build
+on:
+  push:
+    paths:
+      - 'MSC-1.7/**'
+      - '.github/workflows/build-msc-rw17.yml'
+      - '.github/actions/setup-rw17-dotnet/**'
+  pull_request:
+    paths:
+      - 'MSC-1.7/**'
+      - '.github/workflows/build-msc-rw17.yml'
+      - '.github/actions/setup-rw17-dotnet/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-rw17-dotnet
+      - name: Validate single mod metadata and XML
+        shell: pwsh
+        run: |
+          [xml]$about = Get-Content -Raw 'MSC-1.7/About/About.xml'
+          if ($about.ModMetaData.packageId -ne 'allen.msc') { throw 'Unexpected package ID' }
+          if (@(Get-ChildItem MSC-1.7 -Recurse -Filter About.xml).Count -ne 1) { throw 'Expected one About.xml' }
+          Get-ChildItem MSC-1.7 -Recurse -Filter *.xml | ForEach-Object { [xml](Get-Content -Raw $_.FullName) | Out-Null }
+      - name: Validate translation keys
+        shell: pwsh
+        run: |
+          [xml]$en = Get-Content -Raw -Encoding UTF8 'MSC-1.7/Languages/English/Keyed/MSC.xml'
+          [xml]$zh = Get-Content -Raw -Encoding UTF8 'MSC-1.7/Languages/ChineseSimplified/Keyed/MSC.xml'
+          $a = @($en.LanguageData.ChildNodes | Where-Object NodeType -eq Element | ForEach-Object Name)
+          $b = @($zh.LanguageData.ChildNodes | Where-Object NodeType -eq Element | ForEach-Object Name)
+          if ($a.Count -eq 0 -or $a.Count -ne @($a | Sort-Object -Unique).Count -or $b.Count -ne @($b | Sort-Object -Unique).Count -or (Compare-Object ($a | Sort-Object) ($b | Sort-Object))) { throw 'Translation key mismatch or duplicate' }
+      - name: Guard against global verb selection hooks
+        shell: pwsh
+        run: |
+          $gate = Get-Content -Raw 'MSC-1.7/Source/Core/CombatAttackGate.cs'
+          if ($gate -match '"(Available|TryStartCastOn|TryGetAttackVerb)"' -or $gate -match 'SelectAttackGate') { throw 'Global job/verb selection hook reintroduced' }
+          if ($gate -notmatch 'DeclaredMethod\(type, "TryCastShot"') { throw 'Missing execution-only gate' }
+      - name: Run production stamina policy regression tests
+        shell: pwsh
+        run: |
+          dotnet run --project MSC-1.7/tests/MSC.PolicyTests/MSC.PolicyTests.csproj -c Release
+          if ($LASTEXITCODE -ne 0) { throw 'MSC policy regression failed' }
+      - name: Build MSC
+        shell: pwsh
+        run: |
+          $out = Join-Path $env:RUNNER_TEMP 'msc-build'
+          dotnet build MSC-1.7/Source/MSC.csproj -c Release -o $out
+          if ($LASTEXITCODE -ne 0) { throw 'MSC build failed' }
+          $dlls = @(Get-ChildItem $out -Filter *.dll)
+          if ($dlls.Count -ne 1 -or $dlls[0].Name -ne 'MSC.dll') { throw 'Expected only MSC.dll' }
+      - name: Stage installable test candidate
+        shell: pwsh
+        run: |
+          $stage = Join-Path $env:RUNNER_TEMP 'msc-candidate/MSC'
+          New-Item -ItemType Directory -Force -Path "$stage/1.7/Assemblies" | Out-Null
+          foreach ($entry in @('About','Defs','Languages','Compatibility','LoadFolders.xml')) {
+            Copy-Item "MSC-1.7/$entry" $stage -Recurse -Force
+          }
+          Copy-Item "$env:RUNNER_TEMP/msc-build/MSC.dll" "$stage/1.7/Assemblies/MSC.dll"
+          if (@(Get-ChildItem $stage -Recurse -Filter *.dll).Count -ne 1) { throw 'Unexpected packaged assembly' }
+          if (-not (Test-Path "$stage/About/About.xml")) { throw 'Missing package metadata' }
+          Compress-Archive -Path $stage -DestinationPath "$env:RUNNER_TEMP/MSC-0.1.0-alpha-test-candidate.zip" -Force
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MSC-0.1.0-alpha-test-candidate
+          path: ${{ runner.temp }}/MSC-0.1.0-alpha-test-candidate.zip
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MSC-0.1.0-alpha-compile-only
+          path: ${{ runner.temp }}/msc-build/MSC.dll
+          if-no-files-found: error

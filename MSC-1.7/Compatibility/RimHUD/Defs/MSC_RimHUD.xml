@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <RimHUD.CustomWidgetDef>
+    <defName>MSC_CombatStaminaWidget</defName>
+    <label>Combat stamina</label>
+    <description>Current shared combat stamina with low and exhausted states.</description>
+    <apiVersion>1</apiVersion>
+    <defClass>MSC.Core.RimHudStaminaWidget</defClass>
+  </RimHUD.CustomWidgetDef>
+</Defs>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <MSC_CombatStaminaWidget.label>战斗耐力</MSC_CombatStaminaWidget.label>
+  <MSC_CombatStaminaWidget.description>显示共用战斗耐力及低耐力、力竭状态。</MSC_CombatStaminaWidget.description>
+</LanguageData>

@@ -1,0 +1,187 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <!-- Medieval Overhaul 1.7 weapon mappings, kept in a separate compatibility XML. -->
+  <MSC.Melee.MeleeWeaponCategoryDef>
+    <defName>MSC_Melee_MO_OneHandedSword</defName>
+    <label>Medieval Overhaul one-handed swords</label>
+    <category>OneHandedSword</category>
+    <weaponDefNames>
+      <li>DankPyon_MeleeWeapon_Falchion</li>
+      <li>DankPyon_MeleeWeapon_ArmingSword</li>
+      <li>DankPyon_MeleeWeapon_FencingSword</li>
+      <li>DankPyon_MeleeWeapon_NobleSword</li>
+      <li>DankPyon_MeleeWeapon_Longsword</li>
+    </weaponDefNames>
+    <parryCapableWeaponDefNames>
+      <li>DankPyon_MeleeWeapon_Falchion</li>
+      <li>DankPyon_MeleeWeapon_ArmingSword</li>
+      <li>DankPyon_MeleeWeapon_FencingSword</li>
+      <li>DankPyon_MeleeWeapon_NobleSword</li>
+      <li>DankPyon_MeleeWeapon_Longsword</li>
+    </parryCapableWeaponDefNames>
+  </MSC.Melee.MeleeWeaponCategoryDef>
+
+  <MSC.Melee.MeleeWeaponCategoryDef>
+    <defName>MSC_Melee_MO_TwoHandedSword</defName>
+    <label>Medieval Overhaul two-handed swords</label>
+    <category>TwoHandedSword</category>
+    <weaponDefNames>
+      <li>DankPyon_MeleeWeapon_Greatsword</li>
+      <li>DankPyon_MeleeWeapon_NamedGreatsword</li>
+      <li>DankPyon_MeleeWeapon_NamedGreatsword1c</li>
+      <li>DankPyon_MeleeWeapon_NamedGreatsword2c</li>
+    </weaponDefNames>
+    <parryCapableWeaponDefNames>
+      <li>DankPyon_MeleeWeapon_Greatsword</li>
+      <li>DankPyon_MeleeWeapon_NamedGreatsword</li>
+      <li>DankPyon_MeleeWeapon_NamedGreatsword1c</li>
+      <li>DankPyon_MeleeWeapon_NamedGreatsword2c</li>
+    </parryCapableWeaponDefNames>
+  </MSC.Melee.MeleeWeaponCategoryDef>
+
+  <MSC.Melee.MeleeWeaponCategoryDef>
+    <defName>MSC_Melee_MO_OneHandedAxe</defName>
+    <label>Medieval Overhaul one-handed axes</label>
+    <category>OneHandedAxe</category>
+    <weaponDefNames>
+      <li>DankPyon_MeleeWeapon_ButcherCleaver</li>
+      <li>DankPyon_MeleeWeapon_Hatchet</li>
+      <li>DankPyon_MeleeWeapon_Handaxe</li>
+      <li>DankPyon_MeleeWeapon_FightingAxe</li>
+    </weaponDefNames>
+    <parryCapableWeaponDefNames>
+      <li>DankPyon_MeleeWeapon_ButcherCleaver</li>
+      <li>DankPyon_MeleeWeapon_Hatchet</li>
+      <li>DankPyon_MeleeWeapon_Handaxe</li>
+      <li>DankPyon_MeleeWeapon_FightingAxe</li>
+    </parryCapableWeaponDefNames>
+  </MSC.Melee.MeleeWeaponCategoryDef>
+
+  <MSC.Melee.MeleeWeaponCategoryDef>
+    <defName>MSC_Melee_MO_TwoHandedAxe</defName>
+    <label>Medieval Overhaul two-handed axes</label>
+    <category>TwoHandedAxe</category>
+    <weaponDefNames>
+      <li>DankPyon_MeleeWeapon_WoodcuttersAxe</li>
+      <li>DankPyon_MeleeWeapon_Greataxe</li>
+      <li>DankPyon_MeleeWeapon_Longaxe</li>
+      <li>DankPyon_MeleeWeapon_NamedGreataxe</li>
+    </weaponDefNames>
+    <parryCapableWeaponDefNames>
+      <li>DankPyon_MeleeWeapon_WoodcuttersAxe</li>
+      <li>DankPyon_MeleeWeapon_Greataxe</li>
+      <li>DankPyon_MeleeWeapon_Longaxe</li>
+      <li>DankPyon_MeleeWeapon_NamedGreataxe</li>
+    </parryCapableWeaponDefNames>
+  </MSC.Melee.MeleeWeaponCategoryDef>
+
+  <MSC.Melee.MeleeWeaponCategoryDef>
+    <defName>MSC_Melee_MO_OneHandedBlunt</defName>
+    <label>Medieval Overhaul one-handed blunt weapons</label>
+    <category>OneHandedBlunt</category>
+    <weaponDefNames>
+      <li>DankPyon_MeleeWeapon_BlacksmithHammer</li>
+      <li>DankPyon_MeleeWeapon_Pickaxe</li>
+      <li>DankPyon_MeleeWeapon_MilitaryPick</li>
+      <li>DankPyon_MeleeWeapon_Warhammer</li>
+      <li>DankPyon_MeleeWeapon_Bludgeon</li>
+      <li>DankPyon_MeleeWeapon_NomadMace</li>
+      <li>DankPyon_MeleeWeapon_MorningStar</li>
+      <li>DankPyon_MeleeWeapon_WingedMace</li>
+      <li>DankPyon_MeleeWeapon_Goedendag</li>
+    </weaponDefNames>
+    <parryCapableWeaponDefNames>
+      <li>DankPyon_MeleeWeapon_BlacksmithHammer</li>
+      <li>DankPyon_MeleeWeapon_Pickaxe</li>
+      <li>DankPyon_MeleeWeapon_MilitaryPick</li>
+      <li>DankPyon_MeleeWeapon_Warhammer</li>
+      <li>DankPyon_MeleeWeapon_Bludgeon</li>
+      <li>DankPyon_MeleeWeapon_NomadMace</li>
+      <li>DankPyon_MeleeWeapon_MorningStar</li>
+      <li>DankPyon_MeleeWeapon_WingedMace</li>
+      <li>DankPyon_MeleeWeapon_Goedendag</li>
+    </parryCapableWeaponDefNames>
+  </MSC.Melee.MeleeWeaponCategoryDef>
+
+  <MSC.Melee.MeleeWeaponCategoryDef>
+    <defName>MSC_Melee_MO_TwoHandedBlunt</defName>
+    <label>Medieval Overhaul two-handed blunt weapons</label>
+    <category>TwoHandedBlunt</category>
+    <weaponDefNames>
+      <li>DankPyon_MeleeWeapon_TwoHandedMallet</li>
+      <li>DankPyon_MeleeWeapon_TwoHandedHammer</li>
+      <li>DankPyon_MeleeWeapon_TwoHandedMace</li>
+      <li>DankPyon_MeleeWeapon_TwoHandedFlangedMace</li>
+      <li>DankPyon_MeleeWeapon_NamedTwoHandedFlangedMace</li>
+      <li>DankPyon_MeleeWeapon_NamedTwoHandedHammer</li>
+      <li>DankPyon_MeleeWeapon_NamedTwoHandedHammer1c</li>
+    </weaponDefNames>
+    <parryCapableWeaponDefNames>
+      <li>DankPyon_MeleeWeapon_TwoHandedMallet</li>
+      <li>DankPyon_MeleeWeapon_TwoHandedHammer</li>
+      <li>DankPyon_MeleeWeapon_TwoHandedMace</li>
+      <li>DankPyon_MeleeWeapon_TwoHandedFlangedMace</li>
+      <li>DankPyon_MeleeWeapon_NamedTwoHandedFlangedMace</li>
+      <li>DankPyon_MeleeWeapon_NamedTwoHandedHammer</li>
+      <li>DankPyon_MeleeWeapon_NamedTwoHandedHammer1c</li>
+    </parryCapableWeaponDefNames>
+  </MSC.Melee.MeleeWeaponCategoryDef>
+
+  <MSC.Melee.MeleeWeaponCategoryDef>
+    <defName>MSC_Melee_MO_Spear</defName>
+    <label>Medieval Overhaul spears</label>
+    <category>Spear</category>
+    <weaponDefNames>
+      <li>DankPyon_MeleeWeapon_MilitiaSpear</li>
+      <li>DankPyon_MeleeWeapon_BoarSpear</li>
+      <li>DankPyon_MeleeWeapon_FightingSpear</li>
+    </weaponDefNames>
+    <parryCapableWeaponDefNames>
+      <li>DankPyon_MeleeWeapon_MilitiaSpear</li>
+      <li>DankPyon_MeleeWeapon_BoarSpear</li>
+      <li>DankPyon_MeleeWeapon_FightingSpear</li>
+    </parryCapableWeaponDefNames>
+  </MSC.Melee.MeleeWeaponCategoryDef>
+
+  <MSC.Melee.MeleeWeaponCategoryDef>
+    <defName>MSC_Melee_MO_Polearm</defName>
+    <label>Medieval Overhaul polearms</label>
+    <category>Polearm</category>
+    <weaponDefNames>
+      <li>DankPyon_MeleeWeapon_Bardiche</li>
+      <li>DankPyon_MeleeWeapon_Polehammer</li>
+      <li>DankPyon_MeleeWeapon_Warfork</li>
+      <li>DankPyon_MeleeWeapon_Spetum</li>
+      <li>DankPyon_MeleeWeapon_Pitchfork</li>
+      <li>DankPyon_MeleeWeapon_HookedBlade</li>
+      <li>DankPyon_MeleeWeapon_Billhook</li>
+      <li>DankPyon_MeleeWeapon_Pike</li>
+      <li>DankPyon_MeleeWeapon_PikeAmboise</li>
+      <li>DankPyon_MeleeWeapon_PikeSoren</li>
+      <li>DankPyon_MeleeWeapon_PikeOswin</li>
+      <li>DankPyon_MeleeWeapon_PikeHesse</li>
+      <li>DankPyon_MeleeWeapon_Swordlance</li>
+      <li>DankPyon_MeleeWeapon_Halberd</li>
+      <li>DankPyon_MeleeWeapon_NamedHalberd</li>
+      <li>DankPyon_MeleeWeapon_NamedHalberd1c</li>
+    </weaponDefNames>
+    <parryCapableWeaponDefNames>
+      <li>DankPyon_MeleeWeapon_Bardiche</li>
+      <li>DankPyon_MeleeWeapon_Polehammer</li>
+      <li>DankPyon_MeleeWeapon_Warfork</li>
+      <li>DankPyon_MeleeWeapon_Spetum</li>
+      <li>DankPyon_MeleeWeapon_Pitchfork</li>
+      <li>DankPyon_MeleeWeapon_HookedBlade</li>
+      <li>DankPyon_MeleeWeapon_Billhook</li>
+      <li>DankPyon_MeleeWeapon_Pike</li>
+      <li>DankPyon_MeleeWeapon_PikeAmboise</li>
+      <li>DankPyon_MeleeWeapon_PikeSoren</li>
+      <li>DankPyon_MeleeWeapon_PikeOswin</li>
+      <li>DankPyon_MeleeWeapon_PikeHesse</li>
+      <li>DankPyon_MeleeWeapon_Swordlance</li>
+      <li>DankPyon_MeleeWeapon_Halberd</li>
+      <li>DankPyon_MeleeWeapon_NamedHalberd</li>
+      <li>DankPyon_MeleeWeapon_NamedHalberd1c</li>
+    </parryCapableWeaponDefNames>
+  </MSC.Melee.MeleeWeaponCategoryDef>
+</Defs>
