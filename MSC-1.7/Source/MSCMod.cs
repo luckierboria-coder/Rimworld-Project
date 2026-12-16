@@ -1,4 +1,5 @@
 using MSC.Core;
+using RimWorld;
 using MSC.Melee;
 using MSC.Range;
 using UnityEngine;
@@ -62,7 +63,7 @@ namespace MSC
 
         private void DrawStamina(Rect rect)
         {
-            var view = new Rect(0f, 0f, rect.width - 20f, 1770f);
+            var view = new Rect(0f, 0f, rect.width - 20f, 1850f);
             Widgets.BeginScrollView(rect, ref staminaScroll, view);
             var l = new Listing_Standard();
             l.Begin(view);
@@ -124,6 +125,10 @@ namespace MSC
                 if (l.ButtonText("MSC_Set_ResetSource".Translate())) w.sourceFactors.Remove(key);
             }
             else l.Label("MSC_Set_EnterDef".Translate());
+            l.GapLine();
+            if (Current.Game != null && !SafeUninstall.Prepared && l.ButtonText("MSC_Uninstall_Button".Translate()))
+                Find.WindowStack.Add(Dialog_MessageBox.CreateConfirmation("MSC_Uninstall_Confirm".Translate(), SafeUninstall.Prepare, true));
+            if (SafeUninstall.Prepared) l.Label("MSC_Uninstall_Done".Translate());
             l.End();
             Widgets.EndScrollView();
         }

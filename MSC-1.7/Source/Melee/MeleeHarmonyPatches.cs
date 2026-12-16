@@ -602,7 +602,7 @@ namespace MSC.Melee
 
         public static void PawnTickPostfix(Pawn __instance)
         {
-            if (__instance?.RaceProps?.Humanlike != true) return;
+            if (SafeUninstall.Prepared || __instance?.RaceProps?.Humanlike != true) return;
             global::MSC.Range.GameComponent_RangedStanceRegistry.Instance?.ValidateActive(__instance);
             MeleeNpcStanceAI.OnPawnTick(__instance);
         }
@@ -610,6 +610,7 @@ namespace MSC.Melee
         public static void PawnSpawnSetupPostfix(Pawn __instance)
         {
             PermanentStanceUnlocks.CaptureCurrent(__instance);
+            StanceHealthMarker.Sync(__instance);
         }
 
         public static void PawnDestroyPostfix(Pawn __instance)

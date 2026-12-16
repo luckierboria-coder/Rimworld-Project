@@ -14,7 +14,8 @@ namespace MSC.Range
         [ThreadStatic] private static Thing activeExplosion;
         [ThreadStatic] private static int impactMasterId, explodingMasterId;
         private sealed class LaunchCredit { public int pawnId; }
-        private static readonly ConditionalWeakTable<object, LaunchCredit> launchCredits = new();
+        private static ConditionalWeakTable<object, LaunchCredit> launchCredits = new();
+        internal static void ClearLaunchCredits() => launchCredits = new();
         private static int MasterId(object thing) => thing != null && launchCredits.TryGetValue(thing, out var credit) ? credit.pawnId : 0;
         private static void Mark(object thing, int id)
         {
@@ -30,6 +31,7 @@ namespace MSC.Range
         }
         public static void CreditExposePostfix(object __instance)
         {
+            if (SafeUninstall.Prepared) return;
             int id = MasterId(__instance);
             Scribe_Values.Look(ref id, "mscLaunchMasterId", 0);
             if (Scribe.mode == LoadSaveMode.LoadingVars) Mark(__instance, id);

@@ -19,6 +19,7 @@ namespace MSC.Melee
         {
             get
             {
+                if (SafeUninstall.Prepared) return null;
                 var game = Current.Game;
                 if (game != cachedGame || cachedComponent == null)
                 { cachedGame = game; cachedComponent = game?.GetComponent<MeleeGameComponent>(); }
@@ -132,6 +133,7 @@ namespace MSC.Melee
                 if (pawn.Dead)
                 {
                     state.stance = MeleeStance.None;
+                    StanceHealthMarker.Sync(pawn);
                     RemoveActiveAt(i);
                     continue;
                 }

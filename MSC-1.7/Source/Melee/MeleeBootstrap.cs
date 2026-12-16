@@ -40,6 +40,7 @@ namespace MSC.Melee
             InstallStage("attack gate", () => CombatAttackGate.Install(harmony, ceMeleeVerb));
             InstallStage("permanent unlocks", () => PermanentStanceUnlocks.Install(harmony));
             InstallStage("health row", () => HealthStaminaRow.Install(harmony));
+            InstallStage("transient health stance marker", () => StanceHealthMarker.Install(harmony));
             // Mastery UI is dormant.
             Log.Message("[MSC: Melee] Bootstrap initialized. CE melee entry point found: " + ceMeleeVerb.FullName);
             Log.Message("[MSC: Melee] Settings registry contains " + MeleeSettingsCatalog.All.Count + " numeric parameters.");

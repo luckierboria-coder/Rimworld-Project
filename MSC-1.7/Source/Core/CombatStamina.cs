@@ -58,6 +58,7 @@ namespace MSC.Core
         internal static void StanceChanged(Pawn pawn)
         {
             if (Eligible(pawn)) Pool?.SetStance(pawn);
+            StanceHealthMarker.Sync(pawn);
         }
         public static float AttackMinimum => StaminaMath.AttackThreshold(CoreMod.Settings?.attackMinimum ?? 10f, Maximum);
         public static float SlowThreshold => StaminaMath.SlowThreshold(CoreMod.Settings?.slowThreshold ?? 30f, AttackMinimum, Maximum);
@@ -81,6 +82,7 @@ namespace MSC.Core
         {
             get
             {
+                if (SafeUninstall.Prepared) return null;
                 Game game = Current.Game;
                 if (game != cachedGame || cachedPool == null)
                 { cachedGame = game; cachedPool = game?.GetComponent<StaminaGameComponent>(); }
@@ -90,7 +92,7 @@ namespace MSC.Core
         public static float Read(Pawn pawn) => Pool?.Read(pawn) ?? 0f;
         public static bool CanActivate(Pawn pawn)
         {
-            if (Pool == null) return false;
+            if (!Eligible(pawn) || Pool == null) return false;
             float stamina = Read(pawn);
             return StaminaMath.CanActivate(stamina, ActivationMinimum);
         }
@@ -132,7 +134,7 @@ namespace MSC.Core
             if (amount > 0f && float.IsFinite(amount) && Eligible(pawn)) Pool?.Adjust(pawn, amount);
         }
         public static void Forget(Pawn pawn) => Pool?.Forget(pawn);
-        internal static bool Eligible(Pawn pawn) => pawn != null && !pawn.Dead && !pawn.Destroyed && pawn.RaceProps?.Humanlike == true;
+        internal static bool Eligible(Pawn pawn) => !SafeUninstall.Prepared && pawn != null && !pawn.Dead && !pawn.Destroyed && pawn.RaceProps?.Humanlike == true;
     }
 
     public sealed class StaminaRecord : IExposable

@@ -210,4 +210,20 @@
   <MSC_Set_RecoveryMemory>Combat recovery memory (ticks): </MSC_Set_RecoveryMemory>
   <MSC_Set_MinParry>Minimum exhausted parry efficiency: </MSC_Set_MinParry>
   <MSC_Num_Stance_Counter_CooldownMultiplier>Counter: active melee attack cooldown multiplier</MSC_Num_Stance_Counter_CooldownMultiplier>
+  <MSC_Marker_Label>Active stance</MSC_Marker_Label>
+  <MSC_Marker_Parry>Parry stat offset</MSC_Marker_Parry>
+  <MSC_Marker_Dodge>Dodge stat offset</MSC_Marker_Dodge>
+  <MSC_Marker_Damage>Melee damage factor</MSC_Marker_Damage>
+  <MSC_Marker_Cooldown>Active melee cooldown factor</MSC_Marker_Cooldown>
+  <MSC_Marker_Riposte>Riposte roll offset</MSC_Marker_Riposte>
+  <MSC_Marker_Hit>Melee hit stat offset</MSC_Marker_Hit>
+  <MSC_Marker_Crit>Melee critical stat offset</MSC_Marker_Crit>
+  <MSC_Marker_Fit>Current weapon fit</MSC_Marker_Fit>
+  <MSC_Marker_Cost>Stamina event cost factor</MSC_Marker_Cost>
+  <MSC_Marker_Note>Stance contributions only; final results depend on CE, stamina, equipment and other modifiers. Display-only; not a medical condition.</MSC_Marker_Note>
+  <MSC_Uninstall_Button>Prepare safe uninstall (current save)</MSC_Uninstall_Button>
+  <MSC_Uninstall_Confirm>Back up first and pause the game. This clears MSC stamina, unlocks, stances and projectile credit for this session. Save under a NEW name, exit, disable MSC, restart and load that new save. Continue?</MSC_Uninstall_Confirm>
+  <MSC_Uninstall_Pause>Pause the game before cleanup.</MSC_Uninstall_Pause>
+  <MSC_Uninstall_Done>MSC cleanup prepared. Save under a NEW name now, exit and disable MSC before loading that save.</MSC_Uninstall_Done>
+  <MSC_Uninstall_Failed>Cleanup failed. Do not save; reload your backup.</MSC_Uninstall_Failed>
 </LanguageData>

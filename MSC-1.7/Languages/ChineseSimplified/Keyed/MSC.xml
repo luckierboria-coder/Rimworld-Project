@@ -210,4 +210,20 @@
   <MSC_Set_RecoveryMemory>战斗恢复判定记忆（Tick）：</MSC_Set_RecoveryMemory>
   <MSC_Set_MinParry>力竭最低招架效率：</MSC_Set_MinParry>
   <MSC_Num_Stance_Counter_CooldownMultiplier>反击架势主动近战攻击冷却倍率</MSC_Num_Stance_Counter_CooldownMultiplier>
+  <MSC_Marker_Label>当前架势</MSC_Marker_Label>
+  <MSC_Marker_Parry>招架属性偏移</MSC_Marker_Parry>
+  <MSC_Marker_Dodge>闪避属性偏移</MSC_Marker_Dodge>
+  <MSC_Marker_Damage>近战伤害倍率</MSC_Marker_Damage>
+  <MSC_Marker_Cooldown>主动近战冷却倍率</MSC_Marker_Cooldown>
+  <MSC_Marker_Riposte>反击概率偏移</MSC_Marker_Riposte>
+  <MSC_Marker_Hit>近战命中属性偏移</MSC_Marker_Hit>
+  <MSC_Marker_Crit>近战暴击属性偏移</MSC_Marker_Crit>
+  <MSC_Marker_Fit>当前武器适配系数</MSC_Marker_Fit>
+  <MSC_Marker_Cost>耐力事件消耗倍率</MSC_Marker_Cost>
+  <MSC_Marker_Note>仅显示架势修正；最终结果取决于 CE、耐力、装备及其他修正。此标记不是疾病，不额外施加效果。</MSC_Marker_Note>
+  <MSC_Uninstall_Button>准备安全卸载（当前存档）</MSC_Uninstall_Button>
+  <MSC_Uninstall_Confirm>请先备份并暂停游戏。此操作清除当前会话的 MSC 耐力、解锁、架势与投射物记录。随后另存为新存档，退出游戏、禁用 MSC、重启并读取新存档。确认继续？</MSC_Uninstall_Confirm>
+  <MSC_Uninstall_Pause>请先暂停游戏再清理。</MSC_Uninstall_Pause>
+  <MSC_Uninstall_Done>MSC 已准备卸载。请现在另存为新存档，退出并禁用 MSC 后再读取。</MSC_Uninstall_Done>
+  <MSC_Uninstall_Failed>清理失败。不要保存，请读取备份。</MSC_Uninstall_Failed>
 </LanguageData>

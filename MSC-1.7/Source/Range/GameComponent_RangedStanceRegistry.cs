@@ -18,6 +18,7 @@ namespace MSC.Range
         {
             get
             {
+                if (SafeUninstall.Prepared) return null;
                 var game = Current.Game;
                 if (game != cachedGame || cachedComponent == null)
                 { cachedGame = game; cachedComponent = game?.GetComponent<GameComponent_RangedStanceRegistry>(); }
@@ -82,6 +83,7 @@ namespace MSC.Range
             { ClearStance(pawn); return null; }
             return def;
         }
+        internal RangedStanceDef GetRawStance(Pawn pawn) => pawn != null && statesByPawn.TryGetValue(pawn.thingIDNumber, out var state) ? ResolveActiveDef(state.ActiveStanceDefName) : null;
         internal bool HasRawStance(Pawn pawn) => pawn != null &&
             statesByPawn.TryGetValue(pawn.thingIDNumber, out var state) && !string.IsNullOrEmpty(state.ActiveStanceDefName);
         public void ValidateActive(Pawn pawn) { GetActiveStance(pawn); }
