@@ -80,3 +80,6 @@ User requests stamina immediately below fertility in the Pawn health overview, w
 
 - 用户修订：原版健康概览战斗耐力仅显示整数百分比（当前值/可调上限），不绘制进度条，采用普通文字；RimHUD 原有彩色条不变。只改 UI，不改耐力计算。CI 与实际布局待验证。
 - User amendment: native health overview displays plain whole-percent stamina (current/configurable maximum), no bar. Existing colored RimHUD bar unchanged. UI only; CI and real layout pending.
+
+- 用户要求健康概览耐力百分比沿用原版健康能力文字配色。启动时尝试绑定 HealthCardUtility.GetEfficiencyLabel 的原生颜色接口，使用 Moving 作为能力颜色参考，保留整数百分比文字；不使用 MSC 自定义阈值配色，不新增 Hediff。签名不匹配时回退普通白字并提示日志；RimHUD 不变。实际签名和颜色显示待游戏验证。
+- User requested native capacity text colors for the health stamina percentage. Bind the native GetEfficiencyLabel palette once, with Moving as the capacity reference; retain integer percentage text, no MSC-specific threshold colors or Hediff. Fall back to white and log a warning if the API signature is unavailable. RimHUD unchanged; runtime signature and appearance unverified.

@@ -12,6 +12,38 @@ namespace MSC.Core
     {
         private const float RowHeight = 24f;
         private static FieldInfo tabSize;
+        private static Func<float, Color> nativeEfficiencyColor;
+
+        // Bind once to the game's existing capacity palette, not a separate MSC scale.
+        private static void BindNativeColor()
+        {
+            try
+            {
+                var method = AccessTools.Method(typeof(HealthCardUtility), "GetEfficiencyLabel",
+                    new[] { typeof(PawnCapacityDef), typeof(float) });
+                if (method != null && method.ReturnType == typeof(Pair<string, Color>))
+                {
+                    var label = (Func<PawnCapacityDef, float, Pair<string, Color>>)method.CreateDelegate(
+                        typeof(Func<PawnCapacityDef, float, Pair<string, Color>>));
+                    nativeEfficiencyColor = fraction => label(PawnCapacityDefOf.Moving, fraction).Second;
+                    return;
+                }
+                method = AccessTools.Method(typeof(HealthCardUtility), "GetEfficiencyLabel",
+                    new[] { typeof(float), typeof(PawnCapacityDef) });
+                if (method != null && method.ReturnType == typeof(Pair<string, Color>))
+                {
+                    var label = (Func<float, PawnCapacityDef, Pair<string, Color>>)method.CreateDelegate(
+                        typeof(Func<float, PawnCapacityDef, Pair<string, Color>>));
+                    nativeEfficiencyColor = fraction => label(fraction, PawnCapacityDefOf.Moving).Second;
+                    return;
+                }
+                Log.Warning("[MSC] Native health capacity color API unavailable; using neutral text.");
+            }
+            catch (Exception e)
+            {
+                Log.Warning("[MSC] Native health capacity color binding failed: " + e.Message);
+            }
+        }
 
         internal static void Install(Harmony harmony)
         {
@@ -32,6 +64,8 @@ namespace MSC.Core
                 Log.Warning("[MSC] Health stamina row unavailable: " + e.Message);
                 return;
             }
+
+            BindNativeColor();
 
             // Reserve room in the vanilla inspect tab, without changing other health data.
             tabSize = AccessTools.Field(typeof(ITab_Pawn_Health), "size");
@@ -75,6 +109,7 @@ namespace MSC.Core
                 Widgets.Label(new Rect(row.x, row.y, labelWidth, row.height), "MSC_UI_Stamina".Translate());
                 Text.Anchor = TextAnchor.MiddleRight;
                 float fraction = Mathf.Clamp01(CombatStamina.Read(__1) / CombatStamina.Maximum);
+                GUI.color = nativeEfficiencyColor?.Invoke(fraction) ?? Color.white;
                 Widgets.Label(new Rect(row.x + labelWidth, row.y, row.width - labelWidth - 4f, row.height),
                     fraction.ToStringPercent());
                 __result += RowHeight + 4f;
