@@ -1,0 +1,36 @@
+# Changelog / 更新日志
+
+## 0.1.1-alpha — 2026-12-16
+
+### 中文
+
+- 新增临时驮畜开门权限：仅本补丁生成的驮畜可打开玩家所属或未认领的普通原版门。
+- 使用隐藏 Hediff 标记区分临时驮畜；Pawn 离图/Despawn 时清除标记。
+- 不修改其他动物行为，不接管敌对阵营门或模组自定义门禁。
+- 构建包现在包含 Defs XML，并在 CI 中校验 XML 格式。
+- GitHub Actions 编译通过（0 Warning、0 Error），Defs XML 格式校验及安装包打包通过；实机验证仍待完成。
+
+### English
+
+- Added temporary carrier door access: only this patch's generated carriers can open ordinary vanilla doors owned by the player or unclaimed.
+- Uses a hidden Hediff marker; the marker is removed when the pawn despawns/exits the map.
+- Does not change other animals, hostile-faction doors or modded access-control doors.
+- The build package now includes Defs XML and validates XML syntax in CI.
+- GitHub Actions compilation passed (0 warnings, 0 errors); Defs XML validation and package creation passed; in-game validation remains pending.
+
+
+## 0.1.0-alpha — 2026-12-16
+
+### 中文
+
+- 初版：将 WD2 地面前哨站货运改为临时驮畜携货进图、前往远行队集结点卸货并离图。
+- 复用 VEF 配送 LordJob；不要求安装 VOE。
+- 保留 WD2 原始货物实例、世界地图运输及拦截流程。
+- CI 编译通过（0 Warning、0 Error）；游戏内验证仍待完成。
+
+### English
+
+- Initial version: WD2 ground outpost shipments use a temporary pack animal that enters the map carrying cargo, unloads at the caravan packing spot and exits.
+- Reuses VEF's delivery LordJob; VOE itself is not required.
+- Preserves WD2 cargo instances, world-map travel and interception behavior.
+- CI compilation passed (0 warnings, 0 errors); in-game validation remains pending.

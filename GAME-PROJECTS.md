@@ -7,7 +7,7 @@
 | 类别 | 入口（main 上可见目录） |
 | --- | --- |
 | 性能与诊断 | [RimMT](RimMT/)、[RimMT S5.2](RimMT-S5.2-NoResult-Diagnostics/)、[RimMT S5.3](RimMT-S5.3-Composite-Optimizer/)、[CommonSense Performance](CommonSense-Performance-1.6/)、[Pawn Idle Diagnostics](Pawn-Idle-Diagnostics-1.5/)、[FPS RimThreaded](FPS-RimThreaded-1.5-Backport/) |
-| 中世纪、世界与存档 | [CSM](CSM/)、[MFSF 开发路径](开发路径.md)、[MedievalVehicle RealDraftAnimals](MedievalVehicle-RealDraftAnimals/)、[DBH Animal Portable Water](DBH-Animal-Portable-Water/)、[MOOWC](MOOWC/)、[WD MO Production Expansion](WD-MO-ProductionExpansion/)、[Faction Territories](Faction-Territories-1.5-Backport/) |
+| 中世纪、世界与存档 | [CSM](CSM/)、[MFSF 开发路径](开发路径.md)、[MedievalVehicle RealDraftAnimals](MedievalVehicle-RealDraftAnimals/)、[DBH Animal Portable Water](DBH-Animal-Portable-Water/)、[MOOWC](MOOWC/)、[WD MO Production Expansion](WD-MO-ProductionExpansion/)、[Faction Territories](Faction-Territories-1.5-Backport/)、[WD2 Pack Animal Delivery](WD2-PackAnimalDelivery/)（WD2 2.0 驮畜交付补丁；CI 编译通过，实机验证待完成） |
 | 游戏机制、兼容与移植 | Animal-Apparel-Framework、AnimalGear、PUAH、GUCC、LTS 系列、MO/Coinage 系列、WTL、Smart Medicine、Combat Stands、Smarter Raider AI 等：保留各原目录。 |
 | 美术与共享工具 | [RVTS](RVTS/)、[.agents](.agents/)、[ci](ci/)、[ReferenceSets](ReferenceSets/) |
 | 产物 | [BuildArtifacts](BuildArtifacts/)、[dist-artifacts](dist-artifacts/)；不把历史产物当成现行源码或有效测试证据。 |
@@ -35,7 +35,7 @@ This index is navigation/classification only; it does not establish completion, 
 | Category | Entry points (directories visible on main) |
 | --- | --- |
 | Performance and diagnostics | [RimMT](RimMT/), [RimMT S5.2](RimMT-S5.2-NoResult-Diagnostics/), [RimMT S5.3](RimMT-S5.3-Composite-Optimizer/), [CommonSense Performance](CommonSense-Performance-1.6/), [Pawn Idle Diagnostics](Pawn-Idle-Diagnostics-1.5/), [FPS RimThreaded](FPS-RimThreaded-1.5-Backport/) |
-| Medieval, world and saves | [CSM](CSM/), [MFSF development path](开发路径.md), [MedievalVehicle RealDraftAnimals](MedievalVehicle-RealDraftAnimals/), [DBH Animal Portable Water](DBH-Animal-Portable-Water/), [MOOWC](MOOWC/), [WD MO Production Expansion](WD-MO-ProductionExpansion/), [Faction Territories](Faction-Territories-1.5-Backport/) |
+| Medieval, world and saves | [CSM](CSM/), [MFSF development path](开发路径.md), [MedievalVehicle RealDraftAnimals](MedievalVehicle-RealDraftAnimals/), [DBH Animal Portable Water](DBH-Animal-Portable-Water/), [MOOWC](MOOWC/), [WD MO Production Expansion](WD-MO-ProductionExpansion/), [Faction Territories](Faction-Territories-1.5-Backport/), [WD2 Pack Animal Delivery](WD2-PackAnimalDelivery/) (WD2 2.0 pack-animal shipment patch; CI compilation passed, runtime validation pending) |
 | Gameplay, compatibility and ports | Animal-Apparel-Framework, AnimalGear, PUAH, GUCC, LTS series, MO/Coinage series, WTL, Smart Medicine, Combat Stands, Smarter Raider AI, etc.; retain original directories |
 | Art and shared tools | [RVTS](RVTS/), [.agents](.agents/), [ci](ci/), [ReferenceSets](ReferenceSets/) |
 | Artifacts | [BuildArtifacts](BuildArtifacts/), [dist-artifacts](dist-artifacts/); historical artifacts are not current source or valid test evidence |

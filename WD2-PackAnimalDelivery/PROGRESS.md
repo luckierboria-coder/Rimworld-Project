@@ -1,0 +1,115 @@
+# Progress / 开发进度
+
+## 2026-12-16
+
+### 中文
+
+- 创建独立项目 `WD2-PackAnimalDelivery`，位于 `luckierboria-coder/Rimworld-Project`。
+- 已根据公开 WD2 2.0 与 VEF 源码确定接入点：保留 WD2 外层到达处理，仅将地面货物放置转为装入临时驮畜物品栏。
+- 驮畜复用 VEF `Outposts.LordJob_Deliver`，目标优先为原版 `CaravanPackingSpot`，随后回退 WD2 交货点和原版贸易投放点。
+- 已建立 .NET 10 / RimWorld 1.7 / Harmony 3 GitHub Actions 构建与 ZIP Artifact 工作流。
+- 当前状态：源码实现完成，GitHub Actions 已编译通过；未完成游戏内测试。
+- 编译参考为仓库共享 RimWorld 1.7.5028 NuGet 包；用户实装版本为 1.7.4984/4985，运行兼容性仍需实测。
+
+### 验证证据
+
+- WD2 公开源码审计基线：`Likewise87/World-Domination-2.0` commit `9de6166cece1fbcd9577ad0ae3524673832409bd`。
+- VEF 公开源码审计基线：`Vanilla-Expanded/VanillaExpandedFramework` commit `e83fc1ee3167aa969fc9d48fd0325bed0a32fa39`。
+- CI：run `49817141852` 成功；PR 分支 commit `a275e3172424dbf5f7b0c067287b0744f54eae6d`。
+
+### 下一步
+
+1. 检查首次 GitHub Actions 编译日志并修复 API/编译问题。
+2. 下载 CI Artifact，核验 ZIP 结构与 DLL 哈希。
+3. 在 RimWorld 1.7.4984/4985 实测驮畜抵达、卸货、离图、存读档及货物完整性。
+
+### English
+
+- Created the standalone `WD2-PackAnimalDelivery` project in `luckierboria-coder/Rimworld-Project`.
+- Reviewed public WD2 2.0 and VEF source to identify the integration point: preserve WD2's outer arrival handler and redirect only ground-cargo placement into a temporary pack animal's inventory.
+- Reuse VEF's `Outposts.LordJob_Deliver`; target the vanilla `CaravanPackingSpot` first, then fall back to WD2's delivery spot and the vanilla trade drop spot.
+- Added a .NET 10 / RimWorld 1.7 / Harmony 3 GitHub Actions build and ZIP artifact workflow.
+- Current status: source implementation complete; GitHub Actions compilation passed; no in-game testing completed.
+- Compile reference: repository-shared RimWorld 1.7.5028 NuGet package. The user's installed version is 1.7.4984/4985; runtime compatibility still requires testing.
+
+### Verification evidence
+
+- WD2 public-source audit baseline: `Likewise87/World-Domination-2.0` commit `9de6166cece1fbcd9577ad0ae3524673832409bd`.
+- VEF public-source audit baseline: `Vanilla-Expanded/VanillaExpandedFramework` commit `e83fc1ee3167aa969fc9d48fd0325bed0a32fa39`.
+- CI: run `49817141852` passed on PR head commit `a275e3172424dbf5f7b0c067287b0744f54eae6d`.
+
+### Next steps
+
+1. Inspect the first GitHub Actions compilation log and fix API/compiler issues.
+2. Download the CI artifact and verify ZIP structure and DLL hash.
+3. Test delivery arrival, unloading, map exit, save/load and cargo integrity on RimWorld 1.7.4984/4985.
+
+
+## CI build evidence / CI 构建证据
+
+### 中文
+
+- GitHub Actions：成功，run ID `49817141852`；PR #89 的 head commit：`a275e3172424dbf5f7b0c067287b0744f54eae6d`。
+- 环境：Windows Server 2025、.NET SDK 10.0.405、仓库共享 RimWorld 1.7.5028 / Harmony 3 NuGet 编译参考。
+- 结果：`dotnet restore` 成功；`dotnet build -c Release` 成功，0 Warning、0 Error；运行时程序集隔离检查通过；ZIP 安装包生成并上传。
+- DLL SHA-256：`5017f810d2720598458f5fbd71c698b188f60fa8b3dcb70969bc08582b87903a`。
+- GitHub Actions Artifact：`WD2-PackAnimalDelivery-1.7-alpha`，Artifact ID `17009269450`，保留至 2027-01-15。
+- Artifact ZIP SHA-256：`afcaf83cb4be0a3fd7f79a38e3a8a43de571678fb8e31cbe0ecb436a69945d1e`。
+- 结论：M1 编译与打包验收通过；M2 实机验收仍未开始。
+
+### English
+
+- GitHub Actions: successful, run ID `49817141852`; PR #89 head commit: `a275e3172424dbf5f7b0c067287b0744f54eae6d`.
+- Environment: Windows Server 2025, .NET SDK 10.0.405, repository-shared RimWorld 1.7.5028 / Harmony 3 NuGet compile references.
+- Result: `dotnet restore` passed; `dotnet build -c Release` passed with 0 warnings and 0 errors; runtime-assembly isolation check passed; installable ZIP created and uploaded.
+- DLL SHA-256: `5017f810d2720598458f5fbd71c698b188f60fa8b3dcb70969bc08582b87903a`.
+- GitHub Actions artifact: `WD2-PackAnimalDelivery-1.7-alpha`, artifact ID `17009269450`, retained until 2027-01-15.
+- Artifact ZIP SHA-256: `afcaf83cb4be0a3fd7f79a38e3a8a43de571678fb8e31cbe0ecb436a69945d1e`.
+- Installable inner ZIP SHA-256: `59e44a80a2812f90cbfd6fe45dd0b89ee2a7edb0a0c0d843feeffa64b6fd0e98`.
+- Conclusion: M1 compilation and packaging acceptance passed; M2 in-game acceptance has not started.
+
+
+## 2026-12-16 — Temporary carrier door access / 临时驮畜开门权限
+
+### 中文
+
+- 根据原版门机制确认：普通动物无法通过关闭的普通门；原版路径与开门判定均经过 `Building_Door.PawnCanOpen(Pawn)`。
+- 新增隐藏 Hediff 标记 `WD2PackAnimalDelivery_CarrierMarker`，只添加给本补丁生成的临时驮畜；在 `CanReach` 路径检查前添加，确保初次寻路就能通过普通门。
+- Harmony 仅扩展原版 `Building_Door`（精确基类类型）对玩家所属/未认领门的开门许可；敌对阵营门、模组自定义门和门禁逻辑保持原样。
+- 在 `Pawn.DeSpawn` 后清除标记；其他动物的全局行为不变，无新增 Tick 扫描。
+- 构建工作流现在把 `Defs/` 一并打包，并对 XML 做格式校验。
+- 当前状态：GitHub Actions run `49833312712` 编译通过（0 Warning、0 Error），Defs XML 校验及安装包打包通过；实机验证仍待完成。
+
+### English
+
+- Confirmed vanilla door behavior: ordinary animals cannot pass closed ordinary doors; vanilla pathing/open permission checks `Building_Door.PawnCanOpen(Pawn)`.
+- Added hidden Hediff marker `WD2PackAnimalDelivery_CarrierMarker`, applied only to this patch's temporary carriers before the initial `CanReach` check so pathfinding can use ordinary doors immediately.
+- Harmony extends permission only for exact vanilla `Building_Door` instances owned by the player or unclaimed. Hostile-faction doors, modded door classes and access-control logic remain unchanged.
+- The marker is removed after `Pawn.DeSpawn`; global animal behavior is unchanged and no Tick scan is added.
+- The build workflow now packages `Defs/` and validates XML syntax.
+- Current status: GitHub Actions run `49833312712` passed with 0 warnings and 0 errors; Defs XML validation and package creation passed. In-game validation remains pending.
+
+
+### 0.1.1-alpha CI verification / 0.1.1-alpha 构建验收
+
+- Commit：`5e856536c8c8cf44fcfd511313cb01f920b7f9e7`。
+- GitHub Actions run：`49833312712`，结论 `success`。
+- 环境：Windows runner、.NET SDK 10.0.405、共享 RimWorld 1.7.5028 / Harmony 3 编译参考。
+- `dotnet restore` 成功；`dotnet build -c Release` 成功，0 Warning、0 Error。
+- Defs XML 解析校验通过；ZIP 已包含 About、Defs、README 和唯一运行时 DLL。
+- DLL SHA-256：`50c472861235a36f51d6c21aa411f284c7246b6a71aa9a78b4947fd8c4fe0fe1`。
+- GitHub Actions Artifact ID：`17016726512`；外层 Artifact SHA-256：`65b205e8711dc1423a87d7dbb91c85a0fea63d34adc6f858b202ca6f11ce78e3`。
+- 内层可安装 ZIP SHA-256：`b8dc53232edcb43350cc96be7e7a87788d01b4d9b8cb054070040aa3d66c40cf`。
+- 结论：M1 编译与打包验收通过；M2 仍需在 RimWorld 1.7.4984/4985 实机验证门通行、卸货和离图流程。
+
+
+
+### Final packaged build / 最终安装包构建
+
+- Docs-bearing branch commit：`5b7f8a83d461abec19db6ded269399bbc08bf854`。
+- GitHub Actions run：`49834011244`，结论 `success`；0 Warning、0 Error。
+- Artifact ID：`17016548954`；外层 Artifact SHA-256：`e2bf3189f333f5246f9d4e4482fbceeed424fd7af9276bbe4d5c0f933138cf47`。
+- 内层可安装 ZIP SHA-256：`f5353a8e99419897f3bcf3fad899eab3adc1c6ad373bf3474634c69f7a8d6975`。
+- 最终 DLL SHA-256：`355d8acba3704bc44e8094b89d4e353025f61e6726d2a5b1dc774f4e590c6b01`。
+- 已下载并检查内层 ZIP：仅包含补丁 DLL、About、Defs 和 README；两个 XML 均解析通过，运行时 DLL 数量为 1。
+- 结论：M1 构建与安装包检查通过；仍未进行 RimWorld 实机验证。
