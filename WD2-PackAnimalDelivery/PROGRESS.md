@@ -102,3 +102,14 @@
 - 内层可安装 ZIP SHA-256：`b8dc53232edcb43350cc96be7e7a87788d01b4d9b8cb054070040aa3d66c40cf`。
 - 结论：M1 编译与打包验收通过；M2 仍需在 RimWorld 1.7.4984/4985 实机验证门通行、卸货和离图流程。
 
+
+
+### Final packaged build / 最终安装包构建
+
+- Docs-bearing branch commit：`5b7f8a83d461abec19db6ded269399bbc08bf854`。
+- GitHub Actions run：`49834011244`，结论 `success`；0 Warning、0 Error。
+- Artifact ID：`17016548954`；外层 Artifact SHA-256：`e2bf3189f333f5246f9d4e4482fbceeed424fd7af9276bbe4d5c0f933138cf47`。
+- 内层可安装 ZIP SHA-256：`f5353a8e99419897f3bcf3fad899eab3adc1c6ad373bf3474634c69f7a8d6975`。
+- 最终 DLL SHA-256：`355d8acba3704bc44e8094b89d4e353025f61e6726d2a5b1dc774f4e590c6b01`。
+- 已下载并检查内层 ZIP：仅包含补丁 DLL、About、Defs 和 README；两个 XML 均解析通过，运行时 DLL 数量为 1。
+- 结论：M1 构建与安装包检查通过；仍未进行 RimWorld 实机验证。
