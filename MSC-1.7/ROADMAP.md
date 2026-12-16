@@ -13,3 +13,6 @@
 3. Melee five stance trainers, trader stock and quest rewards.
 4. Unified Gizmos, art, localization and settings; confirm melee/ranged stance exclusivity.
 5. Shared stamina, saves, CE+MO runtime and performance validation; first playable test package.
+
+## 最新修订 / Latest amendment
+取消熟练度运行时机制、训练器、商人/任务奖励；保留熟练度框架。新增 N/M 耐力门控、永久解锁和 RimHUD；优先真实 CE+MO 兼容性及性能审计。 Supersedes earlier trainer milestone: mastery dormant, permanent unlocks, N/M gating, RimHUD; prioritize CE+MO compatibility and performance validation.

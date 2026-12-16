@@ -32,6 +32,7 @@ namespace MSC.Melee
             global::MSC.Range.RangeCombatHooks.Install(harmony);
             global::MSC.Range.RangedStanceEffects.Install(harmony);
             CombatAttackGate.Install(harmony, ceMeleeVerb);
+            PermanentStanceUnlocks.Install(harmony);
             // Mastery UI is dormant.
             Log.Message("[MSC: Melee] Bootstrap initialized. CE melee entry point found: " + ceMeleeVerb.FullName);
             Log.Message("[MSC: Melee] Settings registry contains " + MeleeSettingsCatalog.All.Count + " numeric parameters.");

@@ -123,7 +123,7 @@ namespace MSC.Melee
             if (pawnSpawnSetup != null)
                 harmony.Patch(pawnSpawnSetup, postfix: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(PawnSpawnSetupPostfix)));
             else
-                Log.Warning("[MSC: Melee] Pawn.SpawnSetup(Map,bool) was not found; Pawn spawn initialization was not installed.");
+                Log.Warning("[MSC: Melee] Pawn.SpawnSetup(Map,bool) was not found; permanent unlock initialization was not installed.");
 
             MethodInfo pawnDestroy = AccessTools.DeclaredMethod(typeof(Pawn), nameof(Pawn.Destroy), new[] { typeof(DestroyMode) });
             if (pawnDestroy != null)
@@ -309,7 +309,7 @@ namespace MSC.Melee
 
         public static void PawnSpawnSetupPostfix(Pawn __instance)
         {
-            // Mastery initialization suspended.
+            PermanentStanceUnlocks.CaptureCurrent(__instance);
         }
 
         public static void PawnDestroyPostfix(Pawn __instance)

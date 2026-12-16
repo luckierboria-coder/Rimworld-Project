@@ -63,11 +63,7 @@ namespace MSC.Range
         }
 
         public bool IsUnlocked(Pawn pawn, RangedStanceDef def)
-        {
-            if (pawn == null || def == null) return false;
-            float level = CombatStandsRangedMod.CurrentSettings?.GetEffect(def, "unlock") ?? def.requiredShootingLevel;
-            return (pawn.skills?.GetSkill(SkillDefOf.Shooting)?.Level ?? -1) >= level;
-        }
+            => PermanentStanceUnlocks.RangeUnlocked(pawn, def);
         private bool CanMaintain(Pawn pawn, RangedStanceDef def)
             => CombatStamina.Eligible(pawn) && !pawn.Downed &&
                 (pawn.health?.capacities?.CapableOf(PawnCapacityDefOf.Consciousness) ?? false) &&
@@ -107,7 +103,7 @@ namespace MSC.Range
 
             if (!CanMaintain(pawn, stance))
             {
-                reason = "Shooting level, draft or combat-state requirement is not met.";
+                reason = "Permanent unlock, draft or combat-state requirement is not met.";
                 return false;
             }
 

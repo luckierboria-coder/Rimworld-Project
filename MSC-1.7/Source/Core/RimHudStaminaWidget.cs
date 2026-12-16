@@ -1,0 +1,30 @@
+using UnityEngine;
+using Verse;
+
+namespace MSC.Core
+{
+    // RimHUD CustomWidgetDef API v1, no direct RimHUD assembly dependency.
+    public static class RimHudStaminaWidget
+    {
+        private static readonly Color normal = new Color(0.22f, 0.60f, 0.36f);
+        private static readonly Color low = new Color(0.83f, 0.53f, 0.16f);
+        private static readonly Color exhausted = new Color(0.68f, 0.21f, 0.19f);
+        public static float GetMaxHeight() => 24f;
+        public static bool OnDraw(Pawn pawn, Rect rect)
+        {
+            if (!CombatStamina.Eligible(pawn)) return false;
+            float current = CombatStamina.Read(pawn), max = CombatStamina.Maximum;
+            float fill = Mathf.Clamp01(current / max);
+            Widgets.DrawBoxSolid(rect, new Color(0.16f, 0.16f, 0.16f));
+            var color = current < CombatStamina.AttackMinimum ? exhausted : current < CombatStamina.SlowThreshold ? low : normal;
+            Widgets.DrawBoxSolid(new Rect(rect.x + 1f, rect.y + 1f, Mathf.Max(0f, (rect.width - 2f) * fill), Mathf.Max(0f,rect.height - 2f)), color);
+            var old = Text.Anchor;
+            Text.Anchor = TextAnchor.MiddleCenter;
+            Widgets.Label(rect, "Combat stamina / 战斗耐力 " + current.ToString("0") + "/" + max.ToString("0"));
+            Text.Anchor = old;
+            TooltipHandler.TipRegion(rect, "Combat stamina / 战斗耐力\nAttack lock / 禁止攻击 < " +
+                CombatStamina.AttackMinimum.ToString("0.0") + "\nMovement penalty / 移速惩罚 < " + CombatStamina.SlowThreshold.ToString("0.0"));
+            return true;
+        }
+    }
+}

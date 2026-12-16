@@ -7,29 +7,7 @@ namespace MSC.Melee
     public static class MeleeStanceController
     {
         public static bool IsUnlocked(Pawn pawn, MeleeStance stance)
-        {
-            if (pawn == null || stance == MeleeStance.None || !pawn.RaceProps.Humanlike)
-                return false;
-
-            PawnMeleeState state = MeleeGameComponent.Instance?.GetState(pawn);
-            if (state != null && state.IsPermanentlyUnlocked(stance))
-                return true;
-
-            int meleeLevel = pawn.skills?.GetSkill(SkillDefOf.Melee)?.Level ?? 0;
-            switch (stance)
-            {
-                case MeleeStance.Guard:
-                case MeleeStance.Offense:
-                    return meleeLevel >= Setting("Unlock.GuardOffense", 6f);
-                case MeleeStance.Skirmish:
-                case MeleeStance.Counter:
-                    return meleeLevel >= Setting("Unlock.SkirmishCounter", 12f);
-                case MeleeStance.Master:
-                    return meleeLevel >= Setting("Unlock.Master", 18f);
-                default:
-                    return false;
-            }
-        }
+            => PermanentStanceUnlocks.MeleeUnlocked(pawn, stance);
 
         public static bool TryToggle(Pawn pawn, MeleeStance requested, out string failureReason)
         {
@@ -71,7 +49,7 @@ namespace MSC.Melee
 
             if (!IsUnlocked(pawn, requested))
             {
-                failureReason = "MSC: Melee — this stance is not unlocked by Melee skill or training.";
+                failureReason = "MSC: Melee — this stance is not permanently unlocked by Melee skill.";
                 return false;
             }
 

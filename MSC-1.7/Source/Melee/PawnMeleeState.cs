@@ -9,13 +9,14 @@ namespace MSC.Melee
         public Pawn pawn;
         public MeleeStance stance;
         public int permanentUnlockMask;
+        public int permanentRangeUnlockMask;
         private List<MeleeWeaponMasteryRecord> masteryRecords = new List<MeleeWeaponMasteryRecord>();
 
         public bool HasMasteryData => masteryRecords != null && masteryRecords.Count > 0;
 
         public bool HasPersistentData =>
             stance != MeleeStance.None ||
-            permanentUnlockMask != 0 ||
+            permanentUnlockMask != 0 || permanentRangeUnlockMask != 0 ||
             HasMasteryData;
 
         public PawnMeleeState()
@@ -119,6 +120,7 @@ namespace MSC.Melee
             Scribe_References.Look(ref pawn, "pawn");
             Scribe_Values.Look(ref stance, "stance", MeleeStance.None);
             Scribe_Values.Look(ref permanentUnlockMask, "permanentUnlockMask", 0);
+            Scribe_Values.Look(ref permanentRangeUnlockMask, "permanentRangeUnlockMask", 0);
             Scribe_Collections.Look(ref masteryRecords, "weaponMasteryRecords", LookMode.Deep);
 
             if (Scribe.mode == LoadSaveMode.PostLoadInit && masteryRecords == null)
