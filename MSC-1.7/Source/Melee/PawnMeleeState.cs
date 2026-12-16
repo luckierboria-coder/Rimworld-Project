@@ -10,7 +10,9 @@ namespace MSC.Melee
         public MeleeStance stance;
         public int permanentUnlockMask;
         public int permanentRangeUnlockMask;
-        private List<MeleeWeaponMasteryRecord> masteryRecords = new List<MeleeWeaponMasteryRecord>();
+        private List<MeleeWeaponMasteryRecord> masteryRecords;
+        internal int armorMassTick = -1;
+        internal float armorMassCached;
 
         public bool HasMasteryData => masteryRecords != null && masteryRecords.Count > 0;
 
@@ -123,8 +125,6 @@ namespace MSC.Melee
             Scribe_Values.Look(ref permanentRangeUnlockMask, "permanentRangeUnlockMask", 0);
             Scribe_Collections.Look(ref masteryRecords, "weaponMasteryRecords", LookMode.Deep);
 
-            if (Scribe.mode == LoadSaveMode.PostLoadInit && masteryRecords == null)
-                masteryRecords = new List<MeleeWeaponMasteryRecord>();
         }
 
         private static float Setting(string key, float fallback)

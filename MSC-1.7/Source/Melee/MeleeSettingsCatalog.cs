@@ -31,40 +31,25 @@ namespace MSC.Melee
             Add("Combat stamina", "Fatigue.MeleeAttackBase", "Stamina cost per initiated melee attack", 2f, 0.1f, 100f, 0.1f);
             Add("Combat stamina", "Fatigue.ReceivedMeleeHitBase", "Stamina cost per received melee hit", 1.5f, 0.1f, 100f, 0.1f);
             Add("Combat stamina", "Fatigue.Multiplier.Guard", "Guard stamina cost multiplier", 1.25f, 1.05f, 10f, 0.05f);
-            Add("Combat stamina", "Fatigue.Multiplier.Offense", "Offense stamina cost multiplier", 1.25f, 1.05f, 10f, 0.05f);
             Add("Combat stamina", "Fatigue.Multiplier.Skirmish", "Skirmish stamina cost multiplier", 1.5f, 1.05f, 10f, 0.05f);
-            Add("Combat stamina", "Fatigue.Multiplier.Counter", "Counter stamina cost multiplier", 1.5f, 1.05f, 10f, 0.05f);
             Add("Combat stamina", "Fatigue.Multiplier.Master", "Master stamina cost multiplier", 1.25f, 1.05f, 10f, 0.05f);
             Add("Combat stamina", "Fatigue.Master.DownedRecoveryPercent", "Master recovery on a melee down event (% of maximum)", 10f, 0f, 100f, 1f);
             Add("Combat stamina", "Fatigue.Master.KillRecoveryPercent", "Master recovery on a melee kill event (% of maximum)", 10f, 0f, 100f, 1f);
 
-            Add("Stance: Guard", "Stance.Guard.ParryOffset", "Guard: melee parry offset", 0.15f, -3f, 3f, 0.01f);
-            Add("Stance: Guard", "Stance.Guard.DodgeOffset", "Guard: melee dodge offset", 0.10f, -3f, 3f, 0.01f);
-            Add("Stance: Guard", "Stance.Guard.CooldownMultiplier", "Guard: melee cooldown multiplier", 1.10f, 0.1f, 5f, 0.01f);
-            Add("Stance: Guard", "Stance.Guard.DamageFactor", "Guard: melee damage factor", 0.90f, 0f, 5f, 0.01f);
+            Add("Stance: Guard / Offense", "Stance.Guard.ParryOffset", "Guard: melee parry offset (Offense mirrored)", 0.15f, 0f, 3f, 0.01f);
+            Add("Stance: Guard / Offense", "Stance.Guard.DodgeOffset", "Guard: melee dodge offset (Offense mirrored)", 0.10f, 0f, 3f, 0.01f);
+            Add("Stance: Guard / Offense", "Stance.Guard.CooldownMultiplier", "Guard: melee cooldown multiplier (Offense mirrored)", 1.10f, 1f, 1.9f, 0.01f);
+            Add("Stance: Guard / Offense", "Stance.Guard.DamageFactor", "Guard: melee damage factor (Offense mirrored)", 0.90f, 0.1f, 1f, 0.01f);
 
-            Add("Stance: Offense", "Stance.Offense.ParryOffset", "Offense: melee parry offset", -0.15f, -3f, 3f, 0.01f);
-            Add("Stance: Offense", "Stance.Offense.DodgeOffset", "Offense: melee dodge offset", -0.10f, -3f, 3f, 0.01f);
-            Add("Stance: Offense", "Stance.Offense.CooldownMultiplier", "Offense: melee cooldown multiplier", 0.90f, 0.1f, 5f, 0.01f);
-            Add("Stance: Offense", "Stance.Offense.DamageFactor", "Offense: melee damage factor", 1.10f, 0f, 5f, 0.01f);
-
-            Add("Stance: Skirmish", "Stance.Skirmish.DodgeOffset", "Skirmish: melee dodge offset", 0.15f, -3f, 3f, 0.01f);
-            Add("Stance: Skirmish", "Stance.Skirmish.MoveSpeedFactor", "Skirmish: movement speed factor", 1.10f, 0f, 5f, 0.01f);
-            Add("Stance: Skirmish", "Stance.Skirmish.CooldownMultiplier", "Skirmish: melee cooldown multiplier", 0.90f, 0.1f, 5f, 0.01f);
-            Add("Stance: Skirmish", "Stance.Skirmish.ParryOffset", "Skirmish: melee parry offset", -0.10f, -3f, 3f, 0.01f);
-            Add("Stance: Skirmish", "Stance.Skirmish.DamageFactor", "Skirmish: melee damage factor", 0.90f, 0f, 5f, 0.01f);
-            Add("Stance: Skirmish", "Stance.Skirmish.CounterFactor", "Skirmish: counter/riposte factor", 0.80f, 0f, 5f, 0.01f);
-            Add("Stance: Skirmish", "Stance.Skirmish.HeavyWeaponFactor", "Skirmish: heavy weapon fit factor", 0.80f, 0f, 5f, 0.01f);
-            Add("Stance: Skirmish", "Stance.Skirmish.HeavyArmorFactor", "Skirmish: heavy armor fit factor", 0.80f, 0f, 5f, 0.01f);
-            Add("Stance: Skirmish", "Stance.Skirmish.HeavyWeaponMassThreshold", "Skirmish: heavy weapon mass threshold", 3f, 0f, 100f, 0.1f);
-            Add("Stance: Skirmish", "Stance.Skirmish.HeavyArmorMassThreshold", "Skirmish: heavy armor total apparel mass threshold", 10f, 0f, 200f, 0.5f);
-
-            Add("Stance: Counter", "Stance.Counter.ParryOffset", "Counter: melee parry offset", 0.15f, -3f, 3f, 0.01f);
-            Add("Stance: Counter", "Stance.Counter.DodgeOffset", "Counter: melee dodge offset", -0.10f, -3f, 3f, 0.01f);
-            Add("Stance: Counter", "Stance.Counter.MoveSpeedFactor", "Counter: movement speed factor", 0.90f, 0f, 5f, 0.01f);
-            Add("Stance: Counter", "Stance.Counter.CooldownMultiplier", "Counter: melee cooldown multiplier", 1.10f, 0.1f, 5f, 0.01f);
-            Add("Stance: Counter", "Stance.Counter.RiposteChanceOffset", "Counter: riposte trigger chance offset", 0.10f, -3f, 3f, 0.01f);
-            Add("Stance: Counter", "Stance.Counter.RiposteDamageFactor", "Counter: riposte damage factor", 1.15f, 0f, 5f, 0.01f);
+            Add("Stance: Skirmish / Counter", "Stance.Skirmish.DodgeOffset", "Skirmish: melee dodge offset (Counter mirrored)", 0.15f, 0f, 3f, 0.01f);
+            Add("Stance: Skirmish / Counter", "Stance.Skirmish.MoveSpeedFactor", "Skirmish: movement speed factor (Counter mirrored)", 1.10f, 1f, 1.9f, 0.01f);
+            Add("Stance: Skirmish / Counter", "Stance.Skirmish.CooldownMultiplier", "Skirmish: melee cooldown multiplier (Counter mirrored)", 0.90f, 0.1f, 1f, 0.01f);
+            Add("Stance: Skirmish / Counter", "Stance.Skirmish.ParryOffset", "Skirmish: melee parry offset (Counter mirrored)", -0.10f, -3f, 0f, 0.01f);
+            Add("Stance: Skirmish / Counter", "Stance.Skirmish.RiposteChanceOffset", "Skirmish: riposte chance offset (Counter mirrored)", -0.10f, -1f, 0f, 0.01f);
+            Add("Stance: Skirmish / Counter", "Stance.Skirmish.HeavyWeaponFactor", "Skirmish: heavy weapon fit factor", 0.80f, 0f, 5f, 0.01f);
+            Add("Stance: Skirmish / Counter", "Stance.Skirmish.HeavyArmorFactor", "Skirmish: heavy armor fit factor", 0.80f, 0f, 5f, 0.01f);
+            Add("Stance: Skirmish / Counter", "Stance.Skirmish.HeavyWeaponMassThreshold", "Skirmish: heavy weapon mass threshold", 3f, 0f, 100f, 0.1f);
+            Add("Stance: Skirmish / Counter", "Stance.Skirmish.HeavyArmorMassThreshold", "Skirmish: heavy armor total apparel mass threshold", 10f, 0f, 200f, 0.5f);
 
             Add("Stance: Master", "Stance.Master.HitChanceOffset", "Master: melee hit chance offset", 0.10f, -3f, 3f, 0.01f);
             Add("Stance: Master", "Stance.Master.CritChanceOffset", "Master: melee critical chance offset", 0.10f, -3f, 3f, 0.01f);

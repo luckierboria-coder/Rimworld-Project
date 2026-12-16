@@ -81,17 +81,6 @@ namespace MSC.Melee
 
         public MeleeStance GetStance(Pawn pawn) => GetState(pawn)?.stance ?? MeleeStance.None;
 
-        public float GetRiposteDamageFactor(Pawn pawn)
-        {
-            MeleeStance stance = GetStance(pawn);
-            float fit = MeleeWeaponMastery.GetWeaponFitCoefficient(pawn, stance);
-            if (stance == MeleeStance.Counter)
-                return 1f + (Setting("Stance.Counter.RiposteDamageFactor", 1.15f) - 1f) * fit;
-            if (stance == MeleeStance.Skirmish)
-                return 1f + (Setting("Stance.Skirmish.CounterFactor", 0.80f) - 1f) * fit;
-            return 1f;
-        }
-
         public void GrantPermanentUnlock(Pawn pawn, MeleeStance stance)
         {
             GetState(pawn, true)?.GrantPermanentUnlock(stance);

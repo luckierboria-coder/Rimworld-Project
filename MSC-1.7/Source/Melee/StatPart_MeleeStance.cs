@@ -82,7 +82,7 @@ namespace MSC.Melee
                 case MeleeStance.Guard: return Setting("Stance.Guard.ParryOffset", 0.15f);
                 case MeleeStance.Offense: return Setting("Stance.Offense.ParryOffset", -0.15f);
                 case MeleeStance.Skirmish: return Setting("Stance.Skirmish.ParryOffset", -0.10f);
-                case MeleeStance.Counter: return Setting("Stance.Counter.ParryOffset", 0.15f);
+                case MeleeStance.Counter: return Setting("Stance.Counter.ParryOffset", 0.10f);
                 case MeleeStance.Master: return Setting("Stance.Master.ParryOffset", 0.10f);
                 default: return 0f;
             }
@@ -95,7 +95,7 @@ namespace MSC.Melee
                 case MeleeStance.Guard: return Setting("Stance.Guard.DodgeOffset", 0.10f);
                 case MeleeStance.Offense: return Setting("Stance.Offense.DodgeOffset", -0.10f);
                 case MeleeStance.Skirmish: return Setting("Stance.Skirmish.DodgeOffset", 0.15f);
-                case MeleeStance.Counter: return Setting("Stance.Counter.DodgeOffset", -0.10f);
+                case MeleeStance.Counter: return Setting("Stance.Counter.DodgeOffset", -0.15f);
                 default: return 0f;
             }
         }
@@ -106,7 +106,6 @@ namespace MSC.Melee
             {
                 case MeleeStance.Guard: return Setting("Stance.Guard.DamageFactor", 0.90f);
                 case MeleeStance.Offense: return Setting("Stance.Offense.DamageFactor", 1.10f);
-                case MeleeStance.Skirmish: return Setting("Stance.Skirmish.DamageFactor", 0.90f);
                 default: return 1f;
             }
         }

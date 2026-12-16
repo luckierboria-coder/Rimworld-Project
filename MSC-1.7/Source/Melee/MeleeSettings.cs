@@ -14,8 +14,27 @@ namespace MSC.Melee
         public float GetValue(string key)
         {
             MeleeSettingsCatalog.EnsureRegistered();
+            // Paired stances share one adjustable magnitude; opposite sign or 2-x.
+            switch (key)
+            {
+                case "Fatigue.Multiplier.Offense": return GetValue("Fatigue.Multiplier.Guard");
+                case "Fatigue.Multiplier.Counter": return GetValue("Fatigue.Multiplier.Skirmish");
+                case "Stance.Offense.ParryOffset": return -GetValue("Stance.Guard.ParryOffset");
+                case "Stance.Offense.DodgeOffset": return -GetValue("Stance.Guard.DodgeOffset");
+                case "Stance.Offense.CooldownMultiplier": return 2f - GetValue("Stance.Guard.CooldownMultiplier");
+                case "Stance.Offense.DamageFactor": return 2f - GetValue("Stance.Guard.DamageFactor");
+                case "Stance.Counter.ParryOffset": return -GetValue("Stance.Skirmish.ParryOffset");
+                case "Stance.Counter.DodgeOffset": return -GetValue("Stance.Skirmish.DodgeOffset");
+                case "Stance.Counter.MoveSpeedFactor": return 2f - GetValue("Stance.Skirmish.MoveSpeedFactor");
+                case "Stance.Counter.CooldownMultiplier": return 2f - GetValue("Stance.Skirmish.CooldownMultiplier");
+                case "Stance.Counter.RiposteChanceOffset": return -GetValue("Stance.Skirmish.RiposteChanceOffset");
+            }
             if (numericValues != null && numericValues.TryGetValue(key, out float value))
-                return ClampStaminaSetting(key, value);
+            {
+                var definitionForSavedValue = MeleeSettingsCatalog.Get(key);
+                return ClampStaminaSetting(key, definitionForSavedValue == null ? value :
+                    Mathf.Clamp(value, definitionForSavedValue.MinValue, definitionForSavedValue.MaxValue));
+            }
 
             NumericSettingDefinition definition = MeleeSettingsCatalog.Get(key);
             return definition != null ? definition.DefaultValue : 0f;

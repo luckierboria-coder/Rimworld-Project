@@ -290,6 +290,10 @@ namespace MSC.Melee
             if (pawn?.apparel?.WornApparel == null)
                 return 0f;
 
+            // Only cache existing state; never allocate a stance record for a nearby target.
+            var state = MeleeGameComponent.Instance?.GetState(pawn);
+            int tick = Find.TickManager?.TicksGame ?? -1;
+            if (state != null && tick >= 0 && state.armorMassTick == tick) return state.armorMassCached;
             float mass = 0f;
             foreach (Apparel apparel in pawn.apparel.WornApparel)
             {
@@ -300,6 +304,7 @@ namespace MSC.Melee
                 if (isArmor)
                     mass += apparel.GetStatValue(StatDefOf.Mass);
             }
+            if (state != null && tick >= 0) { state.armorMassTick = tick; state.armorMassCached = mass; }
             return mass;
         }
 

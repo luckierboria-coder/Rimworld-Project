@@ -97,7 +97,7 @@ namespace MSC.Melee
                 "GetComparativeChanceAgainst",
                 new[] { typeof(Pawn), typeof(Pawn), typeof(StatDef), typeof(float), typeof(float) });
             if (comparativeChance != null)
-                harmony.Patch(comparativeChance, prefix: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(ComparativeChancePrefix)));
+                harmony.Patch(comparativeChance, postfix: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(ComparativeChancePostfix)));
             else
                 Log.Warning("[MSC: Melee] CE GetComparativeChanceAgainst method was not found; stance riposte chance modifiers were not installed.");
 
@@ -223,21 +223,18 @@ namespace MSC.Melee
             return __exception;
         }
 
-        public static void ComparativeChancePrefix(Pawn attacker, Pawn defender, StatDef stat, ref float baseChance)
+        public static void ComparativeChancePostfix(Pawn attacker, Pawn defender, StatDef stat, ref float __result)
         {
             if (activeTryCastCaster == null || attacker == null || attacker == activeTryCastCaster ||
-                stat == null || stat.defName != "MeleeCritChance")
-                return;
-
+                defender != activeTryCastCaster || stat?.defName != "MeleeCritChance") return;
+            // CE uses its comparative crit roll for the defender's riposte.
+            // Modify only that returned chance, never the active attacker's crit roll.
+            if (!CombatStamina.CanAttack(attacker)) { __result = 0f; return; }
             MeleeStance stance = MeleeGameComponent.Instance?.GetStance(attacker) ?? MeleeStance.None;
-            float fit = MeleeWeaponMastery.GetWeaponFitCoefficient(attacker, stance);
-            if (stance == MeleeStance.Counter)
-                baseChance += Setting("Stance.Counter.RiposteChanceOffset", 0.10f) * fit;
-            else if (stance == MeleeStance.Skirmish)
-            {
-                float factor = Setting("Stance.Skirmish.CounterFactor", 0.80f);
-                baseChance *= 1f + (factor - 1f) * fit;
-            }
+            if (stance != MeleeStance.Counter && stance != MeleeStance.Skirmish) return;
+            float offset = stance == MeleeStance.Counter ? Setting("Stance.Counter.RiposteChanceOffset", 0.10f)
+                : Setting("Stance.Skirmish.RiposteChanceOffset", -0.10f);
+            __result = UnityEngine.Mathf.Clamp01(__result + offset * MeleeWeaponMastery.GetWeaponFitCoefficient(attacker, stance));
         }
 
         public static void TakeDamagePrefix(Thing __instance, ref DamageInfo dinfo, out PawnTakeDamageState __state)
@@ -252,9 +249,6 @@ namespace MSC.Melee
                 meleeAttacker = activeRiposter;
                 attackerWasMaster = activeRiposterWasMaster;
 
-                float factor = MeleeGameComponent.Instance?.GetRiposteDamageFactor(activeRiposter) ?? 1f;
-                if (factor != 1f)
-                    dinfo.SetAmount(dinfo.Amount * factor);
             }
             else if (activeTryCastCaster != null && dinfo.Instigator == activeTryCastCaster)
             {

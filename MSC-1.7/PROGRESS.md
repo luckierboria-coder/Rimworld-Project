@@ -46,3 +46,8 @@ Prior NPC AI CI 49688712546 passed at 29205c9. Added independent N/M exhaustion 
 
 - 本轮核对：最新功能提交 998c726b0557cf41a07a3e980c7880267ce619e9 的 GitHub Actions run 49693207665 已成功。核对源码确认 N/M、永久解锁、熟练度停用、RimHUD 可选兼容均已存在；更新路线图移除废止事项。未执行游戏内或压力测试。
 - Review: GitHub Actions run 49693207665 succeeded at feature commit 998c726b0557cf41a07a3e980c7880267ce619e9. Source review confirms the requested N/M gates, permanent unlocks, dormant mastery and optional RimHUD integration. Removed superseded roadmap items. No in-game or stress testing performed.
+
+
+## 2026-12-16 — 镜像修正、额外瞄准、性能 / Mirror correction, extra aim, performance
+- 近战防御/进攻、游击/反击的基础属性与耐力倍率改为联动设置，偏移取负、倍率以1为中心镜像。游击与反击均不修改攻击伤害（含反击伤害）；反击触发概率改为对 CE 原生比较结果施加 ±0.10 偏移。保留原有独立武器姿态适配及游击重装折减，因此装备修正后实际效果可能不完全镜像。旧自定义反面设置不再生效，以防御/游击为准。远程额外 AimedShot 准备时间通过 CE 原生 BurstWarmupTicksLeft 调整一次。熟练度空列表改为按需创建；已有 Pawn 状态中缓存同 Tick 护甲质量，复用 AI 与姿态属性查询。没有新增全图扫描。CI 与游戏内验证待完成。
+- Linked melee pair settings (offset negation, factors mirrored around 1, paired stamina costs). Skirmish/Counter no longer alter damage including riposte damage; mirrored ±0.10 offset on CE's native defender riposte roll. Retain independent weapon fit and Skirmish heavy-gear reduction, so actual fitted effects may differ. Prior customized opposite-side settings are superseded by Guard/Skirmish. Additional CE aiming phase scaled once via native BurstWarmupTicksLeft. Lazy dormant mastery lists; reuse same-tick armor mass in existing pawn state. No new full-map scan; CI and runtime pending.
