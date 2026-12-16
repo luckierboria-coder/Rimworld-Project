@@ -7,6 +7,12 @@ on:
       - 'WD2-PackAnimalDelivery/**'
       - '.github/workflows/build-wd2-pack-animal-delivery.yml'
       - 'ci/rw17/RimWorld17.props'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'WD2-PackAnimalDelivery/**'
+      - '.github/workflows/build-wd2-pack-animal-delivery.yml'
+      - 'ci/rw17/RimWorld17.props'
   workflow_dispatch:
 
 permissions:
