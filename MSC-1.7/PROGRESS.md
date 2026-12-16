@@ -65,5 +65,10 @@ Prior NPC AI CI 49688712546 passed at 29205c9. Added independent N/M exhaustion 
 
 
 ## 2026-12-16 — 回归测试与安装候选包 / Regression tests and install candidate
-上一版本 e6fbf8d7c96a7135e8c6f7e898d40ece638c4559 本地化 CI 49699963771 成功。提取生产耐力策略纯函数 StaminaMath，新增同源码29项策略边界检查（以实际运行输出为准），CI 增加双语键集合校验及仅包含必要文件的单 DLL 测试候选 ZIP。CE 特殊 Hediff 反击添加可选原版方法 Hook：反击扣攻击者耐力，实际 DamageInfo 才扣受击耐力；无法识别签名则警告，非伤害 Hediff 是否属于受击仍不擅自推断。当前新 CI 尚待确认；不代表实机兼容。测试计划见 docs/TEST-PLAN.md。正式图标仍为原版临时图标。
+上一版本 e6fbf8d7c96a7135e8c6f7e898d40ece638c4559 本地化 CI 49699963771 成功。提取生产耐力策略纯函数 StaminaMath，新增同源码28项策略边界检查（以实际运行输出为准），CI 增加双语键集合校验及仅包含必要文件的单 DLL 测试候选 ZIP。CE 特殊 Hediff 反击添加可选原版方法 Hook：反击扣攻击者耐力，实际 DamageInfo 才扣受击耐力；无法识别签名则警告，非伤害 Hediff 是否属于受击仍不擅自推断。当前新 CI 尚待确认；不代表实机兼容。测试计划见 docs/TEST-PLAN.md。正式图标仍为原版临时图标。
 Prior localization CI 49699963771 passed at e6fbf8d7c96a7135e8c6f7e898d40ece638c4559. Extracted production StaminaMath policy, added linked-source regression checks, bilingual key parity and single-DLL install candidate ZIP to CI. Optional native Hediff riposte hook charges attacker and charges victim only for actual DamageInfo; warns on unavailable signature, does not infer non-damage Hediff hit semantics. New CI pending; no runtime compatibility claim. See docs/TEST-PLAN.md. Native temporary icon remains.
+
+
+## 2026-12-16 — Alpha 测试候选构建通过 / Alpha candidate build passed
+- 源码 cbb75a71d6b700691f48c9ee6dc36004c3d2e1a2，GitHub Actions run 49700326374（job 153095793220）成功；28/28 生产策略检查通过，XML、双语键集合检查通过，编译 0 警告、0 错误。已下载 artifact 16954038783 并检查内部 ZIP CRC、单 MSC.dll、About、Defs、Languages、Compatibility 和 LoadFolders。内层安装 ZIP SHA-256：304268a28bda4b1def2e1a6c47f09cf254c896720edde7f5ce6ae647e95cf285。可交用户私下实机测试；未发布正式版本。实际 Harmony Hook、CE/MO 兼容、RimHUD、存档及性能仍未验证。
+- Source cbb75a71d6b700691f48c9ee6dc36004c3d2e1a2, Actions run 49700326374 (job 153095793220) succeeded: 28/28 production policy checks, XML and bilingual key parity passed, 0 build warnings and errors. Downloaded artifact 16954038783 and checked inner ZIP CRC, single MSC.dll and required folders/files. Inner install ZIP SHA-256: 304268a28bda4b1def2e1a6c47f09cf254c896720edde7f5ce6ae647e95cf285. Ready for private user runtime testing, not a formal release. Real Harmony hooks, CE/MO compatibility, RimHUD, saves and performance remain unverified.
