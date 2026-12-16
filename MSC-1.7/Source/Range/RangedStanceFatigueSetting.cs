@@ -5,7 +5,7 @@ namespace MSC.Range
     public sealed class RangedStanceCostSetting : IExposable
     {
         public string stanceDefName;
-        public float multiplier = 1f;
+        public float multiplier = 1.25f;
 
         public RangedStanceCostSetting()
         {
@@ -20,7 +20,7 @@ namespace MSC.Range
         public void ExposeData()
         {
             Scribe_Values.Look(ref stanceDefName, "stanceDefName");
-            Scribe_Values.Look(ref multiplier, "multiplier", 1f);
+            Scribe_Values.Look(ref multiplier, "multiplier", 1.25f);
         }
     }
 }

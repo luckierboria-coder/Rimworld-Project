@@ -7,6 +7,6 @@ namespace MSC.Range
         public int requiredShootingLevel;
 
         // Default per-stance multiplier. Players can override it in Mod Settings.
-        public float defaultStaminaCostMultiplier = 1f;
+        public float defaultStaminaCostMultiplier = 1.25f;
     }
 }

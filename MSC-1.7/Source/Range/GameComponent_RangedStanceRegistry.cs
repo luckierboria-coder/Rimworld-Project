@@ -130,12 +130,18 @@ namespace MSC.Range
         private void SpendForEvent(Pawn pawn, bool received)
         {
             if (!CombatStamina.Eligible(pawn)) return;
-            statesByPawn.TryGetValue(pawn.thingIDNumber, out var state);
-            var def = ResolveActiveDef(state?.ActiveStanceDefName);
             var settings = CombatStandsRangedMod.CurrentSettings;
-            float cost = received ? settings?.receivedHitCost ?? 1f : settings?.attackCost ?? 1f;
-            float multiplier = def == null ? 1f : settings?.GetMultiplier(def) ?? def.defaultStaminaCostMultiplier;
-            CombatStamina.Spend(pawn, cost * multiplier);
+            float cost = received ? settings?.receivedHitCost ?? 1f : settings?.attackCost ?? 0.5f;
+            CombatStamina.SpendCombatEvent(pawn, UnityEngine.Mathf.Clamp(cost, 0.1f, 100f));
+        }
+
+        public float GetActiveStanceCostMultiplier(Pawn pawn)
+        {
+            if (pawn == null || !statesByPawn.TryGetValue(pawn.thingIDNumber, out var state)) return 1f;
+            var def = ResolveActiveDef(state.ActiveStanceDefName);
+            if (def == null) return 1f;
+            return UnityEngine.Mathf.Clamp(CombatStandsRangedMod.CurrentSettings?.GetMultiplier(def)
+                ?? def.defaultStaminaCostMultiplier, 1.05f, 10f);
         }
 
         private static RangedStanceDef ResolveActiveDef(string defName)

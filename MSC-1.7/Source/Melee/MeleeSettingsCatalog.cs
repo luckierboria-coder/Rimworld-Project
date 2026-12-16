@@ -28,13 +28,13 @@ namespace MSC.Melee
             Add("Unlocks", "Unlock.SkirmishCounter", "Skirmish / Counter unlock: Melee level", 12f, 1f, 20f, 1f);
             Add("Unlocks", "Unlock.Master", "Master unlock: Melee level", 18f, 1f, 20f, 1f);
 
-            Add("Combat stamina", "Fatigue.MeleeAttackBase", "Stamina cost per initiated melee attack", 1f, 0f, 100f, 0.1f);
-            Add("Combat stamina", "Fatigue.ReceivedMeleeHitBase", "Stamina cost per received melee hit", 1f, 0f, 100f, 0.1f);
-            Add("Combat stamina", "Fatigue.Multiplier.Guard", "Guard stamina cost multiplier", 1f, 0f, 10f, 0.05f);
-            Add("Combat stamina", "Fatigue.Multiplier.Offense", "Offense stamina cost multiplier", 1f, 0f, 10f, 0.05f);
-            Add("Combat stamina", "Fatigue.Multiplier.Skirmish", "Skirmish stamina cost multiplier", 1.5f, 0f, 10f, 0.05f);
-            Add("Combat stamina", "Fatigue.Multiplier.Counter", "Counter stamina cost multiplier", 1.5f, 0f, 10f, 0.05f);
-            Add("Combat stamina", "Fatigue.Multiplier.Master", "Master stamina cost multiplier", 1f, 0f, 10f, 0.05f);
+            Add("Combat stamina", "Fatigue.MeleeAttackBase", "Stamina cost per initiated melee attack", 2f, 0.1f, 100f, 0.1f);
+            Add("Combat stamina", "Fatigue.ReceivedMeleeHitBase", "Stamina cost per received melee hit", 1.5f, 0.1f, 100f, 0.1f);
+            Add("Combat stamina", "Fatigue.Multiplier.Guard", "Guard stamina cost multiplier", 1.25f, 1.05f, 10f, 0.05f);
+            Add("Combat stamina", "Fatigue.Multiplier.Offense", "Offense stamina cost multiplier", 1.25f, 1.05f, 10f, 0.05f);
+            Add("Combat stamina", "Fatigue.Multiplier.Skirmish", "Skirmish stamina cost multiplier", 1.5f, 1.05f, 10f, 0.05f);
+            Add("Combat stamina", "Fatigue.Multiplier.Counter", "Counter stamina cost multiplier", 1.5f, 1.05f, 10f, 0.05f);
+            Add("Combat stamina", "Fatigue.Multiplier.Master", "Master stamina cost multiplier", 1.25f, 1.05f, 10f, 0.05f);
             Add("Combat stamina", "Fatigue.Master.DownedRecoveryPercent", "Master recovery on a melee down event (% of maximum)", 10f, 0f, 100f, 1f);
             Add("Combat stamina", "Fatigue.Master.KillRecoveryPercent", "Master recovery on a melee kill event (% of maximum)", 10f, 0f, 100f, 1f);
 

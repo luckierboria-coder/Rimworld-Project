@@ -15,10 +15,19 @@ namespace MSC.Melee
         {
             MeleeSettingsCatalog.EnsureRegistered();
             if (numericValues != null && numericValues.TryGetValue(key, out float value))
-                return value;
+                return ClampStaminaSetting(key, value);
 
             NumericSettingDefinition definition = MeleeSettingsCatalog.Get(key);
             return definition != null ? definition.DefaultValue : 0f;
+        }
+
+        private static float ClampStaminaSetting(string key, float value)
+        {
+            if (key.StartsWith("Fatigue.Multiplier.", System.StringComparison.Ordinal))
+                return Mathf.Clamp(value, 1.05f, 10f);
+            if (key == "Fatigue.MeleeAttackBase" || key == "Fatigue.ReceivedMeleeHitBase")
+                return Mathf.Clamp(value, 0.1f, 100f);
+            return value;
         }
 
         public void SetValue(string key, float value)
@@ -34,7 +43,7 @@ namespace MSC.Melee
             if (definition.Step > 0f)
                 value = Mathf.Round(value / definition.Step) * definition.Step;
 
-            numericValues[key] = value;
+            numericValues[key] = ClampStaminaSetting(key, value);
         }
 
         public bool EnableNpcAutoStance

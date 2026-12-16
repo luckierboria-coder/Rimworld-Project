@@ -201,7 +201,7 @@ namespace MSC.Melee
             float weapon;
             float armor;
             float health;
-            float fatigueMultiplier = Setting("Fatigue.Multiplier." + stance, 1f);
+            float fatigueMultiplier = Mathf.Max(Setting("Fatigue.Multiplier." + stance, 1.25f), global::MSC.Range.GameComponent_RangedStanceRegistry.Instance?.GetActiveStanceCostMultiplier(pawn) ?? 1f);
             float fatigue = 1f - Mathf.Clamp01(s.fatigue * fatigueMultiplier);
             float skill;
             switch (stance)

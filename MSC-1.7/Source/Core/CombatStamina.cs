@@ -35,6 +35,28 @@ namespace MSC.Core
             float stamina = Read(pawn);
             return stamina > 0f && stamina >= ActivationMinimum;
         }
+        // A single cost policy for all four combat event types; no stance gate.
+        public static float ActiveStanceCostMultiplier(Pawn pawn)
+        {
+            if (!Eligible(pawn)) return 1f;
+            var melee = global::MSC.Melee.MeleeGameComponent.Instance?.GetStance(pawn)
+                ?? global::MSC.Melee.MeleeStance.None;
+            float meleeMultiplier = melee == global::MSC.Melee.MeleeStance.None ? 1f :
+                Mathf.Clamp(global::MSC.Melee.MeleeMod.Settings?.GetValue("Fatigue.Multiplier." + melee)
+                    ?? (melee == global::MSC.Melee.MeleeStance.Skirmish ||
+                        melee == global::MSC.Melee.MeleeStance.Counter ? 1.5f : 1.25f), 1.05f, 10f);
+            float rangedMultiplier = global::MSC.Range.GameComponent_RangedStanceRegistry.Instance?
+                .GetActiveStanceCostMultiplier(pawn) ?? 1f;
+            // If both stance types remain active, charge the larger multiplier once.
+            return Mathf.Max(meleeMultiplier, rangedMultiplier);
+        }
+
+        public static void SpendCombatEvent(Pawn pawn, float baseCost)
+        {
+            if (!Eligible(pawn) || !float.IsFinite(baseCost) || baseCost <= 0f) return;
+            Spend(pawn, baseCost * ActiveStanceCostMultiplier(pawn));
+        }
+
         public static void Spend(Pawn pawn, float amount)
         {
             var pool = Pool;
