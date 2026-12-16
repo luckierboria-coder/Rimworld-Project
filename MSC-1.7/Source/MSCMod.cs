@@ -32,6 +32,7 @@ namespace MSC
     {
         public static MSCSettings Settings { get; private set; }
         private int page;
+        private readonly NumericSettingEditor numeric = new();
         private Vector2 staminaScroll;
         private string sourceDefName = "";
 
@@ -54,75 +55,71 @@ namespace MSC
             float width = rect.width / 3f;
             for (int i = 0; i < labels.Length; i++)
                 if (Widgets.ButtonText(new Rect(rect.x + width * i, rect.y, width - 4f, 32f), labels[i]))
-                    page = i;
+                { if (page != i) numeric.CommitPending(); page = i; }
             Rect body = new Rect(rect.x, rect.y + 40f, rect.width, rect.height - 40f);
-            if (page == 1) Settings.melee.DoWindowContents(body);
-            else if (page == 2) Settings.range.DoSettingsWindowContents(body);
+            if (page == 1) Settings.melee.DoWindowContents(body, numeric);
+            else if (page == 2) Settings.range.DoSettingsWindowContents(body, numeric);
             else DrawStamina(body);
+        }
+
+        public override void WriteSettings()
+        {
+            numeric.CommitPending();
+            base.WriteSettings();
         }
 
         private void DrawStamina(Rect rect)
         {
-            var view = new Rect(0f, 0f, rect.width - 20f, 1850f);
+            var view = new Rect(0f, 0f, rect.width - 20f, 2100f);
             Widgets.BeginScrollView(rect, ref staminaScroll, view);
             var l = new Listing_Standard();
             l.Begin(view);
-            l.Label("MSC_Set_Max".Translate() + CombatStamina.Maximum.ToString("0.0"));
-            Settings.core.maximum = l.Slider(CombatStamina.Maximum, 1f, 1000f);
-            l.Label("MSC_Set_Activate".Translate() + CombatStamina.ActivationMinimum.ToString("0.0"));
-            Settings.core.activationMinimum = l.Slider(CombatStamina.ActivationMinimum, 0f, CombatStamina.Maximum);
-            l.Label("MSC_Set_Recover".Translate() + CombatStamina.Recovery.ToString("0.00"));
-            Settings.core.recoveryPerSecond = l.Slider(CombatStamina.Recovery, 0f, 100f);
-            l.Label("MSC_Set_CombatRecover".Translate() + CombatStamina.CombatRecoveryFactor.ToString("0.00"));
-            Settings.core.combatRecoveryFactor = l.Slider(CombatStamina.CombatRecoveryFactor, 0f, 1f);
-            l.Label("MSC_Set_StanceRecover".Translate() + CombatStamina.StanceCombatRecoveryFactor.ToString("0.00"));
-            Settings.core.stanceCombatRecoveryFactor = l.Slider(CombatStamina.StanceCombatRecoveryFactor, 0f, Mathf.Max(0.0001f, CombatStamina.CombatRecoveryFactor));
-            l.Label("MSC_Set_RecoveryMemory".Translate() + CombatStamina.RecoveryCombatMemoryTicks);
-            Settings.core.recoveryCombatMemoryTicks = Mathf.RoundToInt(l.Slider(CombatStamina.RecoveryCombatMemoryTicks, 1f, 36000f));
-            l.Label("MSC_Set_MinParry".Translate() + CombatStamina.MinimumParryEfficiency.ToString("0.00"));
-            Settings.core.minimumParryEfficiency = l.Slider(CombatStamina.MinimumParryEfficiency, 0.01f, 1f);
-            l.Label("MSC_Set_N".Translate() + CombatStamina.AttackMinimum.ToString("0.00"));
-            Settings.core.attackMinimum = l.Slider(CombatStamina.AttackMinimum, 0.01f, CombatStamina.Maximum - 0.01f);
-            l.Label("MSC_Set_M".Translate() + CombatStamina.SlowThreshold.ToString("0.00"));
-            Settings.core.slowThreshold = l.Slider(CombatStamina.SlowThreshold, CombatStamina.AttackMinimum + 0.01f, CombatStamina.Maximum);
-            l.Label("MSC_Set_LowMove".Translate() + CombatStamina.LowMovementFactor.ToString("0.00"));
-            Settings.core.lowMovementFactor = l.Slider(CombatStamina.LowMovementFactor, 0.05f, 1f);
+            void Row(string key, string label, float value, float min, float max, System.Action<float> set, bool integer = false)
+            {
+                l.Label(label);
+                numeric.Row("core." + key, l.GetRect(28f), value, min, max, set, integer: integer);
+            }
+            var core = Settings.core;
+            Row("maximum", "MSC_Set_Max".Translate(), CombatStamina.Maximum, 1f, 1000f, v => core.maximum = v);
+            Row("activationMinimum", "MSC_Set_Activate".Translate(), CombatStamina.ActivationMinimum, 0f, CombatStamina.Maximum, v => core.activationMinimum = v);
+            Row("recoveryPerSecond", "MSC_Set_Recover".Translate(), CombatStamina.Recovery, 0f, 100f, v => core.recoveryPerSecond = v);
+            Row("combatRecoveryFactor", "MSC_Set_CombatRecover".Translate(), CombatStamina.CombatRecoveryFactor, 0f, 1f, v => core.combatRecoveryFactor = v);
+            Row("stanceCombatRecoveryFactor", "MSC_Set_StanceRecover".Translate(), CombatStamina.StanceCombatRecoveryFactor, 0f, CombatStamina.CombatRecoveryFactor, v => core.stanceCombatRecoveryFactor = v);
+            Row("recoveryCombatMemoryTicks", "MSC_Set_RecoveryMemory".Translate(), CombatStamina.RecoveryCombatMemoryTicks, 1f, 36000f, v => core.recoveryCombatMemoryTicks = Mathf.RoundToInt(v), true);
+            Row("minimumParryEfficiency", "MSC_Set_MinParry".Translate(), CombatStamina.MinimumParryEfficiency, 0.01f, 1f, v => core.minimumParryEfficiency = v);
+            Row("attackMinimum", "MSC_Set_N".Translate(), CombatStamina.AttackMinimum, 0.01f, CombatStamina.Maximum - 0.01f, v => core.attackMinimum = v);
+            Row("slowThreshold", "MSC_Set_M".Translate(), CombatStamina.SlowThreshold, CombatStamina.AttackMinimum + 0.01f, CombatStamina.Maximum, v => core.slowThreshold = v);
+            Row("lowMovementFactor", "MSC_Set_LowMove".Translate(), CombatStamina.LowMovementFactor, 0.05f, 1f, v => core.lowMovementFactor = v);
             l.GapLine();
             l.Label("MSC_Set_WeaponModel".Translate());
             var w = Settings.core.weaponCosts;
-            float Slider(string label, float value, float min, float max)
-            {
-                value = Mathf.Clamp(value, min, max);
-                l.Label(label + ": " + value.ToString("0.00"));
-                return l.Slider(value, min, max);
-            }
-            w.massReference = Slider("MSC_Set_MassRef".Translate(), w.massReference, 0.1f, 30f);
-            w.damageReference = Slider("MSC_Set_DamageRef".Translate(), w.damageReference, 1f, 100f);
-            w.recoilReference = Slider("MSC_Set_RecoilRef".Translate(), w.recoilReference, 0.05f, 20f);
-            w.sharpPenetrationReference = Slider("MSC_Set_SharpRef".Translate(), w.sharpPenetrationReference, 0.1f, 100f);
-            w.bluntPenetrationReference = Slider("MSC_Set_BluntRef".Translate(), w.bluntPenetrationReference, 0.1f, 200f);
-            w.meleeMassWeight = Slider("MSC_Set_MeleeMass".Translate(), w.meleeMassWeight, 0f, 2f);
-            w.meleeDamageWeight = Slider("MSC_Set_MeleeDamage".Translate(), w.meleeDamageWeight, 0f, 2f);
-            w.rangedMassWeight = Slider("MSC_Set_RangeMass".Translate(), w.rangedMassWeight, 0f, 2f);
-            w.rangedRecoilWeight = Slider("MSC_Set_RangeRecoil".Translate(), w.rangedRecoilWeight, 0f, 2f);
-            w.meleeHitDamageWeight = Slider("MSC_Set_MeleeHitDamage".Translate(), w.meleeHitDamageWeight, 0f, 2f);
-            w.meleeHitPenetrationWeight = Slider("MSC_Set_MeleeHitAP".Translate(), w.meleeHitPenetrationWeight, 0f, 2f);
-            w.rangedHitDamageWeight = Slider("MSC_Set_RangeHitDamage".Translate(), w.rangedHitDamageWeight, 0f, 2f);
-            w.rangedHitPenetrationWeight = Slider("MSC_Set_RangeHitAP".Translate(), w.rangedHitPenetrationWeight, 0f, 2f);
-            w.minimumFactor = Slider("MSC_Set_MinFactor".Translate(), w.minimumFactor, 0.05f, 10f);
-            w.maximumFactor = Slider("MSC_Set_MaxFactor".Translate(), w.maximumFactor, w.minimumFactor, 20f);
+            Row("massReference", "MSC_Set_MassRef".Translate(), w.massReference, 0.1f, 30f, v => w.massReference = v);
+            Row("damageReference", "MSC_Set_DamageRef".Translate(), w.damageReference, 1f, 100f, v => w.damageReference = v);
+            Row("recoilReference", "MSC_Set_RecoilRef".Translate(), w.recoilReference, 0.05f, 20f, v => w.recoilReference = v);
+            Row("sharpPenetrationReference", "MSC_Set_SharpRef".Translate(), w.sharpPenetrationReference, 0.1f, 100f, v => w.sharpPenetrationReference = v);
+            Row("bluntPenetrationReference", "MSC_Set_BluntRef".Translate(), w.bluntPenetrationReference, 0.1f, 200f, v => w.bluntPenetrationReference = v);
+            Row("meleeMassWeight", "MSC_Set_MeleeMass".Translate(), w.meleeMassWeight, 0f, 2f, v => w.meleeMassWeight = v);
+            Row("meleeDamageWeight", "MSC_Set_MeleeDamage".Translate(), w.meleeDamageWeight, 0f, 2f, v => w.meleeDamageWeight = v);
+            Row("rangedMassWeight", "MSC_Set_RangeMass".Translate(), w.rangedMassWeight, 0f, 2f, v => w.rangedMassWeight = v);
+            Row("rangedRecoilWeight", "MSC_Set_RangeRecoil".Translate(), w.rangedRecoilWeight, 0f, 2f, v => w.rangedRecoilWeight = v);
+            Row("meleeHitDamageWeight", "MSC_Set_MeleeHitDamage".Translate(), w.meleeHitDamageWeight, 0f, 2f, v => w.meleeHitDamageWeight = v);
+            Row("meleeHitPenetrationWeight", "MSC_Set_MeleeHitAP".Translate(), w.meleeHitPenetrationWeight, 0f, 2f, v => w.meleeHitPenetrationWeight = v);
+            Row("rangedHitDamageWeight", "MSC_Set_RangeHitDamage".Translate(), w.rangedHitDamageWeight, 0f, 2f, v => w.rangedHitDamageWeight = v);
+            Row("rangedHitPenetrationWeight", "MSC_Set_RangeHitAP".Translate(), w.rangedHitPenetrationWeight, 0f, 2f, v => w.rangedHitPenetrationWeight = v);
+            Row("minimumFactor", "MSC_Set_MinFactor".Translate(), w.minimumFactor, 0.05f, 10f, v => w.minimumFactor = v);
+            Row("maximumFactor", "MSC_Set_MaxFactor".Translate(), w.maximumFactor, w.minimumFactor, 20f, v => w.maximumFactor = v);
             l.GapLine();
             l.Label("MSC_Set_Override".Translate());
-            sourceDefName = Widgets.TextField(l.GetRect(28f), sourceDefName ?? "");
+            string nextDefName = Widgets.TextField(l.GetRect(28f), sourceDefName ?? "");
+            if (nextDefName != sourceDefName) { numeric.CommitPending(); sourceDefName = nextDefName; }
             string key = sourceDefName.Trim();
             var def = string.IsNullOrEmpty(key) ? null : DefDatabase<ThingDef>.GetNamedSilentFail(key);
             if (def != null)
             {
                 l.Label(def.LabelCap + " (" + key + ")");
                 float old = w.sourceFactors.TryGetValue(key, out float saved) ? saved : 1f;
-                float value = Slider("MSC_Set_SourceFactor".Translate(), old, 0.05f, 10f);
-                if (!Mathf.Approximately(value, old)) w.sourceFactors[key] = value;
-                if (l.ButtonText("MSC_Set_ResetSource".Translate())) w.sourceFactors.Remove(key);
+                Row("source." + key, "MSC_Set_SourceFactor".Translate(), old, 0.05f, 10f, v => w.sourceFactors[key] = v);
+                if (l.ButtonText("MSC_Set_ResetSource".Translate())) { numeric.CommitPending(); w.sourceFactors.Remove(key); }
             }
             else l.Label("MSC_Set_EnterDef".Translate());
             l.GapLine();

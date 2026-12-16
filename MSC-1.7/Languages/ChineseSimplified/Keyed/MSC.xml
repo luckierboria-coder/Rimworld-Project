@@ -227,4 +227,5 @@
   <MSC_Uninstall_Done>MSC 已准备卸载。请现在另存为新存档，退出并禁用 MSC 后再读取。</MSC_Uninstall_Done>
   <MSC_Uninstall_Failed>清理失败。不要保存，请读取备份。</MSC_Uninstall_Failed>
   <MSC_Marker_RiposteUnavailable>CE 反击概率接口未绑定，保留原生概率。</MSC_Marker_RiposteUnavailable>
+  <MSC_Set_NumericInputTip>直接输入数值，按回车或离开输入框确认。超出范围自动限制；无效文本保留原数值。</MSC_Set_NumericInputTip>
 </LanguageData>

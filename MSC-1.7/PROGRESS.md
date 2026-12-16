@@ -135,3 +135,7 @@ New transient marker displays current melee/ranged stance, numeric contributions
 Assign all ten stance buttons to existing MO/CE/vanilla resources with per-key lazy cache and native fallback. No new textures or dependencies; mobility/master symbols intentionally shared across melee/ranged. Asset paths/Def names checked against upstream, actual in-game render pending.
 
 - Gizmo icon refinement: audited CE texture tree at bc750382; use distinct CE icons and MO fencing/noble sword Def icons, vanilla weapon fallbacks. No bundled third-party art; cache once per stance. Actual rendering not verified.
+
+
+## Numeric text input and health overview cleanup
+All three settings pages now pair existing sliders with editable numeric fields. Typed drafts commit on Enter, focus loss, page change or settings write; finite numbers only, bounds clamped, integer unlock/tick/count settings enforced. Direct decimal edits preserve precision (melee slider still snaps to catalog step). No save schema or default balance changes. Removed native health stamina row and its resize/palette patches; stance Hediff and optional RimHUD widget retained. UI behavior needs runtime verification.

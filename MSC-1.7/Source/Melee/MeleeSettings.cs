@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using System.Globalization;
+using MSC.Core;
 using UnityEngine;
 using Verse;
 
@@ -50,7 +50,9 @@ namespace MSC.Melee
             return value;
         }
 
-        public void SetValue(string key, float value)
+        public void SetValue(string key, float value) => SetValue(key, value, true);
+
+        private void SetValue(string key, float value, bool snapToStep)
         {
             NumericSettingDefinition definition = MeleeSettingsCatalog.Get(key);
             if (definition == null)
@@ -60,10 +62,10 @@ namespace MSC.Melee
                 numericValues = new Dictionary<string, float>();
 
             value = Mathf.Clamp(value, definition.MinValue, definition.MaxValue);
-            if (definition.Step > 0f)
+            if (snapToStep && definition.Step > 0f)
                 value = Mathf.Round(value / definition.Step) * definition.Step;
 
-            float next = ClampStaminaSetting(key, value);
+            float next = ClampStaminaSetting(key, Mathf.Clamp(value, definition.MinValue, definition.MaxValue));
             if (!numericValues.TryGetValue(key, out float prior) || prior != next) { numericValues[key] = next; Revision++; }
         }
 
@@ -103,7 +105,7 @@ namespace MSC.Melee
             }
         }
 
-        public void DoWindowContents(Rect inRect)
+        internal void DoWindowContents(Rect inRect, NumericSettingEditor numeric)
         {
             MeleeSettingsCatalog.EnsureRegistered();
 
@@ -132,16 +134,16 @@ namespace MSC.Melee
 
                 float current = GetValue(definition.Key);
                 Rect labelRect = new Rect(0f, y, viewRect.width * 0.43f, 40f);
-                Rect sliderRect = new Rect(viewRect.width * 0.44f, y, viewRect.width * 0.43f, 24f);
-                Rect valueRect = new Rect(viewRect.width * 0.88f, y, viewRect.width * 0.12f, 24f);
+                Rect numericRect = new Rect(viewRect.width * 0.44f, y, viewRect.width * 0.56f - 4f, 28f);
 
                 Widgets.Label(labelRect, ("MSC_Num_" + definition.Key.Replace('.', '_')).Translate());
                 TooltipHandler.TipRegion(labelRect, ("MSC_Num_" + definition.Key.Replace('.', '_')).Translate());
-                float updated = Widgets.HorizontalSlider(sliderRect, current, definition.MinValue, definition.MaxValue, true);
-                if (!Mathf.Approximately(updated, current))
-                    SetValue(definition.Key, updated);
-
-                Widgets.Label(valueRect, updated.ToString("0.##", CultureInfo.InvariantCulture));
+                string key = definition.Key;
+                bool integer = key.StartsWith("Unlock.", System.StringComparison.Ordinal) ||
+                    key == "AI.EvaluationIntervalTicks" || key == "AI.CombatMemoryTicks" ||
+                    key == "AI.MaximumNearbyPawns";
+                numeric.Row("melee." + key, numericRect, current, definition.MinValue, definition.MaxValue,
+                    value => SetValue(key, value, false), definition.Step, integer);
                 y += 44f;
             }
 

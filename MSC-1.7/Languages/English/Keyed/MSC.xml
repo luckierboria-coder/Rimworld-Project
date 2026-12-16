@@ -227,4 +227,5 @@
   <MSC_Uninstall_Done>MSC cleanup prepared. Save under a NEW name now, exit and disable MSC before loading that save.</MSC_Uninstall_Done>
   <MSC_Uninstall_Failed>Cleanup failed. Do not save; reload your backup.</MSC_Uninstall_Failed>
   <MSC_Marker_RiposteUnavailable>CE riposte roll not bound; native probability retained.</MSC_Marker_RiposteUnavailable>
+  <MSC_Set_NumericInputTip>Type a number, then press Enter or leave the field to apply. Values outside the allowed range are clamped; invalid text keeps the previous value.</MSC_Set_NumericInputTip>
 </LanguageData>

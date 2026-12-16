@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using MSC.Core;
 using UnityEngine;
 using Verse;
 namespace MSC.Range
@@ -49,33 +50,33 @@ namespace MSC.Range
             attackCost = Mathf.Clamp(attackCost, 0.1f, 100f);
             receivedHitCost = Mathf.Clamp(receivedHitCost, 0.1f, 100f);
         }
-        public void DoSettingsWindowContents(Rect rect)
+        internal void DoSettingsWindowContents(Rect rect, NumericSettingEditor numeric)
         {
             var listing = new Listing_Standard();
-            var view = new Rect(0f, 0f, rect.width - 20f, 300f + DefDatabase<RangedStanceDef>.AllDefsListForReading.Count * 370f);
+            var view = new Rect(0f, 0f, rect.width - 20f, 380f + DefDatabase<RangedStanceDef>.AllDefsListForReading.Count * 420f);
             Widgets.BeginScrollView(rect, ref scroll, view);
             listing.Begin(view);
-            listing.Label("MSC_Set_RangeAttack".Translate() + attackCost.ToString("0.##"));
-            attackCost = listing.Slider(attackCost, 0.1f, 100f);
-            listing.Label("MSC_Set_RangeHit".Translate() + receivedHitCost.ToString("0.##"));
-            receivedHitCost = listing.Slider(receivedHitCost, 0.1f, 100f);
+            void Row(string key, string label, float value, float min, float max, System.Action<float> setter, bool integer = false)
+            {
+                listing.Label(label);
+                numeric.Row("range." + key, listing.GetRect(28f), value, min, max, setter, integer: integer);
+            }
+            Row("attackCost", "MSC_Set_RangeAttack".Translate(), attackCost, 0.1f, 100f, v => attackCost = v);
+            Row("receivedHitCost", "MSC_Set_RangeHit".Translate(), receivedHitCost, 0.1f, 100f, v => receivedHitCost = v);
             listing.Label("MSC_Set_SharedNote".Translate());
-            listing.Label("MSC_Set_MasterDown".Translate() + masterDownRecovery.ToString("0.0"));
-            masterDownRecovery = listing.Slider(masterDownRecovery, 0f, 100f);
-            listing.Label("MSC_Set_MasterKill".Translate() + masterKillRecovery.ToString("0.0"));
-            masterKillRecovery = listing.Slider(masterKillRecovery, 0f, 100f);
+            Row("masterDownRecovery", "MSC_Set_MasterDown".Translate(), masterDownRecovery, 0f, 100f, v => masterDownRecovery = v);
+            Row("masterKillRecovery", "MSC_Set_MasterKill".Translate(), masterKillRecovery, 0f, 100f, v => masterKillRecovery = v);
             foreach (var def in DefDatabase<RangedStanceDef>.AllDefsListForReading)
             {
-                float value = GetMultiplier(def);
-                listing.Label(def.LabelCap + ": " + value.ToString("0.##") + "x");
-                SetMultiplier(def, listing.Slider(value, 1.05f, 10f));
+                Row(def.defName + ".multiplier", def.LabelCap + " — " + "MSC_Marker_Cost".Translate(),
+                    GetMultiplier(def), 1.05f, 10f, v => SetMultiplier(def, v));
                 void Draw(string key, string label, float min, float max)
                 {
                     float old = GetEffect(def, key);
-                    listing.Label(label + ": " + old.ToString("0.00"));
-                    float next = listing.Slider(old, min, max);
-                    if (key == "unlock") next = Mathf.Round(next);
-                    if (!Mathf.Approximately(old, next)) { effects[def.defName + "." + key] = next; Revision++; }
+                    string effectKey = def.defName + "." + key;
+                    Row(effectKey, label, old, min, max, next => {
+                        if (GetEffect(def, key) != next) { effects[effectKey] = next; Revision++; }
+                    }, key == "unlock");
                 }
                 Draw("unlock", "MSC_Set_ShootingLevel".Translate(), 0f, 20f);
                 Draw("accuracy", "MSC_Set_Aim".Translate(), -1f, 1f);
