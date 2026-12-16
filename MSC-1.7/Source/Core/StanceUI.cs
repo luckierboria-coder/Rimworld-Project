@@ -9,7 +9,11 @@ namespace MSC.Core
         // Reuse loaded vanilla/CE/MO textures; never redistribute artwork.
         // Resolve lazily after Def initialization, once per stance, not per Pawn.
         private static readonly Dictionary<string, Texture2D> icons = new();
-        private static Texture2D Texture(string path) => ContentFinder<Texture2D>.Get(path, false);
+        private static Texture2D Texture(string path)
+        {
+            var tex = ContentFinder<Texture2D>.Get(path, false);
+            return tex == BaseContent.BadTex ? null : tex;
+        }
         private static Texture2D DefIcon(string name)
         {
             var def = DefDatabase<ThingDef>.GetNamedSilentFail(name);
@@ -19,25 +23,25 @@ namespace MSC.Core
         public static Texture2D IconFor(string key)
         {
             if (icons.TryGetValue(key, out var icon)) return icon;
+            // CE texture paths audited against bc750382. MO weapon DefNames
+            // are taken from our existing compatibility mapping.
             icon = key switch
             {
-                "MSC_Melee_Guard" => DefIcon("DankPyon_ShieldHeater") ?? Texture("Things/Apparel/Shield/CE_Shield"),
-                "MSC_Melee_Offense" => Texture("UI/Commands/AttackMelee") ?? Texture("UI/Icons/melee"),
+                "MSC_Melee_Guard" => Texture("Things/Apparel/Shield/CE_Shield"),
+                "MSC_Melee_Offense" => Texture("UI/Icons/melee") ?? DefIcon("DankPyon_MeleeWeapon_Greatsword"),
                 "MSC_Melee_Skirmish" => Texture("UI/Icons/move"),
-                "MSC_Melee_Counter" => DefIcon("DankPyon_MeleeWeapon_FencingSword") ?? Texture("UI/Icons/melee"),
-                "MSC_Melee_Master" => Texture("UI/Icons/PassionMajor"),
+                "MSC_Melee_Counter" => DefIcon("DankPyon_MeleeWeapon_FencingSword") ?? DefIcon("MeleeWeapon_Knife"),
+                "MSC_Melee_Master" => DefIcon("DankPyon_MeleeWeapon_NobleSword") ?? DefIcon("MeleeWeapon_LongSword"),
                 "MSC_Range_Precision" => Texture("UI/Buttons/AimedShot"),
                 "MSC_Range_Rapid" => Texture("UI/Buttons/Snapshot"),
-                "MSC_Range_Skirmish" => Texture("UI/Icons/move"),
-                "MSC_Range_Steady" => DefIcon("DankPyon_CrossbowHeavy") ?? Texture("UI/Buttons/AimedShotSingle"),
-                "MSC_Range_Master" => Texture("UI/Icons/PassionMajor"),
+                "MSC_Range_Skirmish" => Texture("UI/Buttons/SnapshotBurst") ?? Texture("UI/Icons/arrowUp"),
+                "MSC_Range_Steady" => Texture("UI/Buttons/open_bipod") ?? Texture("Things/Mote/Mote_HunkerDownIcon"),
+                "MSC_Range_Master" => Texture("UI/Icons/ranged") ?? Texture("UI/Buttons/AimedShotBurst"),
                 _ => null
             };
-            // CE/MO assets may change across versions or be absent. Use the
-            // original attack icon, then the engine's non-null missing texture.
-            if (icon == null || icon == BaseContent.BadTex)
+            if (icon == null)
                 icon = Texture(key.StartsWith("MSC_Melee_", System.StringComparison.Ordinal)
-                    ? "UI/Commands/AttackMelee" : "UI/Commands/Attack") ?? BaseContent.BadTex;
+                    ? "UI/Icons/melee" : "UI/Icons/ranged") ?? BaseContent.BadTex;
             icons[key] = icon;
             return icon;
         }

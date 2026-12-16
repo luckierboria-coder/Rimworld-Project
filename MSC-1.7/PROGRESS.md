@@ -133,3 +133,5 @@ New transient marker displays current melee/ranged stance, numeric contributions
 
 ## 2026-12-16 — Native stance Gizmo icons
 Assign all ten stance buttons to existing MO/CE/vanilla resources with per-key lazy cache and native fallback. No new textures or dependencies; mobility/master symbols intentionally shared across melee/ranged. Asset paths/Def names checked against upstream, actual in-game render pending.
+
+- Gizmo icon refinement: audited CE texture tree at bc750382; use distinct CE icons and MO fencing/noble sword Def icons, vanilla weapon fallbacks. No bundled third-party art; cache once per stance. Actual rendering not verified.
