@@ -66,5 +66,4 @@
 - GitHub Actions artifact: `WD2-PackAnimalDelivery-1.7-alpha`, artifact ID `17009269450`, retained until 2027-01-15.
 - Artifact ZIP SHA-256: `afcaf83cb4be0a3fd7f79a38e3a8a43de571678fb8e31cbe0ecb436a69945d1e`.
 - Installable inner ZIP SHA-256: `59e44a80a2812f90cbfd6fe45dd0b89ee2a7edb0a0c0d843feeffa64b6fd0e98`.
-- Installable inner ZIP SHA-256: `59e44a80a2812f90cbfd6fe45dd0b89ee2a7edb0a0c0d843feeffa64b6fd0e98`.
 - Conclusion: M1 compilation and packaging acceptance passed; M2 in-game acceptance has not started.

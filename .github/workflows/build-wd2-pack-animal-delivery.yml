@@ -4,13 +4,17 @@ on:
   push:
     branches: ['**']
     paths:
-      - 'WD2-PackAnimalDelivery/**'
+      - 'WD2-PackAnimalDelivery/Source/**'
+      - 'WD2-PackAnimalDelivery/About/**'
+      - 'WD2-PackAnimalDelivery/README.md'
       - '.github/workflows/build-wd2-pack-animal-delivery.yml'
       - 'ci/rw17/RimWorld17.props'
   pull_request:
     branches: [main]
     paths:
-      - 'WD2-PackAnimalDelivery/**'
+      - 'WD2-PackAnimalDelivery/Source/**'
+      - 'WD2-PackAnimalDelivery/About/**'
+      - 'WD2-PackAnimalDelivery/README.md'
       - '.github/workflows/build-wd2-pack-animal-delivery.yml'
       - 'ci/rw17/RimWorld17.props'
   workflow_dispatch:
