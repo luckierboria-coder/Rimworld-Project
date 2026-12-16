@@ -3,7 +3,7 @@ using UnityEngine;
 using Verse;
 namespace MSC.Range
 {
-    public sealed class CombatStandsRangedSettings : ModSettings
+    public sealed class CombatStandsRangedSettings : IExposable
     {
         public float attackCost = 1f;
         public float receivedHitCost = 1f;
@@ -22,9 +22,8 @@ namespace MSC.Range
                 if (entry != null && entry.stanceDefName == stance.defName) { entry.multiplier = value; return; }
             stanceMultipliers.Add(new RangedStanceCostSetting(stance.defName, value));
         }
-        public override void ExposeData()
+        public void ExposeData()
         {
-            base.ExposeData();
             Scribe_Values.Look(ref attackCost, "attackCost", 1f);
             Scribe_Values.Look(ref receivedHitCost, "receivedHitCost", 1f);
             Scribe_Collections.Look(ref stanceMultipliers, "stanceMultipliers", LookMode.Deep);
@@ -38,7 +37,7 @@ namespace MSC.Range
             attackCost = listing.Slider(attackCost, 0f, 100f);
             listing.Label("Received ranged hit stamina cost / 远程受击耐力消耗: " + receivedHitCost.ToString("0.##"));
             receivedHitCost = listing.Slider(receivedHitCost, 0f, 100f);
-            listing.Label("Shared maximum, activation minimum and recovery: MSC: Core.");
+            listing.Label("Shared maximum, activation minimum and recovery: MSC / Stamina.");
             foreach (var def in DefDatabase<RangedStanceDef>.AllDefsListForReading)
             {
                 float value = GetMultiplier(def);

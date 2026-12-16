@@ -283,13 +283,20 @@ namespace MSC.Melee
 
         public static void PawnDestroyPostfix(Pawn __instance)
         {
-            MeleeGameComponent.Instance?.ForgetPawn(__instance);
+            ForgetPawn(__instance);
         }
 
         public static void ThingDestroyPostfix(Thing __instance)
         {
             if (__instance is Pawn pawn)
-                MeleeGameComponent.Instance?.ForgetPawn(pawn);
+                ForgetPawn(pawn);
+        }
+
+        private static void ForgetPawn(Pawn pawn)
+        {
+            MeleeGameComponent.Instance?.ForgetPawn(pawn);
+            MSC.Core.CombatStamina.Forget(pawn);
+            MSC.Range.GameComponent_RangedStanceRegistry.Instance?.ForgetPawn(pawn);
         }
 
         public static void PawnGetGizmosPostfix(Pawn __instance, ref IEnumerable<Gizmo> __result)

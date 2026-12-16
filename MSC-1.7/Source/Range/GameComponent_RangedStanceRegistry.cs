@@ -110,6 +110,13 @@ namespace MSC.Range
             return true;
         }
 
+        public void ForgetPawn(Pawn pawn)
+        {
+            if (pawn == null || !statesByPawn.TryGetValue(pawn.thingIDNumber, out var state)) return;
+            statesByPawn.Remove(pawn.thingIDNumber);
+            states.Remove(state);
+        }
+
         public void ClearStance(Pawn pawn)
         {
             if (pawn != null && statesByPawn.TryGetValue(pawn.thingIDNumber, out var state))

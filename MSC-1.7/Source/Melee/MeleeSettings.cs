@@ -5,7 +5,7 @@ using Verse;
 
 namespace MSC.Melee
 {
-    public sealed class MeleeSettings : ModSettings
+    public sealed class MeleeSettings : IExposable
     {
         private Dictionary<string, float> numericValues = new Dictionary<string, float>();
         private bool enableNpcAutoStance = true;
@@ -43,9 +43,8 @@ namespace MSC.Melee
             set => enableNpcAutoStance = value;
         }
 
-        public override void ExposeData()
+        public void ExposeData()
         {
-            base.ExposeData();
             Scribe_Collections.Look(ref numericValues, "numericValues", LookMode.Value, LookMode.Value);
             Scribe_Values.Look(ref enableNpcAutoStance, "enableNpcAutoStance", true);
 
@@ -67,7 +66,7 @@ namespace MSC.Melee
             MeleeSettingsCatalog.EnsureRegistered();
 
             IReadOnlyList<NumericSettingDefinition> entries = MeleeSettingsCatalog.All;
-            float viewHeight = 52f + entries.Count * 30f;
+            float viewHeight = 120f + entries.Count * 58f;
             Rect viewRect = new Rect(0f, 0f, inRect.width - 18f, viewHeight);
 
             Widgets.BeginScrollView(inRect, ref scrollPosition, viewRect);

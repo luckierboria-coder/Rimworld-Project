@@ -8,7 +8,7 @@
 
 ## Mod / 项目
 
-- [MSC: Melee](./MSC-Melee-1.7/) — MSC 统一近战/远程体系中的近战模块；RimWorld 1.7 + CE，姿态、疲劳和武器熟练度已通过 CI 编译。
+- [MSC](./MSC-1.7/) — 统一近战、远程与战斗耐力 Mod；RimWorld 1.7 + CE，优先 MO。
 
 
 - [Mrd Bedless Lovin — RimWorld 1.5 Backport](./Mrd-Bedless-Lovin-1.5-Backport/) — RimWorld 1.5 回移植，含英文/简中本地化、源码和本地构建脚本。
@@ -33,7 +33,7 @@ Personal RimWorld game project.
 
 ## Mods / Projects
 
-- [MSC: Melee](./MSC-Melee-1.7/) — Melee module in the unified MSC combat system; RimWorld 1.7 + CE, M0 frozen, stance/fatigue core implementation in progress.
+- [MSC](./MSC-1.7/) — unified melee, ranged and combat stamina mod for RimWorld 1.7 + CE, prioritizing MO.
 
 
 - [Mrd Bedless Lovin — RimWorld 1.5 Backport](./Mrd-Bedless-Lovin-1.5-Backport/) — RimWorld 1.5 backport with English / Simplified Chinese localization, source code and local build script.

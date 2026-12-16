@@ -16,7 +16,7 @@ namespace MSC.Melee
                 return;
 
             initialized = true;
-            harmony = new Harmony("allen.msc.melee");
+            harmony = new Harmony("allen.msc");
 
             Type ceMeleeVerb = AccessTools.TypeByName("CombatExtended.Verb_MeleeAttackCE");
             if (ceMeleeVerb == null)
