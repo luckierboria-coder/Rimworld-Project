@@ -86,6 +86,13 @@ namespace MSC.Melee
             GetState(pawn, true)?.GrantPermanentUnlock(stance);
         }
 
+        internal static float QuoteAttack(Pawn pawn, float factor)
+            => CombatStamina.Quote(pawn, Setting("Fatigue.MeleeAttackBase", 2f) * factor);
+        internal static float QuoteReceived(Pawn pawn, float factor)
+            => CombatStamina.Quote(pawn, Setting("Fatigue.ReceivedMeleeHitBase", 1.5f) * factor);
+        internal static float QuoteDefense(Pawn pawn, string kind, float factor = 1f)
+            => CombatStamina.Quote(pawn, Setting("Fatigue." + kind + "Base", 1f) * factor);
+
         public void AddAttackFatigue(Pawn pawn, float factor = 1f) => AddEventFatigue(pawn, "Fatigue.MeleeAttackBase", 2f, factor);
         public void AddReceivedHitFatigue(Pawn pawn, float factor = 1f) => AddEventFatigue(pawn, "Fatigue.ReceivedMeleeHitBase", 1.5f, factor);
 

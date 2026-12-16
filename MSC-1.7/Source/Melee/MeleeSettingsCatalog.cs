@@ -28,6 +28,8 @@ namespace MSC.Melee
             Add("Unlocks", "Unlock.SkirmishCounter", "Skirmish / Counter unlock: Melee level", 12f, 1f, 20f, 1f);
             Add("Unlocks", "Unlock.Master", "Master unlock: Melee level", 18f, 1f, 20f, 1f);
 
+            Add("Combat stamina", "Fatigue.DodgeBase", "Stamina cost per successful dodge", 1f, 0.1f, 100f, 0.1f);
+            Add("Combat stamina", "Fatigue.ParryBase", "Stamina cost per successful parry or block", 1f, 0.1f, 100f, 0.1f);
             Add("Combat stamina", "Fatigue.MeleeAttackBase", "Stamina cost per initiated melee attack", 2f, 0.1f, 100f, 0.1f);
             Add("Combat stamina", "Fatigue.ReceivedMeleeHitBase", "Stamina cost per received melee hit", 1.5f, 0.1f, 100f, 0.1f);
             Add("Combat stamina", "Fatigue.Multiplier.Guard", "Guard stamina cost multiplier", 1.25f, 1.05f, 10f, 0.05f);

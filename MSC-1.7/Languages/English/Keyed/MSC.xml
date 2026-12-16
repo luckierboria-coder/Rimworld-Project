@@ -7,7 +7,7 @@
   <MSC_UI_Activate>Click to activate or switch to this stance.</MSC_UI_Activate>
   <MSC_UI_Deactivate>Click to deactivate this stance.</MSC_UI_Deactivate>
   <MSC_UI_StaminaLow>Combat stamina is below the stance activation threshold.</MSC_UI_StaminaLow>
-  <MSC_UI_AttackLock>Attacks prohibited below</MSC_UI_AttackLock>
+  <MSC_UI_AttackLock>Stamina-consuming actions prohibited below</MSC_UI_AttackLock>
   <MSC_UI_Slow>Movement penalty below</MSC_UI_Slow>
   <MSC_Melee_Guard>Guard</MSC_Melee_Guard>
   <MSC_Melee_Guard_Desc>Defensive stance: improves parry and dodge, at the cost of attack speed and damage.</MSC_Melee_Guard_Desc>
@@ -33,7 +33,7 @@
   <MSC_Set_Max>Maximum combat stamina: </MSC_Set_Max>
   <MSC_Set_Activate>Minimum stamina to activate: </MSC_Set_Activate>
   <MSC_Set_Recover>Recovery per 60 simulation ticks: </MSC_Set_Recover>
-  <MSC_Set_N>N — attack lock: </MSC_Set_N>
+  <MSC_Set_N>N — action lock: </MSC_Set_N>
   <MSC_Set_M>M — movement penalty: </MSC_Set_M>
   <MSC_Set_LowMove>Low stamina movement factor: </MSC_Set_LowMove>
   <MSC_Set_WeaponModel>Weapon stamina model</MSC_Set_WeaponModel>
@@ -187,4 +187,6 @@
   <MSC_Err_RangeRequirement>Permanent unlock, draft or combat-state requirement is not met.</MSC_Err_RangeRequirement>
   <MSC_Err_RangeState>Ranged stance state is unavailable.</MSC_Err_RangeState>
   <MSC_UI_LowStamina>MSC: Low combat stamina</MSC_UI_LowStamina>
+  <MSC_Num_Fatigue_DodgeBase>Stamina cost per successful dodge</MSC_Num_Fatigue_DodgeBase>
+  <MSC_Num_Fatigue_ParryBase>Stamina cost per successful parry or block</MSC_Num_Fatigue_ParryBase>
 </LanguageData>

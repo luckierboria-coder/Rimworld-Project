@@ -80,7 +80,19 @@ namespace MSC.Range
             if (!CanMaintain(pawn, def)) { ClearStance(pawn); return null; }
             return def;
         }
-        public void ValidateActive(Pawn pawn) { GetActiveStance(pawn); }
+        public void ValidateActive(Pawn pawn)
+        {
+            if (GetActiveStance(pawn) == null) return;
+            // Old saves can contain two active stances. Keep melee deterministically.
+            if (global::MSC.Melee.MeleeGameComponent.Instance?.GetStance(pawn) != global::MSC.Melee.MeleeStance.None &&
+                global::MSC.Melee.MeleeGameComponent.Instance != null) ClearStance(pawn);
+        }
+        internal float QuoteEvent(Pawn pawn, bool received, float factor)
+        {
+            var settings = CombatStandsRangedMod.CurrentSettings;
+            float cost = received ? settings?.receivedHitCost ?? 1f : settings?.attackCost ?? 0.5f;
+            return CombatStamina.Quote(pawn, UnityEngine.Mathf.Clamp(cost, 0.1f, 100f) * factor);
+        }
         public bool IsMaster(Pawn pawn) => GetActiveStance(pawn)?.defName == "MSC_Range_Master";
         public void RecoverMaster(Pawn pawn, bool killed)
         {
@@ -131,6 +143,7 @@ namespace MSC.Range
 
             // No cooldown: with sufficient combat stamina, a Pawn may switch immediately.
             // A single active DefName guarantees stance exclusivity.
+            global::MSC.Melee.MeleeGameComponent.Instance?.ClearDepletedStance(pawn);
             state.Activate(stance, Find.TickManager.TicksGame);
             return true;
         }

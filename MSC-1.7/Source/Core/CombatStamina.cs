@@ -80,14 +80,19 @@ namespace MSC.Core
                         melee == global::MSC.Melee.MeleeStance.Counter ? 1.5f : 1.25f), 1.05f, 10f);
             float rangedMultiplier = global::MSC.Range.GameComponent_RangedStanceRegistry.Instance?
                 .GetActiveStanceCostMultiplier(pawn) ?? 1f;
-            // If both stance types remain active, charge the larger multiplier once.
+            // One stance globally; max also tolerates legacy saves before reconciliation.
             return StaminaMath.StanceMultiplier(meleeMultiplier, rangedMultiplier);
         }
+
+        // Quote at action start, settle only after the CE action completes.
+        public static float Quote(Pawn pawn, float baseCost)
+            => Eligible(pawn) && float.IsFinite(baseCost) && baseCost > 0f
+                ? baseCost * ActiveStanceCostMultiplier(pawn) : 0f;
 
         public static void SpendCombatEvent(Pawn pawn, float baseCost)
         {
             if (!Eligible(pawn) || !float.IsFinite(baseCost) || baseCost <= 0f) return;
-            Spend(pawn, baseCost * ActiveStanceCostMultiplier(pawn));
+            Spend(pawn, Quote(pawn, baseCost));
         }
 
         public static void Spend(Pawn pawn, float amount)

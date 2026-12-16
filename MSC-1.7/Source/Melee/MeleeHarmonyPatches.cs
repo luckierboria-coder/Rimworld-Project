@@ -12,6 +12,14 @@ namespace MSC.Melee
     {
         private static readonly Type ceShieldType = AccessTools.TypeByName("CombatExtended.Apparel_Shield");
         [ThreadStatic] private static Pawn activeTryCastCaster;
+        [ThreadStatic] private static Verb activeAttackVerb;
+        [ThreadStatic] private static Verb activeRiposteVerb;
+        [ThreadStatic] private static Pawn dodger;
+        [ThreadStatic] private static float dodgeCost;
+        [ThreadStatic] private static float attackReward, riposteReward;
+        internal static Verb ActualAttackVerb(Pawn pawn)
+            => pawn == activeRiposter && activeRiposteVerb != null ? activeRiposteVerb :
+               pawn == activeTryCastCaster ? activeAttackVerb : null;
         [ThreadStatic] private static bool activeTryCastWasMaster;
         [ThreadStatic] private static Pawn activeRiposter;
         [ThreadStatic] private static bool activeRiposterWasMaster;
@@ -22,6 +30,9 @@ namespace MSC.Melee
         {
             public Pawn previousTarget, previousAttacker;
             public bool previousCharged;
+            public Verb previousRiposteVerb;
+            public Pawn chargedActor;
+            public float cost;
         }
         private static HitScope EnterHit(Pawn target, Pawn attacker)
         {
@@ -40,6 +51,9 @@ namespace MSC.Melee
             public bool previousWasMaster;
             public Pawn caster;
             public bool validAttempt;
+            public Verb previousVerb;
+            public Pawn previousDodger;
+            public float previousDodgeCost, previousReward, cost;
         }
 
         public struct RiposteState
@@ -47,6 +61,8 @@ namespace MSC.Melee
             public Pawn previousRiposter;
             public bool previousWasMaster;
             public bool shieldScope;
+            public Pawn defender;
+            public float defenseCost, shieldCost, previousReward;
             public HitScope hitScope;
         }
 
@@ -57,6 +73,7 @@ namespace MSC.Melee
             public Pawn meleeAttacker;
             public bool attackerWasMaster;
             public Pawn rangedMaster;
+            public float receivedCost;
         }
 
         public static void Install(Harmony harmony, Type ceMeleeVerb)
@@ -72,6 +89,11 @@ namespace MSC.Melee
             {
                 Log.Warning("[MSC: Melee] CE TryCastShot method was not found; attack fatigue hook was not installed.");
             }
+
+            // Native CE dodge/parry eligibility and actual successful dodge branch.
+            PatchDefense(harmony, ceMeleeVerb, "GetDodgeChance", nameof(DodgeChancePostfix));
+            PatchDefense(harmony, ceMeleeVerb, "CanDoParry", nameof(ParryAllowedPostfix));
+            PatchDefense(harmony, ceMeleeVerb, "SoundDodge", nameof(DodgeExecutedPostfix));
 
             MethodInfo applyDamage = AccessTools.Method(ceMeleeVerb, "ApplyMeleeDamageToTarget", new[] { typeof(LocalTargetInfo) });
             if (applyDamage != null)
@@ -159,34 +181,58 @@ namespace MSC.Melee
                 Log.Warning("[MSC: Melee] Pawn.GetGizmos was not found; stance Gizmos were not installed.");
         }
 
+        private static void PatchDefense(Harmony harmony, Type type, string name, string handler)
+        {
+            var method = AccessTools.Method(type, name, new[] { typeof(Pawn) });
+            if (method == null) { Log.Warning("[MSC] CE defense hook unavailable: " + name); return; }
+            try { harmony.Patch(method, postfix: new HarmonyMethod(typeof(MeleeHarmonyPatches), handler)); }
+            catch (Exception e) { Log.Warning("[MSC] CE defense hook failed: " + name + " " + e.Message); }
+        }
+
+        public static void DodgeChancePostfix(Pawn __0, ref float __result)
+        { if (!CombatStamina.CanAttack(__0)) __result = 0f; }
+        public static void ParryAllowedPostfix(Pawn __0, ref bool __result)
+        { if (!CombatStamina.CanAttack(__0)) __result = false; }
+        public static void DodgeExecutedPostfix(Verb __instance, Pawn __0)
+        {
+            // CE calls SoundDodge only from the successful dodge branch. No roll duplication.
+            if (__instance != activeAttackVerb || !CombatStamina.Eligible(__0) || dodger != null) return;
+            dodger = __0;
+            dodgeCost = MeleeGameComponent.QuoteDefense(__0, "Dodge");
+        }
+
         public static bool TryCastShotPrefix(Verb __instance, ref bool __result, out TryCastState __state)
         {
             Pawn caster = __instance?.CasterPawn;
-            bool validAttempt = caster != null && !(caster.stances != null && caster.stances.FullBodyBusy);
-
             __state = new TryCastState
             {
-                previousCaster = activeTryCastCaster,
-                previousWasMaster = activeTryCastWasMaster,
-                caster = caster,
-                validAttempt = validAttempt
+                previousCaster = activeTryCastCaster, previousWasMaster = activeTryCastWasMaster,
+                previousVerb = activeAttackVerb, previousDodger = dodger, previousDodgeCost = dodgeCost,
+                previousReward = attackReward, caster = caster
             };
-
-            if (!CombatStamina.CanAttack(caster))
-            { __result = false; return false; }
+            if (!CombatStamina.CanAttack(caster)) { __result = false; return false; }
             activeTryCastCaster = caster;
-            activeTryCastWasMaster = caster != null &&
-                MeleeGameComponent.Instance?.GetStance(caster) == MeleeStance.Master;
-
-            if (validAttempt)
-                MeleeGameComponent.Instance?.AddAttackFatigue(caster, WeaponStaminaCost.MeleeAttack(__instance));
+            activeAttackVerb = __instance;
+            activeTryCastWasMaster = caster != null && MeleeGameComponent.Instance?.GetStance(caster) == MeleeStance.Master;
+            dodger = null; dodgeCost = 0f; attackReward = 0f;
+            __state.validAttempt = caster != null && !(caster.stances?.FullBodyBusy ?? false);
+            if (__state.validAttempt)
+                __state.cost = MeleeGameComponent.QuoteAttack(caster, WeaponStaminaCost.MeleeAttack(__instance));
             return true;
         }
 
         public static Exception TryCastShotFinalizer(TryCastState __state, Exception __exception)
         {
-            activeTryCastCaster = __state.previousCaster;
-            activeTryCastWasMaster = __state.previousWasMaster;
+            var defender = dodger; float defenseCost = dodgeCost, reward = attackReward;
+            activeTryCastCaster = __state.previousCaster; activeTryCastWasMaster = __state.previousWasMaster;
+            activeAttackVerb = __state.previousVerb; dodger = __state.previousDodger;
+            dodgeCost = __state.previousDodgeCost; attackReward = __state.previousReward;
+            if (__exception == null && __state.validAttempt)
+            {
+                CombatStamina.Spend(__state.caster, __state.cost);
+                CombatStamina.Spend(defender, defenseCost);
+                CombatStamina.Restore(__state.caster, reward);
+            }
             return __exception;
         }
 
@@ -194,13 +240,20 @@ namespace MSC.Melee
         {
             var attacker = __instance?.CasterPawn;
             __state = EnterHit(target.Thing as Pawn, attacker);
+            __state.previousRiposteVerb = activeRiposteVerb;
             if (attacker != null && attacker == activeRiposter)
-                MeleeGameComponent.Instance?.AddAttackFatigue(attacker, WeaponStaminaCost.MeleeAttack(__instance));
+            {
+                activeRiposteVerb = __instance;
+                __state.chargedActor = attacker;
+                __state.cost = MeleeGameComponent.QuoteAttack(attacker, WeaponStaminaCost.MeleeAttack(__instance));
+            }
         }
 
         public static Exception ApplyMeleeDamageFinalizer(HitScope __state, Exception __exception)
         {
             ExitHit(__state);
+            activeRiposteVerb = __state.previousRiposteVerb;
+            if (__exception == null) CombatStamina.Spend(__state.chargedActor, __state.cost);
             return __exception;
         }
 
@@ -216,14 +269,12 @@ namespace MSC.Melee
             var attacker = __instance?.CasterPawn;
             if (attacker == null || attacker != activeRiposter) return;
             __state.entered = true;
-            __state.hit = EnterHit(__0.Thing as Pawn, attacker);
-            // A non-damaging Hediff application still costs the attacking pawn stamina.
-            MeleeGameComponent.Instance?.AddAttackFatigue(attacker, WeaponStaminaCost.MeleeAttack(__instance));
+            ApplyMeleeDamagePrefix(__instance, __0, out __state.hit);
         }
 
         public static Exception HediffRiposteFinalizer(HediffRiposteScope __state, Exception __exception)
         {
-            if (__state.entered) ExitHit(__state.hit);
+            if (__state.entered) ApplyMeleeDamageFinalizer(__state.hit, __exception);
             return __exception;
         }
 
@@ -231,33 +282,36 @@ namespace MSC.Melee
         {
             __state = new RiposteState
             {
-                previousRiposter = activeRiposter,
-                previousWasMaster = activeRiposterWasMaster
+                previousRiposter = activeRiposter, previousWasMaster = activeRiposterWasMaster,
+                previousReward = riposteReward, defender = defender
             };
-
-            if (defender == null)
-                return;
-
+            riposteReward = 0f;
+            if (defender == null) return;
+            __state.defenseCost = MeleeGameComponent.QuoteDefense(defender, "Parry");
             if (isRiposte && !CombatStamina.CanAttack(defender)) isRiposte = false;
-
-            if (!isRiposte)
-                return;
-
+            if (!isRiposte) return;
             activeRiposter = defender;
             activeRiposterWasMaster = MeleeGameComponent.Instance?.GetStance(defender) == MeleeStance.Master;
             if (parryThing != null && ceShieldType?.IsInstanceOfType(parryThing) == true)
             {
                 __state.shieldScope = true;
                 __state.hitScope = EnterHit(__instance?.CasterPawn, defender);
-                MeleeGameComponent.Instance?.AddAttackFatigue(defender, WeaponStaminaCost.ShieldAttack(parryThing));
+                __state.shieldCost = MeleeGameComponent.QuoteAttack(defender, WeaponStaminaCost.ShieldAttack(parryThing));
             }
         }
 
         public static Exception DoParryFinalizer(RiposteState __state, Exception __exception)
         {
             if (__state.shieldScope) ExitHit(__state.hitScope);
-            activeRiposter = __state.previousRiposter;
-            activeRiposterWasMaster = __state.previousWasMaster;
+            float reward = riposteReward;
+            activeRiposter = __state.previousRiposter; activeRiposterWasMaster = __state.previousWasMaster;
+            riposteReward = __state.previousReward;
+            if (__exception == null)
+            {
+                CombatStamina.Spend(__state.defender, __state.defenseCost);
+                CombatStamina.Spend(__state.defender, __state.shieldCost);
+                CombatStamina.Restore(__state.defender, reward);
+            }
             return __exception;
         }
 
@@ -278,7 +332,7 @@ namespace MSC.Melee
         public static void TakeDamagePrefix(Thing __instance, ref DamageInfo dinfo, out PawnTakeDamageState __state)
         {
             if (!(__instance is Pawn victim)) { __state = default; return; }
-            global::MSC.Range.RangeCombatHooks.RecordExplosionHit(victim, dinfo);
+            float receivedCost = global::MSC.Range.RangeCombatHooks.QuoteExplosionHit(victim, dinfo);
             Pawn meleeAttacker = null;
             bool attackerWasMaster = false;
 
@@ -298,11 +352,12 @@ namespace MSC.Melee
                 dinfo.Instigator == meleeHitAttacker && dinfo.Amount > 0f)
             {
                 meleeHitCharged = true;
-                MeleeGameComponent.Instance?.AddReceivedHitFatigue(victim, WeaponStaminaCost.Hit(dinfo, false));
+                receivedCost += MeleeGameComponent.QuoteReceived(victim, WeaponStaminaCost.Hit(dinfo, false));
             }
-            global::MSC.Range.RangeCombatHooks.RecordProjectileHit(victim, dinfo);
+            receivedCost += global::MSC.Range.RangeCombatHooks.QuoteProjectileHit(victim, dinfo);
             __state = new PawnTakeDamageState
             {
+                receivedCost = receivedCost,
                 wasDowned = victim.Downed,
                 wasDead = victim.Dead,
                 meleeAttacker = meleeAttacker,
@@ -314,23 +369,21 @@ namespace MSC.Melee
         public static void TakeDamagePostfix(Thing __instance, PawnTakeDamageState __state)
         {
             if (!(__instance is Pawn victim)) return;
+            CombatStamina.Spend(victim, __state.receivedCost);
             if (__state.rangedMaster != null)
             {
-                var range = global::MSC.Range.GameComponent_RangedStanceRegistry.Instance;
-                if (!__state.wasDowned && victim.Downed) range?.RecoverMaster(__state.rangedMaster, false);
-                if (!__state.wasDead && victim.Dead) range?.RecoverMaster(__state.rangedMaster, true);
+                if (!__state.wasDowned && victim.Downed) global::MSC.Range.RangeCombatHooks.RewardMaster(__state.rangedMaster, false);
+                if (!__state.wasDead && victim.Dead) global::MSC.Range.RangeCombatHooks.RewardMaster(__state.rangedMaster, true);
             }
             if (__state.meleeAttacker == null || !__state.attackerWasMaster) return;
 
-            MeleeGameComponent component = MeleeGameComponent.Instance;
-            if (component == null)
-                return;
-
+            float reward = 0f;
             if (!__state.wasDowned && victim.Downed)
-                component.RecoverMasterEventFatigue(__state.meleeAttacker, false);
-
+                reward += CombatStamina.Maximum * Setting("Fatigue.Master.DownedRecoveryPercent", 10f) / 100f;
             if (!__state.wasDead && victim.Dead)
-                component.RecoverMasterEventFatigue(__state.meleeAttacker, true);
+                reward += CombatStamina.Maximum * Setting("Fatigue.Master.KillRecoveryPercent", 10f) / 100f;
+            if (__state.meleeAttacker == activeRiposter) riposteReward += reward;
+            else if (__state.meleeAttacker == activeTryCastCaster) attackReward += reward;
         }
 
         public static void PawnTickPostfix(Pawn __instance)

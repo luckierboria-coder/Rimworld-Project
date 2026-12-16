@@ -12,6 +12,42 @@ namespace MSC.Range
     internal static class RangeCombatHooks
     {
         [ThreadStatic] private static Thing activeExplosion;
+        [ThreadStatic] private static int impactMasterId, explodingMasterId;
+        private sealed class LaunchCredit { public int pawnId; }
+        private static readonly ConditionalWeakTable<Thing, LaunchCredit> launchCredits = new();
+        private static int MasterId(Thing thing) => thing != null && launchCredits.TryGetValue(thing, out var credit) ? credit.pawnId : 0;
+        private static void Mark(Thing thing, int id)
+        {
+            if (thing == null) return;
+            if (id > 0) launchCredits.GetOrCreateValue(thing).pawnId = id;
+            else launchCredits.Remove(thing);
+        }
+        public static void MarkLaunchPrefix(Thing __instance, Thing __0)
+        {
+            int id = currentShot.actor == __0 ? currentShot.masterId : 0;
+            if (id == 0 && explodingMasterId > 0 && __0?.thingIDNumber == explodingMasterId) id = explodingMasterId;
+            if (id > 0) Mark(__instance, id);
+        }
+        public static void CreditExposePostfix(Thing __instance)
+        {
+            int id = MasterId(__instance);
+            Scribe_Values.Look(ref id, "mscLaunchMasterId", 0);
+            if (Scribe.mode == LoadSaveMode.LoadingVars) Mark(__instance, id);
+        }
+        public static void ProjectileExplosionPrefix(Thing __instance, out int __state)
+        { __state = explodingMasterId; explodingMasterId = MasterId(__instance); }
+        public static Exception ProjectileExplosionFinalizer(int __state, Exception __exception)
+        { explodingMasterId = __state; return __exception; }
+        public static void MarkExplosionPrefix(Thing __instance)
+        { if (explodingMasterId > 0) Mark(__instance, explodingMasterId); }
+        public static void RewardMaster(Pawn pawn, bool killed)
+        {
+            var settings = CombatStandsRangedMod.CurrentSettings;
+            float percent = killed ? settings?.masterKillRecovery ?? 10f : settings?.masterDownRecovery ?? 10f;
+            float reward = CombatStamina.Maximum * UnityEngine.Mathf.Clamp(percent, 0f, 100f) / 100f;
+            if (currentShot.actor == pawn) currentShot.reward += reward;
+            else CombatStamina.Restore(pawn, reward);
+        }
         [ThreadStatic] private static Pawn impactTarget;
         [ThreadStatic] private static ThingDef impactDef;
         [ThreadStatic] private static bool impactCharged;
@@ -20,6 +56,7 @@ namespace MSC.Range
             public Pawn target;
             public ThingDef source;
             public bool charged;
+            public int masterId;
         }
         private struct ShotFrame
         {
@@ -27,6 +64,8 @@ namespace MSC.Range
             public Pawn actor;
             public float factor;
             public bool succeeded;
+            public int masterId;
+            public float reward;
         }
         public struct ShotScope
         {
@@ -35,6 +74,8 @@ namespace MSC.Range
             internal Pawn previousActor;
             internal float previousFactor;
             internal bool previousSucceeded;
+            internal int previousMasterId;
+            internal float previousReward;
         }
         [ThreadStatic] private static ShotFrame currentShot;
         private static Type launchType;
@@ -54,6 +95,22 @@ namespace MSC.Range
                 nameof(ImpactPrefix), null, nameof(ImpactFinalizer));
             Patch(harmony, "CombatExtended.ExplosionCE", "Tick", Type.EmptyTypes,
                 nameof(ExplosionPrefix), null, nameof(ExplosionFinalizer));
+            var projectile = AccessTools.TypeByName("CombatExtended.ProjectileCE");
+            if (projectile != null)
+            {
+                foreach (var method in AccessTools.GetDeclaredMethods(projectile))
+                {
+                    if (method.Name != "Launch" && method.Name != "Throw" && method.Name != "RayCast") continue;
+                    var parameters = method.GetParameters();
+                    if (parameters.Length == 0 || parameters[0].ParameterType != typeof(Thing)) continue;
+                    try { harmony.Patch(method, prefix: new HarmonyMethod(typeof(RangeCombatHooks), nameof(MarkLaunchPrefix))); }
+                    catch (Exception e) { Log.Warning("[MSC] CE projectile credit hook failed: " + e.Message); }
+                }
+            }
+            Patch(harmony, "CombatExtended.ProjectileCE", "ExposeData", Type.EmptyTypes, null, nameof(CreditExposePostfix), null);
+            Patch(harmony, "CombatExtended.ProjectileCE", "Impact", new[] { typeof(Thing) }, nameof(ProjectileExplosionPrefix), null, nameof(ProjectileExplosionFinalizer));
+            Patch(harmony, "CombatExtended.ExplosionCE", "StartExplosionCE", new[] { typeof(SoundDef), typeof(List<Thing>) }, nameof(MarkExplosionPrefix), null, null);
+            Patch(harmony, "CombatExtended.ExplosionCE", "ExposeData", Type.EmptyTypes, null, nameof(CreditExposePostfix), null);
         }
 
         private static void Patch(Harmony harmony, string typeName, string methodName, Type[] signature,
@@ -98,10 +155,12 @@ namespace MSC.Range
             var actor = CombatAttackGate.Actor(__instance);
             if (!CombatStamina.Eligible(actor) || !CombatStamina.CanAttack(actor)) return;
             __state = new ShotScope { entered = true, owns = true, previousVerb = currentShot.verb,
-                previousActor = currentShot.actor, previousFactor = currentShot.factor, previousSucceeded = currentShot.succeeded };
+                previousActor = currentShot.actor, previousFactor = currentShot.factor, previousSucceeded = currentShot.succeeded,
+                previousMasterId = currentShot.masterId, previousReward = currentShot.reward };
             // Snapshot equipment/ammo before single-use weapons destroy themselves or reload.
             currentShot = new ShotFrame { verb = __instance, actor = actor,
-                factor = WeaponStaminaCost.RangedAttack(__instance) };
+                factor = GameComponent_RangedStanceRegistry.Instance?.QuoteEvent(actor, false, WeaponStaminaCost.RangedAttack(__instance)) ?? 0f,
+                masterId = GameComponent_RangedStanceRegistry.Instance?.IsMaster(actor) == true ? actor.thingIDNumber : 0 };
         }
 
         public static void ShotPostfix(Verb __instance, bool __result, ShotScope __state)
@@ -114,23 +173,25 @@ namespace MSC.Range
             if (!__state.owns) return __exception;
             var done = currentShot;
             currentShot = new ShotFrame { verb = __state.previousVerb, actor = __state.previousActor,
-                factor = __state.previousFactor, succeeded = __state.previousSucceeded };
-            if (done.succeeded) GameComponent_RangedStanceRegistry.Instance?.RecordAttack(done.actor, done.factor);
+                factor = __state.previousFactor, succeeded = __state.previousSucceeded,
+                masterId = __state.previousMasterId, reward = __state.previousReward };
+            if (done.succeeded) { CombatStamina.Spend(done.actor, done.factor); CombatStamina.Restore(done.actor, done.reward); }
             return __exception;
         }
 
         // Scope one actual primary CE damage submission per bullet impact.
         public static void ImpactPrefix(Thing __instance, Thing __0, out ImpactScope __state)
         {
-            __state = new ImpactScope { target = impactTarget, source = impactDef, charged = impactCharged };
+            __state = new ImpactScope { target = impactTarget, source = impactDef, charged = impactCharged, masterId = impactMasterId };
             impactTarget = __0 as Pawn;
             impactDef = __instance?.def;
             impactCharged = false;
+            impactMasterId = MasterId(__instance);
         }
 
         public static Exception ImpactFinalizer(ImpactScope __state, Exception __exception)
         {
-            impactTarget = __state.target; impactDef = __state.source; impactCharged = __state.charged;
+            impactTarget = __state.target; impactDef = __state.source; impactCharged = __state.charged; impactMasterId = __state.masterId;
             return __exception;
         }
 
@@ -138,14 +199,15 @@ namespace MSC.Range
         {
             if (impactTarget != victim && activeExplosion == null) return null;
             var attacker = info.Instigator as Pawn;
-            return GameComponent_RangedStanceRegistry.Instance?.IsMaster(attacker) == true ? attacker : null;
+            int id = activeExplosion != null ? MasterId(activeExplosion) : impactMasterId;
+            return id > 0 && attacker?.thingIDNumber == id ? attacker : null;
         }
 
-        public static void RecordProjectileHit(Pawn pawn, DamageInfo info)
+        public static float QuoteProjectileHit(Pawn pawn, DamageInfo info)
         {
-            if (impactCharged || pawn != impactTarget || !CombatStamina.Eligible(pawn) || info.Amount <= 0f) return;
+            if (impactCharged || pawn != impactTarget || !CombatStamina.Eligible(pawn) || info.Amount <= 0f) return 0f;
             impactCharged = true;
-            GameComponent_RangedStanceRegistry.Instance?.RecordReceivedHit(pawn, WeaponStaminaCost.Hit(info, true, impactDef));
+            return GameComponent_RangedStanceRegistry.Instance?.QuoteEvent(pawn, true, WeaponStaminaCost.Hit(info, true, impactDef)) ?? 0f;
         }
 
         public static void ExplosionPrefix(Thing __instance, out Thing __state)
@@ -161,15 +223,16 @@ namespace MSC.Range
         }
 
         // Called from the existing damage patch, not a second TakeDamage patch.
-        public static void RecordExplosionHit(Pawn pawn, DamageInfo info)
+        public static float QuoteExplosionHit(Pawn pawn, DamageInfo info)
         {
-            if (activeExplosion == null || !CombatStamina.Eligible(pawn) || info.Amount <= 0f) return;
+            if (activeExplosion == null || !CombatStamina.Eligible(pawn) || info.Amount <= 0f) return 0f;
             if (blastTargets.GetOrCreateValue(activeExplosion).Add(pawn.thingIDNumber))
             {
                 // Preserve actual explosive projectile identity, if CE supplies one.
                 var source = explosionProjectile?.GetValue(activeExplosion) as ThingDef;
-                GameComponent_RangedStanceRegistry.Instance?.RecordReceivedHit(pawn, WeaponStaminaCost.Hit(info, true, source));
+                return GameComponent_RangedStanceRegistry.Instance?.QuoteEvent(pawn, true, WeaponStaminaCost.Hit(info, true, source)) ?? 0f;
             }
+            return 0f;
         }
     }
 }

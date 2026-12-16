@@ -4,10 +4,10 @@
   <MSC_UI_On>（已启用）</MSC_UI_On>
   <MSC_UI_Melee>近战</MSC_UI_Melee>
   <MSC_UI_Range>远程</MSC_UI_Range>
-  <MSC_UI_Activate>点击启用或切换至此姿态。</MSC_UI_Activate>
-  <MSC_UI_Deactivate>点击解除此姿态。</MSC_UI_Deactivate>
-  <MSC_UI_StaminaLow>战斗耐力低于姿态启动阈值。</MSC_UI_StaminaLow>
-  <MSC_UI_AttackLock>禁止攻击阈值</MSC_UI_AttackLock>
+  <MSC_UI_Activate>点击启用或切换至此架势。</MSC_UI_Activate>
+  <MSC_UI_Deactivate>点击解除此架势。</MSC_UI_Deactivate>
+  <MSC_UI_StaminaLow>战斗耐力低于架势启动阈值。</MSC_UI_StaminaLow>
+  <MSC_UI_AttackLock>禁止耗耐动作阈值</MSC_UI_AttackLock>
   <MSC_UI_Slow>移速惩罚阈值</MSC_UI_Slow>
   <MSC_Melee_Guard>防御</MSC_Melee_Guard>
   <MSC_Melee_Guard_Desc>提升招架和闪避，降低攻击速度和伤害。</MSC_Melee_Guard_Desc>
@@ -68,9 +68,9 @@
   <MSC_Set_Move>移速倍率</MSC_Set_Move>
   <MSC_Group_Unlocks>永久解锁</MSC_Group_Unlocks>
   <MSC_Group_Combat_stamina>战斗耐力</MSC_Group_Combat_stamina>
-  <MSC_Group_Stance_Guard_Offense>姿态：防御／进攻</MSC_Group_Stance_Guard_Offense>
-  <MSC_Group_Stance_Skirmish_Counter>姿态：游击／反击</MSC_Group_Stance_Skirmish_Counter>
-  <MSC_Group_Stance_Master>姿态：大师</MSC_Group_Stance_Master>
+  <MSC_Group_Stance_Guard_Offense>架势：防御／进攻</MSC_Group_Stance_Guard_Offense>
+  <MSC_Group_Stance_Skirmish_Counter>架势：游击／反击</MSC_Group_Stance_Skirmish_Counter>
+  <MSC_Group_Stance_Master>架势：大师</MSC_Group_Stance_Master>
   <MSC_Group_NPC_AI>NPC AI</MSC_Group_NPC_AI>
   <MSC_Group_NPC_AI_Range>远程 NPC AI</MSC_Group_NPC_AI_Range>
   <MSC_Group_Weapon_Fit>武器适配</MSC_Group_Weapon_Fit>
@@ -111,7 +111,7 @@
   <MSC_Num_AI_Weight_Health>自身健康权重</MSC_Num_AI_Weight_Health>
   <MSC_Num_AI_Weight_Fatigue>耐力不足权重</MSC_Num_AI_Weight_Fatigue>
   <MSC_Num_AI_Weight_MeleeSkill>格斗技能权重</MSC_Num_AI_Weight_MeleeSkill>
-  <MSC_Num_AI_Weight_WeaponFit>武器姿态适配权重</MSC_Num_AI_Weight_WeaponFit>
+  <MSC_Num_AI_Weight_WeaponFit>武器架势适配权重</MSC_Num_AI_Weight_WeaponFit>
   <MSC_Num_AI_Range_CloseThreatDistance>远程 AI 近身威胁距离</MSC_Num_AI_Range_CloseThreatDistance>
   <MSC_Num_AI_Range_DistanceReference>远程 AI 远距离参考</MSC_Num_AI_Range_DistanceReference>
   <MSC_Num_AI_Range_WeaponMassReference>远程 AI 武器质量参考</MSC_Num_AI_Range_WeaponMassReference>
@@ -176,15 +176,17 @@
   <MSC_Num_WeaponFit_Unarmed_Counter>徒手／反击适配系数</MSC_Num_WeaponFit_Unarmed_Counter>
   <MSC_Num_WeaponFit_Unarmed_Master>徒手／大师适配系数</MSC_Num_WeaponFit_Unarmed_Master>
   <MSC_Set_AllAdjustable>以下所有数值均可调整。</MSC_Set_AllAdjustable>
-  <MSC_Set_NpcToggle>启用 NPC 自动姿态选择（近战及远程）</MSC_Set_NpcToggle>
-  <MSC_Err_MeleeInvalid>无效的 Pawn 或近战姿态。</MSC_Err_MeleeInvalid>
+  <MSC_Set_NpcToggle>启用 NPC 自动架势选择（近战及远程）</MSC_Set_NpcToggle>
+  <MSC_Err_MeleeInvalid>无效的 Pawn 或近战架势。</MSC_Err_MeleeInvalid>
   <MSC_Err_GameState>MSC 游戏状态尚未就绪。</MSC_Err_GameState>
-  <MSC_Err_Downed>倒地或失去意识时不能启用姿态。</MSC_Err_Downed>
-  <MSC_Err_Draft>启用姿态前必须征召。</MSC_Err_Draft>
-  <MSC_Err_MeleeUnlock>尚未永久解锁此近战姿态。</MSC_Err_MeleeUnlock>
-  <MSC_Err_RangeInvalid>此 Pawn 无法使用远程姿态。</MSC_Err_RangeInvalid>
-  <MSC_Err_DefMissing>缺少姿态定义。</MSC_Err_DefMissing>
+  <MSC_Err_Downed>倒地或失去意识时不能启用架势。</MSC_Err_Downed>
+  <MSC_Err_Draft>启用架势前必须征召。</MSC_Err_Draft>
+  <MSC_Err_MeleeUnlock>尚未永久解锁此近战架势。</MSC_Err_MeleeUnlock>
+  <MSC_Err_RangeInvalid>此 Pawn 无法使用远程架势。</MSC_Err_RangeInvalid>
+  <MSC_Err_DefMissing>缺少架势定义。</MSC_Err_DefMissing>
   <MSC_Err_RangeRequirement>不满足永久解锁、征召或战斗状态要求。</MSC_Err_RangeRequirement>
-  <MSC_Err_RangeState>远程姿态状态不可用。</MSC_Err_RangeState>
+  <MSC_Err_RangeState>远程架势状态不可用。</MSC_Err_RangeState>
   <MSC_UI_LowStamina>MSC：低战斗耐力</MSC_UI_LowStamina>
+  <MSC_Num_Fatigue_DodgeBase>成功闪避基础耐力消耗</MSC_Num_Fatigue_DodgeBase>
+  <MSC_Num_Fatigue_ParryBase>成功格挡／招架基础耐力消耗</MSC_Num_Fatigue_ParryBase>
 </LanguageData>

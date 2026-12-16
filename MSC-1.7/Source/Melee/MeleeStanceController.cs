@@ -60,6 +60,7 @@ namespace MSC.Melee
             }
 
             // No cooldown and no fatigue cost for switching.
+            global::MSC.Range.GameComponent_RangedStanceRegistry.Instance?.ClearStance(pawn);
             state.stance = requested;
             component.NotifyStateChanged(state);
             return true;

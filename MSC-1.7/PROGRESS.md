@@ -83,3 +83,8 @@ User requests stamina immediately below fertility in the Pawn health overview, w
 
 - 用户要求健康概览耐力百分比沿用原版健康能力文字配色。启动时尝试绑定 HealthCardUtility.GetEfficiencyLabel 的原生颜色接口，使用 Moving 作为能力颜色参考，保留整数百分比文字；不使用 MSC 自定义阈值配色，不新增 Hediff。签名不匹配时回退普通白字并提示日志；RimHUD 不变。实际签名和颜色显示待游戏验证。
 - User requested native capacity text colors for the health stamina percentage. Bind the native GetEfficiencyLabel palette once, with Moving as the capacity reference; retain integer percentage text, no MSC-specific threshold colors or Hediff. Fall back to white and log a warning if the API signature is unavailable. RimHUD unchanged; runtime signature and appearance unverified.
+
+
+## 2026-12-16 — 用户审查修订第一批 / Review amendments batch 1
+- 完成中文架势改名、全局单一架势切换及旧双架势回退（保留近战）、CE 闪避和招架资格门控及动作成功后扣费、近战攻击与受击延后扣费、近战大师恢复延后、发射时大师标记（CE 普通弹丸、爆炸及 Scribe）和近战攻击实际 Verb 武器适配。CE 复合招架/反击按一次原生判定进入，两项费用各自结算，不复制 CE 随机判定。原版没有相应 CE 接口则记录警告；跨地图旅行炮弹、碎片、特殊派生弹丸、合并爆炸、反击冷却及动作间嵌套仍有待核对。NPC 动态节省、评分及护甲调整下一批。CI 未验证。
+- Chinese stance naming, global single stance with legacy melee precedence, CE dodge/parry gate and post-action charges, deferred melee attack/received costs and Master recovery, launch-time Master tagging for ordinary CE projectiles/explosions with Scribe, actual melee Verb weapon fit. Native composite parry/riposte is one CE decision, separate costs; no duplicate random rolls. Missing hooks log warnings. World-travel shell, fragments, custom projectile overrides, merged explosions, riposte cooldown and nested action paths need audit. NPC conservation/dynamic scoring/armor changes next batch. CI pending.

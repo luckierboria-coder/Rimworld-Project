@@ -86,13 +86,16 @@ namespace MSC.Melee
             if (pawn == null || stance == MeleeStance.None)
                 return 1f;
 
-            MeleeWeaponCategory category = GetCurrentCategory(pawn);
+            Verb actualVerb = MeleeHarmonyPatches.ActualAttackVerb(pawn);
+            Thing actualWeapon = actualVerb?.EquipmentSource;
+            MeleeWeaponCategory category = actualVerb == null ? GetCurrentCategory(pawn) :
+                MeleeWeaponClassifier.GetCategoryForThing(actualWeapon);
             string key = "WeaponFit." + category + "." + stance;
             float fit = Mathf.Max(0f, Setting(key, 1f));
 
             if (stance == MeleeStance.Skirmish)
             {
-                ThingWithComps weapon = pawn.equipment?.Primary;
+                Thing weapon = actualVerb == null ? pawn.equipment?.Primary : actualWeapon;
                 if (weapon != null && weapon.def != null && weapon.def.IsMeleeWeapon)
                 {
                     float weaponMass = weapon.GetStatValue(StatDefOf.Mass);
