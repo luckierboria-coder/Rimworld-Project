@@ -1,5 +1,6 @@
 using System;
 using System.Reflection;
+using System.Collections.Generic;
 using HarmonyLib;
 using RimWorld;
 using UnityEngine;
@@ -13,36 +14,70 @@ namespace MSC.Core
         private const float RowHeight = 24f;
         private static FieldInfo tabSize;
         private static Func<float, Color> nativeEfficiencyColor;
+        private static bool paletteBindingAttempted;
 
-        // Bind once to the game's existing capacity palette, not a separate MSC scale.
+        // GetEfficiencyLabel(Pawn, PawnCapacityDef) reads an actual body capacity.
+        // Stamina is not a body capacity: use the same estimate function and color
+        // table directly, without mutating the Pawn or inventing a second palette.
         private static void BindNativeColor()
         {
+            if (paletteBindingAttempted) return;
+            paletteBindingAttempted = true;
             try
             {
-                var method = AccessTools.Method(typeof(HealthCardUtility), "GetEfficiencyLabel",
-                    new[] { typeof(PawnCapacityDef), typeof(float) });
-                if (method != null && method.ReturnType == typeof(Pair<string, Color>))
+                var estimate = AccessTools.DeclaredMethod(typeof(HealthCardUtility),
+                    "EfficiencyValueToEstimate", new[] { typeof(float) });
+                var palette = AccessTools.Field(typeof(HealthCardUtility), "efficiencyToColor");
+                if (estimate != null && estimate.IsStatic && estimate.ReturnType.IsEnum &&
+                    palette != null && palette.IsStatic)
                 {
-                    var label = (Func<PawnCapacityDef, float, Pair<string, Color>>)method.CreateDelegate(
-                        typeof(Func<PawnCapacityDef, float, Pair<string, Color>>));
-                    nativeEfficiencyColor = fraction => label(PawnCapacityDefOf.Moving, fraction).Second;
-                    return;
+                    var binder = typeof(HealthStaminaRow).GetMethod(nameof(BindPalette),
+                        BindingFlags.NonPublic | BindingFlags.Static);
+                    if (binder != null)
+                        nativeEfficiencyColor = binder.MakeGenericMethod(estimate.ReturnType)
+                            .Invoke(null, new object[] { estimate, palette }) as Func<float, Color>;
                 }
-                method = AccessTools.Method(typeof(HealthCardUtility), "GetEfficiencyLabel",
-                    new[] { typeof(float), typeof(PawnCapacityDef) });
-                if (method != null && method.ReturnType == typeof(Pair<string, Color>))
+                // Some builds expose an overload that accepts a numeric efficiency.
+                if (nativeEfficiencyColor == null)
                 {
-                    var label = (Func<float, PawnCapacityDef, Pair<string, Color>>)method.CreateDelegate(
-                        typeof(Func<float, PawnCapacityDef, Pair<string, Color>>));
-                    nativeEfficiencyColor = fraction => label(fraction, PawnCapacityDefOf.Moving).Second;
-                    return;
+                    var method = AccessTools.DeclaredMethod(typeof(HealthCardUtility), "GetEfficiencyLabel",
+                        new[] { typeof(PawnCapacityDef), typeof(float) });
+                    if (method != null && method.IsStatic && method.ReturnType == typeof(Pair<string, Color>))
+                    {
+                        var label = (Func<PawnCapacityDef, float, Pair<string, Color>>)method.CreateDelegate(
+                            typeof(Func<PawnCapacityDef, float, Pair<string, Color>>));
+                        nativeEfficiencyColor = fraction => label(PawnCapacityDefOf.Moving, fraction).Second;
+                    }
                 }
-                Log.Warning("[MSC] Native health capacity color API unavailable; using neutral text.");
+                if (nativeEfficiencyColor == null)
+                {
+                    var method = AccessTools.DeclaredMethod(typeof(HealthCardUtility), "GetEfficiencyLabel",
+                        new[] { typeof(float), typeof(PawnCapacityDef) });
+                    if (method != null && method.IsStatic && method.ReturnType == typeof(Pair<string, Color>))
+                    {
+                        var label = (Func<float, PawnCapacityDef, Pair<string, Color>>)method.CreateDelegate(
+                            typeof(Func<float, PawnCapacityDef, Pair<string, Color>>));
+                        nativeEfficiencyColor = fraction => label(fraction, PawnCapacityDefOf.Moving).Second;
+                    }
+                }
+                if (nativeEfficiencyColor == null)
+                    Log.Warning("[MSC] Native health capacity color API unavailable; using neutral text.");
+                else
+                    Log.Message("[MSC] Native health capacity palette bound.");
             }
             catch (Exception e)
             {
-                Log.Warning("[MSC] Native health capacity color binding failed: " + e.Message);
+                nativeEfficiencyColor = null;
+                Log.Warning("[MSC] Native health capacity color binding failed: " + e);
             }
+        }
+
+        private static Func<float, Color> BindPalette<T>(MethodInfo estimate, FieldInfo palette) where T : struct, Enum
+        {
+            if (!(palette.GetValue(null) is IDictionary<T, Color> colors) || colors.Count == 0)
+                return null;
+            var classify = (Func<float, T>)estimate.CreateDelegate(typeof(Func<float, T>));
+            return fraction => colors.TryGetValue(classify(fraction), out var color) ? color : Color.white;
         }
 
         internal static void Install(Harmony harmony)
@@ -65,7 +100,7 @@ namespace MSC.Core
                 return;
             }
 
-            BindNativeColor();
+            // Palette binding is deferred until first draw, after game Def initialization.
 
             // Reserve room in the vanilla inspect tab, without changing other health data.
             tabSize = AccessTools.Field(typeof(ITab_Pawn_Health), "size");
@@ -111,7 +146,7 @@ namespace MSC.Core
                 float fraction = Mathf.Clamp01(CombatStamina.Read(__1) / CombatStamina.Maximum);
                 // If an installed health UI mod alters the native API, disable the
                 // optional palette once rather than throw during every redraw.
-                try { GUI.color = nativeEfficiencyColor?.Invoke(fraction) ?? Color.white; }
+                try { BindNativeColor(); GUI.color = nativeEfficiencyColor?.Invoke(fraction) ?? Color.white; }
                 catch (Exception e)
                 {
                     nativeEfficiencyColor = null;
