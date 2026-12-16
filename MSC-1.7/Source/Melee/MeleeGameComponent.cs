@@ -100,11 +100,14 @@ namespace MSC.Melee
         private void AddEventFatigue(Pawn pawn, string baseKey)
         {
             PawnMeleeState state = GetState(pawn);
-            if (state == null || state.stance == MeleeStance.None) return;
-            float amount = Setting(baseKey, 1f) * Setting("Fatigue.Multiplier." + state.stance, 1f);
-            CombatStamina.Spend(pawn, amount);
-            if (CannotMaintainStance(pawn)) state.stance = MeleeStance.None;
-            NotifyStateChanged(state);
+            MeleeStance stance = state?.stance ?? MeleeStance.None;
+            float multiplier = stance == MeleeStance.None ? 1f : Setting("Fatigue.Multiplier." + stance, 1f);
+            CombatStamina.Spend(pawn, Setting(baseKey, 1f) * multiplier);
+            if (state != null && state.stance != MeleeStance.None && CannotMaintainStance(pawn))
+            {
+                state.stance = MeleeStance.None;
+                NotifyStateChanged(state);
+            }
         }
 
         public override void GameComponentTick()

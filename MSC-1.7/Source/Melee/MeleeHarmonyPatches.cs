@@ -226,8 +226,10 @@ namespace MSC.Melee
             }
         }
 
-        public static void TakeDamagePrefix(Pawn __instance, ref DamageInfo dinfo, out PawnTakeDamageState __state)
+        public static void TakeDamagePrefix(Thing __instance, ref DamageInfo dinfo, out PawnTakeDamageState __state)
         {
+            if (!(__instance is Pawn victim)) { __state = default; return; }
+            global::MSC.Range.RangeCombatHooks.RecordExplosionHit(victim, dinfo);
             Pawn meleeAttacker = null;
             bool attackerWasMaster = false;
 
@@ -248,26 +250,26 @@ namespace MSC.Melee
 
             __state = new PawnTakeDamageState
             {
-                wasDowned = __instance != null && __instance.Downed,
-                wasDead = __instance != null && __instance.Dead,
+                wasDowned = victim.Downed,
+                wasDead = victim.Dead,
                 meleeAttacker = meleeAttacker,
                 attackerWasMaster = attackerWasMaster
             };
         }
 
-        public static void TakeDamagePostfix(Pawn __instance, PawnTakeDamageState __state)
+        public static void TakeDamagePostfix(Thing __instance, PawnTakeDamageState __state)
         {
-            if (__instance == null || __state.meleeAttacker == null || !__state.attackerWasMaster)
+            if (!(__instance is Pawn victim) || __state.meleeAttacker == null || !__state.attackerWasMaster)
                 return;
 
             MeleeGameComponent component = MeleeGameComponent.Instance;
             if (component == null)
                 return;
 
-            if (!__state.wasDowned && __instance.Downed)
+            if (!__state.wasDowned && victim.Downed)
                 component.RecoverMasterEventFatigue(__state.meleeAttacker, false);
 
-            if (!__state.wasDead && __instance.Dead)
+            if (!__state.wasDead && victim.Dead)
                 component.RecoverMasterEventFatigue(__state.meleeAttacker, true);
         }
 

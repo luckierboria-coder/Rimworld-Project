@@ -55,7 +55,7 @@
       <li>DankPyon_MeleeWeapon_Handaxe</li>
       <li>DankPyon_MeleeWeapon_FightingAxe</li>
     </parryCapableWeaponDefNames>
-  </MSC.MeleeWeaponCategoryDef>
+  </MSC.Melee.MeleeWeaponCategoryDef>
 
   <MSC.Melee.MeleeWeaponCategoryDef>
     <defName>MSC_Melee_MO_TwoHandedAxe</defName>
@@ -73,7 +73,7 @@
       <li>DankPyon_MeleeWeapon_Longaxe</li>
       <li>DankPyon_MeleeWeapon_NamedGreataxe</li>
     </parryCapableWeaponDefNames>
-  </MSC.MeleeWeaponCategoryDef>
+  </MSC.Melee.MeleeWeaponCategoryDef>
 
   <MSC.Melee.MeleeWeaponCategoryDef>
     <defName>MSC_Melee_MO_OneHandedBlunt</defName>
@@ -141,7 +141,7 @@
       <li>DankPyon_MeleeWeapon_BoarSpear</li>
       <li>DankPyon_MeleeWeapon_FightingSpear</li>
     </parryCapableWeaponDefNames>
-  </MSC.MeleeWeaponCategoryDef>
+  </MSC.Melee.MeleeWeaponCategoryDef>
 
   <MSC.Melee.MeleeWeaponCategoryDef>
     <defName>MSC_Melee_MO_Polearm</defName>

@@ -71,5 +71,5 @@
       <li>Knife</li>
       <li>Shiv</li>
     </parryCapableWeaponDefNames>
-  </MSC.MeleeWeaponCategoryDef>
+  </MSC.Melee.MeleeWeaponCategoryDef>
 </Defs>

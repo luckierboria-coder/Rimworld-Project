@@ -124,17 +124,18 @@ namespace MSC.Range
         }
 
         // Call exactly once per verified CE ranged attack attempt / actual ranged hit.
-        // CE hook binding is deliberately separate from this shared-pool adapter.
+        // No active stance is required; stance only changes the cost multiplier.
         public void RecordAttack(Pawn pawn) => SpendForEvent(pawn, false);
         public void RecordReceivedHit(Pawn pawn) => SpendForEvent(pawn, true);
         private void SpendForEvent(Pawn pawn, bool received)
         {
-            if (pawn == null || !statesByPawn.TryGetValue(pawn.thingIDNumber, out var state)) return;
-            var def = ResolveActiveDef(state.ActiveStanceDefName);
-            if (def == null) return;
+            if (!CombatStamina.Eligible(pawn)) return;
+            statesByPawn.TryGetValue(pawn.thingIDNumber, out var state);
+            var def = ResolveActiveDef(state?.ActiveStanceDefName);
             var settings = CombatStandsRangedMod.CurrentSettings;
             float cost = received ? settings?.receivedHitCost ?? 1f : settings?.attackCost ?? 1f;
-            CombatStamina.Spend(pawn, cost * (settings?.GetMultiplier(def) ?? def.defaultStaminaCostMultiplier));
+            float multiplier = def == null ? 1f : settings?.GetMultiplier(def) ?? def.defaultStaminaCostMultiplier;
+            CombatStamina.Spend(pawn, cost * multiplier);
         }
 
         private static RangedStanceDef ResolveActiveDef(string defName)
