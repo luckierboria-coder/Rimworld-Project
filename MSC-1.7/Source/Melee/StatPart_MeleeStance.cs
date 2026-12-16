@@ -14,13 +14,11 @@ namespace MSC.Melee
             if (pawn == null || !pawn.RaceProps.Humanlike)
                 return;
 
-            if (statName == "MoveSpeed") val *= global::MSC.Range.RangedStanceEffects.MovementFactor(pawn);
+            if (statName == "MoveSpeed") val *= global::MSC.Core.CombatStamina.MovementFactor(pawn) *
+                global::MSC.Range.RangedStanceEffects.MovementFactor(pawn);
             PawnMeleeState state = MeleeGameComponent.Instance?.GetState(pawn);
-            // Mastery effects are independent of active stance, as specified.
             MeleeStance stance = state?.stance ?? MeleeStance.None;
-            if (stance == MeleeStance.None && (state == null ||
-                (statName != "MeleeHitChance" && statName != "MeleeParryChance" &&
-                 statName != "MeleeWeapon_CooldownMultiplier"))) return;
+            if (stance == MeleeStance.None) return;
             float fit = MeleeWeaponMastery.GetWeaponFitCoefficient(pawn, stance);
             float offset;
             float factor;
@@ -30,11 +28,6 @@ namespace MSC.Melee
                 case "MeleeParryChance":
                     offset = ParryOffset(stance);
                     if (offset != 0f) val += offset * fit;
-                    if (MeleeWeaponClassifier.IsParryCapable(pawn))
-                    {
-                        int parryLevel = MeleeWeaponMastery.GetCurrentLevel(pawn);
-                        val += Mathf.Max(0, parryLevel - 1) * Setting("Mastery.Effect.ParryPerLevel", 0.01f);
-                    }
                     break;
 
                 case "MeleeDodgeChance":
@@ -45,8 +38,6 @@ namespace MSC.Melee
                 case "MeleeHitChance":
                     if (stance == MeleeStance.Master)
                         val += Setting("Stance.Master.HitChanceOffset", 0.10f) * fit;
-                    int hitLevel = MeleeWeaponMastery.GetCurrentLevel(pawn);
-                    val += Mathf.Max(0, hitLevel - 1) * Setting("Mastery.Effect.HitChancePerLevel", 0.02f);
                     break;
 
                 case "MeleeCritChance":
@@ -62,10 +53,6 @@ namespace MSC.Melee
                 case "MeleeWeapon_CooldownMultiplier":
                     factor = CooldownFactor(stance);
                     if (factor != 1f) val *= 1f + (factor - 1f) * fit;
-                    int cooldownLevel = MeleeWeaponMastery.GetCurrentLevel(pawn);
-                    float reduction = Mathf.Max(0, cooldownLevel - 1) *
-                        Setting("Mastery.Effect.CooldownReductionPerLevel", 0.01f);
-                    val *= Mathf.Max(0.1f, 1f - reduction);
                     break;
 
                 case "MoveSpeed":
@@ -82,16 +69,10 @@ namespace MSC.Melee
                 return null;
 
             PawnMeleeState state = MeleeGameComponent.Instance?.GetState(pawn);
-            if (state == null)
-                return null;
-
-            int level = MeleeWeaponMastery.GetCurrentLevel(pawn);
-            if (state.stance == MeleeStance.None && level <= 1)
-                return null;
-
-            return "MSC: Melee — " +
-                (state.stance == MeleeStance.None ? "Weapon Mastery" : state.stance.ToString()) +
-                " / " + MeleeWeaponMastery.GetCurrentCategory(pawn) + " Lv." + level;
+            string result = state == null || state.stance == MeleeStance.None ? null : "MSC: " + state.stance;
+            if (statName == "MoveSpeed" && global::MSC.Core.CombatStamina.MovementFactor(pawn) < 1f)
+                result = (result == null ? "" : result + "\n") + "MSC: Low combat stamina";
+            return result;
         }
 
         private static float ParryOffset(MeleeStance stance)

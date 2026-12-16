@@ -51,7 +51,7 @@ namespace MSC.Range
         // patch the base, not Verb_ShootCE as well, and do not count each pellet.
         public static void ShotPostfix(Verb __instance, bool __result)
         {
-            if (__result) GameComponent_RangedStanceRegistry.Instance?.RecordAttack(__instance.CasterPawn, WeaponStaminaCost.RangedAttack(__instance));
+            if (__result) GameComponent_RangedStanceRegistry.Instance?.RecordAttack(CombatAttackGate.Actor(__instance), WeaponStaminaCost.RangedAttack(__instance));
         }
 
         // Scope one actual primary CE damage submission per bullet impact.

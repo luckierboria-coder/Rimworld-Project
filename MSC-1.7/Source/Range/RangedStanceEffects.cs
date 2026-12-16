@@ -2,6 +2,7 @@ using System;
 using HarmonyLib;
 using UnityEngine;
 using Verse;
+using MSC.Core;
 
 namespace MSC.Range
 {
@@ -31,13 +32,13 @@ namespace MSC.Range
         }
         public static void AccuracyPostfix(Verb __instance, ref float __result)
         {
-            float offset = Value(__instance.CasterPawn, "accuracy", 0f);
+            float offset = Value(CombatAttackGate.Actor(__instance), "accuracy", 0f);
             if (offset != 0f) __result = Mathf.Clamp(__result + offset, 0f, 1.5f);
         }
         public static void WarmupPostfix(Verb __instance, ref float __result)
-            => __result *= Value(__instance.CasterPawn, "warmup", 1f);
+            => __result *= Value(CombatAttackGate.Actor(__instance), "warmup", 1f);
         public static void SwayPostfix(Verb __instance, ref float __result)
-            => __result *= Value(__instance.CasterPawn, "sway", 1f);
+            => __result *= Value(CombatAttackGate.Actor(__instance), "sway", 1f);
         public static float MovementFactor(Pawn pawn)
             => pawn?.equipment?.Primary?.def?.IsRangedWeapon == true ? Value(pawn, "move", 1f) : 1f;
     }

@@ -65,8 +65,7 @@ namespace MSC.Melee
             {
                 harmony.Patch(tryCastShot,
                     prefix: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(TryCastShotPrefix)),
-                    finalizer: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(TryCastShotFinalizer)),
-                    postfix: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(TryCastShotPostfix)));
+                    finalizer: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(TryCastShotFinalizer)));
             }
             else
             {
@@ -77,7 +76,6 @@ namespace MSC.Melee
             if (applyDamage != null)
                 harmony.Patch(applyDamage,
                     prefix: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(ApplyMeleeDamagePrefix)),
-                    postfix: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(ApplyMeleeDamagePostfix)),
                     finalizer: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(ApplyMeleeDamageFinalizer)));
             else
                 Log.Warning("[MSC: Melee] CE ApplyMeleeDamageToTarget(LocalTargetInfo) was not found; received-hit fatigue hook was not installed.");
@@ -87,7 +85,6 @@ namespace MSC.Melee
             {
                 harmony.Patch(doParry,
                     prefix: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(DoParryPrefix)),
-                    postfix: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(DoParryPostfix)),
                     finalizer: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(DoParryFinalizer)));
             }
             else
@@ -126,7 +123,7 @@ namespace MSC.Melee
             if (pawnSpawnSetup != null)
                 harmony.Patch(pawnSpawnSetup, postfix: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(PawnSpawnSetupPostfix)));
             else
-                Log.Warning("[MSC: Melee] Pawn.SpawnSetup(Map,bool) was not found; generated-Pawn mastery initialization was not installed.");
+                Log.Warning("[MSC: Melee] Pawn.SpawnSetup(Map,bool) was not found; Pawn spawn initialization was not installed.");
 
             MethodInfo pawnDestroy = AccessTools.DeclaredMethod(typeof(Pawn), nameof(Pawn.Destroy), new[] { typeof(DestroyMode) });
             if (pawnDestroy != null)
@@ -147,7 +144,7 @@ namespace MSC.Melee
                 Log.Warning("[MSC: Melee] Pawn.GetGizmos was not found; stance Gizmos were not installed.");
         }
 
-        public static void TryCastShotPrefix(Verb __instance, out TryCastState __state)
+        public static bool TryCastShotPrefix(Verb __instance, ref bool __result, out TryCastState __state)
         {
             Pawn caster = __instance?.CasterPawn;
             bool validAttempt = caster != null && !(caster.stances != null && caster.stances.FullBodyBusy);
@@ -160,18 +157,15 @@ namespace MSC.Melee
                 validAttempt = validAttempt
             };
 
+            if (!CombatStamina.CanAttack(caster))
+            { __result = false; return false; }
             activeTryCastCaster = caster;
             activeTryCastWasMaster = caster != null &&
                 MeleeGameComponent.Instance?.GetStance(caster) == MeleeStance.Master;
 
             if (validAttempt)
                 MeleeGameComponent.Instance?.AddAttackFatigue(caster, WeaponStaminaCost.MeleeAttack(__instance));
-        }
-
-        public static void TryCastShotPostfix(bool __result, TryCastState __state)
-        {
-            if (!__result && __state.validAttempt)
-                MeleeWeaponMastery.RecordMiss(__state.caster);
+            return true;
         }
 
         public static Exception TryCastShotFinalizer(TryCastState __state, Exception __exception)
@@ -195,15 +189,7 @@ namespace MSC.Melee
             return __exception;
         }
 
-        public static void ApplyMeleeDamagePostfix(Verb __instance, LocalTargetInfo target)
-        {
-            Pawn attacker = __instance?.CasterPawn;
-            if (attacker != null)
-                MeleeWeaponMastery.RecordHit(attacker);
-
-        }
-
-        public static void DoParryPrefix(Verb __instance, Pawn defender, Thing parryThing, bool isRiposte, out RiposteState __state)
+        public static void DoParryPrefix(Verb __instance, Pawn defender, Thing parryThing, ref bool isRiposte, out RiposteState __state)
         {
             __state = new RiposteState
             {
@@ -214,7 +200,7 @@ namespace MSC.Melee
             if (defender == null)
                 return;
 
-            MeleeWeaponMastery.RecordParry(defender, parryThing);
+            if (isRiposte && !CombatStamina.CanAttack(defender)) isRiposte = false;
 
             if (!isRiposte)
                 return;
@@ -226,19 +212,6 @@ namespace MSC.Melee
                 __state.shieldScope = true;
                 __state.hitScope = EnterHit(__instance?.CasterPawn, defender);
                 MeleeGameComponent.Instance?.AddAttackFatigue(defender, WeaponStaminaCost.ShieldAttack(parryThing));
-            }
-        }
-
-        public static void DoParryPostfix(Verb __instance, Pawn defender, Thing parryThing, bool isRiposte)
-        {
-            if (!isRiposte || !(parryThing is Apparel))
-                return;
-
-            // CE shield-bash ripostes call caster.TakeDamage directly and bypass ApplyMeleeDamageToTarget.
-            Pawn originalAttacker = __instance?.CasterPawn;
-            if (originalAttacker != null)
-            {
-                MeleeWeaponMastery.RecordHit(defender, parryThing);
             }
         }
 
@@ -336,7 +309,7 @@ namespace MSC.Melee
 
         public static void PawnSpawnSetupPostfix(Pawn __instance)
         {
-            MeleeWeaponMastery.InitializeGeneratedPawn(__instance);
+            // Mastery initialization suspended.
         }
 
         public static void PawnDestroyPostfix(Pawn __instance)

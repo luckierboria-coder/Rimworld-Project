@@ -60,7 +60,7 @@ namespace MSC
 
         private void DrawStamina(Rect rect)
         {
-            var view = new Rect(0f, 0f, rect.width - 20f, 1250f);
+            var view = new Rect(0f, 0f, rect.width - 20f, 1500f);
             Widgets.BeginScrollView(rect, ref staminaScroll, view);
             var l = new Listing_Standard();
             l.Begin(view);
@@ -70,6 +70,12 @@ namespace MSC
             Settings.core.activationMinimum = l.Slider(CombatStamina.ActivationMinimum, 0f, CombatStamina.Maximum);
             l.Label("Recovery per 60 simulation ticks / 每60游戏Tick恢复: " + CombatStamina.Recovery.ToString("0.00"));
             Settings.core.recoveryPerSecond = l.Slider(CombatStamina.Recovery, 0f, 100f);
+            l.Label("N — attack lock / 禁止攻击阈值: " + CombatStamina.AttackMinimum.ToString("0.00"));
+            Settings.core.attackMinimum = l.Slider(CombatStamina.AttackMinimum, 0.01f, CombatStamina.Maximum - 0.01f);
+            l.Label("M — movement penalty / 减速阈值: " + CombatStamina.SlowThreshold.ToString("0.00"));
+            Settings.core.slowThreshold = l.Slider(CombatStamina.SlowThreshold, CombatStamina.AttackMinimum + 0.01f, CombatStamina.Maximum);
+            l.Label("Low stamina movement factor / 低耐力移速倍率: " + CombatStamina.LowMovementFactor.ToString("0.00"));
+            Settings.core.lowMovementFactor = l.Slider(CombatStamina.LowMovementFactor, 0.05f, 1f);
             l.GapLine();
             l.Label("Weapon stamina model / 武器耐力模型");
             var w = Settings.core.weaponCosts;

@@ -92,27 +92,7 @@ namespace MSC.Melee
             Add("NPC AI: Range", "AI.Range.Weight.Distance", "Range AI: target distance weight", 1f, 0f, 10f, 0.05f);
             Add("NPC AI: Range", "AI.Range.Weight.Mobility", "Range AI: mobility weight", 1f, 0f, 10f, 0.05f);
 
-            Add("Weapon Mastery", "Mastery.MaximumLevel", "Weapon mastery maximum level", 10f, 1f, 10f, 1f);
-            Add("Weapon Mastery", "Mastery.XP.Hit", "Mastery XP per melee hit", 10f, 0f, 10000f, 1f);
-            Add("Weapon Mastery", "Mastery.XP.Miss", "Mastery XP per melee miss", 2f, 0f, 10000f, 1f);
-            Add("Weapon Mastery", "Mastery.XP.Parry", "Mastery XP per successful parry", 1f, 0f, 10000f, 1f);
-            Add("Weapon Mastery", "Mastery.XP.BaseNextLevel", "Mastery XP required for first level-up", 100f, 1f, 100000f, 1f);
-            Add("Weapon Mastery", "Mastery.XP.GrowthFactor", "Mastery XP growth factor per level", 1.5f, 1f, 10f, 0.05f);
-            Add("Weapon Mastery", "Mastery.Effect.HitChancePerLevel", "Melee hit chance per mastery level", 0.02f, 0f, 1f, 0.01f);
-            Add("Weapon Mastery", "Mastery.Effect.CooldownReductionPerLevel", "Melee cooldown reduction per mastery level", 0.01f, 0f, 0.5f, 0.005f);
-            Add("Weapon Mastery", "Mastery.Effect.ParryPerLevel", "Melee parry offset per mastery level", 0.01f, 0f, 1f, 0.01f);
-            Add("Weapon Mastery", "Mastery.Spawn.MeleeSkillScale", "Generated Pawn specialization scale per Melee skill level", 0.40f, 0f, 5f, 0.01f);
-            Add("Weapon Mastery", "Mastery.Spawn.RandomSpread", "Generated Pawn specialization random spread", 1f, 0f, 10f, 0.1f);
-            Add("Weapon Mastery", "Mastery.Spawn.MaximumStartingLevel", "Generated Pawn primary mastery maximum starting level", 8f, 1f, 10f, 1f);
 
-            Add("Trainers and Rewards", "Trainer.TraderChance", "Chance for an eligible rare trader to stock a trainer", 0.15f, 0f, 1f, 0.01f);
-            Add("Trainers and Rewards", "Trainer.TraderMinimumCount", "Minimum trainer count in trader stock", 1f, 1f, 100f, 1f);
-            Add("Trainers and Rewards", "Trainer.TraderMaximumCount", "Maximum trainer count in trader stock", 2f, 1f, 100f, 1f);
-            Add("Trainers and Rewards", "Trainer.BaseMarketValue", "Base market value of a stance trainer", 500f, 0f, 100000f, 10f);
-            Add("Trainers and Rewards", "Trainer.QuestChance", "Chance for a supported quest to reward a trainer", 0.15f, 0f, 1f, 0.01f);
-            Add("Trainers and Rewards", "Trainer.QuestQuantity.Normal", "Trainer quantity for normal-difficulty quests", 1f, 0f, 100f, 1f);
-            Add("Trainers and Rewards", "Trainer.QuestQuantity.Hard", "Trainer quantity for hard quests", 2f, 0f, 100f, 1f);
-            Add("Trainers and Rewards", "Trainer.QuestQuantity.Extreme", "Trainer quantity for extreme quests", 3f, 0f, 100f, 1f);
 
             string[] categories =
             {

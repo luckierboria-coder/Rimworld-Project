@@ -8,12 +8,16 @@ namespace MSC.Core
     public sealed class CoreSettings : IExposable
     {
         public float maximum = 100f, activationMinimum = 25f, recoveryPerSecond = 0.5f;
+        public float attackMinimum = 10f, slowThreshold = 30f, lowMovementFactor = 0.5f;
         public WeaponStaminaSettings weaponCosts = new WeaponStaminaSettings();
         public void ExposeData()
         {
             Scribe_Deep.Look(ref weaponCosts, "weaponCosts");
             weaponCosts ??= new WeaponStaminaSettings();
             Scribe_Values.Look(ref maximum, "maximum", 100f);
+            Scribe_Values.Look(ref attackMinimum, "attackMinimum", 10f);
+            Scribe_Values.Look(ref slowThreshold, "slowThreshold", 30f);
+            Scribe_Values.Look(ref lowMovementFactor, "lowMovementFactor", 0.5f);
             Scribe_Values.Look(ref activationMinimum, "activationMinimum", 25f);
             Scribe_Values.Look(ref recoveryPerSecond, "recoveryPerSecond", 0.5f);
         }
@@ -29,6 +33,13 @@ namespace MSC.Core
         public static float Maximum => Mathf.Clamp(CoreMod.Settings?.maximum ?? 100f, 1f, 1000f);
         public static float ActivationMinimum => Mathf.Clamp(CoreMod.Settings?.activationMinimum ?? 25f, 0f, Maximum);
         public static float Recovery => Mathf.Clamp(CoreMod.Settings?.recoveryPerSecond ?? 0.5f, 0f, 100f);
+        private const float ThresholdGap = 0.01f;
+        public static float AttackMinimum => Mathf.Clamp(CoreMod.Settings?.attackMinimum ?? 10f, ThresholdGap, Maximum - ThresholdGap);
+        public static float SlowThreshold => Mathf.Clamp(CoreMod.Settings?.slowThreshold ?? 30f, AttackMinimum + ThresholdGap, Maximum);
+        public static float LowMovementFactor => Mathf.Clamp(CoreMod.Settings?.lowMovementFactor ?? 0.5f, 0.05f, 1f);
+        public static bool CanAttack(Pawn pawn) => !Eligible(pawn) || Pool == null || Read(pawn) >= AttackMinimum;
+        public static float MovementFactor(Pawn pawn)
+            => Eligible(pawn) && Pool != null && Read(pawn) < SlowThreshold ? LowMovementFactor : 1f;
         public static event Action<Pawn> Depleted;
         private static StaminaGameComponent Pool => Current.Game?.GetComponent<StaminaGameComponent>();
         public static float Read(Pawn pawn) => Pool?.Read(pawn) ?? 0f;
@@ -107,6 +118,8 @@ namespace MSC.Core
             if (!CombatStamina.Eligible(pawn)) return 0f;
             float result = Mathf.Clamp(Read(pawn) + delta, 0f, CombatStamina.Maximum);
             if (result >= CombatStamina.Maximum) records.Remove(pawn.thingIDNumber);
+            else if (records.TryGetValue(pawn.thingIDNumber, out var record))
+            { record.remaining = result; record.lastTick = Now; }
             else records[pawn.thingIDNumber] = new StaminaRecord { remaining = result, lastTick = Now };
             return result;
         }

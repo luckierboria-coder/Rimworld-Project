@@ -49,7 +49,6 @@ namespace MSC.Melee
                 string label = stance + (isActive ? " [ON]" : "");
                 string description = Description(stance) +
                     "\n\nCombat stamina / 战斗耐力: " + stamina.ToString("0.0") + " / " + maximum.ToString("0.0") +
-                    "\nWeapon Mastery: " + MeleeWeaponMastery.GetCurrentCategory(pawn) + " Lv." + MeleeWeaponMastery.GetCurrentLevel(pawn) +
                     "\nClick to " + (isActive ? "deactivate" : "activate or switch to") + " this stance.";
 
                 MeleeStance capturedStance = stance;

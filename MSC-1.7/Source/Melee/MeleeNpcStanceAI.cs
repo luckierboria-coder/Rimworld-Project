@@ -21,7 +21,6 @@ namespace MSC.Melee
             public float health;
             public float fatigue;
             public float meleeSkill;
-            public float mastery;
         }
 
         public static void OnPawnTick(Pawn pawn)
@@ -200,8 +199,7 @@ namespace MSC.Melee
                 ownHeavyArmor = Mathf.Clamp01(ownArmorMass / armorThreshold),
                 health = Mathf.Clamp01(health),
                 fatigue = Mathf.Clamp01(1f - CombatStamina.Read(pawn) / maximumStamina),
-                meleeSkill = Mathf.Clamp01(meleeSkill / 20f),
-                mastery = Mathf.Clamp01((MeleeWeaponMastery.GetCurrentLevel(pawn) - 1) / 9f)
+                meleeSkill = Mathf.Clamp01(meleeSkill / 20f)
             };
         }
 
@@ -246,7 +244,7 @@ namespace MSC.Melee
                     break;
                 case MeleeStance.Master:
                     local = 1f - s.threat * 0.5f;
-                    weapon = s.mastery;
+                    weapon = s.meleeSkill;
                     armor = 1f - s.ownHeavyArmor;
                     health = s.health;
                     skill = s.meleeSkill;
