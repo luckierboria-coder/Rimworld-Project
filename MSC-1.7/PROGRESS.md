@@ -25,3 +25,6 @@ English: Unified CI 49683210930 succeeded at previous commit 92f95196b6c59d99be7
 ## 2026-12-16 — 武器相关耐力 / Weapon-dependent stamina
 中文：上一提交 1a1f3f5499e337934e00a3c2711f7fc4c02cb7c3 的 CI 49684475638 成功。按用户批准增加动态武器/弹药成本模型、按首个入射 DamageInfo 结算的近战/弹丸受击、独立权重/参考值/上下限和来源倍率设置。见 docs/WEAPON-STAMINA.md。当前新提交待 CI、真实 CE+MO 测试；特殊 Hediff 反击和特殊 Verb、盾牌拦截、附加伤害、实际数值仍需审计。
 English: Prior CI 49684475638 succeeded at 1a1f3f5499e337934e00a3c2711f7fc4c02cb7c3. Added user-approved dynamic weapon/ammo cost model, first incoming DamageInfo accounting for melee/projectile hits, adjustable weights/references/bounds and source overrides. See docs/WEAPON-STAMINA.md. New commit requires CI and real CE+MO validation; special Hediff ripostes/verbs, shield interception, secondary damage and actual values still need audit.
+
+中文：耐力设置页已增加全部武器模型权重、参考值、上下限以及输入实际 ThingDef DefName 后独立调整/重置来源倍率的界面。徒手时排除 Pawn 自身作为武器质量。CI 仍未完成。
+English: Stamina settings now expose all weapon-model weights, references, bounds, and exact loaded ThingDef source multiplier editing/reset. Exclude the Pawn itself from unarmed weapon mass. CI is pending.

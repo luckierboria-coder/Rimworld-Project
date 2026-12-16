@@ -73,6 +73,7 @@ namespace MSC.Core
         {
             if (verb == null) return 1f;
             Thing weapon = verb.EquipmentSource;
+            if (weapon == verb.CasterPawn) weapon = null;
             float damage = verb.verbProps.AdjustedMeleeDamageAmount(verb, verb.CasterPawn);
             return Final(1f + MassTerm(weapon, S.meleeMassWeight) +
                 Term(damage, S.damageReference, S.meleeDamageWeight), weapon?.def);
