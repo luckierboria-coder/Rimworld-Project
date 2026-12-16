@@ -42,3 +42,7 @@ English: Added five approved ranged stance Defs, configurable unlocks/effects, C
 Prior NPC AI CI 49688712546 passed at 29205c9. Added independent N/M exhaustion gates and configurable slowdown; permanent skill unlock masks; dormant mastery framework, trainer/reward cancellation; optional RimHUD API v1 widget and conditional Def; reuses stamina records. New CI, runtime RimHUD, special attacks and CE+MO performance still need validation. See latest amendment.
 
 - 性能补充：N/M 与熟练度停用的中间提交 f3109dd04fa13d5dbac1d59a5d8b8c96e2e04136 CI 49692880766 成功。新增原版攻击 Verb 选择门控、一次性发现已加载武器的自定义 Verb 覆盖、GameComponent 实例缓存，避免高频重复查找。最终提交 CI 未确认，真实游戏测试仍待完成。
+
+
+- 本轮核对：最新功能提交 998c726b0557cf41a07a3e980c7880267ce619e9 的 GitHub Actions run 49693207665 已成功。核对源码确认 N/M、永久解锁、熟练度停用、RimHUD 可选兼容均已存在；更新路线图移除废止事项。未执行游戏内或压力测试。
+- Review: GitHub Actions run 49693207665 succeeded at feature commit 998c726b0557cf41a07a3e980c7880267ce619e9. Source review confirms the requested N/M gates, permanent unlocks, dormant mastery and optional RimHUD integration. Removed superseded roadmap items. No in-game or stress testing performed.
