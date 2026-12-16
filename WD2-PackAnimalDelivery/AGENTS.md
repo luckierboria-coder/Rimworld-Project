@@ -26,6 +26,8 @@
 - 只对玩家殖民地地图的非空地面货运启用；空投和其他运输目标不得被接管。
 - 驮畜失败时安全回退到 WD2 原始投放；不得丢失或重复生成货物。
 - 通过 VEF LordJob 管理移动、卸货和离图；禁止新增每 Tick 全图扫描。
+- 临时驮畜使用隐藏 Hediff 标记；仅允许标记驮畜打开玩家/未认领的普通原版 `Building_Door`，并在 Pawn.DeSpawn 时清除标记。
+- 不修改全局动物开门规则；不允许通过本补丁打开敌对阵营门或覆盖模组自定义门禁。
 - 不提交原版游戏程序集、Harmony DLL、WD2/VEF 第三方程序集、反编译源码或用户私人数据。
 - 所有管理文档必须中英双语；每次状态变化同步更新 `PROGRESS.md`。
 
@@ -62,6 +64,8 @@
 - Activate only for non-empty ground deliveries to loaded player-colony maps. Do not intercept drop pods or other destinations.
 - On carrier failure, safely fall back to WD2's original placement. Never lose or duplicate cargo.
 - Use VEF's LordJob for travel, unloading and map exit. Do not add map-wide per-tick scans.
+- Mark temporary carriers with a hidden Hediff. Only marked carriers may open ordinary vanilla `Building_Door` instances owned by the player or unclaimed; remove the marker on `Pawn.DeSpawn`.
+- Do not alter global animal door behavior or bypass hostile-faction doors / modded access-control doors.
 - Do not commit base-game assemblies, Harmony DLLs, third-party WD2/VEF assemblies, decompiled source or private user data.
 - Management documents must be bilingual; update `PROGRESS.md` with every meaningful status change.
 

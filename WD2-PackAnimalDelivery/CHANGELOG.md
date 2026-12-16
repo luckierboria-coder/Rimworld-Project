@@ -1,5 +1,24 @@
 # Changelog / 更新日志
 
+## 0.1.1-alpha — 2026-12-16
+
+### 中文
+
+- 新增临时驮畜开门权限：仅本补丁生成的驮畜可打开玩家所属或未认领的普通原版门。
+- 使用隐藏 Hediff 标记区分临时驮畜；Pawn 离图/Despawn 时清除标记。
+- 不修改其他动物行为，不接管敌对阵营门或模组自定义门禁。
+- 构建包现在包含 Defs XML，并在 CI 中校验 XML 格式。
+- GitHub Actions 编译与实机验证状态待更新。
+
+### English
+
+- Added temporary carrier door access: only this patch's generated carriers can open ordinary vanilla doors owned by the player or unclaimed.
+- Uses a hidden Hediff marker; the marker is removed when the pawn despawns/exits the map.
+- Does not change other animals, hostile-faction doors or modded access-control doors.
+- The build package now includes Defs XML and validates XML syntax in CI.
+- GitHub Actions build and in-game validation status pending.
+
+
 ## 0.1.0-alpha — 2026-12-16
 
 ### 中文

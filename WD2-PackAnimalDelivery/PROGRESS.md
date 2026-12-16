@@ -67,3 +67,24 @@
 - Artifact ZIP SHA-256: `afcaf83cb4be0a3fd7f79a38e3a8a43de571678fb8e31cbe0ecb436a69945d1e`.
 - Installable inner ZIP SHA-256: `59e44a80a2812f90cbfd6fe45dd0b89ee2a7edb0a0c0d843feeffa64b6fd0e98`.
 - Conclusion: M1 compilation and packaging acceptance passed; M2 in-game acceptance has not started.
+
+
+## 2026-12-16 — Temporary carrier door access / 临时驮畜开门权限
+
+### 中文
+
+- 根据原版门机制确认：普通动物无法通过关闭的普通门；原版路径与开门判定均经过 `Building_Door.PawnCanOpen(Pawn)`。
+- 新增隐藏 Hediff 标记 `WD2PackAnimalDelivery_CarrierMarker`，只添加给本补丁生成的临时驮畜；在 `CanReach` 路径检查前添加，确保初次寻路就能通过普通门。
+- Harmony 仅扩展原版 `Building_Door`（精确基类类型）对玩家所属/未认领门的开门许可；敌对阵营门、模组自定义门和门禁逻辑保持原样。
+- 在 `Pawn.DeSpawn` 后清除标记；其他动物的全局行为不变，无新增 Tick 扫描。
+- 构建工作流现在把 `Defs/` 一并打包，并对 XML 做格式校验。
+- 当前状态：源码及 CI 工作流已更新；等待 GitHub Actions 编译。未宣称实机测试通过。
+
+### English
+
+- Confirmed vanilla door behavior: ordinary animals cannot pass closed ordinary doors; vanilla pathing/open permission checks `Building_Door.PawnCanOpen(Pawn)`.
+- Added hidden Hediff marker `WD2PackAnimalDelivery_CarrierMarker`, applied only to this patch's temporary carriers before the initial `CanReach` check so pathfinding can use ordinary doors immediately.
+- Harmony extends permission only for exact vanilla `Building_Door` instances owned by the player or unclaimed. Hostile-faction doors, modded door classes and access-control logic remain unchanged.
+- The marker is removed after `Pawn.DeSpawn`; global animal behavior is unchanged and no Tick scan is added.
+- The build workflow now packages `Defs/` and validates XML syntax.
+- Current status: source and CI workflow updated; GitHub Actions compilation pending. No in-game test is claimed as passed.

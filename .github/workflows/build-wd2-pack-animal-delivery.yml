@@ -5,16 +5,20 @@ on:
     branches: ['**']
     paths:
       - 'WD2-PackAnimalDelivery/Source/**'
+      - 'WD2-PackAnimalDelivery/Defs/**'
       - 'WD2-PackAnimalDelivery/About/**'
       - 'WD2-PackAnimalDelivery/README.md'
+      - 'WD2-PackAnimalDelivery/CHANGELOG.md'
       - '.github/workflows/build-wd2-pack-animal-delivery.yml'
       - 'ci/rw17/RimWorld17.props'
   pull_request:
     branches: [main]
     paths:
       - 'WD2-PackAnimalDelivery/Source/**'
+      - 'WD2-PackAnimalDelivery/Defs/**'
       - 'WD2-PackAnimalDelivery/About/**'
       - 'WD2-PackAnimalDelivery/README.md'
+      - 'WD2-PackAnimalDelivery/CHANGELOG.md'
       - '.github/workflows/build-wd2-pack-animal-delivery.yml'
       - 'ci/rw17/RimWorld17.props'
   workflow_dispatch:
@@ -55,17 +59,22 @@ jobs:
           }
           $stage = 'build/WD2-PackAnimalDelivery'
           New-Item -ItemType Directory -Force -Path "$stage/1.7/Assemblies" | Out-Null
+          $defFiles = @(Get-ChildItem "$root/Defs" -Filter '*.xml' -File -Recurse)
+          if ($defFiles.Count -lt 1) { throw 'No XML Defs found in the mod package.' }
+          foreach ($file in $defFiles) { [xml](Get-Content -Raw -LiteralPath $file.FullName) | Out-Null }
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
           Copy-Item "$root/About" "$stage/About" -Recurse
+          Copy-Item "$root/Defs" "$stage/Defs" -Recurse
           Copy-Item $dll "$stage/1.7/Assemblies/WD2.PackAnimalDelivery.dll"
           Copy-Item "$root/README.md" "$stage/README.md"
           New-Item -ItemType Directory -Force -Path 'build' | Out-Null
-          Compress-Archive -Path $stage -DestinationPath 'build/WD2-PackAnimalDelivery-1.7-alpha.zip' -Force
+          Compress-Archive -Path $stage -DestinationPath 'build/WD2-PackAnimalDelivery-1.7-v0.1.1-alpha.zip' -Force
           Get-FileHash $dll -Algorithm SHA256
-          Get-Item 'build/WD2-PackAnimalDelivery-1.7-alpha.zip' | Format-List FullName,Length
+          Get-Item 'build/WD2-PackAnimalDelivery-1.7-v0.1.1-alpha.zip' | Format-List FullName,Length
 
       - uses: actions/upload-artifact@v4
         with:
-          name: WD2-PackAnimalDelivery-1.7-alpha
-          path: build/WD2-PackAnimalDelivery-1.7-alpha.zip
+          name: WD2-PackAnimalDelivery-1.7-v0.1.1-alpha
+          path: build/WD2-PackAnimalDelivery-1.7-v0.1.1-alpha.zip
           if-no-files-found: error
           retention-days: 30

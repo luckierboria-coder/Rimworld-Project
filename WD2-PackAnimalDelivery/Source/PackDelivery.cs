@@ -24,6 +24,8 @@ internal static class PackDelivery
     private static bool installed;
     private static ConstructorInfo lordConstructor;
     private static FieldInfo originField;
+    private static HediffDef carrierMarkerDef;
+    private const string CarrierMarkerDefName = "WD2PackAnimalDelivery_CarrierMarker";
     [ThreadStatic] private static DeliveryScope active;
 
     static PackDelivery()
@@ -36,23 +38,33 @@ internal static class PackDelivery
             if (actions == null || delivery == null || lordType == null || !typeof(LordJob).IsAssignableFrom(lordType))
                 throw new InvalidOperationException("WD2 or VEF delivery types were not found.");
 
+            carrierMarkerDef = DefDatabase<HediffDef>.GetNamedSilentFail(CarrierMarkerDefName);
+            if (carrierMarkerDef == null)
+                throw new InvalidOperationException("The hidden carrier marker HediffDef was not loaded. Check the mod's Defs folder.");
+
             MethodInfo ground = AccessTools.Method(actions, "ExecuteOutpostDeliveryColonyCaravan", new[] { delivery, typeof(MapParent) });
             MethodInfo place = AccessTools.Method(actions, "TryPlaceDeliveryThing", new[] {
                 typeof(Thing), typeof(IntVec3).MakeByRefType(), typeof(Map), typeof(IntVec3), typeof(List<Thing>), typeof(bool)
             });
             lordConstructor = lordType.GetConstructor(new[] { typeof(IntVec3) });
             originField = AccessTools.Field(delivery, "originObject");
+            MethodInfo doorCanOpen = AccessTools.Method(typeof(Building_Door), "PawnCanOpen", new[] { typeof(Pawn) });
+            MethodInfo pawnDespawn = AccessTools.Method(typeof(Pawn), "DeSpawn", new[] { typeof(DestroyMode) });
             if (ground == null || !ground.IsStatic || ground.ReturnType != typeof(void) ||
-                place == null || !place.IsStatic || place.ReturnType != typeof(bool) || lordConstructor == null)
-                throw new InvalidOperationException("Unsupported WD2/VEF method signature; no delivery replacement enabled.");
+                place == null || !place.IsStatic || place.ReturnType != typeof(bool) || lordConstructor == null ||
+                doorCanOpen == null || !doorCanOpen.IsVirtual || doorCanOpen.ReturnType != typeof(bool) ||
+                pawnDespawn == null || pawnDespawn.ReturnType != typeof(void))
+                throw new InvalidOperationException("Unsupported WD2/VEF/RimWorld method signature; no delivery replacement enabled.");
 
             var harmony = new Harmony(Id);
             // Patch the sink first. Until installed=true and a valid arrival scope
             // exists, it always runs the original method unchanged.
             harmony.Patch(place, prefix: Hook(nameof(RouteCargo)));
             harmony.Patch(ground, prefix: Hook(nameof(BeginArrival)), finalizer: Hook(nameof(EndArrival)));
+            harmony.Patch(doorCanOpen, postfix: Hook(nameof(AllowDeliveryCarrierDoorAccess)));
+            harmony.Patch(pawnDespawn, postfix: Hook(nameof(RemoveCarrierMarkerOnDespawn)));
             installed = true;
-            Log.Message(Tag + "0.1.0: ground delivery hooks installed; VEF LordJob_Deliver available.");
+            Log.Message(Tag + "0.1.1: ground delivery and temporary carrier door-access hooks installed.");
         }
         catch (Exception ex)
         {
@@ -62,6 +74,42 @@ internal static class PackDelivery
     }
 
     private static HarmonyMethod Hook(string name) => new HarmonyMethod(AccessTools.Method(typeof(PackDelivery), name));
+
+    /// <summary>
+    /// Only this mod's temporary delivery animals may open ordinary vanilla doors
+    /// belonging to the player or unclaimed. The marker is hidden and removed as
+    /// soon as the pawn despawns, so normal animals retain vanilla door behavior.
+    /// </summary>
+    private static void AllowDeliveryCarrierDoorAccess(Building_Door __instance, Pawn __0, ref bool __result)
+    {
+        if (!installed || __result || __instance == null || __0 == null)
+            return;
+
+        // Keep this narrowly scoped to ordinary vanilla doors. Modded door classes
+        // (locks, access-control gates, faction gates, etc.) keep their own rules.
+        if (__instance.GetType() != typeof(Building_Door))
+            return;
+        if (!__instance.Spawned || !__0.Spawned || __instance.Map != __0.Map)
+            return;
+        if (__instance.Faction != null && __instance.Faction != Faction.OfPlayer)
+            return;
+        if (__0.Faction != Faction.OfPlayer || __0.Map == null || !__0.Map.IsPlayerHome)
+            return;
+        if (__0.health?.hediffSet == null || !__0.health.hediffSet.HasHediff(carrierMarkerDef))
+            return;
+
+        __result = true;
+    }
+
+    private static void RemoveCarrierMarkerOnDespawn(Pawn __instance)
+    {
+        if (carrierMarkerDef == null || __instance?.health?.hediffSet == null)
+            return;
+
+        Hediff marker = __instance.health.hediffSet.GetFirstHediffOfDef(carrierMarkerDef);
+        if (marker != null)
+            __instance.health.RemoveHediff(marker);
+    }
 
     private sealed class DeliveryScope
     {
@@ -204,6 +252,9 @@ internal static class PackDelivery
             // Generated supplies are not part of WD2 cargo; do not hand extras.
             animal.inventory.innerContainer.ClearAndDestroyContents();
             GenSpawn.Spawn(animal, entry, map);
+            // This hidden marker grants door access only to this temporary carrier.
+            // Add it before CanReach so pathfinding recognizes closed vanilla doors.
+            animal.health.AddHediff(carrierMarkerDef);
 
             IntVec3 target = IntVec3.Invalid;
             foreach (IntVec3 candidate in targets)
@@ -271,4 +322,14 @@ internal static class PackDelivery
         scope.Warned = true;
         Log.Warning(Tag + message);
     }
+}
+
+
+/// <summary>
+/// Runtime-only identity marker for WD2's temporary delivery carrier.
+/// It has no gameplay effects and is deliberately hidden from the health UI.
+/// </summary>
+public sealed class Hediff_WD2DeliveryMarker : Hediff
+{
+    public override bool Visible => false;
 }

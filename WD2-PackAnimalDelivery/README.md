@@ -2,7 +2,7 @@
 
 ## 中文
 
-**版本：** 0.1.0-alpha（GitHub Actions 编译通过；尚未完成游戏内验证）  
+**版本：** 0.1.1-alpha（新增临时驮畜开门权限；GitHub Actions 编译待验证）  
 **目标：** RimWorld 1.7 / Waylith  
 **依赖：** Harmony 3、Vanilla Expanded Framework（VEF）、World Domination 2.0（WD2）  
 **不需要：** Vanilla Outposts Expanded（VOE）本体
@@ -16,6 +16,8 @@ WD2 的地面前哨站货运抵达玩家殖民地时，不再直接把货物散�
 3. 驮畜前往卸货点，卸下全部货物，然后按 VEF 原生配送行为离开地图。
 4. 卸货点优先级：原版远行队集结点 `CaravanPackingSpot` → WD2 前哨站交货点 → 原版贸易投放点。
 5. 驮畜种类优先从殖民地生物群系的可用野生驮畜中选择；没有合适种类时回退到 Muffalo。
+6. 只有本补丁生成的临时驮畜，在运送期间可以打开玩家所属或未认领的普通原版门；通过后门按原版机制自动关闭。
+7. 驮畜离图/Despawn 时移除隐藏标记；其他动物、殖民者和 modded 门的权限不受影响。
 
 ### 保留的 WD2 行为
 
@@ -26,7 +28,7 @@ WD2 的地面前哨站货运抵达玩家殖民地时，不再直接把货物散�
 
 ### 安装
 
-1. 解压 GitHub Actions 提供的 `WD2-PackAnimalDelivery-1.7-alpha.zip` 到 RimWorld `Mods` 目录。
+1. 解压 GitHub Actions 提供的 `WD2-PackAnimalDelivery-1.7-v0.1.1-alpha.zip` 到 RimWorld `Mods` 目录。
 2. 启用 Harmony、VEF、WD2，再启用本补丁；本补丁应排在三者之后。
 3. 在殖民地地图上放置原版远行队集结点，并确保驮畜可以从地图边缘走到该位置。
 4. 等待 WD2 的地面货运抵达，观察驮畜进图、携货、卸货和离图。
@@ -41,14 +43,15 @@ WD2 的地面前哨站货运抵达玩家殖民地时，不再直接把货物散�
 
 ### 当前限制与测试要求
 
-- 0.1.0-alpha 尚未完成实机验证；当前 CI 已证明源码可编译和安装包结构正确，但不代表游戏内运行通过。
+- 0.1.1-alpha 新增普通原版门通行补丁；GitHub Actions 编译通过后仍需实机验证，编译成功不代表游戏内运行通过。
 - 需要验证货物总数、品质/材质/独特物品、多个集结点、集结点被阻挡、无合适驮畜、驮畜受伤、存读档和卸货后离图。
 - MO、CE、DBH、Giddy-up! 的组合兼容性尚未验证。
 - 本补丁复用 VEF 的 `Outposts.LordJob_Deliver`，不复制 VOE 源码，也不要求安装 VOE。
+- 开门权限仅作用于本补丁生成、带有隐藏标记的临时驮畜及普通 `Building_Door` 原版门；不开放敌对阵营门，也不绕过模组自定义门/门禁类的专有规则。
 
 ## English
 
-**Version:** 0.1.0-alpha (GitHub Actions compilation passed; in-game validation not yet complete)  
+**Version:** 0.1.1-alpha (adds temporary carrier access to ordinary vanilla doors; CI validation pending)  
 **Target:** RimWorld 1.7 / Waylith  
 **Dependencies:** Harmony 3, Vanilla Expanded Framework (VEF), World Domination 2.0 (WD2)  
 **Not required:** Vanilla Outposts Expanded (VOE)
@@ -62,6 +65,8 @@ When a WD2 ground shipment reaches a player colony, this patch replaces the dire
 3. The animal travels to the unloading point, unloads all carried goods, and exits the map using VEF's delivery behavior.
 4. Unloading-point priority: vanilla `CaravanPackingSpot` → WD2 Outpost Delivery Spot → vanilla trade drop spot.
 5. Select a pack animal from the colony biome's available wild animals when possible; fall back to Muffalo otherwise.
+6. Only this patch's temporary carrier can open ordinary vanilla doors owned by the player or unclaimed while delivering; doors then close using vanilla behavior.
+7. Its hidden access marker is removed when the pawn despawns. Other animals, colonists and modded doors are unaffected.
 
 ### WD2 behavior preserved
 
@@ -72,7 +77,7 @@ When a WD2 ground shipment reaches a player colony, this patch replaces the dire
 
 ### Installation
 
-1. Extract `WD2-PackAnimalDelivery-1.7-alpha.zip` from the GitHub Actions artifact into RimWorld's `Mods` directory.
+1. Extract `WD2-PackAnimalDelivery-1.7-v0.1.1-alpha.zip` from the GitHub Actions artifact into RimWorld's `Mods` directory.
 2. Enable Harmony, VEF and WD2, then enable this patch after all three.
 3. Place the vanilla caravan packing spot on the colony map and ensure it is reachable from a map edge.
 4. Wait for a WD2 ground shipment and observe the animal entering, carrying cargo, unloading and leaving.
@@ -87,7 +92,8 @@ The repository's shared compile reference currently targets RimWorld 1.7.5028. T
 
 ### Known limitations and required tests
 
-- Version 0.1.0-alpha has not yet been tested in-game; CI has established compilation and package structure, but does not prove in-game behavior.
+- Version 0.1.1-alpha adds ordinary vanilla door access for the temporary carrier; after CI compilation, it still requires in-game validation.
 - Validate cargo counts, quality/stuff/unique items, multiple or blocked packing spots, missing pack animals, animal injury, save/load, unloading and map exit.
 - MO, CE, DBH and Giddy-up! combined compatibility is not yet verified.
 - The patch reuses VEF's `Outposts.LordJob_Deliver`; it does not copy VOE source and does not require VOE to be installed.
+- Door access is limited to marked temporary carriers and ordinary vanilla `Building_Door` instances owned by the player or unclaimed; it does not open hostile-faction doors or override modded door/access-control logic.
