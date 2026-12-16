@@ -31,6 +31,8 @@ namespace MSC
     {
         public static MSCSettings Settings { get; private set; }
         private int page;
+        private Vector2 staminaScroll;
+        private string sourceDefName = "";
 
         public MSCMod(ModContentPack content) : base(content)
         {
@@ -56,17 +58,58 @@ namespace MSC
             else DrawStamina(body);
         }
 
-        private static void DrawStamina(Rect rect)
+        private void DrawStamina(Rect rect)
         {
+            var view = new Rect(0f, 0f, rect.width - 20f, 1250f);
+            Widgets.BeginScrollView(rect, ref staminaScroll, view);
             var l = new Listing_Standard();
-            l.Begin(rect);
+            l.Begin(view);
             l.Label("Combat stamina maximum / 战斗耐力上限: " + CombatStamina.Maximum.ToString("0.0"));
             Settings.core.maximum = l.Slider(CombatStamina.Maximum, 1f, 1000f);
             l.Label("Minimum stamina to activate / 启动最低耐力: " + CombatStamina.ActivationMinimum.ToString("0.0"));
             Settings.core.activationMinimum = l.Slider(CombatStamina.ActivationMinimum, 0f, CombatStamina.Maximum);
             l.Label("Recovery per 60 simulation ticks / 每60游戏Tick恢复: " + CombatStamina.Recovery.ToString("0.00"));
             Settings.core.recoveryPerSecond = l.Slider(CombatStamina.Recovery, 0f, 100f);
+            l.GapLine();
+            l.Label("Weapon stamina model / 武器耐力模型");
+            var w = Settings.core.weaponCosts;
+            float Slider(string label, float value, float min, float max)
+            {
+                value = Mathf.Clamp(value, min, max);
+                l.Label(label + ": " + value.ToString("0.00"));
+                return l.Slider(value, min, max);
+            }
+            w.massReference = Slider("Mass reference (kg) / 质量参考", w.massReference, 0.1f, 30f);
+            w.damageReference = Slider("Damage reference / 伤害参考", w.damageReference, 1f, 100f);
+            w.recoilReference = Slider("CE recoil reference / 后坐力参考", w.recoilReference, 0.05f, 20f);
+            w.sharpPenetrationReference = Slider("Sharp penetration reference / 锐器穿甲参考", w.sharpPenetrationReference, 0.1f, 100f);
+            w.bluntPenetrationReference = Slider("Blunt penetration reference / 钝器穿甲参考", w.bluntPenetrationReference, 0.1f, 200f);
+            w.meleeMassWeight = Slider("Melee attack mass weight / 近战攻击质量权重", w.meleeMassWeight, 0f, 2f);
+            w.meleeDamageWeight = Slider("Melee attack damage weight / 近战攻击伤害权重", w.meleeDamageWeight, 0f, 2f);
+            w.rangedMassWeight = Slider("Ranged attack mass weight / 远程攻击质量权重", w.rangedMassWeight, 0f, 2f);
+            w.rangedRecoilWeight = Slider("Ranged attack recoil weight / 远程攻击后坐力权重", w.rangedRecoilWeight, 0f, 2f);
+            w.meleeHitDamageWeight = Slider("Melee hit damage weight / 近战受击伤害权重", w.meleeHitDamageWeight, 0f, 2f);
+            w.meleeHitPenetrationWeight = Slider("Melee hit penetration weight / 近战受击穿甲权重", w.meleeHitPenetrationWeight, 0f, 2f);
+            w.rangedHitDamageWeight = Slider("Ranged hit damage weight / 远程受击伤害权重", w.rangedHitDamageWeight, 0f, 2f);
+            w.rangedHitPenetrationWeight = Slider("Ranged hit penetration weight / 远程受击穿甲权重", w.rangedHitPenetrationWeight, 0f, 2f);
+            w.minimumFactor = Slider("Minimum weapon factor / 武器系数下限", w.minimumFactor, 0.05f, 10f);
+            w.maximumFactor = Slider("Maximum weapon factor / 武器系数上限", w.maximumFactor, w.minimumFactor, 20f);
+            l.GapLine();
+            l.Label("Optional source override / 武器或弹丸 DefName 独立倍率");
+            sourceDefName = Widgets.TextField(l.GetRect(28f), sourceDefName ?? "");
+            string key = sourceDefName.Trim();
+            var def = string.IsNullOrEmpty(key) ? null : DefDatabase<ThingDef>.GetNamedSilentFail(key);
+            if (def != null)
+            {
+                l.Label(def.LabelCap + " (" + key + ")");
+                float old = w.sourceFactors.TryGetValue(key, out float saved) ? saved : 1f;
+                float value = Slider("Source multiplier / 来源倍率", old, 0.05f, 10f);
+                if (!Mathf.Approximately(value, old)) w.sourceFactors[key] = value;
+                if (l.ButtonText("Reset this source / 重置此来源")) w.sourceFactors.Remove(key);
+            }
+            else l.Label("Enter exact loaded ThingDef name / 输入已加载的准确 DefName");
             l.End();
+            Widgets.EndScrollView();
         }
     }
 }
