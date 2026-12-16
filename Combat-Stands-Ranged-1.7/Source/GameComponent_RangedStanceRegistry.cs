@@ -1,0 +1,176 @@
+using System.Collections.Generic;
+using RimWorld;
+using Verse;
+using MSC.Core;
+
+namespace MSC.Range
+{
+    public sealed class GameComponent_RangedStanceRegistry : GameComponent
+    {
+        private List<RangedStanceState> states = new List<RangedStanceState>();
+        private Dictionary<int, RangedStanceState> statesByPawn = new Dictionary<int, RangedStanceState>();
+
+        public GameComponent_RangedStanceRegistry(Game game) {}
+
+        public static GameComponent_RangedStanceRegistry Instance
+        {
+            get
+            {
+                return Current.Game == null
+                    ? null
+                    : Current.Game.GetComponent<GameComponent_RangedStanceRegistry>();
+            }
+        }
+
+        public override void ExposeData()
+        {
+            base.ExposeData();
+            Scribe_Collections.Look(ref states, "rangedStancePawnStates", LookMode.Deep);
+
+            if (Scribe.mode == LoadSaveMode.PostLoadInit)
+            {
+                RebuildCache();
+            }
+        }
+
+        public RangedStanceState GetState(Pawn pawn)
+        {
+            if (pawn == null || pawn.RaceProps == null || !pawn.RaceProps.Humanlike)
+            {
+                return null;
+            }
+
+            EnsureCollections();
+
+            int pawnId = pawn.thingIDNumber;
+            if (!statesByPawn.TryGetValue(pawnId, out RangedStanceState state))
+            {
+                state = new RangedStanceState(pawnId);
+                states.Add(state);
+                statesByPawn.Add(pawnId, state);
+            }
+
+            int currentTick = Find.TickManager.TicksGame;
+            RangedStanceDef activeDef = ResolveActiveDef(state.ActiveStanceDefName);
+
+            if (!string.IsNullOrEmpty(state.ActiveStanceDefName) && activeDef == null)
+            {
+                state.Deactivate(currentTick);
+            }
+
+            if (CombatStamina.Read(pawn) <= 0f) state.Deactivate(currentTick);
+            return state;
+        }
+
+        public bool TrySetStance(Pawn pawn, RangedStanceDef stance, out string reason)
+        {
+            reason = null;
+
+            if (pawn == null || pawn.Dead || pawn.Downed || pawn.RaceProps == null || !pawn.RaceProps.Humanlike)
+            {
+                reason = "Pawn is not able to use a ranged stance.";
+                return false;
+            }
+
+            if (stance == null)
+            {
+                reason = "Stance definition is missing.";
+                return false;
+            }
+
+            SkillRecord shooting = pawn.skills?.GetSkill(SkillDefOf.Shooting);
+            if (shooting == null || shooting.Level < stance.requiredShootingLevel)
+            {
+                reason = "Shooting skill requirement is not met.";
+                return false;
+            }
+
+            RangedStanceState state = GetState(pawn);
+            if (state == null)
+            {
+                reason = "Ranged stance state is unavailable.";
+                return false;
+            }
+
+            // Selecting the already active stance is a no-op, not a new activation.
+            if (state.ActiveStanceDefName == stance.defName)
+            {
+                return true;
+            }
+
+            if (!CombatStamina.CanActivate(pawn))
+            {
+                reason = "Combat stamina is too low to activate or switch to a new stance.";
+                return false;
+            }
+
+            // No cooldown: with sufficient combat stamina, a Pawn may switch immediately.
+            // A single active DefName guarantees stance exclusivity.
+            state.Activate(stance, Find.TickManager.TicksGame);
+            return true;
+        }
+
+        public void ClearStance(Pawn pawn)
+        {
+            if (pawn != null && statesByPawn.TryGetValue(pawn.thingIDNumber, out var state))
+                state.Deactivate(Find.TickManager.TicksGame);
+        }
+
+        // Call exactly once per verified CE ranged attack attempt / actual ranged hit.
+        // CE hook binding is deliberately separate from this shared-pool adapter.
+        public void RecordAttack(Pawn pawn) => SpendForEvent(pawn, false);
+        public void RecordReceivedHit(Pawn pawn) => SpendForEvent(pawn, true);
+        private void SpendForEvent(Pawn pawn, bool received)
+        {
+            if (pawn == null || !statesByPawn.TryGetValue(pawn.thingIDNumber, out var state)) return;
+            var def = ResolveActiveDef(state.ActiveStanceDefName);
+            if (def == null) return;
+            var settings = CombatStandsRangedMod.CurrentSettings;
+            float cost = received ? settings?.receivedHitCost ?? 1f : settings?.attackCost ?? 1f;
+            CombatStamina.Spend(pawn, cost * (settings?.GetMultiplier(def) ?? def.defaultStaminaCostMultiplier));
+        }
+
+        private static RangedStanceDef ResolveActiveDef(string defName)
+        {
+            if (string.IsNullOrEmpty(defName))
+            {
+                return null;
+            }
+
+            return DefDatabase<RangedStanceDef>.GetNamedSilentFail(defName);
+        }
+
+        private void EnsureCollections()
+        {
+            if (states == null)
+            {
+                states = new List<RangedStanceState>();
+            }
+
+            if (statesByPawn == null)
+            {
+                RebuildCache();
+            }
+        }
+
+        private void RebuildCache()
+        {
+            statesByPawn = new Dictionary<int, RangedStanceState>();
+
+            if (states == null)
+            {
+                states = new List<RangedStanceState>();
+                return;
+            }
+
+            for (int i = 0; i < states.Count; i++)
+            {
+                RangedStanceState state = states[i];
+                if (state != null && state.PawnId >= 0)
+                {
+                    statesByPawn[state.PawnId] = state;
+                }
+            }
+        }
+    }
+}
