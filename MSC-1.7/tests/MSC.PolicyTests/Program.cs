@@ -49,4 +49,6 @@ Check(StaminaMath.ShouldConserve(false, reserve + 1f, reserve, resume), "NPC wai
 Check(!StaminaMath.ShouldConserve(false, resume, reserve, resume), "NPC can resume at threshold");
 Check(StaminaMath.ReserveThreshold(100f, 10f, 1f) < 100f, "reserve cannot equal full stamina");
 Check(StaminaMath.ResumeThreshold(100f, 99.99f, 1f, 25f) <= 100f, "resume bounded by pool");
+Check(StaminaMath.CanRiposteAfterDefense(10f, 0f, 10f), "free parry permits riposte at N");
+Check(!StaminaMath.CanRiposteAfterDefense(9f, 0f, 10f), "free parry below N cannot lead to riposte");
 Console.WriteLine($"MSC policy checks passed: {passed}");

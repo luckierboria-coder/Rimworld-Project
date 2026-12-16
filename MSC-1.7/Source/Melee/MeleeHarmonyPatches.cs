@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using System.Reflection.Emit;
 using HarmonyLib;
 using Verse;
 using RimWorld;
@@ -86,7 +87,8 @@ namespace MSC.Melee
                 harmony.Patch(tryCastShot,
                     prefix: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(TryCastShotPrefix)) { priority = Priority.Last },
                     postfix: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(TryCastShotPostfix)),
-                    finalizer: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(TryCastShotFinalizer)));
+                    finalizer: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(TryCastShotFinalizer)),
+                    transpiler: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(ShieldEligibilityTranspiler)));
             }
             else
             {
@@ -95,7 +97,6 @@ namespace MSC.Melee
 
             // Native CE dodge/parry eligibility and actual successful dodge branch.
             PatchDefense(harmony, ceMeleeVerb, "GetDodgeChance", nameof(DodgeChancePostfix));
-            PatchDefense(harmony, ceMeleeVerb, "CanDoParry", nameof(ParryAllowedPostfix));
             PatchDefense(harmony, ceMeleeVerb, "SoundDodge", nameof(DodgeExecutedPostfix));
 
             // Cooldown and damage stat lookups may occur outside TryCastShot.
@@ -209,8 +210,37 @@ namespace MSC.Melee
 
         public static void DodgeChancePostfix(Pawn __0, ref float __result)
         { if (!CombatStamina.CanAttack(__0)) __result = 0f; }
-        public static void ParryAllowedPostfix(Pawn __0, ref bool __result)
-        { if (!CombatStamina.CanAttack(__0)) __result = false; }
+        // CE selects a shield inside its native parry branch. Suppress only that
+        // selection below N, retaining CE's weapon/unarmed parry and its tracker.
+        public static IEnumerable<CodeInstruction> ShieldEligibilityTranspiler(IEnumerable<CodeInstruction> instructions)
+        {
+            var code = new List<CodeInstruction>(instructions);
+            int match = -1;
+            if (ceShieldType != null)
+            {
+                for (int i = 0; i < code.Count; i++)
+                {
+                    if (code[i].opcode != OpCodes.Isinst || !Equals(code[i].operand, ceShieldType)) continue;
+                    if (match >= 0)
+                    {
+                        Log.Warning("[MSC] CE shield selection is ambiguous; using DoParry fallback.");
+                        return code;
+                    }
+                    match = i;
+                }
+            }
+            if (match < 0)
+            {
+                Log.Warning("[MSC] CE shield selection not found; using DoParry fallback.");
+                return code;
+            }
+            code.Insert(match + 1, new CodeInstruction(OpCodes.Call,
+                AccessTools.Method(typeof(MeleeHarmonyPatches), nameof(FilterShield))));
+            return code;
+        }
+
+        public static Apparel FilterShield(Apparel shield)
+            => shield != null && !CombatStamina.CanAttack(shield.Wearer) ? null : shield;
         public static void StatVerbPrefix(Verb __0, Pawn __1, out Verb __state)
         {
             __state = statAttackVerb;
@@ -309,7 +339,7 @@ namespace MSC.Melee
             return __exception;
         }
 
-        public static void DoParryPrefix(Verb __instance, Pawn defender, Thing parryThing, ref bool isRiposte, out RiposteState __state)
+        public static void DoParryPrefix(Verb __instance, Pawn defender, ref Thing parryThing, ref bool isRiposte, out RiposteState __state)
         {
             __state = new RiposteState
             {
@@ -319,8 +349,16 @@ namespace MSC.Melee
             riposteReward = 0f;
             if (defender == null) return;
             bool shield = parryThing != null && ceShieldType?.IsInstanceOfType(parryThing) == true;
-            __state.defenseCost = MeleeGameComponent.QuoteDefense(defender, shield ? "Block" : "Parry");
-            // A riposte is a separate stamina-consuming action after the native parry.
+            if (shield && !CombatStamina.CanAttack(defender))
+            {
+                // Fallback for a changed CE selection method or another CE-derived caller.
+                // This is CE's own non-shield parry object selection, not a new defense roll.
+                parryThing = (Thing)defender.equipment?.Primary ?? defender;
+                shield = false;
+            }
+            // Weapon/unarmed parry is always free. Only shield blocking spends stamina.
+            __state.defenseCost = shield ? MeleeGameComponent.QuoteDefense(defender, "Block") : 0f;
+            // A riposte is a separate stamina-consuming action after the native defense.
             if (isRiposte && CombatStamina.Eligible(defender) &&
                 !StaminaMath.CanRiposteAfterDefense(CombatStamina.Read(defender), __state.defenseCost, CombatStamina.AttackMinimum))
                 isRiposte = false;

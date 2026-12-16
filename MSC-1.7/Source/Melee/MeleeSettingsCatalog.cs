@@ -29,7 +29,6 @@ namespace MSC.Melee
             Add("Unlocks", "Unlock.Master", "Master unlock: Melee level", 18f, 1f, 20f, 1f);
 
             Add("Combat stamina", "Fatigue.DodgeBase", "Stamina cost per successful dodge", 1f, 0.1f, 100f, 0.1f);
-            Add("Combat stamina", "Fatigue.ParryBase", "Stamina cost per successful parry", 1f, 0.1f, 100f, 0.1f);
             Add("Combat stamina", "Fatigue.BlockBase", "Stamina cost per successful shield block", 1f, 0.1f, 100f, 0.1f);
             Add("Combat stamina", "Fatigue.RiposteBase", "Base stamina cost per executed riposte", 2f, 0.1f, 100f, 0.1f);
             Add("Combat stamina", "Fatigue.MeleeAttackBase", "Stamina cost per initiated melee attack", 2f, 0.1f, 100f, 0.1f);
