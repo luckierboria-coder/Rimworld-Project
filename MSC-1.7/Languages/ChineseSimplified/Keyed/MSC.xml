@@ -188,7 +188,7 @@
   <MSC_Err_RangeState>远程架势状态不可用。</MSC_Err_RangeState>
   <MSC_UI_LowStamina>MSC：低战斗耐力</MSC_UI_LowStamina>
   <MSC_Num_Fatigue_DodgeBase>成功闪避基础耐力消耗</MSC_Num_Fatigue_DodgeBase>
-  <MSC_Num_Fatigue_ParryBase>成功格挡／招架基础耐力消耗</MSC_Num_Fatigue_ParryBase>
+  <MSC_Num_Fatigue_ParryBase>成功招架基础耐力消耗</MSC_Num_Fatigue_ParryBase>
   <MSC_Num_AI_ReserveFraction>NPC 保留耐力比例</MSC_Num_AI_ReserveFraction>
   <MSC_Num_AI_ResumeGapFraction>NPC 恢复架势耐力滞回比例</MSC_Num_AI_ResumeGapFraction>
   <MSC_Num_AI_SnapshotStep>动态战况变化精度</MSC_Num_AI_SnapshotStep>
@@ -204,4 +204,6 @@
   <MSC_Num_AI_Range_UnknownDistanceFraction>未知目标距离比例</MSC_Num_AI_Range_UnknownDistanceFraction>
   <MSC_Num_AI_Range_MobilityWeaponMix>机动性武器与护甲质量权重</MSC_Num_AI_Range_MobilityWeaponMix>
   <MSC_Num_AI_Range_MasterThreatFactor>远程大师威胁敏感度</MSC_Num_AI_Range_MasterThreatFactor>
+  <MSC_Num_Fatigue_BlockBase>成功盾牌格挡基础耐力消耗</MSC_Num_Fatigue_BlockBase>
+  <MSC_Num_Fatigue_RiposteBase>反击基础耐力消耗</MSC_Num_Fatigue_RiposteBase>
 </LanguageData>

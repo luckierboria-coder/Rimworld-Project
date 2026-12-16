@@ -109,7 +109,15 @@ namespace MSC.Core
                 Widgets.Label(new Rect(row.x, row.y, labelWidth, row.height), "MSC_UI_Stamina".Translate());
                 Text.Anchor = TextAnchor.MiddleRight;
                 float fraction = Mathf.Clamp01(CombatStamina.Read(__1) / CombatStamina.Maximum);
-                GUI.color = nativeEfficiencyColor?.Invoke(fraction) ?? Color.white;
+                // If an installed health UI mod alters the native API, disable the
+                // optional palette once rather than throw during every redraw.
+                try { GUI.color = nativeEfficiencyColor?.Invoke(fraction) ?? Color.white; }
+                catch (Exception e)
+                {
+                    nativeEfficiencyColor = null;
+                    GUI.color = Color.white;
+                    Log.Warning("[MSC] Native health color disabled: " + e.Message);
+                }
                 Widgets.Label(new Rect(row.x + labelWidth, row.y, row.width - labelWidth - 4f, row.height),
                     fraction.ToStringPercent());
                 __result += RowHeight + 4f;

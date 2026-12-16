@@ -188,7 +188,7 @@
   <MSC_Err_RangeState>Ranged stance state is unavailable.</MSC_Err_RangeState>
   <MSC_UI_LowStamina>MSC: Low combat stamina</MSC_UI_LowStamina>
   <MSC_Num_Fatigue_DodgeBase>Stamina cost per successful dodge</MSC_Num_Fatigue_DodgeBase>
-  <MSC_Num_Fatigue_ParryBase>Stamina cost per successful parry or block</MSC_Num_Fatigue_ParryBase>
+  <MSC_Num_Fatigue_ParryBase>Stamina cost per successful parry</MSC_Num_Fatigue_ParryBase>
   <MSC_Num_AI_ReserveFraction>NPC stamina reserve fraction</MSC_Num_AI_ReserveFraction>
   <MSC_Num_AI_ResumeGapFraction>NPC stance resume hysteresis fraction</MSC_Num_AI_ResumeGapFraction>
   <MSC_Num_AI_SnapshotStep>Dynamic evaluation change step</MSC_Num_AI_SnapshotStep>
@@ -204,4 +204,6 @@
   <MSC_Num_AI_Range_UnknownDistanceFraction>Unknown target distance fraction</MSC_Num_AI_Range_UnknownDistanceFraction>
   <MSC_Num_AI_Range_MobilityWeaponMix>Mobility weapon vs armor mass mix</MSC_Num_AI_Range_MobilityWeaponMix>
   <MSC_Num_AI_Range_MasterThreatFactor>Ranged master threat sensitivity</MSC_Num_AI_Range_MasterThreatFactor>
+  <MSC_Num_Fatigue_BlockBase>Stamina cost per successful shield block</MSC_Num_Fatigue_BlockBase>
+  <MSC_Num_Fatigue_RiposteBase>Base stamina cost per executed riposte</MSC_Num_Fatigue_RiposteBase>
 </LanguageData>

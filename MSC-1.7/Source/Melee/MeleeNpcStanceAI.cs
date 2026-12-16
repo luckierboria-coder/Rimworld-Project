@@ -12,6 +12,8 @@ namespace MSC.Melee
     {
         private static StatDef ceArmor;
         private static bool armorResolved;
+        private static int cachedRevision = -1, cachedInterval = 30;
+        private static float cachedSnapshotStep = 0.025f;
         private struct CombatSnapshot
         {
             public float threat;
@@ -34,7 +36,13 @@ namespace MSC.Melee
                 return;
 
             int tick = Find.TickManager.TicksGame;
-            int interval = Mathf.Max(1, Mathf.RoundToInt(Setting("AI.EvaluationIntervalTicks", 30f)));
+            if (cachedRevision != MeleeSettings.Revision)
+            {
+                cachedRevision = MeleeSettings.Revision;
+                cachedInterval = Mathf.Max(1, Mathf.RoundToInt(Setting("AI.EvaluationIntervalTicks", 30f)));
+                cachedSnapshotStep = Mathf.Max(0.001f, Setting("AI.SnapshotStep", 0.025f));
+            }
+            int interval = cachedInterval;
             if ((tick + pawn.thingIDNumber) % interval != 0)
                 return;
 
@@ -80,9 +88,7 @@ namespace MSC.Melee
                 return;
             }
             global::MSC.Range.GameComponent_RangedStanceRegistry.Instance?.ClearStance(pawn);
-            state ??= component.GetState(pawn, true);
-            if (state == null || !CombatStamina.CanActivate(pawn))
-                return;
+            if (!CombatStamina.CanActivate(pawn)) return;
 
             Evaluate(component, pawn, state);
         }
@@ -324,8 +330,7 @@ namespace MSC.Melee
         }
         internal static void AddSnapshot(ref HashCode hash, float value)
         {
-            float step = Mathf.Max(0.001f, Setting("AI.SnapshotStep", 0.025f));
-            hash.Add(Mathf.RoundToInt(value / step));
+            hash.Add(Mathf.RoundToInt(value / cachedSnapshotStep));
         }
         internal static bool SnapshotChanged(PawnMeleeState state, int fingerprint)
         {
@@ -341,7 +346,7 @@ namespace MSC.Melee
                 ceArmor = DefDatabase<StatDef>.GetNamedSilentFail("AverageSharpArmor");
                 if (ceArmor == null) Log.Warning("[MSC] CE AverageSharpArmor unavailable; AI armor protection input left neutral.");
             }
-            if (ceArmor == null) return 0f;
+            if (ceArmor == null || pawn.apparel == null) return 0f;
             var state = MeleeGameComponent.Instance?.GetState(pawn);
             int tick = Find.TickManager?.TicksGame ?? -1;
             if (state != null && tick >= 0 && state.armorProtectionTick == tick) return state.armorProtectionCached;

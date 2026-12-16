@@ -77,16 +77,12 @@ namespace MSC.Range
             if (pawn == null || !statesByPawn.TryGetValue(pawn.thingIDNumber, out var state)) return null;
             var def = ResolveActiveDef(state.ActiveStanceDefName);
             if (def == null) return null;
-            if (!CanMaintain(pawn, def)) { ClearStance(pawn); return null; }
+            var melee = global::MSC.Melee.MeleeGameComponent.Instance;
+            if ((melee != null && melee.GetStance(pawn) != global::MSC.Melee.MeleeStance.None) || !CanMaintain(pawn, def))
+            { ClearStance(pawn); return null; }
             return def;
         }
-        public void ValidateActive(Pawn pawn)
-        {
-            if (GetActiveStance(pawn) == null) return;
-            // Old saves can contain two active stances. Keep melee deterministically.
-            if (global::MSC.Melee.MeleeGameComponent.Instance?.GetStance(pawn) != global::MSC.Melee.MeleeStance.None &&
-                global::MSC.Melee.MeleeGameComponent.Instance != null) ClearStance(pawn);
-        }
+        public void ValidateActive(Pawn pawn) { GetActiveStance(pawn); }
         internal float QuoteEvent(Pawn pawn, bool received, float factor)
         {
             var settings = CombatStandsRangedMod.CurrentSettings;

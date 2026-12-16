@@ -14,12 +14,12 @@ namespace MSC.Range
         [ThreadStatic] private static Thing activeExplosion;
         [ThreadStatic] private static int impactMasterId, explodingMasterId;
         private sealed class LaunchCredit { public int pawnId; }
-        private static readonly ConditionalWeakTable<Thing, LaunchCredit> launchCredits = new();
-        private static int MasterId(Thing thing) => thing != null && launchCredits.TryGetValue(thing, out var credit) ? credit.pawnId : 0;
-        private static void Mark(Thing thing, int id)
+        private static readonly ConditionalWeakTable<object, LaunchCredit> launchCredits = new();
+        private static int MasterId(object thing) => thing != null && launchCredits.TryGetValue(thing, out var credit) ? credit.pawnId : 0;
+        private static void Mark(object thing, int id)
         {
             if (thing == null) return;
-            if (id > 0) launchCredits.GetOrCreateValue(thing).pawnId = id;
+            if (id > 0) launchCredits.GetValue(thing, static _ => new LaunchCredit()).pawnId = id;
             else launchCredits.Remove(thing);
         }
         public static void MarkLaunchPrefix(Thing __instance, Thing __0)
@@ -28,18 +28,29 @@ namespace MSC.Range
             if (id == 0 && explodingMasterId > 0 && __0?.thingIDNumber == explodingMasterId) id = explodingMasterId;
             if (id > 0) Mark(__instance, id);
         }
-        public static void CreditExposePostfix(Thing __instance)
+        public static void CreditExposePostfix(object __instance)
         {
             int id = MasterId(__instance);
             Scribe_Values.Look(ref id, "mscLaunchMasterId", 0);
             if (Scribe.mode == LoadSaveMode.LoadingVars) Mark(__instance, id);
         }
-        public static void ProjectileExplosionPrefix(Thing __instance, out int __state)
+        public static void ProjectileExplosionPrefix(object __instance, out int __state)
         { __state = explodingMasterId; explodingMasterId = MasterId(__instance); }
         public static Exception ProjectileExplosionFinalizer(int __state, Exception __exception)
         { explodingMasterId = __state; return __exception; }
+        private static Type travelingShell;
+        private static readonly FieldInfo explosionInstigator = AccessTools.Field(typeof(Explosion), "instigator");
         public static void MarkExplosionPrefix(Thing __instance)
-        { if (explodingMasterId > 0) Mark(__instance, explodingMasterId); }
+        {
+            int id = explodingMasterId > 0 ? explodingMasterId : impactMasterId;
+            if (id > 0 && explosionInstigator?.GetValue(__instance) is Pawn pawn && pawn.thingIDNumber == id)
+                Mark(__instance, id);
+        }
+        public static void MarkWorldShellPostfix(object __result)
+        {
+            int id = explodingMasterId > 0 ? explodingMasterId : currentShot.masterId;
+            if (id > 0 && travelingShell?.IsInstanceOfType(__result) == true) Mark(__result, id);
+        }
         public static void RewardMaster(Pawn pawn, bool killed)
         {
             var settings = CombatStandsRangedMod.CurrentSettings;
@@ -106,6 +117,25 @@ namespace MSC.Range
                     try { harmony.Patch(method, prefix: new HarmonyMethod(typeof(RangeCombatHooks), nameof(MarkLaunchPrefix))); }
                     catch (Exception e) { Log.Warning("[MSC] CE projectile credit hook failed: " + e.Message); }
                 }
+            }
+            // Preserve launch credit through native CE world shell conversion and arrival.
+            travelingShell = AccessTools.TypeByName("CombatExtended.TravelingShell");
+            var maker = AccessTools.TypeByName("RimWorld.Planet.WorldObjectMaker");
+            if (travelingShell != null && maker != null)
+            {
+                foreach (var method in AccessTools.GetDeclaredMethods(maker))
+                {
+                    if (method.Name != "MakeWorldObject" || !method.IsStatic || method.ReturnType == typeof(void)) continue;
+                    try { harmony.Patch(method, postfix: new HarmonyMethod(typeof(RangeCombatHooks), nameof(MarkWorldShellPostfix))); }
+                    catch (Exception e) { Log.Warning("[MSC] World shell credit hook failed: " + e.Message); }
+                }
+                Patch(harmony, "CombatExtended.ProjectileCE", "CreateShellWorldObject", Type.EmptyTypes,
+                    nameof(ProjectileExplosionPrefix), null, nameof(ProjectileExplosionFinalizer));
+                Patch(harmony, "CombatExtended.TravelingShell", "LaunchProjectile",
+                    new[] { typeof(IntVec3), typeof(LocalTargetInfo), typeof(Map) }, nameof(ProjectileExplosionPrefix), null, nameof(ProjectileExplosionFinalizer));
+                Patch(harmony, "CombatExtended.TravelingRaycast", "LaunchProjectile",
+                    new[] { typeof(IntVec3), typeof(LocalTargetInfo), typeof(Map) }, nameof(ProjectileExplosionPrefix), null, nameof(ProjectileExplosionFinalizer));
+                Patch(harmony, "CombatExtended.TravelingShell", "ExposeData", Type.EmptyTypes, null, nameof(CreditExposePostfix), null);
             }
             Patch(harmony, "CombatExtended.ProjectileCE", "ExposeData", Type.EmptyTypes, null, nameof(CreditExposePostfix), null);
             Patch(harmony, "CombatExtended.ProjectileCE", "Impact", new[] { typeof(Thing) }, nameof(ProjectileExplosionPrefix), null, nameof(ProjectileExplosionFinalizer));
@@ -205,7 +235,7 @@ namespace MSC.Range
 
         public static float QuoteProjectileHit(Pawn pawn, DamageInfo info)
         {
-            if (impactCharged || pawn != impactTarget || !CombatStamina.Eligible(pawn) || info.Amount <= 0f) return 0f;
+            if (activeExplosion != null || impactCharged || pawn != impactTarget || !CombatStamina.Eligible(pawn) || info.Amount <= 0f) return 0f;
             impactCharged = true;
             return GameComponent_RangedStanceRegistry.Instance?.QuoteEvent(pawn, true, WeaponStaminaCost.Hit(info, true, impactDef)) ?? 0f;
         }

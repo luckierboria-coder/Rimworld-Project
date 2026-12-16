@@ -50,7 +50,7 @@ namespace MSC.Melee
             public Pawn previousCaster;
             public bool previousWasMaster;
             public Pawn caster;
-            public bool validAttempt;
+            public bool validAttempt, entered, executed;
             public Verb previousVerb;
             public Pawn previousDodger;
             public float previousDodgeCost, previousReward, cost;
@@ -82,7 +82,8 @@ namespace MSC.Melee
             if (tryCastShot != null)
             {
                 harmony.Patch(tryCastShot,
-                    prefix: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(TryCastShotPrefix)),
+                    prefix: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(TryCastShotPrefix)) { priority = Priority.Last },
+                    postfix: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(TryCastShotPostfix)),
                     finalizer: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(TryCastShotFinalizer)));
             }
             else
@@ -211,6 +212,7 @@ namespace MSC.Melee
                 previousReward = attackReward, caster = caster
             };
             if (!CombatStamina.CanAttack(caster)) { __result = false; return false; }
+            __state.entered = true;
             activeTryCastCaster = caster;
             activeAttackVerb = __instance;
             activeTryCastWasMaster = caster != null && MeleeGameComponent.Instance?.GetStance(caster) == MeleeStance.Master;
@@ -221,13 +223,17 @@ namespace MSC.Melee
             return true;
         }
 
+        public static void TryCastShotPostfix(bool __runOriginal, ref TryCastState __state)
+        { __state.executed = __runOriginal; }
+
         public static Exception TryCastShotFinalizer(TryCastState __state, Exception __exception)
         {
+            if (!__state.entered) return __exception;
             var defender = dodger; float defenseCost = dodgeCost, reward = attackReward;
             activeTryCastCaster = __state.previousCaster; activeTryCastWasMaster = __state.previousWasMaster;
             activeAttackVerb = __state.previousVerb; dodger = __state.previousDodger;
             dodgeCost = __state.previousDodgeCost; attackReward = __state.previousReward;
-            if (__exception == null && __state.validAttempt)
+            if (__exception == null && __state.validAttempt && __state.executed)
             {
                 CombatStamina.Spend(__state.caster, __state.cost);
                 CombatStamina.Spend(defender, defenseCost);
@@ -245,7 +251,7 @@ namespace MSC.Melee
             {
                 activeRiposteVerb = __instance;
                 __state.chargedActor = attacker;
-                __state.cost = MeleeGameComponent.QuoteAttack(attacker, WeaponStaminaCost.MeleeAttack(__instance));
+                __state.cost = MeleeGameComponent.QuoteDefense(attacker, "Riposte", WeaponStaminaCost.MeleeAttack(__instance));
             }
         }
 
@@ -287,16 +293,20 @@ namespace MSC.Melee
             };
             riposteReward = 0f;
             if (defender == null) return;
-            __state.defenseCost = MeleeGameComponent.QuoteDefense(defender, "Parry");
-            if (isRiposte && !CombatStamina.CanAttack(defender)) isRiposte = false;
+            bool shield = parryThing != null && ceShieldType?.IsInstanceOfType(parryThing) == true;
+            __state.defenseCost = MeleeGameComponent.QuoteDefense(defender, shield ? "Block" : "Parry");
+            // A riposte is a separate stamina-consuming action after the native parry.
+            if (isRiposte && CombatStamina.Eligible(defender) &&
+                !StaminaMath.CanAttack(CombatStamina.Read(defender) - __state.defenseCost, CombatStamina.AttackMinimum))
+                isRiposte = false;
             if (!isRiposte) return;
             activeRiposter = defender;
             activeRiposterWasMaster = MeleeGameComponent.Instance?.GetStance(defender) == MeleeStance.Master;
-            if (parryThing != null && ceShieldType?.IsInstanceOfType(parryThing) == true)
+            if (shield)
             {
                 __state.shieldScope = true;
                 __state.hitScope = EnterHit(__instance?.CasterPawn, defender);
-                __state.shieldCost = MeleeGameComponent.QuoteAttack(defender, WeaponStaminaCost.ShieldAttack(parryThing));
+                __state.shieldCost = MeleeGameComponent.QuoteDefense(defender, "Riposte", WeaponStaminaCost.ShieldAttack(parryThing));
             }
         }
 
@@ -388,6 +398,7 @@ namespace MSC.Melee
 
         public static void PawnTickPostfix(Pawn __instance)
         {
+            if (__instance?.RaceProps?.Humanlike != true) return;
             global::MSC.Range.GameComponent_RangedStanceRegistry.Instance?.ValidateActive(__instance);
             MeleeNpcStanceAI.OnPawnTick(__instance);
         }
