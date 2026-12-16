@@ -12,13 +12,16 @@ namespace MSC.Range
 
         public GameComponent_RangedStanceRegistry(Game game) {}
 
+        private static Game cachedGame;
+        private static GameComponent_RangedStanceRegistry cachedComponent;
         public static GameComponent_RangedStanceRegistry Instance
         {
             get
             {
-                return Current.Game == null
-                    ? null
-                    : Current.Game.GetComponent<GameComponent_RangedStanceRegistry>();
+                var game = Current.Game;
+                if (game != cachedGame || cachedComponent == null)
+                { cachedGame = game; cachedComponent = game?.GetComponent<GameComponent_RangedStanceRegistry>(); }
+                return cachedComponent;
             }
         }
 

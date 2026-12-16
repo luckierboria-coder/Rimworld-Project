@@ -40,3 +40,5 @@ English: Added five approved ranged stance Defs, configurable unlocks/effects, C
 ## 2026-12-16 — N/M、永久解锁、RimHUD、轻量化
 上一阶段 NPC AI 提交 29205c9 的 CI 49688712546 成功。按最新用户需求增加独立 N/M（10/30）及减速倍率（0.5）；复用 CE/原版 Verb 入口阻断攻击，近战反击单独门控。共十种姿态永久技能解锁位，技能变动/SpawnSetup/查询事件记录。熟练度经验、初始专精、属性/UI/AI收益停用，源码与记录框架保留；移除训练器/奖励设置。可选 RimHUD API v1 小部件及条件加载 Def；复用耐力记录对象。新 CI、实机 RimHUD、特殊攻击及 CE+MO 高负载性能仍待验证。详细限制见 docs/STAMINA-UNLOCK-PERFORMANCE.md。
 Prior NPC AI CI 49688712546 passed at 29205c9. Added independent N/M exhaustion gates and configurable slowdown; permanent skill unlock masks; dormant mastery framework, trainer/reward cancellation; optional RimHUD API v1 widget and conditional Def; reuses stamina records. New CI, runtime RimHUD, special attacks and CE+MO performance still need validation. See latest amendment.
+
+- 性能补充：N/M 与熟练度停用的中间提交 f3109dd04fa13d5dbac1d59a5d8b8c96e2e04136 CI 49692880766 成功。新增原版攻击 Verb 选择门控、一次性发现已加载武器的自定义 Verb 覆盖、GameComponent 实例缓存，避免高频重复查找。最终提交 CI 未确认，真实游戏测试仍待完成。

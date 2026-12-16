@@ -25,7 +25,7 @@ jobs:
           [xml]$about = Get-Content -Raw 'MSC-1.7/About/About.xml'
           if ($about.ModMetaData.packageId -ne 'allen.msc') { throw 'Unexpected package ID' }
           if (@(Get-ChildItem MSC-1.7 -Recurse -Filter About.xml).Count -ne 1) { throw 'Expected one About.xml' }
-          Get-ChildItem MSC-1.7/Defs -Recurse -Filter *.xml | ForEach-Object { [xml](Get-Content -Raw $_.FullName) | Out-Null }
+          Get-ChildItem MSC-1.7 -Recurse -Filter *.xml | ForEach-Object { [xml](Get-Content -Raw $_.FullName) | Out-Null }
       - name: Build MSC
         shell: pwsh
         run: |

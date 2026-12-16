@@ -37,11 +37,31 @@ namespace MSC.Core
         public static float AttackMinimum => Mathf.Clamp(CoreMod.Settings?.attackMinimum ?? 10f, ThresholdGap, Maximum - ThresholdGap);
         public static float SlowThreshold => Mathf.Clamp(CoreMod.Settings?.slowThreshold ?? 30f, AttackMinimum + ThresholdGap, Maximum);
         public static float LowMovementFactor => Mathf.Clamp(CoreMod.Settings?.lowMovementFactor ?? 0.5f, 0.05f, 1f);
-        public static bool CanAttack(Pawn pawn) => !Eligible(pawn) || Pool == null || Read(pawn) >= AttackMinimum;
+        public static bool CanAttack(Pawn pawn)
+        {
+            if (!Eligible(pawn)) return true;
+            var pool = Pool;
+            return pool == null || pool.Read(pawn) >= AttackMinimum;
+        }
         public static float MovementFactor(Pawn pawn)
-            => Eligible(pawn) && Pool != null && Read(pawn) < SlowThreshold ? LowMovementFactor : 1f;
+        {
+            if (!Eligible(pawn)) return 1f;
+            var pool = Pool;
+            return pool != null && pool.Read(pawn) < SlowThreshold ? LowMovementFactor : 1f;
+        }
         public static event Action<Pawn> Depleted;
-        private static StaminaGameComponent Pool => Current.Game?.GetComponent<StaminaGameComponent>();
+        private static Game cachedGame;
+        private static StaminaGameComponent cachedPool;
+        private static StaminaGameComponent Pool
+        {
+            get
+            {
+                Game game = Current.Game;
+                if (game != cachedGame || cachedPool == null)
+                { cachedGame = game; cachedPool = game?.GetComponent<StaminaGameComponent>(); }
+                return cachedPool;
+            }
+        }
         public static float Read(Pawn pawn) => Pool?.Read(pawn) ?? 0f;
         public static bool CanActivate(Pawn pawn)
         {

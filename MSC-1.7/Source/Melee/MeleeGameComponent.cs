@@ -13,7 +13,18 @@ namespace MSC.Melee
         private List<PawnMeleeState> activeStates = new List<PawnMeleeState>();
         private HashSet<int> activePawnIds = new HashSet<int>();
 
-        public static MeleeGameComponent Instance => Current.Game?.GetComponent<MeleeGameComponent>();
+        private static Game cachedGame;
+        private static MeleeGameComponent cachedComponent;
+        public static MeleeGameComponent Instance
+        {
+            get
+            {
+                var game = Current.Game;
+                if (game != cachedGame || cachedComponent == null)
+                { cachedGame = game; cachedComponent = game?.GetComponent<MeleeGameComponent>(); }
+                return cachedComponent;
+            }
+        }
 
         public MeleeGameComponent(Game game) { }
 
