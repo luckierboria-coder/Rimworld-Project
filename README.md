@@ -8,6 +8,9 @@
 
 ## Mod / 项目
 
+- [MSC: Melee](./MSC-Melee-1.7/) — MSC 统一近战/远程体系中的近战模块；RimWorld 1.7 + CE，姿态、疲劳和武器熟练度已通过 CI 编译。
+
+
 - [Mrd Bedless Lovin — RimWorld 1.5 Backport](./Mrd-Bedless-Lovin-1.5-Backport/) — RimWorld 1.5 回移植，含英文/简中本地化、源码和本地构建脚本。
 - [PUAH 1.5 Queue Hotfix V5.1](./PUAH-1.5-Queue-Hotfix/) — RimWorld 1.5 的 Pick Up And Haul 队列修复/预约保护，含归档源码、构建脚本和已编译 DLL。
 - [RimMT](./RimMT/) — RimWorld 1.5 兼容性优先的多线程/性能项目。main 包含 V0.4.6 开发状态源码快照；活动开发仍在 feature/rimmt-v0.4-path-job-burst / PR #2。
@@ -29,6 +32,9 @@ Personal RimWorld game project.
 **Game project index: [GAME-PROJECTS.md](GAME-PROJECTS.md)** — existing RimWorld projects and cross-repository Starfield navigation. Existing paths/builds remain; physical migration has not occurred. General software: [General-Projects](https://github.com/luckierboria-coder/General-Projects).
 
 ## Mods / Projects
+
+- [MSC: Melee](./MSC-Melee-1.7/) — Melee module in the unified MSC combat system; RimWorld 1.7 + CE, M0 frozen, stance/fatigue core implementation in progress.
+
 
 - [Mrd Bedless Lovin — RimWorld 1.5 Backport](./Mrd-Bedless-Lovin-1.5-Backport/) — RimWorld 1.5 backport with English / Simplified Chinese localization, source code and local build script.
 - [PUAH 1.5 Queue Hotfix V5.1](./PUAH-1.5-Queue-Hotfix/) — Pick Up And Haul queue repair / reservation guard for RimWorld 1.5, with archived source, build scripts and compiled DLL.

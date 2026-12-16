@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModMetaData>
+  <name>MSC: Melee</name>
+  <author>Allen</author>
+  <packageId>allen.msc.melee</packageId>
+  <supportedVersions>
+    <li>1.7</li>
+  </supportedVersions>
+  <modVersion>0.1.0-alpha</modVersion>
+  <description>
+    MSC unified combat system — melee module. Five melee stances, shared combat stamina, dynamic NPC stance AI, and independent melee weapon mastery. Designed to coexist with MSC: Range as a sibling module. Prioritizes Combat Extended and Medieval Overhaul compatibility.
+  </description>
+  <modDependencies>
+    <li><packageId>allen.msc.core</packageId><displayName>MSC: Core</displayName></li>
+    <li>
+      <packageId>brrainz.harmony</packageId>
+      <displayName>Harmony</displayName>
+      <downloadUrl>https://github.com/pardeike/HarmonyRimWorld/releases/latest</downloadUrl>
+    </li>
+    <li>
+      <packageId>CETeam.CombatExtended</packageId>
+      <displayName>Combat Extended</displayName>
+      <downloadUrl>https://github.com/CombatExtended-Continued/CombatExtended</downloadUrl>
+    </li>
+  </modDependencies>
+  <loadAfter>
+    <li>DankPyon.Medieval.Overhaul</li>
+    <li>CETeam.CombatExtended</li>
+  </loadAfter>
+</ModMetaData>

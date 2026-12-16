@@ -1,0 +1,200 @@
+using System.Collections.Generic;
+using UnityEngine;
+using Verse;
+using RimWorld;
+using MSC.Core;
+
+namespace MSC.Melee
+{
+    public sealed class MeleeGameComponent : GameComponent
+    {
+        private List<PawnMeleeState> pawnStates = new List<PawnMeleeState>();
+        private Dictionary<int, PawnMeleeState> statesByPawnId = new Dictionary<int, PawnMeleeState>();
+        private List<PawnMeleeState> activeStates = new List<PawnMeleeState>();
+        private HashSet<int> activePawnIds = new HashSet<int>();
+
+        public static MeleeGameComponent Instance => Current.Game?.GetComponent<MeleeGameComponent>();
+
+        public MeleeGameComponent(Game game) { }
+
+        public PawnMeleeState GetState(Pawn pawn, bool createIfMissing = false)
+        {
+            if (pawn == null || pawn.RaceProps == null || !pawn.RaceProps.Humanlike) return null;
+            int id = pawn.thingIDNumber;
+            if (statesByPawnId.TryGetValue(id, out PawnMeleeState existing)) return existing;
+            if (!createIfMissing) return null;
+            PawnMeleeState created = new PawnMeleeState(pawn);
+            pawnStates.Add(created);
+            statesByPawnId[id] = created;
+            return created;
+        }
+
+        public void NotifyStateChanged(PawnMeleeState state)
+        {
+            if (state?.pawn == null) return;
+            int id = state.pawn.thingIDNumber;
+            bool needsTick = state.stance != MeleeStance.None;
+            if (needsTick)
+            {
+                if (activePawnIds.Add(id)) activeStates.Add(state);
+            }
+            else if (activePawnIds.Remove(id))
+            {
+                for (int i = activeStates.Count - 1; i >= 0; i--)
+                    if (activeStates[i] == state) { activeStates.RemoveAt(i); break; }
+            }
+        }
+
+        public void ForgetPawn(Pawn pawn)
+        {
+            if (pawn == null) return;
+            int id = pawn.thingIDNumber;
+            if (!statesByPawnId.TryGetValue(id, out PawnMeleeState state)) return;
+
+            statesByPawnId.Remove(id);
+            pawnStates.Remove(state);
+            if (activePawnIds.Remove(id))
+            {
+                for (int i = activeStates.Count - 1; i >= 0; i--)
+                    if (activeStates[i] == state) { activeStates.RemoveAt(i); break; }
+            }
+        }
+
+        public void ClearDepletedStance(Pawn pawn)
+        {
+            PawnMeleeState state = GetState(pawn);
+            if (state == null || state.stance == MeleeStance.None) return;
+            state.stance = MeleeStance.None;
+            NotifyStateChanged(state);
+        }
+
+        public MeleeStance GetStance(Pawn pawn) => GetState(pawn)?.stance ?? MeleeStance.None;
+
+        public float GetRiposteDamageFactor(Pawn pawn)
+        {
+            MeleeStance stance = GetStance(pawn);
+            float fit = MeleeWeaponMastery.GetWeaponFitCoefficient(pawn, stance);
+            if (stance == MeleeStance.Counter)
+                return 1f + (Setting("Stance.Counter.RiposteDamageFactor", 1.15f) - 1f) * fit;
+            if (stance == MeleeStance.Skirmish)
+                return 1f + (Setting("Stance.Skirmish.CounterFactor", 0.80f) - 1f) * fit;
+            return 1f;
+        }
+
+        public void GrantPermanentUnlock(Pawn pawn, MeleeStance stance)
+        {
+            GetState(pawn, true)?.GrantPermanentUnlock(stance);
+        }
+
+        public void AddAttackFatigue(Pawn pawn) => AddEventFatigue(pawn, "Fatigue.MeleeAttackBase");
+        public void AddReceivedHitFatigue(Pawn pawn) => AddEventFatigue(pawn, "Fatigue.ReceivedMeleeHitBase");
+
+        public void RecoverMasterEventFatigue(Pawn pawn, bool killEvent)
+        {
+            PawnMeleeState state = GetState(pawn);
+            if (state == null) return;
+            string key = killEvent ? "Fatigue.Master.KillRecoveryPercent" : "Fatigue.Master.DownedRecoveryPercent";
+            CombatStamina.Restore(pawn, CombatStamina.Maximum * Setting(key, 10f) / 100f);
+        }
+
+        private void AddEventFatigue(Pawn pawn, string baseKey)
+        {
+            PawnMeleeState state = GetState(pawn);
+            if (state == null || state.stance == MeleeStance.None) return;
+            float amount = Setting(baseKey, 1f) * Setting("Fatigue.Multiplier." + state.stance, 1f);
+            CombatStamina.Spend(pawn, amount);
+            if (CannotMaintainStance(pawn)) state.stance = MeleeStance.None;
+            NotifyStateChanged(state);
+        }
+
+        public override void GameComponentTick()
+        {
+            base.GameComponentTick();
+            if (activeStates == null || activeStates.Count == 0) return;
+            for (int i = activeStates.Count - 1; i >= 0; i--)
+            {
+                PawnMeleeState state = activeStates[i];
+                if (state == null || state.pawn == null || state.pawn.Destroyed)
+                {
+                    RemoveState(state, i);
+                    continue;
+                }
+                Pawn pawn = state.pawn;
+                if (pawn.Dead)
+                {
+                    state.stance = MeleeStance.None;
+                    RemoveActiveAt(i);
+                    continue;
+                }
+                if (state.stance != MeleeStance.None &&
+                    (CannotMaintainStance(pawn) ||
+                     !MeleeStanceController.IsUnlocked(pawn, state.stance) ||
+                     (pawn.Faction != Faction.OfPlayer && !MeleeNpcStanceAI.IsInCombat(pawn))))
+                    state.stance = MeleeStance.None;
+                if (state.stance == MeleeStance.None) RemoveActiveAt(i);
+            }
+        }
+
+        public override void ExposeData()
+        {
+            base.ExposeData();
+            Scribe_Collections.Look(ref pawnStates, "mscMeleePawnStates", LookMode.Deep);
+            if (Scribe.mode == LoadSaveMode.PostLoadInit) RebuildIndex();
+        }
+
+        private void RebuildIndex()
+        {
+            pawnStates ??= new List<PawnMeleeState>();
+            statesByPawnId ??= new Dictionary<int, PawnMeleeState>();
+            activeStates ??= new List<PawnMeleeState>();
+            activePawnIds ??= new HashSet<int>();
+            statesByPawnId.Clear();
+            activeStates.Clear();
+            activePawnIds.Clear();
+            for (int i = pawnStates.Count - 1; i >= 0; i--)
+            {
+                PawnMeleeState state = pawnStates[i];
+                if (state == null || state.pawn == null || state.pawn.Destroyed ||
+                    state.pawn.RaceProps == null || !state.pawn.RaceProps.Humanlike)
+                {
+                    pawnStates.RemoveAt(i);
+                    continue;
+                }
+                statesByPawnId[state.pawn.thingIDNumber] = state;
+                if (state.stance != MeleeStance.None)
+                {
+                    activeStates.Add(state);
+                    activePawnIds.Add(state.pawn.thingIDNumber);
+                }
+            }
+        }
+
+        private void RemoveActiveAt(int index)
+        {
+            PawnMeleeState state = activeStates[index];
+            if (state?.pawn != null) activePawnIds.Remove(state.pawn.thingIDNumber);
+            activeStates.RemoveAt(index);
+        }
+
+        private void RemoveState(PawnMeleeState state, int activeIndex)
+        {
+            if (state?.pawn != null) statesByPawnId.Remove(state.pawn.thingIDNumber);
+            RemoveActiveAt(activeIndex);
+            pawnStates.Remove(state);
+        }
+
+        private static bool CannotMaintainStance(Pawn pawn)
+        {
+            if (pawn == null || pawn.Dead || pawn.Downed || pawn.health == null || pawn.health.capacities == null)
+                return true;
+            if (pawn.health.capacities.GetLevel(PawnCapacityDefOf.Consciousness) < PawnCapacityDefOf.Consciousness.minForCapable)
+                return true;
+            return pawn.Faction == Faction.OfPlayer && !pawn.Drafted;
+        }
+
+        private static float Setting(string key, float fallback)
+        {
+            return MeleeMod.Settings == null ? fallback : MeleeMod.Settings.GetValue(key);
+        }
+    }
+}
