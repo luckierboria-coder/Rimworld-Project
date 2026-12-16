@@ -11,7 +11,7 @@ namespace MSC.Core
     {
         // Deliberately session/game-local. Preparing is irreversible in this
         // running game; reopening a pre-cleanup backup restores original data.
-        private static WeakReference<Game> preparedGame;
+        private static System.WeakReference<Game> preparedGame;
         private static bool failed;
         internal static bool Prepared => preparedGame != null && preparedGame.TryGetTarget(out var game) && game == Current.Game;
         internal static bool Failed => Prepared && failed;
@@ -24,7 +24,7 @@ namespace MSC.Core
             {
                 // Capture and purge all vanilla known pawn locations. The save
                 // filter independently excludes markers in mod-owned containers.
-                preparedGame = new WeakReference<Game>(game);
+                preparedGame = new System.WeakReference<Game>(game);
                 failed = false;
                 StanceHealthMarker.ClearPending();
                 foreach (var pawn in new System.Collections.Generic.List<Pawn>(PawnsFinder.All_AliveOrDead)) StanceHealthMarker.Remove(pawn);
