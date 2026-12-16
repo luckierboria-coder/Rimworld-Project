@@ -61,4 +61,9 @@ Near(StaminaMath.RecoverSegmented(20f, 0, 60, 60, 1f, 0.5f, 0.25f, true, 100f), 
 Near(StaminaMath.RecoverSegmented(20f, 0, 120, 60, 1f, 0.5f, 0.25f, true, 100f), 21.25f, "combat expires mid lazy interval");
 float beforeSwitch = StaminaMath.RecoverSegmented(20f, 0, 60, 120, 1f, 0.5f, 0.25f, true, 100f);
 Near(StaminaMath.RecoverSegmented(beforeSwitch, 60, 120, 120, 1f, 0.5f, 0.25f, false, 100f), 20.75f, "stance switch settles old rate before new rate");
+Near(StaminaMath.RiposteChance(0.2f, 0.1f, 1f, true), 0.3f, "Counter changes riposte only");
+Near(StaminaMath.RiposteChance(0.2f, -0.1f, 1f, true), 0.1f, "Skirmish reduces riposte");
+Near(StaminaMath.RiposteChance(0.2f, 0.5f, 1f, false), 0f, "exhaustion denies riposte");
+Near(StaminaMath.RiposteChance(0.9f, 0.5f, 1f, true), 1f, "riposte capped at unity");
+Near(StaminaMath.RiposteChance(0.1f, -0.5f, 1f, true), 0f, "riposte bounded at zero");
 Console.WriteLine($"MSC policy checks passed: {passed}");

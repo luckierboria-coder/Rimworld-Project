@@ -92,7 +92,7 @@ namespace MSC.Melee
                     prefix: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(TryCastShotPrefix)) { priority = Priority.Last },
                     postfix: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(TryCastShotPostfix)),
                     finalizer: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(TryCastShotFinalizer)),
-                    transpiler: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(ShieldEligibilityTranspiler)));
+                    transpiler: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(MeleeRollTranspiler)));
             }
             else
             {
@@ -241,6 +241,111 @@ namespace MSC.Melee
             code.Insert(match + 1, new CodeInstruction(OpCodes.Call,
                 AccessTools.Method(typeof(MeleeHarmonyPatches), nameof(FilterShield))));
             return code;
+        }
+
+        // CE computes one deflectChance local, then uses it for two distinct rolls:
+        // first damage deflection, then riposte. Preserve the first roll and patch
+        // only the second. Require a unique verified IL pattern; never guess.
+        public static IEnumerable<CodeInstruction> MeleeRollTranspiler(IEnumerable<CodeInstruction> instructions)
+        {
+            var code = new List<CodeInstruction>(ShieldEligibilityTranspiler(instructions));
+            var chance = AccessTools.Method(typeof(Rand), nameof(Rand.Chance), new[] { typeof(float) });
+            var adjust = AccessTools.Method(typeof(MeleeHarmonyPatches), nameof(AdjustRiposteChance));
+            int lastRoll = -1, match = -1;
+            for (int i = 1; i < code.Count; i++)
+            {
+                if (!code[i].Calls(chance)) continue;
+                if (lastRoll >= 1)
+                {
+                    int local = LocalIndex(code[i - 1], false);
+                    if (local >= 0 && local == LocalIndex(code[lastRoll - 1], false) &&
+                        lastRoll + 1 < code.Count && LocalIndex(code[lastRoll + 1], true) >= 0 &&
+                        i + 1 < code.Count && code[i + 1].opcode.FlowControl == FlowControl.Cond_Branch &&
+                        IsDeflectChanceLocal(code, lastRoll, local) && HasNativeRiposteCall(code, i))
+                    {
+                        if (match >= 0)
+                        {
+                            Log.Warning("[MSC] Ambiguous CE riposte roll; stance-specific riposte probability left native.");
+                            return code;
+                        }
+                        match = i;
+                    }
+                }
+                lastRoll = i;
+            }
+            if (match < 0)
+            {
+                Log.Warning("[MSC] CE riposte roll pattern not found; stance-specific riposte probability left native. DoParry still gates exhaustion.");
+                return code;
+            }
+            if (code[match].blocks.Count != 0)
+            {
+                Log.Warning("[MSC] CE riposte roll has exception boundaries; leaving native chance unchanged.");
+                return code;
+            }
+            var call = new CodeInstruction(OpCodes.Call, adjust);
+            call.labels.AddRange(code[match].labels);
+            code[match].labels.Clear();
+            code.Insert(match, call);
+            Log.Message("[MSC] CE deflection and riposte probability rolls separated.");
+            return code;
+        }
+
+        private static int LocalIndex(CodeInstruction instruction, bool store)
+        {
+            var op = instruction.opcode;
+            if (op == (store ? OpCodes.Stloc_0 : OpCodes.Ldloc_0)) return 0;
+            if (op == (store ? OpCodes.Stloc_1 : OpCodes.Ldloc_1)) return 1;
+            if (op == (store ? OpCodes.Stloc_2 : OpCodes.Ldloc_2)) return 2;
+            if (op == (store ? OpCodes.Stloc_3 : OpCodes.Ldloc_3)) return 3;
+            if (op != (store ? OpCodes.Stloc : OpCodes.Ldloc) &&
+                op != (store ? OpCodes.Stloc_S : OpCodes.Ldloc_S)) return -1;
+            return instruction.operand switch {
+                LocalVariableInfo variable => variable.LocalIndex,
+                int index => index,
+                byte index => index,
+                sbyte index => index,
+                short index => index,
+                ushort index => index,
+                _ => -1
+            };
+        }
+
+        private static bool IsDeflectChanceLocal(List<CodeInstruction> code, int firstRoll, int local)
+        {
+            // Confirm the last assignment to this local is CE's comparative crit
+            // computation, not some other pair of random checks.
+            for (int i = firstRoll - 2; i > 0; i--)
+            {
+                if (LocalIndex(code[i], true) != local) continue;
+                if (!(code[i - 1].operand is MethodInfo method) || method.Name != "GetComparativeChanceAgainst")
+                    return false;
+                for (int j = i - 2; j >= Math.Max(0, i - 12); j--)
+                    if (code[j].operand is FieldInfo field && field.Name == "MeleeCritChance") return true;
+                return false;
+            }
+            return false;
+        }
+
+        private static bool HasNativeRiposteCall(List<CodeInstruction> code, int roll)
+        {
+            // The true branch passes isRiposte=true to native DoParry. No new roll.
+            for (int i = roll + 2; i < Math.Min(code.Count, roll + 18); i++)
+                if (code[i].operand is MethodInfo method && method.Name == "DoParry" &&
+                    i >= 2 && code[i - 2].opcode == OpCodes.Ldc_I4_1) return true;
+            return false;
+        }
+
+        public static float AdjustRiposteChance(float nativeChance)
+        {
+            Pawn pawn = activeAttackVerb?.CurrentTarget.Pawn;
+            if (pawn == null || pawn == activeTryCastCaster || !CombatStamina.Eligible(pawn)) return nativeChance;
+            if (!CombatStamina.CanAttack(pawn)) return 0f;
+            MeleeStance stance = MeleeGameComponent.Instance?.GetStance(pawn) ?? MeleeStance.None;
+            if (stance != MeleeStance.Counter && stance != MeleeStance.Skirmish) return nativeChance;
+            float offset = stance == MeleeStance.Counter ? Setting("Stance.Counter.RiposteChanceOffset", 0.10f)
+                : Setting("Stance.Skirmish.RiposteChanceOffset", -0.10f);
+            return StaminaMath.RiposteChance(nativeChance, offset, MeleeWeaponMastery.GetWeaponFitCoefficient(pawn, stance), true);
         }
 
         public static Apparel FilterShield(Apparel shield)
@@ -408,16 +513,8 @@ namespace MSC.Melee
                 if (__result > 0f) __result *= CombatStamina.ParryEfficiency(attacker);
                 return;
             }
-            if (activeTryCastCaster == null || attacker == null || attacker == activeTryCastCaster ||
-                defender != activeTryCastCaster || stat?.defName != "MeleeCritChance") return;
-            // CE uses its comparative crit roll for the defender's riposte.
-            // Modify only that returned chance, never the active attacker's crit roll.
-            if (!CombatStamina.CanAttack(attacker)) { __result = 0f; return; }
-            MeleeStance stance = MeleeGameComponent.Instance?.GetStance(attacker) ?? MeleeStance.None;
-            if (stance != MeleeStance.Counter && stance != MeleeStance.Skirmish) return;
-            float offset = stance == MeleeStance.Counter ? Setting("Stance.Counter.RiposteChanceOffset", 0.10f)
-                : Setting("Stance.Skirmish.RiposteChanceOffset", -0.10f);
-            __result = UnityEngine.Mathf.Clamp01(__result + offset * MeleeWeaponMastery.GetWeaponFitCoefficient(attacker, stance));
+            // Critical/deflection values remain native. Only the actual riposte
+            // roll is modified by MeleeRollTranspiler.
         }
 
         public static void TakeDamagePrefix(Thing __instance, ref DamageInfo dinfo, out PawnTakeDamageState __state)

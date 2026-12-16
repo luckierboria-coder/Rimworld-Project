@@ -110,3 +110,8 @@ First CI 49754049073 passed; second CI 49754302233 passed compilation, 28 policy
 ## 2026-12-16 平衡修订 / Balance amendment
 - 上一版免费招架 CI 49755627595 已通过。本轮批准四项：低耐力招架效率渐降但不禁用；自然恢复分状态，复用 CE 事件和已有错峰调度；降低盾牌格挡消耗；反击主动攻击冷却独立调整，防御上下文不施加反击架势主动冷却惩罚。大师恢复原样。新增生产数学策略九项检查（共46项）。具体默认及迁移见 docs/2026-12-16-BALANCE-AMENDMENT.md。未新增全图扫描，额外只在已有调度周期处理有人形耐力记录者。CE 格挡与招架共用概率，实际行为、性能和存档待用户实测。CI 待验证。
 - Prior free-parry CI 49755627595 passed. Approved four changes: fatigue-scaled free parry, state-dependent recovery with existing events/scheduler, lower shield block cost, independently slower Counter active attack cooldown exempting defensive context. Master rewards unchanged. Nine new production math checks (46 total). Selected defaults/migration documented. No new map scan. Native parry/block share a roll; runtime and performance user-tested. CI pending.
+
+
+## CE 反击与完全偏转分离 / Separate CE riposte from deflection
+- 用户批准：CE 原生比较暴击概率用于两次独立随机判定，MSC 不再修改共用计算结果。只对 TryCastShot 中第二次、确定为 DoParry(true) 的反击判定插入调整；第一次完全偏转、主动暴击均维持原生属性计算（含现有大师暴击属性修正）。游击/反击架势及 N 限制只改变反击判定。验证 IL 唯一锚点（同一局部变量、比较暴击调用、第一次保存布尔值、第二次条件分支及反击调用），找不到时跳过概率调整并记录警告；DoParry 的耐力门控保留。五项新增生产策略测试，共51项。实际 CE 程序集 IL 锚点尚待实机验证，CI 待验证。
+- Approved: preserve native shared comparative crit calculation and first deflection roll; inject adjustment only before the second roll leading to DoParry(true). Active crit and native deflection keep their native stat-based calculation, including existing Master crit stat offsets. Unique IL anchor validation; if unavailable, skip stance-specific chance adjustment with warning and retain DoParry stamina gate. Five linked policy checks (51 total). Actual CE assembly IL anchor requires in-game verification; CI pending.

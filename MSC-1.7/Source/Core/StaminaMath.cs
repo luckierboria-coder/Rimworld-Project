@@ -11,6 +11,8 @@ namespace MSC.Core
         internal static float SlowThreshold(float configured, float attack, float maximum)
             => Math.Clamp(configured, attack + ThresholdGap, maximum);
         internal static bool CanAttack(float remaining, float threshold) => remaining >= threshold;
+        internal static float RiposteChance(float nativeChance, float offset, float fit, bool eligible)
+            => eligible ? Math.Clamp(nativeChance + offset * Math.Max(0f, fit), 0f, 1f) : 0f;
         internal static bool CanRiposteAfterDefense(float remaining, float defenseCost, float threshold)
             => CanAttack(remaining - Math.Max(0f, defenseCost), threshold);
         internal static float ReserveThreshold(float maximum, float n, float fraction)
