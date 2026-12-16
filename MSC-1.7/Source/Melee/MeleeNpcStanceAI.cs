@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using Verse;
@@ -9,6 +10,8 @@ namespace MSC.Melee
 {
     internal static class MeleeNpcStanceAI
     {
+        private static StatDef ceArmor;
+        private static bool armorResolved;
         private struct CombatSnapshot
         {
             public float threat;
@@ -54,11 +57,26 @@ namespace MSC.Melee
                 return;
             }
 
+            state ??= component.GetState(pawn, true);
+            if (state == null) return;
+            var range = global::MSC.Range.GameComponent_RangedStanceRegistry.Instance;
+            bool hasStance = state.stance != MeleeStance.None || range?.GetActiveStance(pawn) != null;
+            float remaining = CombatStamina.Read(pawn);
+            float reserve = Mathf.Max(CombatStamina.AttackMinimum, CombatStamina.Maximum * Setting("AI.ReserveFraction", 0.35f));
+            float resume = Mathf.Min(CombatStamina.Maximum, Mathf.Max(reserve + CombatStamina.Maximum * Setting("AI.ResumeGapFraction", 0.15f), CombatStamina.ActivationMinimum));
+            if ((hasStance && remaining <= reserve) || (!hasStance && remaining < resume))
+            {
+                CancelCurrentStance(component, state);
+                range?.ClearStance(pawn);
+                state.aiHasSnapshot = false;
+                return;
+            }
+
             if (pawn.equipment?.Primary?.def?.IsRangedWeapon == true &&
                 pawn.CurJob?.def != JobDefOf.AttackMelee)
             {
-                CancelCurrentStance(component, state);
-                global::MSC.Range.RangedNpcStanceAI.Evaluate(pawn);
+                if (state.stance != MeleeStance.None) CancelCurrentStance(component, state);
+                global::MSC.Range.RangedNpcStanceAI.Evaluate(pawn, state);
                 return;
             }
             global::MSC.Range.GameComponent_RangedStanceRegistry.Instance?.ClearStance(pawn);
@@ -95,6 +113,13 @@ namespace MSC.Melee
         private static void Evaluate(MeleeGameComponent component, Pawn pawn, PawnMeleeState state)
         {
             CombatSnapshot snapshot = CaptureSnapshot(pawn, state);
+            var hash = BeginSnapshot(pawn, false);
+            AddSnapshot(ref hash, snapshot.threat); AddSnapshot(ref hash, snapshot.multiEnemy);
+            AddSnapshot(ref hash, snapshot.enemyMeleeRatio); AddSnapshot(ref hash, snapshot.enemyHeavyRatio);
+            AddSnapshot(ref hash, snapshot.enemyArmorFactor); AddSnapshot(ref hash, snapshot.ownHeavyWeapon);
+            AddSnapshot(ref hash, snapshot.ownHeavyArmor); AddSnapshot(ref hash, snapshot.health);
+            AddSnapshot(ref hash, snapshot.fatigue); AddSnapshot(ref hash, snapshot.meleeSkill);
+            if (!SnapshotChanged(state, hash.ToHashCode())) return;
             MeleeStance current = state.stance;
             float currentScore = current == MeleeStance.None ? -1f : Score(pawn, current, snapshot);
             MeleeStance best = current;
@@ -153,8 +178,9 @@ namespace MSC.Melee
                         other.Faction == null || pawn.Faction == null)
                         continue;
 
-                    inspectedPawns++;
                     bool hostile = pawn.Faction.HostileTo(other.Faction);
+                    if (!hostile && other.Faction != pawn.Faction && pawn.Faction.RelationKindWith(other.Faction) != FactionRelationKind.Ally) continue;
+                    inspectedPawns++;
                     if (hostile)
                     {
                         enemies++;
@@ -167,9 +193,9 @@ namespace MSC.Melee
                             weapon.GetStatValue(StatDefOf.Mass) >= heavyWeaponThreshold)
                             enemyHeavy++;
 
-                        enemyArmorMass += GetArmorMass(other);
+                        enemyArmorMass += GetArmorProtection(other);
                     }
-                    else
+                    else if (other.Faction == pawn.Faction || pawn.Faction.RelationKindWith(other.Faction) == FactionRelationKind.Ally)
                         allies++;
 
                     if (inspectedPawns >= maxNearby)
@@ -184,17 +210,18 @@ namespace MSC.Melee
             float ownWeaponMass = GetWeaponMass(pawn);
             float ownArmorMass = GetArmorMass(pawn);
             float armorThreshold = Mathf.Max(0.1f, Setting("Stance.Skirmish.HeavyArmorMassThreshold", 10f));
+            float armorProtectionRef = Mathf.Max(0.01f, Setting("AI.ArmorProtectionReference", 10f));
             float maximumStamina = CombatStamina.Maximum;
             float health = pawn.health == null ? 1f : pawn.health.summaryHealth.SummaryHealthPercent;
             int meleeSkill = pawn.skills?.GetSkill(SkillDefOf.Melee)?.Level ?? 0;
 
             return new CombatSnapshot
             {
-                threat = Mathf.Clamp01((enemies / (float)(allies + 1)) / 3f),
-                multiEnemy = Mathf.Clamp01((enemies - 1) / 3f),
+                threat = Mathf.Clamp01((enemies / (float)(allies + 1)) / Mathf.Max(0.01f, Setting("AI.PressureReference", 3f))),
+                multiEnemy = Mathf.Clamp01((enemies - 1) / Mathf.Max(0.01f, Setting("AI.GroupThreatReference", 3f))),
                 enemyMeleeRatio = enemyMelee / enemyDenominator,
                 enemyHeavyRatio = enemyHeavy / enemyDenominator,
-                enemyArmorFactor = Mathf.Clamp01((enemyArmorMass / enemyDenominator) / armorThreshold),
+                enemyArmorFactor = Mathf.Clamp01((enemyArmorMass / enemyDenominator) / armorProtectionRef),
                 ownHeavyWeapon = Mathf.Clamp01(ownWeaponMass / heavyWeaponThreshold),
                 ownHeavyArmor = Mathf.Clamp01(ownArmorMass / armorThreshold),
                 health = Mathf.Clamp01(health),
@@ -219,7 +246,7 @@ namespace MSC.Melee
                     weapon = s.enemyMeleeRatio;
                     armor = s.enemyArmorFactor;
                     health = 1f - s.health;
-                    skill = s.meleeSkill * 0.35f;
+                    skill = s.meleeSkill * Setting("AI.GuardSkillFactor", 0.35f);
                     break;
                 case MeleeStance.Offense:
                     local = 1f - s.threat;
@@ -229,7 +256,7 @@ namespace MSC.Melee
                     skill = s.meleeSkill;
                     break;
                 case MeleeStance.Skirmish:
-                    local = s.threat * 0.65f + s.multiEnemy * 0.35f;
+                    local = Mathf.Lerp(s.multiEnemy, s.threat, Setting("AI.SkirmishThreatMix", 0.65f));
                     weapon = 1f - s.ownHeavyWeapon;
                     armor = 1f - s.ownHeavyArmor;
                     health = s.health;
@@ -237,13 +264,13 @@ namespace MSC.Melee
                     break;
                 case MeleeStance.Counter:
                     local = s.threat;
-                    weapon = s.enemyMeleeRatio * 0.6f + s.enemyHeavyRatio * 0.4f;
+                    weapon = Mathf.Lerp(s.enemyHeavyRatio, s.enemyMeleeRatio, Setting("AI.CounterWeaponMix", 0.6f));
                     armor = s.enemyArmorFactor;
                     health = 1f - s.health;
-                    skill = s.meleeSkill * 0.7f;
+                    skill = s.meleeSkill * Setting("AI.CounterSkillFactor", 0.7f);
                     break;
                 case MeleeStance.Master:
-                    local = 1f - s.threat * 0.5f;
+                    local = 1f - s.threat * Setting("AI.MasterThreatFactor", 0.5f);
                     weapon = s.meleeSkill;
                     armor = 1f - s.ownHeavyArmor;
                     health = s.health;
@@ -253,7 +280,7 @@ namespace MSC.Melee
                     return 0f;
             }
 
-            float fit = Mathf.Clamp01(MeleeWeaponMastery.GetWeaponFitCoefficient(pawn, stance) / 2f);
+            float fit = Mathf.Clamp01(MeleeWeaponMastery.GetWeaponFitCoefficient(pawn, stance) / Mathf.Max(0.01f, Setting("AI.WeaponFitReference", 2f)));
             float wLocal = Setting("AI.Weight.LocalNumbers", 1f);
             float wWeapon = Setting("AI.Weight.WeaponMatch", 1f);
             float wArmor = Setting("AI.Weight.Armor", 1f);
@@ -285,6 +312,44 @@ namespace MSC.Melee
             return weapon.GetStatValue(StatDefOf.Mass);
         }
 
+        // Dynamic snapshots: bounded sampling, only score again when relevant inputs change.
+        internal static HashCode BeginSnapshot(Pawn pawn, bool ranged)
+        {
+            var hash = new HashCode();
+            hash.Add(ranged); hash.Add(pawn.equipment?.Primary?.thingIDNumber ?? 0);
+            hash.Add(pawn.mindState?.enemyTarget?.thingIDNumber ?? 0);
+            hash.Add(pawn.CurJob?.targetA.Thing?.thingIDNumber ?? 0);
+            hash.Add(MeleeSettings.Revision); hash.Add(global::MSC.Range.CombatStandsRangedSettings.Revision);
+            return hash;
+        }
+        internal static void AddSnapshot(ref HashCode hash, float value)
+        {
+            float step = Mathf.Max(0.001f, Setting("AI.SnapshotStep", 0.025f));
+            hash.Add(Mathf.RoundToInt(value / step));
+        }
+        internal static bool SnapshotChanged(PawnMeleeState state, int fingerprint)
+        {
+            if (state.aiHasSnapshot && state.aiSnapshot == fingerprint) return false;
+            state.aiHasSnapshot = true; state.aiSnapshot = fingerprint; return true;
+        }
+        internal static float GetArmorProtection(Pawn pawn)
+        {
+            if (pawn == null) return 0f;
+            if (!armorResolved)
+            {
+                armorResolved = true;
+                ceArmor = DefDatabase<StatDef>.GetNamedSilentFail("AverageSharpArmor");
+                if (ceArmor == null) Log.Warning("[MSC] CE AverageSharpArmor unavailable; AI armor protection input left neutral.");
+            }
+            if (ceArmor == null) return 0f;
+            var state = MeleeGameComponent.Instance?.GetState(pawn);
+            int tick = Find.TickManager?.TicksGame ?? -1;
+            if (state != null && tick >= 0 && state.armorProtectionTick == tick) return state.armorProtectionCached;
+            float value = Mathf.Max(0f, pawn.GetStatValue(ceArmor));
+            if (state != null && tick >= 0) { state.armorProtectionTick = tick; state.armorProtectionCached = value; }
+            return value;
+        }
+
         internal static float GetArmorMass(Pawn pawn)
         {
             if (pawn?.apparel?.WornApparel == null)
@@ -310,8 +375,9 @@ namespace MSC.Melee
 
         private static void CancelCurrentStance(MeleeGameComponent component, PawnMeleeState state)
         {
-            if (state == null || state.stance == MeleeStance.None)
-                return;
+            if (state == null) return;
+            state.aiHasSnapshot = false;
+            if (state.stance == MeleeStance.None) return;
             state.stance = MeleeStance.None;
             component.NotifyStateChanged(state);
         }

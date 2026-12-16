@@ -5,6 +5,7 @@ namespace MSC.Range
 {
     public sealed class CombatStandsRangedSettings : IExposable
     {
+        internal static int Revision { get; private set; }
         public float attackCost = 0.5f;
         public float receivedHitCost = 1f;
         private Dictionary<string, float> effects = new();
@@ -32,8 +33,8 @@ namespace MSC.Range
             if (stance == null) return;
             value = Mathf.Clamp(value, 1.05f, 10f);
             foreach (var entry in stanceMultipliers)
-                if (entry != null && entry.stanceDefName == stance.defName) { entry.multiplier = value; return; }
-            stanceMultipliers.Add(new RangedStanceCostSetting(stance.defName, value));
+                if (entry != null && entry.stanceDefName == stance.defName) { if (entry.multiplier != value) { entry.multiplier = value; Revision++; } return; }
+            stanceMultipliers.Add(new RangedStanceCostSetting(stance.defName, value)); Revision++;
         }
         public void ExposeData()
         {
@@ -74,7 +75,7 @@ namespace MSC.Range
                     listing.Label(label + ": " + old.ToString("0.00"));
                     float next = listing.Slider(old, min, max);
                     if (key == "unlock") next = Mathf.Round(next);
-                    if (!Mathf.Approximately(old, next)) effects[def.defName + "." + key] = next;
+                    if (!Mathf.Approximately(old, next)) { effects[def.defName + "." + key] = next; Revision++; }
                 }
                 Draw("unlock", "MSC_Set_ShootingLevel".Translate(), 0f, 20f);
                 Draw("accuracy", "MSC_Set_Aim".Translate(), -1f, 1f);

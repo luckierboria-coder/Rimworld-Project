@@ -88,3 +88,8 @@ User requests stamina immediately below fertility in the Pawn health overview, w
 ## 2026-12-16 — 用户审查修订第一批 / Review amendments batch 1
 - 完成中文架势改名、全局单一架势切换及旧双架势回退（保留近战）、CE 闪避和招架资格门控及动作成功后扣费、近战攻击与受击延后扣费、近战大师恢复延后、发射时大师标记（CE 普通弹丸、爆炸及 Scribe）和近战攻击实际 Verb 武器适配。CE 复合招架/反击按一次原生判定进入，两项费用各自结算，不复制 CE 随机判定。原版没有相应 CE 接口则记录警告；跨地图旅行炮弹、碎片、特殊派生弹丸、合并爆炸、反击冷却及动作间嵌套仍有待核对。NPC 动态节省、评分及护甲调整下一批。CI 未验证。
 - Chinese stance naming, global single stance with legacy melee precedence, CE dodge/parry gate and post-action charges, deferred melee attack/received costs and Master recovery, launch-time Master tagging for ordinary CE projectiles/explosions with Scribe, actual melee Verb weapon fit. Native composite parry/riposte is one CE decision, separate costs; no duplicate random rolls. Missing hooks log warnings. World-travel shell, fragments, custom projectile overrides, merged explosions, riposte cooldown and nested action paths need audit. NPC conservation/dynamic scoring/armor changes next batch. CI pending.
+
+
+## 用户审查修订第二批 / Review amendments batch 2
+NPC 统一保留耐力与恢复滞回，主动关闭架势；保持错峰局部抽样，仅战况签名发生有效变化时重新评分，新增变化精度及评分混合参数。近远程均在计数及人数上限之前排除中立，敌方护甲评分使用 CE AverageSharpArmor，装备质量仅作为机动性因素；CE 接口缺失不自行计算防护。原版健康栏沿用已实现的百分比及原版颜色接口，实际验证由用户进行。新 CI 待验证；动态采样不是全事件驱动，尚未完成所有特殊 CE 路径。
+NPCs conserve stamina with reserve/resume hysteresis; bounded staggered sampling, rescoring only on meaningful snapshot changes; configurable change precision and score mixes. Neutrals excluded before counting/scan limit. Enemy protection uses CE AverageSharpArmor, mass remains a mobility factor; missing CE stat left neutral. Existing native health percentage/palette retained, user performs runtime tests. CI pending; dynamic sampling is not a fully event-driven architecture, exceptional CE paths still need audit.

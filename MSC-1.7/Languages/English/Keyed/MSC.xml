@@ -189,4 +189,19 @@
   <MSC_UI_LowStamina>MSC: Low combat stamina</MSC_UI_LowStamina>
   <MSC_Num_Fatigue_DodgeBase>Stamina cost per successful dodge</MSC_Num_Fatigue_DodgeBase>
   <MSC_Num_Fatigue_ParryBase>Stamina cost per successful parry or block</MSC_Num_Fatigue_ParryBase>
+  <MSC_Num_AI_ReserveFraction>NPC stamina reserve fraction</MSC_Num_AI_ReserveFraction>
+  <MSC_Num_AI_ResumeGapFraction>NPC stance resume hysteresis fraction</MSC_Num_AI_ResumeGapFraction>
+  <MSC_Num_AI_SnapshotStep>Dynamic evaluation change step</MSC_Num_AI_SnapshotStep>
+  <MSC_Num_AI_ArmorProtectionReference>CE armor protection reference</MSC_Num_AI_ArmorProtectionReference>
+  <MSC_Num_AI_PressureReference>Melee pressure reference</MSC_Num_AI_PressureReference>
+  <MSC_Num_AI_GroupThreatReference>Melee group threat reference</MSC_Num_AI_GroupThreatReference>
+  <MSC_Num_AI_GuardSkillFactor>Guard skill influence</MSC_Num_AI_GuardSkillFactor>
+  <MSC_Num_AI_SkirmishThreatMix>Skirmish pressure vs group threat mix</MSC_Num_AI_SkirmishThreatMix>
+  <MSC_Num_AI_CounterWeaponMix>Counter melee vs heavy threat mix</MSC_Num_AI_CounterWeaponMix>
+  <MSC_Num_AI_CounterSkillFactor>Counter skill influence</MSC_Num_AI_CounterSkillFactor>
+  <MSC_Num_AI_MasterThreatFactor>Master pressure sensitivity</MSC_Num_AI_MasterThreatFactor>
+  <MSC_Num_AI_WeaponFitReference>Weapon fit normalization</MSC_Num_AI_WeaponFitReference>
+  <MSC_Num_AI_Range_UnknownDistanceFraction>Unknown target distance fraction</MSC_Num_AI_Range_UnknownDistanceFraction>
+  <MSC_Num_AI_Range_MobilityWeaponMix>Mobility weapon vs armor mass mix</MSC_Num_AI_Range_MobilityWeaponMix>
+  <MSC_Num_AI_Range_MasterThreatFactor>Ranged master threat sensitivity</MSC_Num_AI_Range_MasterThreatFactor>
 </LanguageData>

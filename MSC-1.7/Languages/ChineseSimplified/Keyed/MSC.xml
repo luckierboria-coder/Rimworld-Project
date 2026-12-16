@@ -189,4 +189,19 @@
   <MSC_UI_LowStamina>MSC：低战斗耐力</MSC_UI_LowStamina>
   <MSC_Num_Fatigue_DodgeBase>成功闪避基础耐力消耗</MSC_Num_Fatigue_DodgeBase>
   <MSC_Num_Fatigue_ParryBase>成功格挡／招架基础耐力消耗</MSC_Num_Fatigue_ParryBase>
+  <MSC_Num_AI_ReserveFraction>NPC 保留耐力比例</MSC_Num_AI_ReserveFraction>
+  <MSC_Num_AI_ResumeGapFraction>NPC 恢复架势耐力滞回比例</MSC_Num_AI_ResumeGapFraction>
+  <MSC_Num_AI_SnapshotStep>动态战况变化精度</MSC_Num_AI_SnapshotStep>
+  <MSC_Num_AI_ArmorProtectionReference>CE 护甲防护参考</MSC_Num_AI_ArmorProtectionReference>
+  <MSC_Num_AI_PressureReference>近战压力参考</MSC_Num_AI_PressureReference>
+  <MSC_Num_AI_GroupThreatReference>近战群战威胁参考</MSC_Num_AI_GroupThreatReference>
+  <MSC_Num_AI_GuardSkillFactor>防御技能影响系数</MSC_Num_AI_GuardSkillFactor>
+  <MSC_Num_AI_SkirmishThreatMix>游击压力与群战权重</MSC_Num_AI_SkirmishThreatMix>
+  <MSC_Num_AI_CounterWeaponMix>反击近战与重武器威胁权重</MSC_Num_AI_CounterWeaponMix>
+  <MSC_Num_AI_CounterSkillFactor>反击技能影响系数</MSC_Num_AI_CounterSkillFactor>
+  <MSC_Num_AI_MasterThreatFactor>大师压力敏感度</MSC_Num_AI_MasterThreatFactor>
+  <MSC_Num_AI_WeaponFitReference>武器适配归一化参考</MSC_Num_AI_WeaponFitReference>
+  <MSC_Num_AI_Range_UnknownDistanceFraction>未知目标距离比例</MSC_Num_AI_Range_UnknownDistanceFraction>
+  <MSC_Num_AI_Range_MobilityWeaponMix>机动性武器与护甲质量权重</MSC_Num_AI_Range_MobilityWeaponMix>
+  <MSC_Num_AI_Range_MasterThreatFactor>远程大师威胁敏感度</MSC_Num_AI_Range_MasterThreatFactor>
 </LanguageData>

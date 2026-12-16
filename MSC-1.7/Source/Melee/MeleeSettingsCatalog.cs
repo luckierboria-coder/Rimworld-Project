@@ -57,6 +57,21 @@ namespace MSC.Melee
             Add("Stance: Master", "Stance.Master.CritChanceOffset", "Master: melee critical chance offset", 0.10f, -3f, 3f, 0.01f);
             Add("Stance: Master", "Stance.Master.ParryOffset", "Master: melee parry chance offset", 0.10f, -3f, 3f, 0.01f);
 
+            Add("NPC AI", "AI.ReserveFraction", "NPC stamina reserve fraction", 0.35f, 0f, 1f, 0.01f);
+            Add("NPC AI", "AI.ResumeGapFraction", "NPC stance resume hysteresis fraction", 0.15f, 0.01f, 1f, 0.01f);
+            Add("NPC AI", "AI.SnapshotStep", "Dynamic evaluation change step", 0.025f, 0.001f, 0.25f, 0.001f);
+            Add("NPC AI", "AI.ArmorProtectionReference", "CE armor protection reference", 10f, 0.01f, 100f, 0.1f);
+            Add("NPC AI", "AI.PressureReference", "Melee pressure reference", 3f, 0.01f, 20f, 0.1f);
+            Add("NPC AI", "AI.GroupThreatReference", "Melee group threat reference", 3f, 0.01f, 20f, 0.1f);
+            Add("NPC AI", "AI.GuardSkillFactor", "Guard skill influence", 0.35f, 0f, 1f, 0.01f);
+            Add("NPC AI", "AI.SkirmishThreatMix", "Skirmish pressure vs group threat mix", 0.65f, 0f, 1f, 0.01f);
+            Add("NPC AI", "AI.CounterWeaponMix", "Counter melee vs heavy threat mix", 0.6f, 0f, 1f, 0.01f);
+            Add("NPC AI", "AI.CounterSkillFactor", "Counter skill influence", 0.7f, 0f, 1f, 0.01f);
+            Add("NPC AI", "AI.MasterThreatFactor", "Master pressure sensitivity", 0.5f, 0f, 1f, 0.01f);
+            Add("NPC AI", "AI.WeaponFitReference", "Weapon fit normalization", 2f, 0.01f, 10f, 0.01f);
+            Add("NPC AI: Range", "AI.Range.UnknownDistanceFraction", "Unknown target distance fraction", 0.5f, 0f, 1f, 0.01f);
+            Add("NPC AI: Range", "AI.Range.MobilityWeaponMix", "Mobility weapon vs armor mass mix", 0.5f, 0f, 1f, 0.01f);
+            Add("NPC AI: Range", "AI.Range.MasterThreatFactor", "Ranged master threat sensitivity", 0.5f, 0f, 1f, 0.01f);
             Add("NPC AI", "AI.EvaluationIntervalTicks", "NPC AI minimum evaluation interval (ticks)", 30f, 1f, 600f, 1f);
             Add("NPC AI", "AI.CombatRadius", "NPC AI local combat assessment radius", 8f, 2f, 30f, 1f);
             Add("NPC AI", "AI.CombatMemoryTicks", "NPC AI combat memory after last engagement (ticks)", 180f, 0f, 1200f, 15f);

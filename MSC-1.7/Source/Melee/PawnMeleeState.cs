@@ -13,6 +13,10 @@ namespace MSC.Melee
         private List<MeleeWeaponMasteryRecord> masteryRecords;
         internal int armorMassTick = -1;
         internal float armorMassCached;
+        internal int armorProtectionTick = -1;
+        internal float armorProtectionCached;
+        internal bool aiHasSnapshot;
+        internal int aiSnapshot;
 
         public bool HasMasteryData => masteryRecords != null && masteryRecords.Count > 0;
 

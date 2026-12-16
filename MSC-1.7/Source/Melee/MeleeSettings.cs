@@ -7,6 +7,7 @@ namespace MSC.Melee
 {
     public sealed class MeleeSettings : IExposable
     {
+        internal static int Revision { get; private set; }
         private Dictionary<string, float> numericValues = new Dictionary<string, float>();
         private bool enableNpcAutoStance = true;
         private Vector2 scrollPosition = Vector2.zero;
@@ -62,7 +63,8 @@ namespace MSC.Melee
             if (definition.Step > 0f)
                 value = Mathf.Round(value / definition.Step) * definition.Step;
 
-            numericValues[key] = ClampStaminaSetting(key, value);
+            float next = ClampStaminaSetting(key, value);
+            if (!numericValues.TryGetValue(key, out float prior) || prior != next) { numericValues[key] = next; Revision++; }
         }
 
         public bool EnableNpcAutoStance
