@@ -4,11 +4,13 @@ on:
   push:
     paths:
       - 'MSC-Melee-1.7/**'
+      - 'MSC-Core-1.7/**'
       - '.github/workflows/build-msc-melee-rw17.yml'
       - '.github/actions/setup-rw17-dotnet/**'
   pull_request:
     paths:
       - 'MSC-Melee-1.7/**'
+      - 'MSC-Core-1.7/**'
       - '.github/workflows/build-msc-melee-rw17.yml'
       - '.github/actions/setup-rw17-dotnet/**'
   workflow_dispatch:
@@ -35,12 +37,14 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'MSC: Melee build failed' }
           if (!(Test-Path (Join-Path $out 'MSC.Melee.dll'))) { throw 'MSC.Melee assembly missing' }
           $dlls = @(Get-ChildItem $out -Filter *.dll)
-          if ($dlls.Count -ne 1) { throw 'Unexpected runtime/reference DLLs copied into MSC: Melee output' }
+          if (!(Test-Path (Join-Path $out 'MSC.Core.dll')) -or $dlls.Count -ne 2) { throw 'Unexpected runtime/reference DLLs copied into MSC: Melee output' }
           foreach ($name in @('Assembly-CSharp.dll','Waylith.dll','UnityStubs.dll','0Harmony.dll','CombatExtended.dll')) {
             if (Test-Path (Join-Path $out $name)) { throw "Unexpected redistributed dependency: $name" }
           }
       - uses: actions/upload-artifact@v4
         with:
           name: MSC-Melee-0.1.0-alpha-compile-only-NOT-INSTALLABLE
-          path: ${{ runner.temp }}/msc-melee-build/MSC.Melee.dll
+          path: |
+            ${{ runner.temp }}/msc-melee-build/MSC.Melee.dll
+            ${{ runner.temp }}/msc-melee-build/MSC.Core.dll
           if-no-files-found: error

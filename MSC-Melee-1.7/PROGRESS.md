@@ -48,3 +48,8 @@
 - Confirmed official identity MSC: Melee (allen.msc.melee), sibling MSC: Range. Historical branch slug retained.
 - NPC AI source already exists; CI run #70 failed due to missing Verse.AI import and inaccessible Pawn.Tick nameof reference. Corrected both, removed duplicate using, and connected AI fatigue scoring to configured stance multipliers.
 - New commit requires CI verification; no runtime validation claimed. Trainers and economy remain outstanding.
+
+## 2026-12-16 — shared stamina integration
+- Prior NPC AI repair build #72 (49679567049) succeeded.
+- User approved one shared combat stamina pool; Core now owns shared max, activation minimum, regeneration and save state. Melee calls Core for spending, restoration, gating, UI and depletion cancellation. Legacy per-Melee fatigue storage removed; old prototype save migration not implemented. Historical Fatigue.* keys remain for local cost settings for compatibility.
+- Core and this integration require CI/runtime verification; Range event integration remains separate work. No gameplay package yet.

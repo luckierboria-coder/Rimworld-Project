@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using Verse;
 using RimWorld;
+using MSC.Core;
 
 namespace MSC.Melee
 {
@@ -32,7 +33,7 @@ namespace MSC.Melee
         {
             if (state?.pawn == null) return;
             int id = state.pawn.thingIDNumber;
-            bool needsTick = state.stance != MeleeStance.None || state.fatigue > 0.0001f;
+            bool needsTick = state.stance != MeleeStance.None;
             if (needsTick)
             {
                 if (activePawnIds.Add(id)) activeStates.Add(state);
@@ -57,6 +58,14 @@ namespace MSC.Melee
                 for (int i = activeStates.Count - 1; i >= 0; i--)
                     if (activeStates[i] == state) { activeStates.RemoveAt(i); break; }
             }
+        }
+
+        public void ClearDepletedStance(Pawn pawn)
+        {
+            PawnMeleeState state = GetState(pawn);
+            if (state == null || state.stance == MeleeStance.None) return;
+            state.stance = MeleeStance.None;
+            NotifyStateChanged(state);
         }
 
         public MeleeStance GetStance(Pawn pawn) => GetState(pawn)?.stance ?? MeleeStance.None;
@@ -85,18 +94,16 @@ namespace MSC.Melee
             PawnMeleeState state = GetState(pawn);
             if (state == null) return;
             string key = killEvent ? "Fatigue.Master.KillRecoveryPercent" : "Fatigue.Master.DownedRecoveryPercent";
-            state.fatigue = Mathf.Max(0f, state.fatigue - Setting("Fatigue.Maximum", 100f) * Setting(key, 10f) / 100f);
-            NotifyStateChanged(state);
+            CombatStamina.Restore(pawn, CombatStamina.Maximum * Setting(key, 10f) / 100f);
         }
 
         private void AddEventFatigue(Pawn pawn, string baseKey)
         {
             PawnMeleeState state = GetState(pawn);
             if (state == null || state.stance == MeleeStance.None) return;
-            float max = Mathf.Max(1f, Setting("Fatigue.Maximum", 100f));
             float amount = Setting(baseKey, 1f) * Setting("Fatigue.Multiplier." + state.stance, 1f);
-            state.fatigue = Mathf.Clamp(state.fatigue + amount, 0f, max);
-            if (state.fatigue >= max || CannotMaintainStance(pawn)) state.stance = MeleeStance.None;
+            CombatStamina.Spend(pawn, amount);
+            if (CannotMaintainStance(pawn)) state.stance = MeleeStance.None;
             NotifyStateChanged(state);
         }
 
@@ -104,8 +111,6 @@ namespace MSC.Melee
         {
             base.GameComponentTick();
             if (activeStates == null || activeStates.Count == 0) return;
-            float max = Mathf.Max(1f, Setting("Fatigue.Maximum", 100f));
-            float recovery = Mathf.Max(0f, Setting("Fatigue.RecoveryPerSecond", 0.5f)) / 60f;
             for (int i = activeStates.Count - 1; i >= 0; i--)
             {
                 PawnMeleeState state = activeStates[i];
@@ -118,7 +123,6 @@ namespace MSC.Melee
                 if (pawn.Dead)
                 {
                     state.stance = MeleeStance.None;
-                    state.fatigue = 0f;
                     RemoveActiveAt(i);
                     continue;
                 }
@@ -127,9 +131,7 @@ namespace MSC.Melee
                      !MeleeStanceController.IsUnlocked(pawn, state.stance) ||
                      (pawn.Faction != Faction.OfPlayer && !MeleeNpcStanceAI.IsInCombat(pawn))))
                     state.stance = MeleeStance.None;
-                if (state.fatigue > 0f && recovery > 0f) state.fatigue = Mathf.Max(0f, state.fatigue - recovery);
-                if (state.fatigue >= max) state.stance = MeleeStance.None;
-                if (state.stance == MeleeStance.None && state.fatigue <= 0.0001f) RemoveActiveAt(i);
+                if (state.stance == MeleeStance.None) RemoveActiveAt(i);
             }
         }
 
@@ -159,7 +161,7 @@ namespace MSC.Melee
                     continue;
                 }
                 statesByPawnId[state.pawn.thingIDNumber] = state;
-                if (state.stance != MeleeStance.None || state.fatigue > 0.0001f)
+                if (state.stance != MeleeStance.None)
                 {
                     activeStates.Add(state);
                     activePawnIds.Add(state.pawn.thingIDNumber);

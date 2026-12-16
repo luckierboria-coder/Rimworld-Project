@@ -8,7 +8,6 @@ namespace MSC.Melee
     {
         public Pawn pawn;
         public MeleeStance stance;
-        public float fatigue;
         public int permanentUnlockMask;
         private List<MeleeWeaponMasteryRecord> masteryRecords = new List<MeleeWeaponMasteryRecord>();
 
@@ -16,7 +15,6 @@ namespace MSC.Melee
 
         public bool HasPersistentData =>
             stance != MeleeStance.None ||
-            fatigue > 0.0001f ||
             permanentUnlockMask != 0 ||
             HasMasteryData;
 
@@ -28,7 +26,6 @@ namespace MSC.Melee
         {
             pawn = owner;
             stance = MeleeStance.None;
-            fatigue = 0f;
             permanentUnlockMask = 0;
         }
 
@@ -121,7 +118,6 @@ namespace MSC.Melee
         {
             Scribe_References.Look(ref pawn, "pawn");
             Scribe_Values.Look(ref stance, "stance", MeleeStance.None);
-            Scribe_Values.Look(ref fatigue, "fatigue", 0f);
             Scribe_Values.Look(ref permanentUnlockMask, "permanentUnlockMask", 0);
             Scribe_Collections.Look(ref masteryRecords, "weaponMasteryRecords", LookMode.Deep);
 

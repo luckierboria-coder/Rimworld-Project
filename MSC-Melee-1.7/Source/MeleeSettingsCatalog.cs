@@ -28,18 +28,15 @@ namespace MSC.Melee
             Add("Unlocks", "Unlock.SkirmishCounter", "Skirmish / Counter unlock: Melee level", 12f, 1f, 20f, 1f);
             Add("Unlocks", "Unlock.Master", "Master unlock: Melee level", 18f, 1f, 20f, 1f);
 
-            Add("Fatigue", "Fatigue.Maximum", "Maximum fatigue", 100f, 1f, 1000f, 1f);
-            Add("Fatigue", "Fatigue.ActivationThreshold", "Fatigue threshold for starting/switching stance", 75f, 0f, 1000f, 1f);
-            Add("Fatigue", "Fatigue.MeleeAttackBase", "Fatigue per initiated melee attack", 1f, 0f, 100f, 0.1f);
-            Add("Fatigue", "Fatigue.ReceivedMeleeHitBase", "Fatigue per received melee hit", 1f, 0f, 100f, 0.1f);
-            Add("Fatigue", "Fatigue.RecoveryPerSecond", "Fatigue recovery per second (also while stance is active)", 0.5f, 0f, 100f, 0.1f);
-            Add("Fatigue", "Fatigue.Multiplier.Guard", "Guard fatigue event multiplier", 1f, 0f, 10f, 0.05f);
-            Add("Fatigue", "Fatigue.Multiplier.Offense", "Offense fatigue event multiplier", 1f, 0f, 10f, 0.05f);
-            Add("Fatigue", "Fatigue.Multiplier.Skirmish", "Skirmish fatigue event multiplier", 1.5f, 0f, 10f, 0.05f);
-            Add("Fatigue", "Fatigue.Multiplier.Counter", "Counter fatigue event multiplier", 1.5f, 0f, 10f, 0.05f);
-            Add("Fatigue", "Fatigue.Multiplier.Master", "Master fatigue event multiplier", 1f, 0f, 10f, 0.05f);
-            Add("Fatigue", "Fatigue.Master.DownedRecoveryPercent", "Master recovery on a melee down event (% of maximum)", 10f, 0f, 100f, 1f);
-            Add("Fatigue", "Fatigue.Master.KillRecoveryPercent", "Master recovery on a melee kill event (% of maximum)", 10f, 0f, 100f, 1f);
+            Add("Combat stamina", "Fatigue.MeleeAttackBase", "Stamina cost per initiated melee attack", 1f, 0f, 100f, 0.1f);
+            Add("Combat stamina", "Fatigue.ReceivedMeleeHitBase", "Stamina cost per received melee hit", 1f, 0f, 100f, 0.1f);
+            Add("Combat stamina", "Fatigue.Multiplier.Guard", "Guard stamina cost multiplier", 1f, 0f, 10f, 0.05f);
+            Add("Combat stamina", "Fatigue.Multiplier.Offense", "Offense stamina cost multiplier", 1f, 0f, 10f, 0.05f);
+            Add("Combat stamina", "Fatigue.Multiplier.Skirmish", "Skirmish stamina cost multiplier", 1.5f, 0f, 10f, 0.05f);
+            Add("Combat stamina", "Fatigue.Multiplier.Counter", "Counter stamina cost multiplier", 1.5f, 0f, 10f, 0.05f);
+            Add("Combat stamina", "Fatigue.Multiplier.Master", "Master stamina cost multiplier", 1f, 0f, 10f, 0.05f);
+            Add("Combat stamina", "Fatigue.Master.DownedRecoveryPercent", "Master recovery on a melee down event (% of maximum)", 10f, 0f, 100f, 1f);
+            Add("Combat stamina", "Fatigue.Master.KillRecoveryPercent", "Master recovery on a melee kill event (% of maximum)", 10f, 0f, 100f, 1f);
 
             Add("Stance: Guard", "Stance.Guard.ParryOffset", "Guard: melee parry offset", 0.15f, -3f, 3f, 0.01f);
             Add("Stance: Guard", "Stance.Guard.DodgeOffset", "Guard: melee dodge offset", 0.10f, -3f, 3f, 0.01f);
@@ -82,7 +79,7 @@ namespace MSC.Melee
             Add("NPC AI", "AI.Weight.WeaponMatch", "AI weight: weapon matchup", 1f, 0f, 10f, 0.05f);
             Add("NPC AI", "AI.Weight.Armor", "AI weight: armor matchup", 1f, 0f, 10f, 0.05f);
             Add("NPC AI", "AI.Weight.Health", "AI weight: own health", 1f, 0f, 10f, 0.05f);
-            Add("NPC AI", "AI.Weight.Fatigue", "AI weight: current fatigue", 1f, 0f, 10f, 0.05f);
+            Add("NPC AI", "AI.Weight.Fatigue", "AI weight: current stamina deficit", 1f, 0f, 10f, 0.05f);
             Add("NPC AI", "AI.Weight.MeleeSkill", "AI weight: Melee skill", 1f, 0f, 10f, 0.05f);
             Add("NPC AI", "AI.Weight.WeaponFit", "AI weight: weapon/stance fit", 1f, 0f, 10f, 0.05f);
 

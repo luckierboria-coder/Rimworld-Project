@@ -1,3 +1,7 @@
+# 2026-12-16 approved amendment / 已批准修订
+The shared [combat stamina specification](../docs/COMBAT-STAMINA-SPEC.md) supersedes all earlier fatigue-resource terminology, values, storage and module-separation rules in this document. All other approved mechanics remain unchanged.
+战斗耐力统一规格优先于以下历史疲劳条款；其他已批准玩法不变。
+
 # M0 功能规格 / M0 Functional Specification
 
 状态：用户批准并冻结（2026-12-15）。任何变更必须由用户明确批准。

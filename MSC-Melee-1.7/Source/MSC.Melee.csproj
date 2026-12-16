@@ -20,4 +20,5 @@
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
   </ItemGroup>
+  <ItemGroup><ProjectReference Include="../../MSC-Core-1.7/Source/MSC.Core.csproj" Private="false" /></ItemGroup>
 </Project>

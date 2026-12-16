@@ -1,5 +1,6 @@
 using RimWorld;
 using Verse;
+using MSC.Core;
 
 namespace MSC.Melee
 {
@@ -74,9 +75,9 @@ namespace MSC.Melee
                 return false;
             }
 
-            if (state.fatigue > Setting("Fatigue.ActivationThreshold", 75f))
+            if (!CombatStamina.CanActivate(pawn))
             {
-                failureReason = "MSC: Melee — fatigue is above the stance activation threshold.";
+                failureReason = "MSC: Melee — combat stamina is below the stance activation minimum.";
                 return false;
             }
 

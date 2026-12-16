@@ -8,9 +8,10 @@
   </supportedVersions>
   <modVersion>0.1.0-alpha</modVersion>
   <description>
-    MSC unified combat system — melee module. Five melee stances, event-based melee fatigue, dynamic NPC stance AI, and independent melee weapon mastery. Designed to coexist with MSC: Range as a sibling module. Prioritizes Combat Extended and Medieval Overhaul compatibility.
+    MSC unified combat system — melee module. Five melee stances, shared combat stamina, dynamic NPC stance AI, and independent melee weapon mastery. Designed to coexist with MSC: Range as a sibling module. Prioritizes Combat Extended and Medieval Overhaul compatibility.
   </description>
   <modDependencies>
+    <li><packageId>allen.msc.core</packageId><displayName>MSC: Core</displayName></li>
     <li>
       <packageId>brrainz.harmony</packageId>
       <displayName>Harmony</displayName>

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using Verse;
+using MSC.Core;
 using RimWorld;
 
 namespace MSC.Melee
@@ -29,8 +30,8 @@ namespace MSC.Melee
 
             PawnMeleeState state = component.GetState(pawn);
             MeleeStance active = state?.stance ?? MeleeStance.None;
-            float fatigue = state?.fatigue ?? 0f;
-            float maximum = MeleeMod.Settings?.GetValue("Fatigue.Maximum") ?? 100f;
+            float stamina = CombatStamina.Read(pawn);
+            float maximum = CombatStamina.Maximum;
             Texture2D placeholderIcon = ContentFinder<Texture2D>.Get("UI/Commands/Attack", false);
 
             MeleeStance[] stances =
@@ -47,7 +48,7 @@ namespace MSC.Melee
                 bool isActive = active == stance;
                 string label = stance + (isActive ? " [ON]" : "");
                 string description = Description(stance) +
-                    "\n\nFatigue: " + fatigue.ToString("0.0") + " / " + maximum.ToString("0.0") +
+                    "\n\nCombat stamina / 战斗耐力: " + stamina.ToString("0.0") + " / " + maximum.ToString("0.0") +
                     "\nWeapon Mastery: " + MeleeWeaponMastery.GetCurrentCategory(pawn) + " Lv." + MeleeWeaponMastery.GetCurrentLevel(pawn) +
                     "\nClick to " + (isActive ? "deactivate" : "activate or switch to") + " this stance.";
 

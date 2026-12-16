@@ -1,6 +1,7 @@
 using System;
 using HarmonyLib;
 using Verse;
+using MSC.Core;
 
 namespace MSC.Melee
 {
@@ -24,6 +25,7 @@ namespace MSC.Melee
                 return;
             }
 
+            CombatStamina.Depleted += pawn => MeleeGameComponent.Instance?.ClearDepletedStance(pawn);
             MeleeStatPartRegistrar.Schedule();
             MeleeWeaponClassifier.Schedule();
             MeleeHarmonyPatches.Install(harmony, ceMeleeVerb);

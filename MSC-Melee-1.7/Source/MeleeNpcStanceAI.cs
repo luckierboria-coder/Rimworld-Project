@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using Verse;
 using Verse.AI;
+using MSC.Core;
 using RimWorld;
 
 namespace MSC.Melee
@@ -53,7 +54,7 @@ namespace MSC.Melee
             }
 
             state ??= component.GetState(pawn, true);
-            if (state == null || state.fatigue > Setting("Fatigue.ActivationThreshold", 75f))
+            if (state == null || !CombatStamina.CanActivate(pawn))
                 return;
 
             Evaluate(component, pawn, state);
@@ -174,7 +175,7 @@ namespace MSC.Melee
             float ownWeaponMass = GetWeaponMass(pawn);
             float ownArmorMass = GetArmorMass(pawn);
             float armorThreshold = Mathf.Max(0.1f, Setting("Stance.Skirmish.HeavyArmorMassThreshold", 10f));
-            float maximumFatigue = Mathf.Max(1f, Setting("Fatigue.Maximum", 100f));
+            float maximumStamina = CombatStamina.Maximum;
             float health = pawn.health == null ? 1f : pawn.health.summaryHealth.SummaryHealthPercent;
             int meleeSkill = pawn.skills?.GetSkill(SkillDefOf.Melee)?.Level ?? 0;
 
@@ -188,7 +189,7 @@ namespace MSC.Melee
                 ownHeavyWeapon = Mathf.Clamp01(ownWeaponMass / heavyWeaponThreshold),
                 ownHeavyArmor = Mathf.Clamp01(ownArmorMass / armorThreshold),
                 health = Mathf.Clamp01(health),
-                fatigue = Mathf.Clamp01(state.fatigue / maximumFatigue),
+                fatigue = Mathf.Clamp01(1f - CombatStamina.Read(pawn) / maximumStamina),
                 meleeSkill = Mathf.Clamp01(meleeSkill / 20f),
                 mastery = Mathf.Clamp01((MeleeWeaponMastery.GetCurrentLevel(pawn) - 1) / 9f)
             };
