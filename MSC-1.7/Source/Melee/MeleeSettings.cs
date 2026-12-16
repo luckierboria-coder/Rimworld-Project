@@ -84,7 +84,7 @@ namespace MSC.Melee
             Widgets.Label(new Rect(0f, y, viewRect.width, 28f), "All numeric values below are adjustable.");
             y += 32f;
 
-            Widgets.CheckboxLabeled(new Rect(0f, y, viewRect.width, 26f), "Enable NPC automatic stance selection", ref enableNpcAutoStance);
+            Widgets.CheckboxLabeled(new Rect(0f, y, viewRect.width, 26f), "Enable NPC automatic stance selection (Melee + Range)", ref enableNpcAutoStance);
             y += 32f;
 
             string currentGroup = null;

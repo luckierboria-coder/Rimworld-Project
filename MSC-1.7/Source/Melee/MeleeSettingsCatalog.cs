@@ -83,6 +83,15 @@ namespace MSC.Melee
             Add("NPC AI", "AI.Weight.MeleeSkill", "AI weight: Melee skill", 1f, 0f, 10f, 0.05f);
             Add("NPC AI", "AI.Weight.WeaponFit", "AI weight: weapon/stance fit", 1f, 0f, 10f, 0.05f);
 
+            Add("NPC AI: Range", "AI.Range.CloseThreatDistance", "Range AI: nearby melee threat distance", 5f, 1f, 30f, 0.5f);
+            Add("NPC AI: Range", "AI.Range.DistanceReference", "Range AI: long-distance reference", 20f, 1f, 100f, 1f);
+            Add("NPC AI: Range", "AI.Range.WeaponMassReference", "Range AI: weapon mass reference", 3f, 0.1f, 50f, 0.1f);
+            Add("NPC AI: Range", "AI.Range.PressureReference", "Range AI: pressure normalization", 3f, 1f, 20f, 0.1f);
+            Add("NPC AI: Range", "AI.Range.CloseThreatCount", "Range AI: close threat normalization", 2f, 1f, 20f, 0.1f);
+            Add("NPC AI: Range", "AI.Range.Weight.ShootingSkill", "Range AI: Shooting skill weight", 1f, 0f, 10f, 0.05f);
+            Add("NPC AI: Range", "AI.Range.Weight.Distance", "Range AI: target distance weight", 1f, 0f, 10f, 0.05f);
+            Add("NPC AI: Range", "AI.Range.Weight.Mobility", "Range AI: mobility weight", 1f, 0f, 10f, 0.05f);
+
             Add("Weapon Mastery", "Mastery.MaximumLevel", "Weapon mastery maximum level", 10f, 1f, 10f, 1f);
             Add("Weapon Mastery", "Mastery.XP.Hit", "Mastery XP per melee hit", 10f, 0f, 10000f, 1f);
             Add("Weapon Mastery", "Mastery.XP.Miss", "Mastery XP per melee miss", 2f, 0f, 10000f, 1f);

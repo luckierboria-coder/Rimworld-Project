@@ -16,10 +16,11 @@ namespace MSC.Melee
 
             if (statName == "MoveSpeed") val *= global::MSC.Range.RangedStanceEffects.MovementFactor(pawn);
             PawnMeleeState state = MeleeGameComponent.Instance?.GetState(pawn);
-            if (state == null || state.stance == MeleeStance.None)
-                return;
-
-            MeleeStance stance = state.stance;
+            // Mastery effects are independent of active stance, as specified.
+            MeleeStance stance = state?.stance ?? MeleeStance.None;
+            if (stance == MeleeStance.None && (state == null ||
+                (statName != "MeleeHitChance" && statName != "MeleeParryChance" &&
+                 statName != "MeleeWeapon_CooldownMultiplier"))) return;
             float fit = MeleeWeaponMastery.GetWeaponFitCoefficient(pawn, stance);
             float offset;
             float factor;
@@ -68,7 +69,7 @@ namespace MSC.Melee
                     break;
 
                 case "MoveSpeed":
-                    factor = MoveSpeedFactor(stance);
+                    factor = pawn.equipment?.Primary?.def?.IsRangedWeapon == true ? 1f : MoveSpeedFactor(stance);
                     if (factor != 1f) val *= 1f + (factor - 1f) * fit;
                     break;
             }

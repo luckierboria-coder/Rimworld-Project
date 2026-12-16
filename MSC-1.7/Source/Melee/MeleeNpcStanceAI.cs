@@ -44,15 +44,25 @@ namespace MSC.Melee
             if (MeleeMod.Settings == null || !MeleeMod.Settings.EnableNpcAutoStance)
             {
                 CancelCurrentStance(component, state);
+                global::MSC.Range.GameComponent_RangedStanceRegistry.Instance?.ClearStance(pawn);
                 return;
             }
 
             if (!IsInCombat(pawn))
             {
                 CancelCurrentStance(component, state);
+                global::MSC.Range.GameComponent_RangedStanceRegistry.Instance?.ClearStance(pawn);
                 return;
             }
 
+            if (pawn.equipment?.Primary?.def?.IsRangedWeapon == true &&
+                pawn.CurJob?.def != JobDefOf.AttackMelee)
+            {
+                CancelCurrentStance(component, state);
+                global::MSC.Range.RangedNpcStanceAI.Evaluate(pawn);
+                return;
+            }
+            global::MSC.Range.GameComponent_RangedStanceRegistry.Instance?.ClearStance(pawn);
             state ??= component.GetState(pawn, true);
             if (state == null || !CombatStamina.CanActivate(pawn))
                 return;
@@ -277,7 +287,7 @@ namespace MSC.Melee
             return weapon.GetStatValue(StatDefOf.Mass);
         }
 
-        private static float GetArmorMass(Pawn pawn)
+        internal static float GetArmorMass(Pawn pawn)
         {
             if (pawn?.apparel?.WornApparel == null)
                 return 0f;
