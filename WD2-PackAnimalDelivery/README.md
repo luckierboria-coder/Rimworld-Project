@@ -2,7 +2,7 @@
 
 ## 中文
 
-**版本：** 0.1.1-alpha（新增临时驮畜开门权限；GitHub Actions 编译待验证）  
+**版本：** 0.1.1-alpha（新增临时驮畜开门权限；GitHub Actions 编译通过；实机验证待完成）  
 **目标：** RimWorld 1.7 / Waylith  
 **依赖：** Harmony 3、Vanilla Expanded Framework（VEF）、World Domination 2.0（WD2）  
 **不需要：** Vanilla Outposts Expanded（VOE）本体
@@ -43,7 +43,7 @@ WD2 的地面前哨站货运抵达玩家殖民地时，不再直接把货物散�
 
 ### 当前限制与测试要求
 
-- 0.1.1-alpha 新增普通原版门通行补丁；GitHub Actions 编译通过后仍需实机验证，编译成功不代表游戏内运行通过。
+- 0.1.1-alpha 新增普通原版门通行补丁；GitHub Actions 已编译通过（0 Warning、0 Error），但仍需实机验证。
 - 需要验证货物总数、品质/材质/独特物品、多个集结点、集结点被阻挡、无合适驮畜、驮畜受伤、存读档和卸货后离图。
 - MO、CE、DBH、Giddy-up! 的组合兼容性尚未验证。
 - 本补丁复用 VEF 的 `Outposts.LordJob_Deliver`，不复制 VOE 源码，也不要求安装 VOE。
@@ -51,7 +51,7 @@ WD2 的地面前哨站货运抵达玩家殖民地时，不再直接把货物散�
 
 ## English
 
-**Version:** 0.1.1-alpha (adds temporary carrier access to ordinary vanilla doors; CI validation pending)  
+**Version:** 0.1.1-alpha (adds temporary carrier access to ordinary vanilla doors; CI build passed; in-game validation pending)  
 **Target:** RimWorld 1.7 / Waylith  
 **Dependencies:** Harmony 3, Vanilla Expanded Framework (VEF), World Domination 2.0 (WD2)  
 **Not required:** Vanilla Outposts Expanded (VOE)
@@ -92,7 +92,7 @@ The repository's shared compile reference currently targets RimWorld 1.7.5028. T
 
 ### Known limitations and required tests
 
-- Version 0.1.1-alpha adds ordinary vanilla door access for the temporary carrier; after CI compilation, it still requires in-game validation.
+- Version 0.1.1-alpha adds ordinary vanilla door access for the temporary carrier; GitHub Actions compilation passed with 0 warnings and 0 errors, but in-game validation is still required.
 - Validate cargo counts, quality/stuff/unique items, multiple or blocked packing spots, missing pack animals, animal injury, save/load, unloading and map exit.
 - MO, CE, DBH and Giddy-up! combined compatibility is not yet verified.
 - The patch reuses VEF's `Outposts.LordJob_Deliver`; it does not copy VOE source and does not require VOE to be installed.

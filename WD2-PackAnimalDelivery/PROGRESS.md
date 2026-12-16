@@ -78,7 +78,7 @@
 - Harmony 仅扩展原版 `Building_Door`（精确基类类型）对玩家所属/未认领门的开门许可；敌对阵营门、模组自定义门和门禁逻辑保持原样。
 - 在 `Pawn.DeSpawn` 后清除标记；其他动物的全局行为不变，无新增 Tick 扫描。
 - 构建工作流现在把 `Defs/` 一并打包，并对 XML 做格式校验。
-- 当前状态：源码及 CI 工作流已更新；等待 GitHub Actions 编译。未宣称实机测试通过。
+- 当前状态：GitHub Actions run `49833312712` 编译通过（0 Warning、0 Error），Defs XML 校验及安装包打包通过；实机验证仍待完成。
 
 ### English
 
@@ -87,4 +87,18 @@
 - Harmony extends permission only for exact vanilla `Building_Door` instances owned by the player or unclaimed. Hostile-faction doors, modded door classes and access-control logic remain unchanged.
 - The marker is removed after `Pawn.DeSpawn`; global animal behavior is unchanged and no Tick scan is added.
 - The build workflow now packages `Defs/` and validates XML syntax.
-- Current status: source and CI workflow updated; GitHub Actions compilation pending. No in-game test is claimed as passed.
+- Current status: GitHub Actions run `49833312712` passed with 0 warnings and 0 errors; Defs XML validation and package creation passed. In-game validation remains pending.
+
+
+### 0.1.1-alpha CI verification / 0.1.1-alpha 构建验收
+
+- Commit：`5e856536c8c8cf44fcfd511313cb01f920b7f9e7`。
+- GitHub Actions run：`49833312712`，结论 `success`。
+- 环境：Windows runner、.NET SDK 10.0.405、共享 RimWorld 1.7.5028 / Harmony 3 编译参考。
+- `dotnet restore` 成功；`dotnet build -c Release` 成功，0 Warning、0 Error。
+- Defs XML 解析校验通过；ZIP 已包含 About、Defs、README 和唯一运行时 DLL。
+- DLL SHA-256：`50c472861235a36f51d6c21aa411f284c7246b6a71aa9a78b4947fd8c4fe0fe1`。
+- GitHub Actions Artifact ID：`17016726512`；外层 Artifact SHA-256：`65b205e8711dc1423a87d7dbb91c85a0fea63d34adc6f858b202ca6f11ce78e3`。
+- 内层可安装 ZIP SHA-256：`b8dc53232edcb43350cc96be7e7a87788d01b4d9b8cb054070040aa3d66c40cf`。
+- 结论：M1 编译与打包验收通过；M2 仍需在 RimWorld 1.7.4984/4985 实机验证门通行、卸货和离图流程。
+

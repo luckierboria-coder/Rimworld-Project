@@ -8,7 +8,7 @@
 - 使用隐藏 Hediff 标记区分临时驮畜；Pawn 离图/Despawn 时清除标记。
 - 不修改其他动物行为，不接管敌对阵营门或模组自定义门禁。
 - 构建包现在包含 Defs XML，并在 CI 中校验 XML 格式。
-- GitHub Actions 编译与实机验证状态待更新。
+- GitHub Actions 编译通过（0 Warning、0 Error），Defs XML 格式校验及安装包打包通过；实机验证仍待完成。
 
 ### English
 
@@ -16,7 +16,7 @@
 - Uses a hidden Hediff marker; the marker is removed when the pawn despawns/exits the map.
 - Does not change other animals, hostile-faction doors or modded access-control doors.
 - The build package now includes Defs XML and validates XML syntax in CI.
-- GitHub Actions build and in-game validation status pending.
+- GitHub Actions compilation passed (0 warnings, 0 errors); Defs XML validation and package creation passed; in-game validation remains pending.
 
 
 ## 0.1.0-alpha — 2026-12-16
