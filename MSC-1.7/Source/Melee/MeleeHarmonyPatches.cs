@@ -10,6 +10,7 @@ namespace MSC.Melee
 {
     internal static class MeleeHarmonyPatches
     {
+        private static readonly Type ceShieldType = AccessTools.TypeByName("CombatExtended.Apparel_Shield");
         [ThreadStatic] private static Pawn activeTryCastCaster;
         [ThreadStatic] private static bool activeTryCastWasMaster;
         [ThreadStatic] private static Pawn activeRiposter;
@@ -207,7 +208,7 @@ namespace MSC.Melee
 
             activeRiposter = defender;
             activeRiposterWasMaster = MeleeGameComponent.Instance?.GetStance(defender) == MeleeStance.Master;
-            if (parryThing is Apparel_Shield)
+            if (parryThing != null && ceShieldType?.IsInstanceOfType(parryThing) == true)
             {
                 __state.shieldScope = true;
                 __state.hitScope = EnterHit(__instance?.CasterPawn, defender);
