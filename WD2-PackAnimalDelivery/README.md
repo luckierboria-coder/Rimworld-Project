@@ -2,7 +2,7 @@
 
 ## 中文
 
-**版本：** 0.1.0-alpha（等待 GitHub Actions 编译；尚未完成游戏内验证）  
+**版本：** 0.1.0-alpha（GitHub Actions 编译通过；尚未完成游戏内验证）  
 **目标：** RimWorld 1.7 / Waylith  
 **依赖：** Harmony 3、Vanilla Expanded Framework（VEF）、World Domination 2.0（WD2）  
 **不需要：** Vanilla Outposts Expanded（VOE）本体
@@ -41,14 +41,14 @@ WD2 的地面前哨站货运抵达玩家殖民地时，不再直接把货物散�
 
 ### 当前限制与测试要求
 
-- 0.1.0-alpha 尚未完成实机验证；当前 CI 只证明源码可编译和安装包结构正确。
+- 0.1.0-alpha 尚未完成实机验证；当前 CI 已证明源码可编译和安装包结构正确，但不代表游戏内运行通过。
 - 需要验证货物总数、品质/材质/独特物品、多个集结点、集结点被阻挡、无合适驮畜、驮畜受伤、存读档和卸货后离图。
 - MO、CE、DBH、Giddy-up! 的组合兼容性尚未验证。
 - 本补丁复用 VEF 的 `Outposts.LordJob_Deliver`，不复制 VOE 源码，也不要求安装 VOE。
 
 ## English
 
-**Version:** 0.1.0-alpha (GitHub Actions build pending; in-game validation not yet complete)  
+**Version:** 0.1.0-alpha (GitHub Actions compilation passed; in-game validation not yet complete)  
 **Target:** RimWorld 1.7 / Waylith  
 **Dependencies:** Harmony 3, Vanilla Expanded Framework (VEF), World Domination 2.0 (WD2)  
 **Not required:** Vanilla Outposts Expanded (VOE)
@@ -87,7 +87,7 @@ The repository's shared compile reference currently targets RimWorld 1.7.5028. T
 
 ### Known limitations and required tests
 
-- Version 0.1.0-alpha has not yet been tested in-game; CI only establishes compilation and package structure.
+- Version 0.1.0-alpha has not yet been tested in-game; CI has established compilation and package structure, but does not prove in-game behavior.
 - Validate cargo counts, quality/stuff/unique items, multiple or blocked packing spots, missing pack animals, animal injury, save/load, unloading and map exit.
 - MO, CE, DBH and Giddy-up! combined compatibility is not yet verified.
 - The patch reuses VEF's `Outposts.LordJob_Deliver`; it does not copy VOE source and does not require VOE to be installed.

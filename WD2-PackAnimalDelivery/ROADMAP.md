@@ -5,7 +5,7 @@
 | 阶段 | 内容 | 状态 |
 |---|---|---|
 | M0：源码接入 | 复用 WD2 地面交付入口与 VEF 驮畜配送 LordJob；保留货物实例 | 已完成，待 CI 编译验证 |
-| M1：CI 构建 | 使用仓库共用 RimWorld 1.7 / Harmony 3 NuGet 编译参考，生成安装包 Artifact | 进行中 |
+| M1：CI 构建 | 使用仓库共用 RimWorld 1.7 / Harmony 3 NuGet 编译参考，生成安装包 Artifact | 已完成 |
 | M2：游戏内验收 | 验证驮畜进图、携货、集结点卸货、离图及存读档 | 未开始 |
 | M3：兼容性回归 | 在用户实际 1.7.4984/4985 环境验证，并检查 MO、CE、DBH、Giddy-up! | 未开始 |
 
@@ -26,7 +26,7 @@
 | Stage | Scope | Status |
 |---|---|---|
 | M0: Source integration | Reuse WD2 ground-delivery entry point and VEF pack-animal delivery LordJob; preserve cargo instances | Implemented; CI compile pending |
-| M1: CI build | Compile against the repository's shared RimWorld 1.7 / Harmony 3 NuGet references and produce an installable artifact | In progress |
+| M1: CI build | Compile against the repository's shared RimWorld 1.7 / Harmony 3 NuGet references and produce an installable artifact | Completed |
 | M2: In-game acceptance | Verify map entry, cargo carrying, packing-spot unloading, map exit and save/load | Not started |
 | M3: Compatibility regression | Validate on the user's actual 1.7.4984/4985 environment and check MO, CE, DBH and Giddy-up! | Not started |
 

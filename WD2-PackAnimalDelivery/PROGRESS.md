@@ -8,14 +8,14 @@
 - 已根据公开 WD2 2.0 与 VEF 源码确定接入点：保留 WD2 外层到达处理，仅将地面货物放置转为装入临时驮畜物品栏。
 - 驮畜复用 VEF `Outposts.LordJob_Deliver`，目标优先为原版 `CaravanPackingSpot`，随后回退 WD2 交货点和原版贸易投放点。
 - 已建立 .NET 10 / RimWorld 1.7 / Harmony 3 GitHub Actions 构建与 ZIP Artifact 工作流。
-- 当前状态：源码实现完成，等待 GitHub Actions 编译；未完成游戏内测试。
+- 当前状态：源码实现完成，GitHub Actions 已编译通过；未完成游戏内测试。
 - 编译参考为仓库共享 RimWorld 1.7.5028 NuGet 包；用户实装版本为 1.7.4984/4985，运行兼容性仍需实测。
 
 ### 验证证据
 
 - WD2 公开源码审计基线：`Likewise87/World-Domination-2.0` commit `9de6166cece1fbcd9577ad0ae3524673832409bd`。
 - VEF 公开源码审计基线：`Vanilla-Expanded/VanillaExpandedFramework` commit `e83fc1ee3167aa969fc9d48fd0325bed0a32fa39`。
-- CI：待首次运行。
+- CI：run `49816536003` 成功；PR 分支 commit `311759509f5d0781886869ab69ad96720ece0c35`。
 
 ### 下一步
 
@@ -29,17 +29,40 @@
 - Reviewed public WD2 2.0 and VEF source to identify the integration point: preserve WD2's outer arrival handler and redirect only ground-cargo placement into a temporary pack animal's inventory.
 - Reuse VEF's `Outposts.LordJob_Deliver`; target the vanilla `CaravanPackingSpot` first, then fall back to WD2's delivery spot and the vanilla trade drop spot.
 - Added a .NET 10 / RimWorld 1.7 / Harmony 3 GitHub Actions build and ZIP artifact workflow.
-- Current status: source implementation complete; GitHub Actions compilation pending; no in-game testing completed.
+- Current status: source implementation complete; GitHub Actions compilation passed; no in-game testing completed.
 - Compile reference: repository-shared RimWorld 1.7.5028 NuGet package. The user's installed version is 1.7.4984/4985; runtime compatibility still requires testing.
 
 ### Verification evidence
 
 - WD2 public-source audit baseline: `Likewise87/World-Domination-2.0` commit `9de6166cece1fbcd9577ad0ae3524673832409bd`.
 - VEF public-source audit baseline: `Vanilla-Expanded/VanillaExpandedFramework` commit `e83fc1ee3167aa969fc9d48fd0325bed0a32fa39`.
-- CI: first run pending.
+- CI: run `49816536003` passed on PR head commit `311759509f5d0781886869ab69ad96720ece0c35`.
 
 ### Next steps
 
 1. Inspect the first GitHub Actions compilation log and fix API/compiler issues.
 2. Download the CI artifact and verify ZIP structure and DLL hash.
 3. Test delivery arrival, unloading, map exit, save/load and cargo integrity on RimWorld 1.7.4984/4985.
+
+
+## CI build evidence / CI 构建证据
+
+### 中文
+
+- GitHub Actions：成功，run ID `49816536003`；PR #89 的 head commit：`311759509f5d0781886869ab69ad96720ece0c35`。
+- 环境：Windows Server 2025、.NET SDK 10.0.405、仓库共享 RimWorld 1.7.5028 / Harmony 3 NuGet 编译参考。
+- 结果：`dotnet restore` 成功；`dotnet build -c Release` 成功，0 Warning、0 Error；运行时程序集隔离检查通过；ZIP 安装包生成并上传。
+- DLL SHA-256：`8bf6f5f4add65d1f6bce1d590166ff5ac1d087e45025c8324d55b2831009b1a1`。
+- GitHub Actions Artifact：`WD2-PackAnimalDelivery-1.7-alpha`，Artifact ID `17009122309`，保留至 2027-01-15。
+- Artifact ZIP SHA-256：`395db5cb5fca01ac1331697059af91721fb63c24e3abb8640ccb8cddb33df5fa`。
+- 结论：M1 编译与打包验收通过；M2 实机验收仍未开始。
+
+### English
+
+- GitHub Actions: successful, run ID `49816536003`; PR #89 head commit: `311759509f5d0781886869ab69ad96720ece0c35`.
+- Environment: Windows Server 2025, .NET SDK 10.0.405, repository-shared RimWorld 1.7.5028 / Harmony 3 NuGet compile references.
+- Result: `dotnet restore` passed; `dotnet build -c Release` passed with 0 warnings and 0 errors; runtime-assembly isolation check passed; installable ZIP created and uploaded.
+- DLL SHA-256: `8bf6f5f4add65d1f6bce1d590166ff5ac1d087e45025c8324d55b2831009b1a1`.
+- GitHub Actions artifact: `WD2-PackAnimalDelivery-1.7-alpha`, artifact ID `17009122309`, retained until 2027-01-15.
+- Artifact ZIP SHA-256: `395db5cb5fca01ac1331697059af91721fb63c24e3abb8640ccb8cddb33df5fa`.
+- Conclusion: M1 compilation and packaging acceptance passed; M2 in-game acceptance has not started.
