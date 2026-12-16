@@ -11,6 +11,15 @@ namespace MSC.Range
     internal static class RangeCombatHooks
     {
         [ThreadStatic] private static Thing activeExplosion;
+        [ThreadStatic] private static Pawn impactTarget;
+        [ThreadStatic] private static ThingDef impactDef;
+        [ThreadStatic] private static bool impactCharged;
+        public struct ImpactScope
+        {
+            public Pawn target;
+            public ThingDef source;
+            public bool charged;
+        }
         private static readonly ConditionalWeakTable<Thing, HashSet<int>> blastTargets = new();
 
         public static void Install(Harmony harmony)
@@ -18,7 +27,7 @@ namespace MSC.Range
             Patch(harmony, "CombatExtended.Verb_LaunchProjectileCE", "TryCastShot", Type.EmptyTypes,
                 null, nameof(ShotPostfix), null);
             Patch(harmony, "CombatExtended.BulletCE", "Impact", new[] { typeof(Thing) },
-                nameof(ImpactPrefix), null, null);
+                nameof(ImpactPrefix), null, nameof(ImpactFinalizer));
             Patch(harmony, "CombatExtended.ExplosionCE", "Tick", Type.EmptyTypes,
                 nameof(ExplosionPrefix), null, nameof(ExplosionFinalizer));
         }
@@ -42,13 +51,29 @@ namespace MSC.Range
         // patch the base, not Verb_ShootCE as well, and do not count each pellet.
         public static void ShotPostfix(Verb __instance, bool __result)
         {
-            if (__result) GameComponent_RangedStanceRegistry.Instance?.RecordAttack(__instance.CasterPawn);
+            if (__result) GameComponent_RangedStanceRegistry.Instance?.RecordAttack(__instance.CasterPawn, WeaponStaminaCost.RangedAttack(__instance));
         }
 
-        // Count the collision once before direct and secondary damage resolution.
-        public static void ImpactPrefix(Thing __0)
+        // Scope one actual primary CE damage submission per bullet impact.
+        public static void ImpactPrefix(Thing __instance, Thing __0, out ImpactScope __state)
         {
-            if (__0 is Pawn pawn) GameComponent_RangedStanceRegistry.Instance?.RecordReceivedHit(pawn);
+            __state = new ImpactScope { target = impactTarget, source = impactDef, charged = impactCharged };
+            impactTarget = __0 as Pawn;
+            impactDef = __instance?.def;
+            impactCharged = false;
+        }
+
+        public static Exception ImpactFinalizer(ImpactScope __state, Exception __exception)
+        {
+            impactTarget = __state.target; impactDef = __state.source; impactCharged = __state.charged;
+            return __exception;
+        }
+
+        public static void RecordProjectileHit(Pawn pawn, DamageInfo info)
+        {
+            if (impactCharged || pawn != impactTarget || !CombatStamina.Eligible(pawn) || info.Amount <= 0f) return;
+            impactCharged = true;
+            GameComponent_RangedStanceRegistry.Instance?.RecordReceivedHit(pawn, WeaponStaminaCost.Hit(info, true, impactDef));
         }
 
         public static void ExplosionPrefix(Thing __instance, out Thing __state)
@@ -68,7 +93,7 @@ namespace MSC.Range
         {
             if (activeExplosion == null || !CombatStamina.Eligible(pawn) || info.Amount <= 0f) return;
             if (blastTargets.GetOrCreateValue(activeExplosion).Add(pawn.thingIDNumber))
-                GameComponent_RangedStanceRegistry.Instance?.RecordReceivedHit(pawn);
+                GameComponent_RangedStanceRegistry.Instance?.RecordReceivedHit(pawn, WeaponStaminaCost.Hit(info, true));
         }
     }
 }

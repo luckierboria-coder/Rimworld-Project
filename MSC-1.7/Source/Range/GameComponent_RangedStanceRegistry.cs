@@ -125,14 +125,14 @@ namespace MSC.Range
 
         // Call exactly once per verified CE ranged attack attempt / actual ranged hit.
         // No active stance is required; stance only changes the cost multiplier.
-        public void RecordAttack(Pawn pawn) => SpendForEvent(pawn, false);
-        public void RecordReceivedHit(Pawn pawn) => SpendForEvent(pawn, true);
-        private void SpendForEvent(Pawn pawn, bool received)
+        public void RecordAttack(Pawn pawn, float factor = 1f) => SpendForEvent(pawn, false, factor);
+        public void RecordReceivedHit(Pawn pawn, float factor = 1f) => SpendForEvent(pawn, true, factor);
+        private void SpendForEvent(Pawn pawn, bool received, float factor)
         {
             if (!CombatStamina.Eligible(pawn)) return;
             var settings = CombatStandsRangedMod.CurrentSettings;
             float cost = received ? settings?.receivedHitCost ?? 1f : settings?.attackCost ?? 0.5f;
-            CombatStamina.SpendCombatEvent(pawn, UnityEngine.Mathf.Clamp(cost, 0.1f, 100f));
+            CombatStamina.SpendCombatEvent(pawn, UnityEngine.Mathf.Clamp(cost, 0.1f, 100f) * factor);
         }
 
         public float GetActiveStanceCostMultiplier(Pawn pawn)

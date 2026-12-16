@@ -4,6 +4,7 @@ using System.Reflection;
 using HarmonyLib;
 using Verse;
 using RimWorld;
+using MSC.Core;
 
 namespace MSC.Melee
 {
@@ -13,6 +14,24 @@ namespace MSC.Melee
         [ThreadStatic] private static bool activeTryCastWasMaster;
         [ThreadStatic] private static Pawn activeRiposter;
         [ThreadStatic] private static bool activeRiposterWasMaster;
+        [ThreadStatic] private static Pawn meleeHitTarget;
+        [ThreadStatic] private static Pawn meleeHitAttacker;
+        [ThreadStatic] private static bool meleeHitCharged;
+        public struct HitScope
+        {
+            public Pawn previousTarget, previousAttacker;
+            public bool previousCharged;
+        }
+        private static HitScope EnterHit(Pawn target, Pawn attacker)
+        {
+            var old = new HitScope { previousTarget = meleeHitTarget, previousAttacker = meleeHitAttacker, previousCharged = meleeHitCharged };
+            meleeHitTarget = target; meleeHitAttacker = attacker; meleeHitCharged = false;
+            return old;
+        }
+        private static void ExitHit(HitScope old)
+        {
+            meleeHitTarget = old.previousTarget; meleeHitAttacker = old.previousAttacker; meleeHitCharged = old.previousCharged;
+        }
 
         public struct TryCastState
         {
@@ -26,6 +45,8 @@ namespace MSC.Melee
         {
             public Pawn previousRiposter;
             public bool previousWasMaster;
+            public bool shieldScope;
+            public HitScope hitScope;
         }
 
         public struct PawnTakeDamageState
@@ -53,7 +74,10 @@ namespace MSC.Melee
 
             MethodInfo applyDamage = AccessTools.Method(ceMeleeVerb, "ApplyMeleeDamageToTarget", new[] { typeof(LocalTargetInfo) });
             if (applyDamage != null)
-                harmony.Patch(applyDamage, postfix: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(ApplyMeleeDamagePostfix)));
+                harmony.Patch(applyDamage,
+                    prefix: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(ApplyMeleeDamagePrefix)),
+                    postfix: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(ApplyMeleeDamagePostfix)),
+                    finalizer: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(ApplyMeleeDamageFinalizer)));
             else
                 Log.Warning("[MSC: Melee] CE ApplyMeleeDamageToTarget(LocalTargetInfo) was not found; received-hit fatigue hook was not installed.");
 
@@ -140,7 +164,7 @@ namespace MSC.Melee
                 MeleeGameComponent.Instance?.GetStance(caster) == MeleeStance.Master;
 
             if (validAttempt)
-                MeleeGameComponent.Instance?.AddAttackFatigue(caster);
+                MeleeGameComponent.Instance?.AddAttackFatigue(caster, WeaponStaminaCost.MeleeAttack(__instance));
         }
 
         public static void TryCastShotPostfix(bool __result, TryCastState __state)
@@ -156,15 +180,26 @@ namespace MSC.Melee
             return __exception;
         }
 
+        public static void ApplyMeleeDamagePrefix(Verb __instance, LocalTargetInfo target, out HitScope __state)
+        {
+            var attacker = __instance?.CasterPawn;
+            __state = EnterHit(target.Thing as Pawn, attacker);
+            if (attacker != null && attacker == activeRiposter)
+                MeleeGameComponent.Instance?.AddAttackFatigue(attacker, WeaponStaminaCost.MeleeAttack(__instance));
+        }
+
+        public static Exception ApplyMeleeDamageFinalizer(HitScope __state, Exception __exception)
+        {
+            ExitHit(__state);
+            return __exception;
+        }
+
         public static void ApplyMeleeDamagePostfix(Verb __instance, LocalTargetInfo target)
         {
             Pawn attacker = __instance?.CasterPawn;
             if (attacker != null)
                 MeleeWeaponMastery.RecordHit(attacker);
 
-            Pawn targetPawn = target.Thing as Pawn;
-            if (targetPawn != null)
-                MeleeGameComponent.Instance?.AddReceivedHitFatigue(targetPawn);
         }
 
         public static void DoParryPrefix(Verb __instance, Pawn defender, Thing parryThing, bool isRiposte, out RiposteState __state)
@@ -185,7 +220,12 @@ namespace MSC.Melee
 
             activeRiposter = defender;
             activeRiposterWasMaster = MeleeGameComponent.Instance?.GetStance(defender) == MeleeStance.Master;
-            MeleeGameComponent.Instance?.AddAttackFatigue(defender);
+            if (parryThing is Apparel)
+            {
+                __state.shieldScope = true;
+                __state.hitScope = EnterHit(__instance?.CasterPawn, defender);
+                MeleeGameComponent.Instance?.AddAttackFatigue(defender, WeaponStaminaCost.ShieldAttack(parryThing));
+            }
         }
 
         public static void DoParryPostfix(Verb __instance, Pawn defender, Thing parryThing, bool isRiposte)
@@ -197,13 +237,13 @@ namespace MSC.Melee
             Pawn originalAttacker = __instance?.CasterPawn;
             if (originalAttacker != null)
             {
-                MeleeGameComponent.Instance?.AddReceivedHitFatigue(originalAttacker);
                 MeleeWeaponMastery.RecordHit(defender, parryThing);
             }
         }
 
         public static Exception DoParryFinalizer(RiposteState __state, Exception __exception)
         {
+            if (__state.shieldScope) ExitHit(__state.hitScope);
             activeRiposter = __state.previousRiposter;
             activeRiposterWasMaster = __state.previousWasMaster;
             return __exception;
@@ -248,6 +288,13 @@ namespace MSC.Melee
                 attackerWasMaster = activeTryCastWasMaster;
             }
 
+            if (!meleeHitCharged && victim == meleeHitTarget && meleeHitAttacker != null &&
+                dinfo.Instigator == meleeHitAttacker && dinfo.Amount > 0f)
+            {
+                meleeHitCharged = true;
+                MeleeGameComponent.Instance?.AddReceivedHitFatigue(victim, WeaponStaminaCost.Hit(dinfo, false));
+            }
+            global::MSC.Range.RangeCombatHooks.RecordProjectileHit(victim, dinfo);
             __state = new PawnTakeDamageState
             {
                 wasDowned = victim.Downed,

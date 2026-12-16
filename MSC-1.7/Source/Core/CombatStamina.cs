@@ -8,8 +8,11 @@ namespace MSC.Core
     public sealed class CoreSettings : IExposable
     {
         public float maximum = 100f, activationMinimum = 25f, recoveryPerSecond = 0.5f;
+        public WeaponStaminaSettings weaponCosts = new WeaponStaminaSettings();
         public void ExposeData()
         {
+            Scribe_Deep.Look(ref weaponCosts, "weaponCosts");
+            weaponCosts ??= new WeaponStaminaSettings();
             Scribe_Values.Look(ref maximum, "maximum", 100f);
             Scribe_Values.Look(ref activationMinimum, "activationMinimum", 25f);
             Scribe_Values.Look(ref recoveryPerSecond, "recoveryPerSecond", 0.5f);

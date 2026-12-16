@@ -86,8 +86,8 @@ namespace MSC.Melee
             GetState(pawn, true)?.GrantPermanentUnlock(stance);
         }
 
-        public void AddAttackFatigue(Pawn pawn) => AddEventFatigue(pawn, "Fatigue.MeleeAttackBase", 2f);
-        public void AddReceivedHitFatigue(Pawn pawn) => AddEventFatigue(pawn, "Fatigue.ReceivedMeleeHitBase", 1.5f);
+        public void AddAttackFatigue(Pawn pawn, float factor = 1f) => AddEventFatigue(pawn, "Fatigue.MeleeAttackBase", 2f, factor);
+        public void AddReceivedHitFatigue(Pawn pawn, float factor = 1f) => AddEventFatigue(pawn, "Fatigue.ReceivedMeleeHitBase", 1.5f, factor);
 
         public void RecoverMasterEventFatigue(Pawn pawn, bool killEvent)
         {
@@ -97,10 +97,10 @@ namespace MSC.Melee
             CombatStamina.Restore(pawn, CombatStamina.Maximum * Setting(key, 10f) / 100f);
         }
 
-        private void AddEventFatigue(Pawn pawn, string baseKey, float defaultCost)
+        private void AddEventFatigue(Pawn pawn, string baseKey, float defaultCost, float factor)
         {
             PawnMeleeState state = GetState(pawn);
-            CombatStamina.SpendCombatEvent(pawn, Setting(baseKey, defaultCost));
+            CombatStamina.SpendCombatEvent(pawn, Setting(baseKey, defaultCost) * factor);
             if (state != null && state.stance != MeleeStance.None && CannotMaintainStance(pawn))
             {
                 state.stance = MeleeStance.None;
