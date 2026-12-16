@@ -2,7 +2,7 @@
 <Defs>
   <RimHUD.CustomWidgetDef>
     <defName>MSC_CombatStaminaWidget</defName>
-    <label>Combat stamina / 战斗耐力</label>
+    <label>Combat stamina</label>
     <description>Current shared combat stamina with low and exhausted states.</description>
     <apiVersion>1</apiVersion>
     <defClass>MSC.Core.RimHudStaminaWidget</defClass>

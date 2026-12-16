@@ -51,17 +51,17 @@ namespace MSC.Range
         public void DoSettingsWindowContents(Rect rect)
         {
             var listing = new Listing_Standard();
-            var view = new Rect(0f, 0f, rect.width - 20f, 2200f);
+            var view = new Rect(0f, 0f, rect.width - 20f, 300f + DefDatabase<RangedStanceDef>.AllDefsListForReading.Count * 370f);
             Widgets.BeginScrollView(rect, ref scroll, view);
             listing.Begin(view);
-            listing.Label("Ranged attack stamina cost / 远程攻击耐力消耗: " + attackCost.ToString("0.##"));
+            listing.Label("MSC_Set_RangeAttack".Translate() + attackCost.ToString("0.##"));
             attackCost = listing.Slider(attackCost, 0.1f, 100f);
-            listing.Label("Received ranged hit stamina cost / 远程受击耐力消耗: " + receivedHitCost.ToString("0.##"));
+            listing.Label("MSC_Set_RangeHit".Translate() + receivedHitCost.ToString("0.##"));
             receivedHitCost = listing.Slider(receivedHitCost, 0.1f, 100f);
-            listing.Label("Shared maximum, activation minimum and recovery: MSC / Stamina.");
-            listing.Label("Master down recovery (%) / 大师击倒恢复: " + masterDownRecovery.ToString("0.0"));
+            listing.Label("MSC_Set_SharedNote".Translate());
+            listing.Label("MSC_Set_MasterDown".Translate() + masterDownRecovery.ToString("0.0"));
             masterDownRecovery = listing.Slider(masterDownRecovery, 0f, 100f);
-            listing.Label("Master kill recovery (%) / 大师击杀恢复: " + masterKillRecovery.ToString("0.0"));
+            listing.Label("MSC_Set_MasterKill".Translate() + masterKillRecovery.ToString("0.0"));
             masterKillRecovery = listing.Slider(masterKillRecovery, 0f, 100f);
             foreach (var def in DefDatabase<RangedStanceDef>.AllDefsListForReading)
             {
@@ -76,11 +76,11 @@ namespace MSC.Range
                     if (key == "unlock") next = Mathf.Round(next);
                     if (!Mathf.Approximately(old, next)) effects[def.defName + "." + key] = next;
                 }
-                Draw("unlock", "Shooting level / 射击等级", 0f, 20f);
-                Draw("accuracy", "Aim accuracy offset / 瞄准精度", -1f, 1f);
-                Draw("warmup", "Warmup factor / 准备时间", 0.1f, 3f);
-                Draw("sway", "Sway factor / 晃动", 0.1f, 3f);
-                Draw("move", "Movement factor / 移速", 0.1f, 3f);
+                Draw("unlock", "MSC_Set_ShootingLevel".Translate(), 0f, 20f);
+                Draw("accuracy", "MSC_Set_Aim".Translate(), -1f, 1f);
+                Draw("warmup", "MSC_Set_Warmup".Translate(), 0.1f, 3f);
+                Draw("sway", "MSC_Set_Sway".Translate(), 0.1f, 3f);
+                Draw("move", "MSC_Set_Move".Translate(), 0.1f, 3f);
             }
             listing.End();
             Widgets.EndScrollView();

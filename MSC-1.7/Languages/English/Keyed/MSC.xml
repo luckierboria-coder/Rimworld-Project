@@ -1,0 +1,190 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <MSC_UI_Stamina>Combat stamina</MSC_UI_Stamina>
+  <MSC_UI_On> (active)</MSC_UI_On>
+  <MSC_UI_Melee>Melee</MSC_UI_Melee>
+  <MSC_UI_Range>Ranged</MSC_UI_Range>
+  <MSC_UI_Activate>Click to activate or switch to this stance.</MSC_UI_Activate>
+  <MSC_UI_Deactivate>Click to deactivate this stance.</MSC_UI_Deactivate>
+  <MSC_UI_StaminaLow>Combat stamina is below the stance activation threshold.</MSC_UI_StaminaLow>
+  <MSC_UI_AttackLock>Attacks prohibited below</MSC_UI_AttackLock>
+  <MSC_UI_Slow>Movement penalty below</MSC_UI_Slow>
+  <MSC_Melee_Guard>Guard</MSC_Melee_Guard>
+  <MSC_Melee_Guard_Desc>Defensive stance: improves parry and dodge, at the cost of attack speed and damage.</MSC_Melee_Guard_Desc>
+  <MSC_Melee_Offense>Offense</MSC_Melee_Offense>
+  <MSC_Melee_Offense_Desc>Offensive stance: improves attack speed and damage, at the cost of parry and dodge.</MSC_Melee_Offense_Desc>
+  <MSC_Melee_Skirmish>Skirmish</MSC_Melee_Skirmish>
+  <MSC_Melee_Skirmish_Desc>Mobile stance: improves dodge, movement and attack speed, at the cost of parry and riposte chance.</MSC_Melee_Skirmish_Desc>
+  <MSC_Melee_Counter>Counter</MSC_Melee_Counter>
+  <MSC_Melee_Counter_Desc>Counter stance: improves parry and riposte chance, at the cost of dodge, movement and attack speed.</MSC_Melee_Counter_Desc>
+  <MSC_Melee_Master>Master</MSC_Melee_Master>
+  <MSC_Melee_Master_Desc>Improves melee accuracy, critical chance and parry; downs and kills restore stamina.</MSC_Melee_Master_Desc>
+  <MSC_Range_Precision>Precision</MSC_Range_Precision>
+  <MSC_Range_Precision_Desc>Improves aiming accuracy at the cost of preparation time.</MSC_Range_Precision_Desc>
+  <MSC_Range_Rapid>Rapid</MSC_Range_Rapid>
+  <MSC_Range_Rapid_Desc>Shortens preparation at the cost of aiming accuracy.</MSC_Range_Rapid_Desc>
+  <MSC_Range_Skirmish>Skirmish</MSC_Range_Skirmish>
+  <MSC_Range_Skirmish_Desc>Improves mobility at the cost of weapon stability.</MSC_Range_Skirmish_Desc>
+  <MSC_Range_Steady>Steady</MSC_Range_Steady>
+  <MSC_Range_Steady_Desc>Improves weapon stability at the cost of movement speed.</MSC_Range_Steady_Desc>
+  <MSC_Range_Master>Master</MSC_Range_Master>
+  <MSC_Range_Master_Desc>Improves accuracy, preparation speed and stability; downs and kills restore stamina.</MSC_Range_Master_Desc>
+  <MSC_UI_StaminaTab>Stamina</MSC_UI_StaminaTab>
+  <MSC_Set_Max>Maximum combat stamina: </MSC_Set_Max>
+  <MSC_Set_Activate>Minimum stamina to activate: </MSC_Set_Activate>
+  <MSC_Set_Recover>Recovery per 60 simulation ticks: </MSC_Set_Recover>
+  <MSC_Set_N>N — attack lock: </MSC_Set_N>
+  <MSC_Set_M>M — movement penalty: </MSC_Set_M>
+  <MSC_Set_LowMove>Low stamina movement factor: </MSC_Set_LowMove>
+  <MSC_Set_WeaponModel>Weapon stamina model</MSC_Set_WeaponModel>
+  <MSC_Set_MassRef>Mass reference (kg)</MSC_Set_MassRef>
+  <MSC_Set_DamageRef>Damage reference</MSC_Set_DamageRef>
+  <MSC_Set_RecoilRef>CE recoil reference</MSC_Set_RecoilRef>
+  <MSC_Set_SharpRef>Sharp penetration reference</MSC_Set_SharpRef>
+  <MSC_Set_BluntRef>Blunt penetration reference</MSC_Set_BluntRef>
+  <MSC_Set_MeleeMass>Melee attack mass weight</MSC_Set_MeleeMass>
+  <MSC_Set_MeleeDamage>Melee attack damage weight</MSC_Set_MeleeDamage>
+  <MSC_Set_RangeMass>Ranged attack mass weight</MSC_Set_RangeMass>
+  <MSC_Set_RangeRecoil>Ranged attack recoil weight</MSC_Set_RangeRecoil>
+  <MSC_Set_MeleeHitDamage>Melee hit damage weight</MSC_Set_MeleeHitDamage>
+  <MSC_Set_MeleeHitAP>Melee hit penetration weight</MSC_Set_MeleeHitAP>
+  <MSC_Set_RangeHitDamage>Ranged hit damage weight</MSC_Set_RangeHitDamage>
+  <MSC_Set_RangeHitAP>Ranged hit penetration weight</MSC_Set_RangeHitAP>
+  <MSC_Set_MinFactor>Minimum weapon factor</MSC_Set_MinFactor>
+  <MSC_Set_MaxFactor>Maximum weapon factor</MSC_Set_MaxFactor>
+  <MSC_Set_Override>Optional weapon/projectile DefName multiplier</MSC_Set_Override>
+  <MSC_Set_SourceFactor>Source multiplier</MSC_Set_SourceFactor>
+  <MSC_Set_ResetSource>Reset this source</MSC_Set_ResetSource>
+  <MSC_Set_EnterDef>Enter exact loaded ThingDef name</MSC_Set_EnterDef>
+  <MSC_Set_RangeAttack>Ranged attack stamina cost: </MSC_Set_RangeAttack>
+  <MSC_Set_RangeHit>Received ranged hit stamina cost: </MSC_Set_RangeHit>
+  <MSC_Set_SharedNote>Shared maximum, activation threshold and recovery: MSC / Stamina.</MSC_Set_SharedNote>
+  <MSC_Set_MasterDown>Master down recovery (%): </MSC_Set_MasterDown>
+  <MSC_Set_MasterKill>Master kill recovery (%): </MSC_Set_MasterKill>
+  <MSC_Set_ShootingLevel>Shooting level</MSC_Set_ShootingLevel>
+  <MSC_Set_Aim>Aim accuracy offset</MSC_Set_Aim>
+  <MSC_Set_Warmup>Warmup factor</MSC_Set_Warmup>
+  <MSC_Set_Sway>Sway factor</MSC_Set_Sway>
+  <MSC_Set_Move>Movement factor</MSC_Set_Move>
+  <MSC_Group_Unlocks>Unlocks</MSC_Group_Unlocks>
+  <MSC_Group_Combat_stamina>Combat stamina</MSC_Group_Combat_stamina>
+  <MSC_Group_Stance_Guard_Offense>Stance: Guard / Offense</MSC_Group_Stance_Guard_Offense>
+  <MSC_Group_Stance_Skirmish_Counter>Stance: Skirmish / Counter</MSC_Group_Stance_Skirmish_Counter>
+  <MSC_Group_Stance_Master>Stance: Master</MSC_Group_Stance_Master>
+  <MSC_Group_NPC_AI>NPC AI</MSC_Group_NPC_AI>
+  <MSC_Group_NPC_AI_Range>NPC AI: Range</MSC_Group_NPC_AI_Range>
+  <MSC_Group_Weapon_Fit>Weapon Fit</MSC_Group_Weapon_Fit>
+  <MSC_Num_Unlock_GuardOffense>Guard / Offense unlock: Melee level</MSC_Num_Unlock_GuardOffense>
+  <MSC_Num_Unlock_SkirmishCounter>Skirmish / Counter unlock: Melee level</MSC_Num_Unlock_SkirmishCounter>
+  <MSC_Num_Unlock_Master>Master unlock: Melee level</MSC_Num_Unlock_Master>
+  <MSC_Num_Fatigue_MeleeAttackBase>Stamina cost per initiated melee attack</MSC_Num_Fatigue_MeleeAttackBase>
+  <MSC_Num_Fatigue_ReceivedMeleeHitBase>Stamina cost per received melee hit</MSC_Num_Fatigue_ReceivedMeleeHitBase>
+  <MSC_Num_Fatigue_Multiplier_Guard>Guard stamina cost multiplier</MSC_Num_Fatigue_Multiplier_Guard>
+  <MSC_Num_Fatigue_Multiplier_Skirmish>Skirmish stamina cost multiplier</MSC_Num_Fatigue_Multiplier_Skirmish>
+  <MSC_Num_Fatigue_Multiplier_Master>Master stamina cost multiplier</MSC_Num_Fatigue_Multiplier_Master>
+  <MSC_Num_Fatigue_Master_DownedRecoveryPercent>Master recovery on a melee down event (% of maximum)</MSC_Num_Fatigue_Master_DownedRecoveryPercent>
+  <MSC_Num_Fatigue_Master_KillRecoveryPercent>Master recovery on a melee kill event (% of maximum)</MSC_Num_Fatigue_Master_KillRecoveryPercent>
+  <MSC_Num_Stance_Guard_ParryOffset>Guard: melee parry offset (Offense mirrored)</MSC_Num_Stance_Guard_ParryOffset>
+  <MSC_Num_Stance_Guard_DodgeOffset>Guard: melee dodge offset (Offense mirrored)</MSC_Num_Stance_Guard_DodgeOffset>
+  <MSC_Num_Stance_Guard_CooldownMultiplier>Guard: melee cooldown multiplier (Offense mirrored)</MSC_Num_Stance_Guard_CooldownMultiplier>
+  <MSC_Num_Stance_Guard_DamageFactor>Guard: melee damage factor (Offense mirrored)</MSC_Num_Stance_Guard_DamageFactor>
+  <MSC_Num_Stance_Skirmish_DodgeOffset>Skirmish: melee dodge offset (Counter mirrored)</MSC_Num_Stance_Skirmish_DodgeOffset>
+  <MSC_Num_Stance_Skirmish_MoveSpeedFactor>Skirmish: movement speed factor (Counter mirrored)</MSC_Num_Stance_Skirmish_MoveSpeedFactor>
+  <MSC_Num_Stance_Skirmish_CooldownMultiplier>Skirmish: melee cooldown multiplier (Counter mirrored)</MSC_Num_Stance_Skirmish_CooldownMultiplier>
+  <MSC_Num_Stance_Skirmish_ParryOffset>Skirmish: melee parry offset (Counter mirrored)</MSC_Num_Stance_Skirmish_ParryOffset>
+  <MSC_Num_Stance_Skirmish_RiposteChanceOffset>Skirmish: riposte chance offset (Counter mirrored)</MSC_Num_Stance_Skirmish_RiposteChanceOffset>
+  <MSC_Num_Stance_Skirmish_HeavyWeaponFactor>Skirmish: heavy weapon fit factor</MSC_Num_Stance_Skirmish_HeavyWeaponFactor>
+  <MSC_Num_Stance_Skirmish_HeavyArmorFactor>Skirmish: heavy armor fit factor</MSC_Num_Stance_Skirmish_HeavyArmorFactor>
+  <MSC_Num_Stance_Skirmish_HeavyWeaponMassThreshold>Skirmish: heavy weapon mass threshold</MSC_Num_Stance_Skirmish_HeavyWeaponMassThreshold>
+  <MSC_Num_Stance_Skirmish_HeavyArmorMassThreshold>Skirmish: heavy armor total apparel mass threshold</MSC_Num_Stance_Skirmish_HeavyArmorMassThreshold>
+  <MSC_Num_Stance_Master_HitChanceOffset>Master: melee hit chance offset</MSC_Num_Stance_Master_HitChanceOffset>
+  <MSC_Num_Stance_Master_CritChanceOffset>Master: melee critical chance offset</MSC_Num_Stance_Master_CritChanceOffset>
+  <MSC_Num_Stance_Master_ParryOffset>Master: melee parry chance offset</MSC_Num_Stance_Master_ParryOffset>
+  <MSC_Num_AI_EvaluationIntervalTicks>NPC AI minimum evaluation interval (ticks)</MSC_Num_AI_EvaluationIntervalTicks>
+  <MSC_Num_AI_CombatRadius>NPC AI local combat assessment radius</MSC_Num_AI_CombatRadius>
+  <MSC_Num_AI_CombatMemoryTicks>NPC AI combat memory after last engagement (ticks)</MSC_Num_AI_CombatMemoryTicks>
+  <MSC_Num_AI_MaximumNearbyPawns>NPC AI maximum nearby Pawns to inspect per evaluation</MSC_Num_AI_MaximumNearbyPawns>
+  <MSC_Num_AI_SwitchAdvantageThreshold>NPC AI stance switch advantage threshold</MSC_Num_AI_SwitchAdvantageThreshold>
+  <MSC_Num_AI_Weight_LocalNumbers>AI weight: local ally/enemy numbers</MSC_Num_AI_Weight_LocalNumbers>
+  <MSC_Num_AI_Weight_WeaponMatch>AI weight: weapon matchup</MSC_Num_AI_Weight_WeaponMatch>
+  <MSC_Num_AI_Weight_Armor>AI weight: armor matchup</MSC_Num_AI_Weight_Armor>
+  <MSC_Num_AI_Weight_Health>AI weight: own health</MSC_Num_AI_Weight_Health>
+  <MSC_Num_AI_Weight_Fatigue>AI weight: current stamina deficit</MSC_Num_AI_Weight_Fatigue>
+  <MSC_Num_AI_Weight_MeleeSkill>AI weight: Melee skill</MSC_Num_AI_Weight_MeleeSkill>
+  <MSC_Num_AI_Weight_WeaponFit>AI weight: weapon/stance fit</MSC_Num_AI_Weight_WeaponFit>
+  <MSC_Num_AI_Range_CloseThreatDistance>Range AI: nearby melee threat distance</MSC_Num_AI_Range_CloseThreatDistance>
+  <MSC_Num_AI_Range_DistanceReference>Range AI: long-distance reference</MSC_Num_AI_Range_DistanceReference>
+  <MSC_Num_AI_Range_WeaponMassReference>Range AI: weapon mass reference</MSC_Num_AI_Range_WeaponMassReference>
+  <MSC_Num_AI_Range_PressureReference>Range AI: pressure normalization</MSC_Num_AI_Range_PressureReference>
+  <MSC_Num_AI_Range_CloseThreatCount>Range AI: close threat normalization</MSC_Num_AI_Range_CloseThreatCount>
+  <MSC_Num_AI_Range_Weight_ShootingSkill>Range AI: Shooting skill weight</MSC_Num_AI_Range_Weight_ShootingSkill>
+  <MSC_Num_AI_Range_Weight_Distance>Range AI: target distance weight</MSC_Num_AI_Range_Weight_Distance>
+  <MSC_Num_AI_Range_Weight_Mobility>Range AI: mobility weight</MSC_Num_AI_Range_Weight_Mobility>
+  <MSC_Num_WeaponFit_OneHandedSword_Guard>OneHandedSword / Guard fit coefficient</MSC_Num_WeaponFit_OneHandedSword_Guard>
+  <MSC_Num_WeaponFit_OneHandedSword_Offense>OneHandedSword / Offense fit coefficient</MSC_Num_WeaponFit_OneHandedSword_Offense>
+  <MSC_Num_WeaponFit_OneHandedSword_Skirmish>OneHandedSword / Skirmish fit coefficient</MSC_Num_WeaponFit_OneHandedSword_Skirmish>
+  <MSC_Num_WeaponFit_OneHandedSword_Counter>OneHandedSword / Counter fit coefficient</MSC_Num_WeaponFit_OneHandedSword_Counter>
+  <MSC_Num_WeaponFit_OneHandedSword_Master>OneHandedSword / Master fit coefficient</MSC_Num_WeaponFit_OneHandedSword_Master>
+  <MSC_Num_WeaponFit_TwoHandedSword_Guard>TwoHandedSword / Guard fit coefficient</MSC_Num_WeaponFit_TwoHandedSword_Guard>
+  <MSC_Num_WeaponFit_TwoHandedSword_Offense>TwoHandedSword / Offense fit coefficient</MSC_Num_WeaponFit_TwoHandedSword_Offense>
+  <MSC_Num_WeaponFit_TwoHandedSword_Skirmish>TwoHandedSword / Skirmish fit coefficient</MSC_Num_WeaponFit_TwoHandedSword_Skirmish>
+  <MSC_Num_WeaponFit_TwoHandedSword_Counter>TwoHandedSword / Counter fit coefficient</MSC_Num_WeaponFit_TwoHandedSword_Counter>
+  <MSC_Num_WeaponFit_TwoHandedSword_Master>TwoHandedSword / Master fit coefficient</MSC_Num_WeaponFit_TwoHandedSword_Master>
+  <MSC_Num_WeaponFit_OneHandedAxe_Guard>OneHandedAxe / Guard fit coefficient</MSC_Num_WeaponFit_OneHandedAxe_Guard>
+  <MSC_Num_WeaponFit_OneHandedAxe_Offense>OneHandedAxe / Offense fit coefficient</MSC_Num_WeaponFit_OneHandedAxe_Offense>
+  <MSC_Num_WeaponFit_OneHandedAxe_Skirmish>OneHandedAxe / Skirmish fit coefficient</MSC_Num_WeaponFit_OneHandedAxe_Skirmish>
+  <MSC_Num_WeaponFit_OneHandedAxe_Counter>OneHandedAxe / Counter fit coefficient</MSC_Num_WeaponFit_OneHandedAxe_Counter>
+  <MSC_Num_WeaponFit_OneHandedAxe_Master>OneHandedAxe / Master fit coefficient</MSC_Num_WeaponFit_OneHandedAxe_Master>
+  <MSC_Num_WeaponFit_TwoHandedAxe_Guard>TwoHandedAxe / Guard fit coefficient</MSC_Num_WeaponFit_TwoHandedAxe_Guard>
+  <MSC_Num_WeaponFit_TwoHandedAxe_Offense>TwoHandedAxe / Offense fit coefficient</MSC_Num_WeaponFit_TwoHandedAxe_Offense>
+  <MSC_Num_WeaponFit_TwoHandedAxe_Skirmish>TwoHandedAxe / Skirmish fit coefficient</MSC_Num_WeaponFit_TwoHandedAxe_Skirmish>
+  <MSC_Num_WeaponFit_TwoHandedAxe_Counter>TwoHandedAxe / Counter fit coefficient</MSC_Num_WeaponFit_TwoHandedAxe_Counter>
+  <MSC_Num_WeaponFit_TwoHandedAxe_Master>TwoHandedAxe / Master fit coefficient</MSC_Num_WeaponFit_TwoHandedAxe_Master>
+  <MSC_Num_WeaponFit_OneHandedBlunt_Guard>OneHandedBlunt / Guard fit coefficient</MSC_Num_WeaponFit_OneHandedBlunt_Guard>
+  <MSC_Num_WeaponFit_OneHandedBlunt_Offense>OneHandedBlunt / Offense fit coefficient</MSC_Num_WeaponFit_OneHandedBlunt_Offense>
+  <MSC_Num_WeaponFit_OneHandedBlunt_Skirmish>OneHandedBlunt / Skirmish fit coefficient</MSC_Num_WeaponFit_OneHandedBlunt_Skirmish>
+  <MSC_Num_WeaponFit_OneHandedBlunt_Counter>OneHandedBlunt / Counter fit coefficient</MSC_Num_WeaponFit_OneHandedBlunt_Counter>
+  <MSC_Num_WeaponFit_OneHandedBlunt_Master>OneHandedBlunt / Master fit coefficient</MSC_Num_WeaponFit_OneHandedBlunt_Master>
+  <MSC_Num_WeaponFit_TwoHandedBlunt_Guard>TwoHandedBlunt / Guard fit coefficient</MSC_Num_WeaponFit_TwoHandedBlunt_Guard>
+  <MSC_Num_WeaponFit_TwoHandedBlunt_Offense>TwoHandedBlunt / Offense fit coefficient</MSC_Num_WeaponFit_TwoHandedBlunt_Offense>
+  <MSC_Num_WeaponFit_TwoHandedBlunt_Skirmish>TwoHandedBlunt / Skirmish fit coefficient</MSC_Num_WeaponFit_TwoHandedBlunt_Skirmish>
+  <MSC_Num_WeaponFit_TwoHandedBlunt_Counter>TwoHandedBlunt / Counter fit coefficient</MSC_Num_WeaponFit_TwoHandedBlunt_Counter>
+  <MSC_Num_WeaponFit_TwoHandedBlunt_Master>TwoHandedBlunt / Master fit coefficient</MSC_Num_WeaponFit_TwoHandedBlunt_Master>
+  <MSC_Num_WeaponFit_Spear_Guard>Spear / Guard fit coefficient</MSC_Num_WeaponFit_Spear_Guard>
+  <MSC_Num_WeaponFit_Spear_Offense>Spear / Offense fit coefficient</MSC_Num_WeaponFit_Spear_Offense>
+  <MSC_Num_WeaponFit_Spear_Skirmish>Spear / Skirmish fit coefficient</MSC_Num_WeaponFit_Spear_Skirmish>
+  <MSC_Num_WeaponFit_Spear_Counter>Spear / Counter fit coefficient</MSC_Num_WeaponFit_Spear_Counter>
+  <MSC_Num_WeaponFit_Spear_Master>Spear / Master fit coefficient</MSC_Num_WeaponFit_Spear_Master>
+  <MSC_Num_WeaponFit_Polearm_Guard>Polearm / Guard fit coefficient</MSC_Num_WeaponFit_Polearm_Guard>
+  <MSC_Num_WeaponFit_Polearm_Offense>Polearm / Offense fit coefficient</MSC_Num_WeaponFit_Polearm_Offense>
+  <MSC_Num_WeaponFit_Polearm_Skirmish>Polearm / Skirmish fit coefficient</MSC_Num_WeaponFit_Polearm_Skirmish>
+  <MSC_Num_WeaponFit_Polearm_Counter>Polearm / Counter fit coefficient</MSC_Num_WeaponFit_Polearm_Counter>
+  <MSC_Num_WeaponFit_Polearm_Master>Polearm / Master fit coefficient</MSC_Num_WeaponFit_Polearm_Master>
+  <MSC_Num_WeaponFit_Dagger_Guard>Dagger / Guard fit coefficient</MSC_Num_WeaponFit_Dagger_Guard>
+  <MSC_Num_WeaponFit_Dagger_Offense>Dagger / Offense fit coefficient</MSC_Num_WeaponFit_Dagger_Offense>
+  <MSC_Num_WeaponFit_Dagger_Skirmish>Dagger / Skirmish fit coefficient</MSC_Num_WeaponFit_Dagger_Skirmish>
+  <MSC_Num_WeaponFit_Dagger_Counter>Dagger / Counter fit coefficient</MSC_Num_WeaponFit_Dagger_Counter>
+  <MSC_Num_WeaponFit_Dagger_Master>Dagger / Master fit coefficient</MSC_Num_WeaponFit_Dagger_Master>
+  <MSC_Num_WeaponFit_Other_Guard>Other / Guard fit coefficient</MSC_Num_WeaponFit_Other_Guard>
+  <MSC_Num_WeaponFit_Other_Offense>Other / Offense fit coefficient</MSC_Num_WeaponFit_Other_Offense>
+  <MSC_Num_WeaponFit_Other_Skirmish>Other / Skirmish fit coefficient</MSC_Num_WeaponFit_Other_Skirmish>
+  <MSC_Num_WeaponFit_Other_Counter>Other / Counter fit coefficient</MSC_Num_WeaponFit_Other_Counter>
+  <MSC_Num_WeaponFit_Other_Master>Other / Master fit coefficient</MSC_Num_WeaponFit_Other_Master>
+  <MSC_Num_WeaponFit_Unarmed_Guard>Unarmed / Guard fit coefficient</MSC_Num_WeaponFit_Unarmed_Guard>
+  <MSC_Num_WeaponFit_Unarmed_Offense>Unarmed / Offense fit coefficient</MSC_Num_WeaponFit_Unarmed_Offense>
+  <MSC_Num_WeaponFit_Unarmed_Skirmish>Unarmed / Skirmish fit coefficient</MSC_Num_WeaponFit_Unarmed_Skirmish>
+  <MSC_Num_WeaponFit_Unarmed_Counter>Unarmed / Counter fit coefficient</MSC_Num_WeaponFit_Unarmed_Counter>
+  <MSC_Num_WeaponFit_Unarmed_Master>Unarmed / Master fit coefficient</MSC_Num_WeaponFit_Unarmed_Master>
+  <MSC_Set_AllAdjustable>All numeric values below are adjustable.</MSC_Set_AllAdjustable>
+  <MSC_Set_NpcToggle>Enable NPC automatic stance selection (Melee + Ranged)</MSC_Set_NpcToggle>
+  <MSC_Err_MeleeInvalid>Invalid Pawn or melee stance.</MSC_Err_MeleeInvalid>
+  <MSC_Err_GameState>MSC game state is not ready.</MSC_Err_GameState>
+  <MSC_Err_Downed>A downed or unconscious Pawn cannot enter a stance.</MSC_Err_Downed>
+  <MSC_Err_Draft>Draft the Pawn before activating a stance.</MSC_Err_Draft>
+  <MSC_Err_MeleeUnlock>This melee stance has not been permanently unlocked.</MSC_Err_MeleeUnlock>
+  <MSC_Err_RangeInvalid>Pawn cannot use a ranged stance.</MSC_Err_RangeInvalid>
+  <MSC_Err_DefMissing>Stance definition is missing.</MSC_Err_DefMissing>
+  <MSC_Err_RangeRequirement>Permanent unlock, draft or combat-state requirement is not met.</MSC_Err_RangeRequirement>
+  <MSC_Err_RangeState>Ranged stance state is unavailable.</MSC_Err_RangeState>
+  <MSC_UI_LowStamina>MSC: Low combat stamina</MSC_UI_LowStamina>
+</LanguageData>

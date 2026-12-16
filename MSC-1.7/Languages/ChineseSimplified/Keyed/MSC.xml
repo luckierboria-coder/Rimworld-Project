@@ -1,0 +1,190 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <MSC_UI_Stamina>战斗耐力</MSC_UI_Stamina>
+  <MSC_UI_On>（已启用）</MSC_UI_On>
+  <MSC_UI_Melee>近战</MSC_UI_Melee>
+  <MSC_UI_Range>远程</MSC_UI_Range>
+  <MSC_UI_Activate>点击启用或切换至此姿态。</MSC_UI_Activate>
+  <MSC_UI_Deactivate>点击解除此姿态。</MSC_UI_Deactivate>
+  <MSC_UI_StaminaLow>战斗耐力低于姿态启动阈值。</MSC_UI_StaminaLow>
+  <MSC_UI_AttackLock>禁止攻击阈值</MSC_UI_AttackLock>
+  <MSC_UI_Slow>移速惩罚阈值</MSC_UI_Slow>
+  <MSC_Melee_Guard>防御</MSC_Melee_Guard>
+  <MSC_Melee_Guard_Desc>提升招架和闪避，降低攻击速度和伤害。</MSC_Melee_Guard_Desc>
+  <MSC_Melee_Offense>进攻</MSC_Melee_Offense>
+  <MSC_Melee_Offense_Desc>提升攻击速度和伤害，降低招架和闪避。</MSC_Melee_Offense_Desc>
+  <MSC_Melee_Skirmish>游击</MSC_Melee_Skirmish>
+  <MSC_Melee_Skirmish_Desc>提升闪避、移速和攻速，降低招架及反击概率。</MSC_Melee_Skirmish_Desc>
+  <MSC_Melee_Counter>反击</MSC_Melee_Counter>
+  <MSC_Melee_Counter_Desc>提升招架和反击概率，降低闪避、移速和攻速。</MSC_Melee_Counter_Desc>
+  <MSC_Melee_Master>大师</MSC_Melee_Master>
+  <MSC_Melee_Master_Desc>提升近战命中、暴击和招架；击倒或击杀恢复耐力。</MSC_Melee_Master_Desc>
+  <MSC_Range_Precision>精确</MSC_Range_Precision>
+  <MSC_Range_Precision_Desc>提升瞄准精度，延长射击准备时间。</MSC_Range_Precision_Desc>
+  <MSC_Range_Rapid>速射</MSC_Range_Rapid>
+  <MSC_Range_Rapid_Desc>缩短射击准备时间，降低瞄准精度。</MSC_Range_Rapid_Desc>
+  <MSC_Range_Skirmish>游射</MSC_Range_Skirmish>
+  <MSC_Range_Skirmish_Desc>提升机动性，降低武器稳定性。</MSC_Range_Skirmish_Desc>
+  <MSC_Range_Steady>固守</MSC_Range_Steady>
+  <MSC_Range_Steady_Desc>提升武器稳定性，降低移动速度。</MSC_Range_Steady_Desc>
+  <MSC_Range_Master>大师</MSC_Range_Master>
+  <MSC_Range_Master_Desc>提升瞄准精度、准备速度和稳定性；击倒或击杀恢复耐力。</MSC_Range_Master_Desc>
+  <MSC_UI_StaminaTab>耐力</MSC_UI_StaminaTab>
+  <MSC_Set_Max>战斗耐力上限：</MSC_Set_Max>
+  <MSC_Set_Activate>启动最低耐力：</MSC_Set_Activate>
+  <MSC_Set_Recover>每60游戏Tick恢复：</MSC_Set_Recover>
+  <MSC_Set_N>N — 禁止攻击阈值：</MSC_Set_N>
+  <MSC_Set_M>M — 减速阈值：</MSC_Set_M>
+  <MSC_Set_LowMove>低耐力移速倍率：</MSC_Set_LowMove>
+  <MSC_Set_WeaponModel>武器耐力模型</MSC_Set_WeaponModel>
+  <MSC_Set_MassRef>质量参考（kg）</MSC_Set_MassRef>
+  <MSC_Set_DamageRef>伤害参考</MSC_Set_DamageRef>
+  <MSC_Set_RecoilRef>CE 后坐力参考</MSC_Set_RecoilRef>
+  <MSC_Set_SharpRef>锐器穿甲参考</MSC_Set_SharpRef>
+  <MSC_Set_BluntRef>钝器穿甲参考</MSC_Set_BluntRef>
+  <MSC_Set_MeleeMass>近战攻击质量权重</MSC_Set_MeleeMass>
+  <MSC_Set_MeleeDamage>近战攻击伤害权重</MSC_Set_MeleeDamage>
+  <MSC_Set_RangeMass>远程攻击质量权重</MSC_Set_RangeMass>
+  <MSC_Set_RangeRecoil>远程攻击后坐力权重</MSC_Set_RangeRecoil>
+  <MSC_Set_MeleeHitDamage>近战受击伤害权重</MSC_Set_MeleeHitDamage>
+  <MSC_Set_MeleeHitAP>近战受击穿甲权重</MSC_Set_MeleeHitAP>
+  <MSC_Set_RangeHitDamage>远程受击伤害权重</MSC_Set_RangeHitDamage>
+  <MSC_Set_RangeHitAP>远程受击穿甲权重</MSC_Set_RangeHitAP>
+  <MSC_Set_MinFactor>武器系数下限</MSC_Set_MinFactor>
+  <MSC_Set_MaxFactor>武器系数上限</MSC_Set_MaxFactor>
+  <MSC_Set_Override>武器或弹丸 DefName 独立倍率</MSC_Set_Override>
+  <MSC_Set_SourceFactor>来源倍率</MSC_Set_SourceFactor>
+  <MSC_Set_ResetSource>重置此来源</MSC_Set_ResetSource>
+  <MSC_Set_EnterDef>输入已加载的准确 DefName</MSC_Set_EnterDef>
+  <MSC_Set_RangeAttack>远程攻击耐力消耗：</MSC_Set_RangeAttack>
+  <MSC_Set_RangeHit>远程受击耐力消耗：</MSC_Set_RangeHit>
+  <MSC_Set_SharedNote>共用上限、启动阈值及恢复速度：MSC / 耐力。</MSC_Set_SharedNote>
+  <MSC_Set_MasterDown>大师击倒恢复（%）：</MSC_Set_MasterDown>
+  <MSC_Set_MasterKill>大师击杀恢复（%）：</MSC_Set_MasterKill>
+  <MSC_Set_ShootingLevel>射击等级</MSC_Set_ShootingLevel>
+  <MSC_Set_Aim>瞄准精度偏移</MSC_Set_Aim>
+  <MSC_Set_Warmup>准备时间倍率</MSC_Set_Warmup>
+  <MSC_Set_Sway>武器晃动倍率</MSC_Set_Sway>
+  <MSC_Set_Move>移速倍率</MSC_Set_Move>
+  <MSC_Group_Unlocks>永久解锁</MSC_Group_Unlocks>
+  <MSC_Group_Combat_stamina>战斗耐力</MSC_Group_Combat_stamina>
+  <MSC_Group_Stance_Guard_Offense>姿态：防御／进攻</MSC_Group_Stance_Guard_Offense>
+  <MSC_Group_Stance_Skirmish_Counter>姿态：游击／反击</MSC_Group_Stance_Skirmish_Counter>
+  <MSC_Group_Stance_Master>姿态：大师</MSC_Group_Stance_Master>
+  <MSC_Group_NPC_AI>NPC AI</MSC_Group_NPC_AI>
+  <MSC_Group_NPC_AI_Range>远程 NPC AI</MSC_Group_NPC_AI_Range>
+  <MSC_Group_Weapon_Fit>武器适配</MSC_Group_Weapon_Fit>
+  <MSC_Num_Unlock_GuardOffense>防御／进攻：格斗解锁等级</MSC_Num_Unlock_GuardOffense>
+  <MSC_Num_Unlock_SkirmishCounter>游击／反击：格斗解锁等级</MSC_Num_Unlock_SkirmishCounter>
+  <MSC_Num_Unlock_Master>大师：格斗解锁等级</MSC_Num_Unlock_Master>
+  <MSC_Num_Fatigue_MeleeAttackBase>近战攻击基础耐力消耗</MSC_Num_Fatigue_MeleeAttackBase>
+  <MSC_Num_Fatigue_ReceivedMeleeHitBase>近战受击基础耐力消耗</MSC_Num_Fatigue_ReceivedMeleeHitBase>
+  <MSC_Num_Fatigue_Multiplier_Guard>防御／进攻耐力倍率</MSC_Num_Fatigue_Multiplier_Guard>
+  <MSC_Num_Fatigue_Multiplier_Skirmish>游击／反击耐力倍率</MSC_Num_Fatigue_Multiplier_Skirmish>
+  <MSC_Num_Fatigue_Multiplier_Master>大师耐力倍率</MSC_Num_Fatigue_Multiplier_Master>
+  <MSC_Num_Fatigue_Master_DownedRecoveryPercent>大师近战击倒恢复（最大耐力%）</MSC_Num_Fatigue_Master_DownedRecoveryPercent>
+  <MSC_Num_Fatigue_Master_KillRecoveryPercent>大师近战击杀恢复（最大耐力%）</MSC_Num_Fatigue_Master_KillRecoveryPercent>
+  <MSC_Num_Stance_Guard_ParryOffset>防御招架偏移（进攻镜像）</MSC_Num_Stance_Guard_ParryOffset>
+  <MSC_Num_Stance_Guard_DodgeOffset>防御闪避偏移（进攻镜像）</MSC_Num_Stance_Guard_DodgeOffset>
+  <MSC_Num_Stance_Guard_CooldownMultiplier>防御攻击冷却倍率（进攻镜像）</MSC_Num_Stance_Guard_CooldownMultiplier>
+  <MSC_Num_Stance_Guard_DamageFactor>防御攻击伤害倍率（进攻镜像）</MSC_Num_Stance_Guard_DamageFactor>
+  <MSC_Num_Stance_Skirmish_DodgeOffset>游击闪避偏移（反击镜像）</MSC_Num_Stance_Skirmish_DodgeOffset>
+  <MSC_Num_Stance_Skirmish_MoveSpeedFactor>游击移速倍率（反击镜像）</MSC_Num_Stance_Skirmish_MoveSpeedFactor>
+  <MSC_Num_Stance_Skirmish_CooldownMultiplier>游击攻击冷却倍率（反击镜像）</MSC_Num_Stance_Skirmish_CooldownMultiplier>
+  <MSC_Num_Stance_Skirmish_ParryOffset>游击招架偏移（反击镜像）</MSC_Num_Stance_Skirmish_ParryOffset>
+  <MSC_Num_Stance_Skirmish_RiposteChanceOffset>游击反击概率偏移（反击镜像）</MSC_Num_Stance_Skirmish_RiposteChanceOffset>
+  <MSC_Num_Stance_Skirmish_HeavyWeaponFactor>游击重武器适配系数</MSC_Num_Stance_Skirmish_HeavyWeaponFactor>
+  <MSC_Num_Stance_Skirmish_HeavyArmorFactor>游击重甲适配系数</MSC_Num_Stance_Skirmish_HeavyArmorFactor>
+  <MSC_Num_Stance_Skirmish_HeavyWeaponMassThreshold>游击重武器质量阈值</MSC_Num_Stance_Skirmish_HeavyWeaponMassThreshold>
+  <MSC_Num_Stance_Skirmish_HeavyArmorMassThreshold>游击重甲总质量阈值</MSC_Num_Stance_Skirmish_HeavyArmorMassThreshold>
+  <MSC_Num_Stance_Master_HitChanceOffset>大师近战命中偏移</MSC_Num_Stance_Master_HitChanceOffset>
+  <MSC_Num_Stance_Master_CritChanceOffset>大师近战暴击偏移</MSC_Num_Stance_Master_CritChanceOffset>
+  <MSC_Num_Stance_Master_ParryOffset>大师招架偏移</MSC_Num_Stance_Master_ParryOffset>
+  <MSC_Num_AI_EvaluationIntervalTicks>NPC AI 评估间隔（Tick）</MSC_Num_AI_EvaluationIntervalTicks>
+  <MSC_Num_AI_CombatRadius>NPC AI 局部评估半径</MSC_Num_AI_CombatRadius>
+  <MSC_Num_AI_CombatMemoryTicks>NPC AI 交战记忆（Tick）</MSC_Num_AI_CombatMemoryTicks>
+  <MSC_Num_AI_MaximumNearbyPawns>NPC AI 单次检查人数上限</MSC_Num_AI_MaximumNearbyPawns>
+  <MSC_Num_AI_SwitchAdvantageThreshold>NPC AI 切换优势阈值</MSC_Num_AI_SwitchAdvantageThreshold>
+  <MSC_Num_AI_Weight_LocalNumbers>局部敌我数量权重</MSC_Num_AI_Weight_LocalNumbers>
+  <MSC_Num_AI_Weight_WeaponMatch>武器相克权重</MSC_Num_AI_Weight_WeaponMatch>
+  <MSC_Num_AI_Weight_Armor>护甲权重</MSC_Num_AI_Weight_Armor>
+  <MSC_Num_AI_Weight_Health>自身健康权重</MSC_Num_AI_Weight_Health>
+  <MSC_Num_AI_Weight_Fatigue>耐力不足权重</MSC_Num_AI_Weight_Fatigue>
+  <MSC_Num_AI_Weight_MeleeSkill>格斗技能权重</MSC_Num_AI_Weight_MeleeSkill>
+  <MSC_Num_AI_Weight_WeaponFit>武器姿态适配权重</MSC_Num_AI_Weight_WeaponFit>
+  <MSC_Num_AI_Range_CloseThreatDistance>远程 AI 近身威胁距离</MSC_Num_AI_Range_CloseThreatDistance>
+  <MSC_Num_AI_Range_DistanceReference>远程 AI 远距离参考</MSC_Num_AI_Range_DistanceReference>
+  <MSC_Num_AI_Range_WeaponMassReference>远程 AI 武器质量参考</MSC_Num_AI_Range_WeaponMassReference>
+  <MSC_Num_AI_Range_PressureReference>远程 AI 战斗压力参考</MSC_Num_AI_Range_PressureReference>
+  <MSC_Num_AI_Range_CloseThreatCount>远程 AI 近身威胁人数参考</MSC_Num_AI_Range_CloseThreatCount>
+  <MSC_Num_AI_Range_Weight_ShootingSkill>远程 AI 射击技能权重</MSC_Num_AI_Range_Weight_ShootingSkill>
+  <MSC_Num_AI_Range_Weight_Distance>远程 AI 目标距离权重</MSC_Num_AI_Range_Weight_Distance>
+  <MSC_Num_AI_Range_Weight_Mobility>远程 AI 机动性权重</MSC_Num_AI_Range_Weight_Mobility>
+  <MSC_Num_WeaponFit_OneHandedSword_Guard>单手剑／防御适配系数</MSC_Num_WeaponFit_OneHandedSword_Guard>
+  <MSC_Num_WeaponFit_OneHandedSword_Offense>单手剑／进攻适配系数</MSC_Num_WeaponFit_OneHandedSword_Offense>
+  <MSC_Num_WeaponFit_OneHandedSword_Skirmish>单手剑／游击适配系数</MSC_Num_WeaponFit_OneHandedSword_Skirmish>
+  <MSC_Num_WeaponFit_OneHandedSword_Counter>单手剑／反击适配系数</MSC_Num_WeaponFit_OneHandedSword_Counter>
+  <MSC_Num_WeaponFit_OneHandedSword_Master>单手剑／大师适配系数</MSC_Num_WeaponFit_OneHandedSword_Master>
+  <MSC_Num_WeaponFit_TwoHandedSword_Guard>双手剑／防御适配系数</MSC_Num_WeaponFit_TwoHandedSword_Guard>
+  <MSC_Num_WeaponFit_TwoHandedSword_Offense>双手剑／进攻适配系数</MSC_Num_WeaponFit_TwoHandedSword_Offense>
+  <MSC_Num_WeaponFit_TwoHandedSword_Skirmish>双手剑／游击适配系数</MSC_Num_WeaponFit_TwoHandedSword_Skirmish>
+  <MSC_Num_WeaponFit_TwoHandedSword_Counter>双手剑／反击适配系数</MSC_Num_WeaponFit_TwoHandedSword_Counter>
+  <MSC_Num_WeaponFit_TwoHandedSword_Master>双手剑／大师适配系数</MSC_Num_WeaponFit_TwoHandedSword_Master>
+  <MSC_Num_WeaponFit_OneHandedAxe_Guard>单手斧／防御适配系数</MSC_Num_WeaponFit_OneHandedAxe_Guard>
+  <MSC_Num_WeaponFit_OneHandedAxe_Offense>单手斧／进攻适配系数</MSC_Num_WeaponFit_OneHandedAxe_Offense>
+  <MSC_Num_WeaponFit_OneHandedAxe_Skirmish>单手斧／游击适配系数</MSC_Num_WeaponFit_OneHandedAxe_Skirmish>
+  <MSC_Num_WeaponFit_OneHandedAxe_Counter>单手斧／反击适配系数</MSC_Num_WeaponFit_OneHandedAxe_Counter>
+  <MSC_Num_WeaponFit_OneHandedAxe_Master>单手斧／大师适配系数</MSC_Num_WeaponFit_OneHandedAxe_Master>
+  <MSC_Num_WeaponFit_TwoHandedAxe_Guard>双手斧／防御适配系数</MSC_Num_WeaponFit_TwoHandedAxe_Guard>
+  <MSC_Num_WeaponFit_TwoHandedAxe_Offense>双手斧／进攻适配系数</MSC_Num_WeaponFit_TwoHandedAxe_Offense>
+  <MSC_Num_WeaponFit_TwoHandedAxe_Skirmish>双手斧／游击适配系数</MSC_Num_WeaponFit_TwoHandedAxe_Skirmish>
+  <MSC_Num_WeaponFit_TwoHandedAxe_Counter>双手斧／反击适配系数</MSC_Num_WeaponFit_TwoHandedAxe_Counter>
+  <MSC_Num_WeaponFit_TwoHandedAxe_Master>双手斧／大师适配系数</MSC_Num_WeaponFit_TwoHandedAxe_Master>
+  <MSC_Num_WeaponFit_OneHandedBlunt_Guard>单手锤／防御适配系数</MSC_Num_WeaponFit_OneHandedBlunt_Guard>
+  <MSC_Num_WeaponFit_OneHandedBlunt_Offense>单手锤／进攻适配系数</MSC_Num_WeaponFit_OneHandedBlunt_Offense>
+  <MSC_Num_WeaponFit_OneHandedBlunt_Skirmish>单手锤／游击适配系数</MSC_Num_WeaponFit_OneHandedBlunt_Skirmish>
+  <MSC_Num_WeaponFit_OneHandedBlunt_Counter>单手锤／反击适配系数</MSC_Num_WeaponFit_OneHandedBlunt_Counter>
+  <MSC_Num_WeaponFit_OneHandedBlunt_Master>单手锤／大师适配系数</MSC_Num_WeaponFit_OneHandedBlunt_Master>
+  <MSC_Num_WeaponFit_TwoHandedBlunt_Guard>双手锤／防御适配系数</MSC_Num_WeaponFit_TwoHandedBlunt_Guard>
+  <MSC_Num_WeaponFit_TwoHandedBlunt_Offense>双手锤／进攻适配系数</MSC_Num_WeaponFit_TwoHandedBlunt_Offense>
+  <MSC_Num_WeaponFit_TwoHandedBlunt_Skirmish>双手锤／游击适配系数</MSC_Num_WeaponFit_TwoHandedBlunt_Skirmish>
+  <MSC_Num_WeaponFit_TwoHandedBlunt_Counter>双手锤／反击适配系数</MSC_Num_WeaponFit_TwoHandedBlunt_Counter>
+  <MSC_Num_WeaponFit_TwoHandedBlunt_Master>双手锤／大师适配系数</MSC_Num_WeaponFit_TwoHandedBlunt_Master>
+  <MSC_Num_WeaponFit_Spear_Guard>长矛／防御适配系数</MSC_Num_WeaponFit_Spear_Guard>
+  <MSC_Num_WeaponFit_Spear_Offense>长矛／进攻适配系数</MSC_Num_WeaponFit_Spear_Offense>
+  <MSC_Num_WeaponFit_Spear_Skirmish>长矛／游击适配系数</MSC_Num_WeaponFit_Spear_Skirmish>
+  <MSC_Num_WeaponFit_Spear_Counter>长矛／反击适配系数</MSC_Num_WeaponFit_Spear_Counter>
+  <MSC_Num_WeaponFit_Spear_Master>长矛／大师适配系数</MSC_Num_WeaponFit_Spear_Master>
+  <MSC_Num_WeaponFit_Polearm_Guard>长柄武器／防御适配系数</MSC_Num_WeaponFit_Polearm_Guard>
+  <MSC_Num_WeaponFit_Polearm_Offense>长柄武器／进攻适配系数</MSC_Num_WeaponFit_Polearm_Offense>
+  <MSC_Num_WeaponFit_Polearm_Skirmish>长柄武器／游击适配系数</MSC_Num_WeaponFit_Polearm_Skirmish>
+  <MSC_Num_WeaponFit_Polearm_Counter>长柄武器／反击适配系数</MSC_Num_WeaponFit_Polearm_Counter>
+  <MSC_Num_WeaponFit_Polearm_Master>长柄武器／大师适配系数</MSC_Num_WeaponFit_Polearm_Master>
+  <MSC_Num_WeaponFit_Dagger_Guard>匕首／防御适配系数</MSC_Num_WeaponFit_Dagger_Guard>
+  <MSC_Num_WeaponFit_Dagger_Offense>匕首／进攻适配系数</MSC_Num_WeaponFit_Dagger_Offense>
+  <MSC_Num_WeaponFit_Dagger_Skirmish>匕首／游击适配系数</MSC_Num_WeaponFit_Dagger_Skirmish>
+  <MSC_Num_WeaponFit_Dagger_Counter>匕首／反击适配系数</MSC_Num_WeaponFit_Dagger_Counter>
+  <MSC_Num_WeaponFit_Dagger_Master>匕首／大师适配系数</MSC_Num_WeaponFit_Dagger_Master>
+  <MSC_Num_WeaponFit_Other_Guard>其他／防御适配系数</MSC_Num_WeaponFit_Other_Guard>
+  <MSC_Num_WeaponFit_Other_Offense>其他／进攻适配系数</MSC_Num_WeaponFit_Other_Offense>
+  <MSC_Num_WeaponFit_Other_Skirmish>其他／游击适配系数</MSC_Num_WeaponFit_Other_Skirmish>
+  <MSC_Num_WeaponFit_Other_Counter>其他／反击适配系数</MSC_Num_WeaponFit_Other_Counter>
+  <MSC_Num_WeaponFit_Other_Master>其他／大师适配系数</MSC_Num_WeaponFit_Other_Master>
+  <MSC_Num_WeaponFit_Unarmed_Guard>徒手／防御适配系数</MSC_Num_WeaponFit_Unarmed_Guard>
+  <MSC_Num_WeaponFit_Unarmed_Offense>徒手／进攻适配系数</MSC_Num_WeaponFit_Unarmed_Offense>
+  <MSC_Num_WeaponFit_Unarmed_Skirmish>徒手／游击适配系数</MSC_Num_WeaponFit_Unarmed_Skirmish>
+  <MSC_Num_WeaponFit_Unarmed_Counter>徒手／反击适配系数</MSC_Num_WeaponFit_Unarmed_Counter>
+  <MSC_Num_WeaponFit_Unarmed_Master>徒手／大师适配系数</MSC_Num_WeaponFit_Unarmed_Master>
+  <MSC_Set_AllAdjustable>以下所有数值均可调整。</MSC_Set_AllAdjustable>
+  <MSC_Set_NpcToggle>启用 NPC 自动姿态选择（近战及远程）</MSC_Set_NpcToggle>
+  <MSC_Err_MeleeInvalid>无效的 Pawn 或近战姿态。</MSC_Err_MeleeInvalid>
+  <MSC_Err_GameState>MSC 游戏状态尚未就绪。</MSC_Err_GameState>
+  <MSC_Err_Downed>倒地或失去意识时不能启用姿态。</MSC_Err_Downed>
+  <MSC_Err_Draft>启用姿态前必须征召。</MSC_Err_Draft>
+  <MSC_Err_MeleeUnlock>尚未永久解锁此近战姿态。</MSC_Err_MeleeUnlock>
+  <MSC_Err_RangeInvalid>此 Pawn 无法使用远程姿态。</MSC_Err_RangeInvalid>
+  <MSC_Err_DefMissing>缺少姿态定义。</MSC_Err_DefMissing>
+  <MSC_Err_RangeRequirement>不满足永久解锁、征召或战斗状态要求。</MSC_Err_RangeRequirement>
+  <MSC_Err_RangeState>远程姿态状态不可用。</MSC_Err_RangeState>
+  <MSC_UI_LowStamina>MSC：低战斗耐力</MSC_UI_LowStamina>
+</LanguageData>

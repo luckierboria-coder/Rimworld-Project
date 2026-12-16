@@ -14,14 +14,14 @@ namespace MSC.Melee
             failureReason = null;
             if (pawn == null || requested == MeleeStance.None || !pawn.RaceProps.Humanlike)
             {
-                failureReason = "MSC: Melee — invalid Pawn or stance.";
+                failureReason = "MSC_Err_MeleeInvalid".Translate();
                 return false;
             }
 
             MeleeGameComponent component = MeleeGameComponent.Instance;
             if (component == null)
             {
-                failureReason = "MSC: Melee — game state is not ready.";
+                failureReason = "MSC_Err_GameState".Translate();
                 return false;
             }
 
@@ -37,25 +37,25 @@ namespace MSC.Melee
                 pawn.health.capacities.GetLevel(PawnCapacityDefOf.Consciousness) <
                 PawnCapacityDefOf.Consciousness.minForCapable)
             {
-                failureReason = "MSC: Melee — a downed or unconscious Pawn cannot enter a stance.";
+                failureReason = "MSC_Err_Downed".Translate();
                 return false;
             }
 
             if (pawn.Faction == Faction.OfPlayer && !pawn.Drafted)
             {
-                failureReason = "MSC: Melee — draft the Pawn before activating a stance.";
+                failureReason = "MSC_Err_Draft".Translate();
                 return false;
             }
 
             if (!IsUnlocked(pawn, requested))
             {
-                failureReason = "MSC: Melee — this stance is not permanently unlocked by Melee skill.";
+                failureReason = "MSC_Err_MeleeUnlock".Translate();
                 return false;
             }
 
             if (!CombatStamina.CanActivate(pawn))
             {
-                failureReason = "MSC: Melee — combat stamina is below the stance activation minimum.";
+                failureReason = "MSC_UI_StaminaLow".Translate();
                 return false;
             }
 

@@ -8,6 +8,12 @@ namespace MSC.Melee
 {
     internal static class MeleeGizmoUtility
     {
+        private static readonly MeleeStance[] stances =
+        {
+            MeleeStance.Guard, MeleeStance.Offense, MeleeStance.Skirmish,
+            MeleeStance.Counter, MeleeStance.Master
+        };
+
         public static IEnumerable<Gizmo> Append(IEnumerable<Gizmo> original, Pawn pawn)
         {
             if (original != null)
@@ -32,13 +38,6 @@ namespace MSC.Melee
             MeleeStance active = state?.stance ?? MeleeStance.None;
             float stamina = CombatStamina.Read(pawn);
             float maximum = CombatStamina.Maximum;
-            Texture2D placeholderIcon = ContentFinder<Texture2D>.Get("UI/Commands/Attack", false);
-
-            MeleeStance[] stances =
-            {
-                MeleeStance.Guard, MeleeStance.Offense, MeleeStance.Skirmish,
-                MeleeStance.Counter, MeleeStance.Master
-            };
 
             foreach (MeleeStance stance in stances)
             {
@@ -46,37 +45,27 @@ namespace MSC.Melee
                     continue;
 
                 bool isActive = active == stance;
-                string label = stance + (isActive ? " [ON]" : "");
-                string description = Description(stance) +
-                    "\n\nCombat stamina / 战斗耐力: " + stamina.ToString("0.0") + " / " + maximum.ToString("0.0") +
-                    "\nClick to " + (isActive ? "deactivate" : "activate or switch to") + " this stance.";
+                string key = "MSC_Melee_" + stance;
+                string label = "MSC_UI_Melee".Translate() + ": " + key.Translate() +
+                    (isActive ? (string)"MSC_UI_On".Translate() : "");
+                string description = StanceUI.Description(key, stamina, maximum, isActive);
 
                 MeleeStance capturedStance = stance;
-                yield return new Command_Action
+                var command = new Command_Action
                 {
                     defaultLabel = label,
                     defaultDesc = description,
-                    icon = placeholderIcon,
+                    icon = StanceUI.Icon,
                     action = delegate
                     {
                         if (!MeleeStanceController.TryToggle(pawn, capturedStance, out string reason))
                             Messages.Message(reason, MessageTypeDefOf.RejectInput, false);
                     }
                 };
+                if (!isActive && !CombatStamina.CanActivate(pawn)) command.Disable("MSC_UI_StaminaLow".Translate());
+                yield return command;
             }
         }
 
-        private static string Description(MeleeStance stance)
-        {
-            switch (stance)
-            {
-                case MeleeStance.Guard: return "Defensive melee stance.";
-                case MeleeStance.Offense: return "Offensive melee stance.";
-                case MeleeStance.Skirmish: return "Mobile melee stance focused on evasion and proactive attacks.";
-                case MeleeStance.Counter: return "Counter-focused melee stance centered on parries and ripostes.";
-                case MeleeStance.Master: return "Master melee stance focused on accuracy, critical hits, and parrying.";
-                default: return "Melee stance.";
-            }
-        }
     }
 }

@@ -94,16 +94,16 @@ namespace MSC.Melee
             MeleeSettingsCatalog.EnsureRegistered();
 
             IReadOnlyList<NumericSettingDefinition> entries = MeleeSettingsCatalog.All;
-            float viewHeight = 120f + entries.Count * 58f;
+            float viewHeight = 400f + entries.Count * 44f;
             Rect viewRect = new Rect(0f, 0f, inRect.width - 18f, viewHeight);
 
             Widgets.BeginScrollView(inRect, ref scrollPosition, viewRect);
             float y = 0f;
 
-            Widgets.Label(new Rect(0f, y, viewRect.width, 28f), "All numeric values below are adjustable.");
+            Widgets.Label(new Rect(0f, y, viewRect.width, 28f), "MSC_Set_AllAdjustable".Translate());
             y += 32f;
 
-            Widgets.CheckboxLabeled(new Rect(0f, y, viewRect.width, 26f), "Enable NPC automatic stance selection (Melee + Range)", ref enableNpcAutoStance);
+            Widgets.CheckboxLabeled(new Rect(0f, y, viewRect.width, 26f), "MSC_Set_NpcToggle".Translate(), ref enableNpcAutoStance);
             y += 32f;
 
             string currentGroup = null;
@@ -112,22 +112,23 @@ namespace MSC.Melee
                 if (currentGroup != definition.Group)
                 {
                     currentGroup = definition.Group;
-                    Widgets.Label(new Rect(0f, y, viewRect.width, 26f), "— " + currentGroup + " —");
+                    Widgets.Label(new Rect(0f, y, viewRect.width, 26f), "— " + ("MSC_Group_" + System.Text.RegularExpressions.Regex.Replace(currentGroup, "[^a-zA-Z0-9]+", "_")).Translate() + " —");
                     y += 28f;
                 }
 
                 float current = GetValue(definition.Key);
-                Rect labelRect = new Rect(0f, y, viewRect.width * 0.43f, 24f);
+                Rect labelRect = new Rect(0f, y, viewRect.width * 0.43f, 40f);
                 Rect sliderRect = new Rect(viewRect.width * 0.44f, y, viewRect.width * 0.43f, 24f);
                 Rect valueRect = new Rect(viewRect.width * 0.88f, y, viewRect.width * 0.12f, 24f);
 
-                Widgets.Label(labelRect, definition.Label);
+                Widgets.Label(labelRect, ("MSC_Num_" + definition.Key.Replace('.', '_')).Translate());
+                TooltipHandler.TipRegion(labelRect, ("MSC_Num_" + definition.Key.Replace('.', '_')).Translate());
                 float updated = Widgets.HorizontalSlider(sliderRect, current, definition.MinValue, definition.MaxValue, true);
                 if (!Mathf.Approximately(updated, current))
                     SetValue(definition.Key, updated);
 
                 Widgets.Label(valueRect, updated.ToString("0.##", CultureInfo.InvariantCulture));
-                y += 28f;
+                y += 44f;
             }
 
             Widgets.EndScrollView();

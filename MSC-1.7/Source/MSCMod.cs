@@ -47,7 +47,7 @@ namespace MSC
 
         public override void DoSettingsWindowContents(Rect rect)
         {
-            string[] labels = { "Stamina / 耐力", "Melee / 近战", "Range / 远程" };
+            string[] labels = { "MSC_UI_StaminaTab".Translate(), "MSC_UI_Melee".Translate(), "MSC_UI_Range".Translate() };
             float width = rect.width / 3f;
             for (int i = 0; i < labels.Length; i++)
                 if (Widgets.ButtonText(new Rect(rect.x + width * i, rect.y, width - 4f, 32f), labels[i]))
@@ -64,20 +64,20 @@ namespace MSC
             Widgets.BeginScrollView(rect, ref staminaScroll, view);
             var l = new Listing_Standard();
             l.Begin(view);
-            l.Label("Combat stamina maximum / 战斗耐力上限: " + CombatStamina.Maximum.ToString("0.0"));
+            l.Label("MSC_Set_Max".Translate() + CombatStamina.Maximum.ToString("0.0"));
             Settings.core.maximum = l.Slider(CombatStamina.Maximum, 1f, 1000f);
-            l.Label("Minimum stamina to activate / 启动最低耐力: " + CombatStamina.ActivationMinimum.ToString("0.0"));
+            l.Label("MSC_Set_Activate".Translate() + CombatStamina.ActivationMinimum.ToString("0.0"));
             Settings.core.activationMinimum = l.Slider(CombatStamina.ActivationMinimum, 0f, CombatStamina.Maximum);
-            l.Label("Recovery per 60 simulation ticks / 每60游戏Tick恢复: " + CombatStamina.Recovery.ToString("0.00"));
+            l.Label("MSC_Set_Recover".Translate() + CombatStamina.Recovery.ToString("0.00"));
             Settings.core.recoveryPerSecond = l.Slider(CombatStamina.Recovery, 0f, 100f);
-            l.Label("N — attack lock / 禁止攻击阈值: " + CombatStamina.AttackMinimum.ToString("0.00"));
+            l.Label("MSC_Set_N".Translate() + CombatStamina.AttackMinimum.ToString("0.00"));
             Settings.core.attackMinimum = l.Slider(CombatStamina.AttackMinimum, 0.01f, CombatStamina.Maximum - 0.01f);
-            l.Label("M — movement penalty / 减速阈值: " + CombatStamina.SlowThreshold.ToString("0.00"));
+            l.Label("MSC_Set_M".Translate() + CombatStamina.SlowThreshold.ToString("0.00"));
             Settings.core.slowThreshold = l.Slider(CombatStamina.SlowThreshold, CombatStamina.AttackMinimum + 0.01f, CombatStamina.Maximum);
-            l.Label("Low stamina movement factor / 低耐力移速倍率: " + CombatStamina.LowMovementFactor.ToString("0.00"));
+            l.Label("MSC_Set_LowMove".Translate() + CombatStamina.LowMovementFactor.ToString("0.00"));
             Settings.core.lowMovementFactor = l.Slider(CombatStamina.LowMovementFactor, 0.05f, 1f);
             l.GapLine();
-            l.Label("Weapon stamina model / 武器耐力模型");
+            l.Label("MSC_Set_WeaponModel".Translate());
             var w = Settings.core.weaponCosts;
             float Slider(string label, float value, float min, float max)
             {
@@ -85,23 +85,23 @@ namespace MSC
                 l.Label(label + ": " + value.ToString("0.00"));
                 return l.Slider(value, min, max);
             }
-            w.massReference = Slider("Mass reference (kg) / 质量参考", w.massReference, 0.1f, 30f);
-            w.damageReference = Slider("Damage reference / 伤害参考", w.damageReference, 1f, 100f);
-            w.recoilReference = Slider("CE recoil reference / 后坐力参考", w.recoilReference, 0.05f, 20f);
-            w.sharpPenetrationReference = Slider("Sharp penetration reference / 锐器穿甲参考", w.sharpPenetrationReference, 0.1f, 100f);
-            w.bluntPenetrationReference = Slider("Blunt penetration reference / 钝器穿甲参考", w.bluntPenetrationReference, 0.1f, 200f);
-            w.meleeMassWeight = Slider("Melee attack mass weight / 近战攻击质量权重", w.meleeMassWeight, 0f, 2f);
-            w.meleeDamageWeight = Slider("Melee attack damage weight / 近战攻击伤害权重", w.meleeDamageWeight, 0f, 2f);
-            w.rangedMassWeight = Slider("Ranged attack mass weight / 远程攻击质量权重", w.rangedMassWeight, 0f, 2f);
-            w.rangedRecoilWeight = Slider("Ranged attack recoil weight / 远程攻击后坐力权重", w.rangedRecoilWeight, 0f, 2f);
-            w.meleeHitDamageWeight = Slider("Melee hit damage weight / 近战受击伤害权重", w.meleeHitDamageWeight, 0f, 2f);
-            w.meleeHitPenetrationWeight = Slider("Melee hit penetration weight / 近战受击穿甲权重", w.meleeHitPenetrationWeight, 0f, 2f);
-            w.rangedHitDamageWeight = Slider("Ranged hit damage weight / 远程受击伤害权重", w.rangedHitDamageWeight, 0f, 2f);
-            w.rangedHitPenetrationWeight = Slider("Ranged hit penetration weight / 远程受击穿甲权重", w.rangedHitPenetrationWeight, 0f, 2f);
-            w.minimumFactor = Slider("Minimum weapon factor / 武器系数下限", w.minimumFactor, 0.05f, 10f);
-            w.maximumFactor = Slider("Maximum weapon factor / 武器系数上限", w.maximumFactor, w.minimumFactor, 20f);
+            w.massReference = Slider("MSC_Set_MassRef".Translate(), w.massReference, 0.1f, 30f);
+            w.damageReference = Slider("MSC_Set_DamageRef".Translate(), w.damageReference, 1f, 100f);
+            w.recoilReference = Slider("MSC_Set_RecoilRef".Translate(), w.recoilReference, 0.05f, 20f);
+            w.sharpPenetrationReference = Slider("MSC_Set_SharpRef".Translate(), w.sharpPenetrationReference, 0.1f, 100f);
+            w.bluntPenetrationReference = Slider("MSC_Set_BluntRef".Translate(), w.bluntPenetrationReference, 0.1f, 200f);
+            w.meleeMassWeight = Slider("MSC_Set_MeleeMass".Translate(), w.meleeMassWeight, 0f, 2f);
+            w.meleeDamageWeight = Slider("MSC_Set_MeleeDamage".Translate(), w.meleeDamageWeight, 0f, 2f);
+            w.rangedMassWeight = Slider("MSC_Set_RangeMass".Translate(), w.rangedMassWeight, 0f, 2f);
+            w.rangedRecoilWeight = Slider("MSC_Set_RangeRecoil".Translate(), w.rangedRecoilWeight, 0f, 2f);
+            w.meleeHitDamageWeight = Slider("MSC_Set_MeleeHitDamage".Translate(), w.meleeHitDamageWeight, 0f, 2f);
+            w.meleeHitPenetrationWeight = Slider("MSC_Set_MeleeHitAP".Translate(), w.meleeHitPenetrationWeight, 0f, 2f);
+            w.rangedHitDamageWeight = Slider("MSC_Set_RangeHitDamage".Translate(), w.rangedHitDamageWeight, 0f, 2f);
+            w.rangedHitPenetrationWeight = Slider("MSC_Set_RangeHitAP".Translate(), w.rangedHitPenetrationWeight, 0f, 2f);
+            w.minimumFactor = Slider("MSC_Set_MinFactor".Translate(), w.minimumFactor, 0.05f, 10f);
+            w.maximumFactor = Slider("MSC_Set_MaxFactor".Translate(), w.maximumFactor, w.minimumFactor, 20f);
             l.GapLine();
-            l.Label("Optional source override / 武器或弹丸 DefName 独立倍率");
+            l.Label("MSC_Set_Override".Translate());
             sourceDefName = Widgets.TextField(l.GetRect(28f), sourceDefName ?? "");
             string key = sourceDefName.Trim();
             var def = string.IsNullOrEmpty(key) ? null : DefDatabase<ThingDef>.GetNamedSilentFail(key);
@@ -109,11 +109,11 @@ namespace MSC
             {
                 l.Label(def.LabelCap + " (" + key + ")");
                 float old = w.sourceFactors.TryGetValue(key, out float saved) ? saved : 1f;
-                float value = Slider("Source multiplier / 来源倍率", old, 0.05f, 10f);
+                float value = Slider("MSC_Set_SourceFactor".Translate(), old, 0.05f, 10f);
                 if (!Mathf.Approximately(value, old)) w.sourceFactors[key] = value;
-                if (l.ButtonText("Reset this source / 重置此来源")) w.sourceFactors.Remove(key);
+                if (l.ButtonText("MSC_Set_ResetSource".Translate())) w.sourceFactors.Remove(key);
             }
-            else l.Label("Enter exact loaded ThingDef name / 输入已加载的准确 DefName");
+            else l.Label("MSC_Set_EnterDef".Translate());
             l.End();
             Widgets.EndScrollView();
         }

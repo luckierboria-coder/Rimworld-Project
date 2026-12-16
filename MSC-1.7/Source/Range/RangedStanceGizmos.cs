@@ -16,23 +16,25 @@ namespace MSC.Range
             var registry = GameComponent_RangedStanceRegistry.Instance;
             if (registry == null) yield break;
             var active = registry.GetActiveStance(pawn);
+            float stamina = CombatStamina.Read(pawn), maximum = CombatStamina.Maximum;
             foreach (var def in DefDatabase<RangedStanceDef>.AllDefsListForReading)
             {
                 if (!registry.IsUnlocked(pawn, def)) continue;
                 var captured = def;
                 bool on = active == def;
-                yield return new Command_Action
+                var command = new Command_Action
                 {
-                    defaultLabel = def.LabelCap + (on ? " [ON]" : ""),
-                    defaultDesc = "MSC: Range / 远程姿态\nCombat stamina / 战斗耐力: " +
-                        CombatStamina.Read(pawn).ToString("0.0") + " / " + CombatStamina.Maximum.ToString("0.0"),
-                    icon = ContentFinder<Texture2D>.Get("UI/Commands/Attack", false),
+                    defaultLabel = "MSC_UI_Range".Translate() + ": " + def.LabelCap + (on ? (string)"MSC_UI_On".Translate() : ""),
+                    defaultDesc = StanceUI.Description(def.defName, stamina, maximum, on),
+                    icon = StanceUI.Icon,
                     action = () => {
                         if (registry.GetActiveStance(pawn) == captured) registry.ClearStance(pawn);
                         else if (!registry.TrySetStance(pawn, captured, out string reason))
                             Messages.Message(reason, MessageTypeDefOf.RejectInput, false);
                     }
                 };
+                if (!on && !CombatStamina.CanActivate(pawn)) command.Disable("MSC_UI_StaminaLow".Translate());
+                yield return command;
             }
         }
     }

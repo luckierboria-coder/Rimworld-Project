@@ -20,10 +20,10 @@ namespace MSC.Core
             Widgets.DrawBoxSolid(new Rect(rect.x + 1f, rect.y + 1f, Mathf.Max(0f, (rect.width - 2f) * fill), Mathf.Max(0f,rect.height - 2f)), color);
             var old = Text.Anchor;
             Text.Anchor = TextAnchor.MiddleCenter;
-            Widgets.Label(rect, "Combat stamina / 战斗耐力 " + current.ToString("0") + "/" + max.ToString("0"));
+            Widgets.Label(rect, "MSC_UI_Stamina".Translate() + " " + current.ToString("0") + "/" + max.ToString("0"));
             Text.Anchor = old;
-            TooltipHandler.TipRegion(rect, "Combat stamina / 战斗耐力\nAttack lock / 禁止攻击 < " +
-                CombatStamina.AttackMinimum.ToString("0.0") + "\nMovement penalty / 移速惩罚 < " + CombatStamina.SlowThreshold.ToString("0.0"));
+            TooltipHandler.TipRegion(rect, "MSC_UI_Stamina".Translate() + "\n" + "MSC_UI_AttackLock".Translate() + ": " +
+                CombatStamina.AttackMinimum.ToString("0.0") + "\n" + "MSC_UI_Slow".Translate() + ": " + CombatStamina.SlowThreshold.ToString("0.0"));
             return true;
         }
     }

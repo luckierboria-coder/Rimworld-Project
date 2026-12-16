@@ -94,26 +94,26 @@ namespace MSC.Range
 
             if (pawn == null || pawn.Dead || pawn.Downed || pawn.RaceProps == null || !pawn.RaceProps.Humanlike)
             {
-                reason = "Pawn is not able to use a ranged stance.";
+                reason = "MSC_Err_RangeInvalid".Translate();
                 return false;
             }
 
             if (stance == null)
             {
-                reason = "Stance definition is missing.";
+                reason = "MSC_Err_DefMissing".Translate();
                 return false;
             }
 
             if (!CanMaintain(pawn, stance))
             {
-                reason = "Permanent unlock, draft or combat-state requirement is not met.";
+                reason = "MSC_Err_RangeRequirement".Translate();
                 return false;
             }
 
             RangedStanceState state = GetState(pawn);
             if (state == null)
             {
-                reason = "Ranged stance state is unavailable.";
+                reason = "MSC_Err_RangeState".Translate();
                 return false;
             }
 
@@ -125,7 +125,7 @@ namespace MSC.Range
 
             if (!CombatStamina.CanActivate(pawn))
             {
-                reason = "Combat stamina is too low to activate or switch to a new stance.";
+                reason = "MSC_UI_StaminaLow".Translate();
                 return false;
             }
 

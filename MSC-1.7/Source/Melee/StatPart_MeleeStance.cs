@@ -69,9 +69,9 @@ namespace MSC.Melee
                 return null;
 
             PawnMeleeState state = MeleeGameComponent.Instance?.GetState(pawn);
-            string result = state == null || state.stance == MeleeStance.None ? null : "MSC: " + state.stance;
+            string result = state == null || state.stance == MeleeStance.None ? null : "MSC: " + ("MSC_Melee_" + state.stance).Translate();
             if (statName == "MoveSpeed" && global::MSC.Core.CombatStamina.MovementFactor(pawn) < 1f)
-                result = (result == null ? "" : result + "\n") + "MSC: Low combat stamina";
+                result = (result == null ? "" : result + "\n") + "MSC_UI_LowStamina".Translate();
             return result;
         }
 
