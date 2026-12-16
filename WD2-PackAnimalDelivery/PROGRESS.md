@@ -15,7 +15,7 @@
 
 - WD2 公开源码审计基线：`Likewise87/World-Domination-2.0` commit `9de6166cece1fbcd9577ad0ae3524673832409bd`。
 - VEF 公开源码审计基线：`Vanilla-Expanded/VanillaExpandedFramework` commit `e83fc1ee3167aa969fc9d48fd0325bed0a32fa39`。
-- CI：run `49816536003` 成功；PR 分支 commit `311759509f5d0781886869ab69ad96720ece0c35`。
+- CI：run `49817141852` 成功；PR 分支 commit `a275e3172424dbf5f7b0c067287b0744f54eae6d`。
 
 ### 下一步
 
@@ -36,7 +36,7 @@
 
 - WD2 public-source audit baseline: `Likewise87/World-Domination-2.0` commit `9de6166cece1fbcd9577ad0ae3524673832409bd`.
 - VEF public-source audit baseline: `Vanilla-Expanded/VanillaExpandedFramework` commit `e83fc1ee3167aa969fc9d48fd0325bed0a32fa39`.
-- CI: run `49816536003` passed on PR head commit `311759509f5d0781886869ab69ad96720ece0c35`.
+- CI: run `49817141852` passed on PR head commit `a275e3172424dbf5f7b0c067287b0744f54eae6d`.
 
 ### Next steps
 
@@ -49,20 +49,22 @@
 
 ### 中文
 
-- GitHub Actions：成功，run ID `49816536003`；PR #89 的 head commit：`311759509f5d0781886869ab69ad96720ece0c35`。
+- GitHub Actions：成功，run ID `49817141852`；PR #89 的 head commit：`a275e3172424dbf5f7b0c067287b0744f54eae6d`。
 - 环境：Windows Server 2025、.NET SDK 10.0.405、仓库共享 RimWorld 1.7.5028 / Harmony 3 NuGet 编译参考。
 - 结果：`dotnet restore` 成功；`dotnet build -c Release` 成功，0 Warning、0 Error；运行时程序集隔离检查通过；ZIP 安装包生成并上传。
-- DLL SHA-256：`8bf6f5f4add65d1f6bce1d590166ff5ac1d087e45025c8324d55b2831009b1a1`。
-- GitHub Actions Artifact：`WD2-PackAnimalDelivery-1.7-alpha`，Artifact ID `17009122309`，保留至 2027-01-15。
-- Artifact ZIP SHA-256：`395db5cb5fca01ac1331697059af91721fb63c24e3abb8640ccb8cddb33df5fa`。
+- DLL SHA-256：`5017f810d2720598458f5fbd71c698b188f60fa8b3dcb70969bc08582b87903a`。
+- GitHub Actions Artifact：`WD2-PackAnimalDelivery-1.7-alpha`，Artifact ID `17009269450`，保留至 2027-01-15。
+- Artifact ZIP SHA-256：`afcaf83cb4be0a3fd7f79a38e3a8a43de571678fb8e31cbe0ecb436a69945d1e`。
 - 结论：M1 编译与打包验收通过；M2 实机验收仍未开始。
 
 ### English
 
-- GitHub Actions: successful, run ID `49816536003`; PR #89 head commit: `311759509f5d0781886869ab69ad96720ece0c35`.
+- GitHub Actions: successful, run ID `49817141852`; PR #89 head commit: `a275e3172424dbf5f7b0c067287b0744f54eae6d`.
 - Environment: Windows Server 2025, .NET SDK 10.0.405, repository-shared RimWorld 1.7.5028 / Harmony 3 NuGet compile references.
 - Result: `dotnet restore` passed; `dotnet build -c Release` passed with 0 warnings and 0 errors; runtime-assembly isolation check passed; installable ZIP created and uploaded.
-- DLL SHA-256: `8bf6f5f4add65d1f6bce1d590166ff5ac1d087e45025c8324d55b2831009b1a1`.
-- GitHub Actions artifact: `WD2-PackAnimalDelivery-1.7-alpha`, artifact ID `17009122309`, retained until 2027-01-15.
-- Artifact ZIP SHA-256: `395db5cb5fca01ac1331697059af91721fb63c24e3abb8640ccb8cddb33df5fa`.
+- DLL SHA-256: `5017f810d2720598458f5fbd71c698b188f60fa8b3dcb70969bc08582b87903a`.
+- GitHub Actions artifact: `WD2-PackAnimalDelivery-1.7-alpha`, artifact ID `17009269450`, retained until 2027-01-15.
+- Artifact ZIP SHA-256: `afcaf83cb4be0a3fd7f79a38e3a8a43de571678fb8e31cbe0ecb436a69945d1e`.
+- Installable inner ZIP SHA-256: `59e44a80a2812f90cbfd6fe45dd0b89ee2a7edb0a0c0d843feeffa64b6fd0e98`.
+- Installable inner ZIP SHA-256: `59e44a80a2812f90cbfd6fe45dd0b89ee2a7edb0a0c0d843feeffa64b6fd0e98`.
 - Conclusion: M1 compilation and packaging acceptance passed; M2 in-game acceptance has not started.
