@@ -1,0 +1,61 @@
+name: WD2 Pack Animal Delivery - RimWorld 1.7
+
+on:
+  push:
+    branches: ['**']
+    paths:
+      - 'WD2-PackAnimalDelivery/**'
+      - '.github/workflows/build-wd2-pack-animal-delivery.yml'
+      - 'ci/rw17/RimWorld17.props'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore
+        shell: pwsh
+        run: dotnet restore WD2-PackAnimalDelivery/Source/WD2.PackAnimalDelivery.csproj
+
+      - name: Compile RimWorld 1.7 assembly
+        shell: pwsh
+        run: |
+          dotnet build WD2-PackAnimalDelivery/Source/WD2.PackAnimalDelivery.csproj -c Release --no-restore
+          if ($LASTEXITCODE -ne 0) { throw 'WD2 Pack Animal Delivery compilation failed.' }
+
+      - name: Verify and package installable mod
+        shell: pwsh
+        run: |
+          $root = 'WD2-PackAnimalDelivery'
+          $dll = "$root/1.7/Assemblies/WD2.PackAnimalDelivery.dll"
+          if (!(Test-Path -LiteralPath $dll)) { throw "Compiled DLL not found: $dll" }
+          $assemblies = @(Get-ChildItem "$root/1.7/Assemblies" -Filter '*.dll' -File)
+          if ($assemblies.Count -ne 1 -or $assemblies[0].Name -ne 'WD2.PackAnimalDelivery.dll') {
+            throw 'Unexpected runtime DLLs in output; game and Harmony references must not be redistributed.'
+          }
+          $stage = 'build/WD2-PackAnimalDelivery'
+          New-Item -ItemType Directory -Force -Path "$stage/1.7/Assemblies" | Out-Null
+          Copy-Item "$root/About" "$stage/About" -Recurse
+          Copy-Item $dll "$stage/1.7/Assemblies/WD2.PackAnimalDelivery.dll"
+          Copy-Item "$root/README.md" "$stage/README.md"
+          New-Item -ItemType Directory -Force -Path 'build' | Out-Null
+          Compress-Archive -Path $stage -DestinationPath 'build/WD2-PackAnimalDelivery-1.7-alpha.zip' -Force
+          Get-FileHash $dll -Algorithm SHA256
+          Get-Item 'build/WD2-PackAnimalDelivery-1.7-alpha.zip' | Format-List FullName,Length
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WD2-PackAnimalDelivery-1.7-alpha
+          path: build/WD2-PackAnimalDelivery-1.7-alpha.zip
+          if-no-files-found: error
+          retention-days: 30
