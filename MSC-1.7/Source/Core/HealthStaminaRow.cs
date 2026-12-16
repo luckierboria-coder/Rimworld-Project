@@ -73,8 +73,10 @@ namespace MSC.Core
                 Text.Anchor = TextAnchor.MiddleLeft;
                 float labelWidth = row.width * 0.48f;
                 Widgets.Label(new Rect(row.x, row.y, labelWidth, row.height), "MSC_UI_Stamina".Translate());
-                RimHudStaminaWidget.DrawBar(__1, new Rect(row.x + labelWidth + 2f,
-                    row.y + 2f, Mathf.Max(0f, row.width - labelWidth - 4f), row.height - 4f), false);
+                Text.Anchor = TextAnchor.MiddleRight;
+                float fraction = Mathf.Clamp01(CombatStamina.Read(__1) / CombatStamina.Maximum);
+                Widgets.Label(new Rect(row.x + labelWidth, row.y, row.width - labelWidth - 4f, row.height),
+                    fraction.ToStringPercent());
                 __result += RowHeight + 4f;
             }
             finally

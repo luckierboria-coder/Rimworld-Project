@@ -12,3 +12,5 @@ In-game acceptance (all not run): record exact RimWorld, CE, MO, RimHUD and Harm
 
 
 健康栏新增验收：玩家、盟友、敌对 Humanlike 健康概览的生育能力下方应显示战斗耐力；无生育能力项目时在原版概览末尾。核对当前/上限与 RimHUD 一致，颜色随 N/M 变化，不覆盖其他行；测试无 RimHUD、不同健康栏 UI Mod、存档重新载入。/ Additional health UI acceptance: show stamina below fertility in the native overview for player, allied and hostile humanlikes; append at the overview end if fertility is absent. Verify identical value/colors to RimHUD, no overlap, without RimHUD, with health UI mods and after reload.
+
+- 健康概览显示百分比而非进度条；例如上限200、当前150时显示75%，RimHUD仍显示150/200及彩色条。/ Health overview shows a percentage, not a bar; e.g. 150 of 200 is 75%, while RimHUD retains 150/200 and its colored bar.
