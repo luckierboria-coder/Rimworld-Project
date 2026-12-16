@@ -25,17 +25,14 @@ namespace MSC.Core
                 return null;
             }
         }
-        private static bool IsAttack(Verb verb)
-        {
-            if (verb?.verbProps == null) return false;
-            return ceLaunch?.IsInstanceOfType(verb) == true || ceMelee?.IsInstanceOfType(verb) == true ||
-                verb.verbProps.IsMeleeAttack || verb.verbProps.defaultProjectile != null ||
-                verb.EquipmentSource?.def?.IsRangedWeapon == true;
-        }
+        // Only real attack execution is gated. Available, TryGetAttackVerb and
+        // TryStartCastOn are used by native and third-party job/verb discovery.
+        // Their results must remain native even when stamina is depleted.
         public static bool Gate(Verb __instance, ref bool __result)
         {
-            if (!IsAttack(__instance) || CombatStamina.CanAttack(Actor(__instance))) return true;
-            __result = false; return false;
+            if (CombatStamina.CanAttack(Actor(__instance))) return true;
+            __result = false;
+            return false;
         }
         internal static void Install(Harmony harmony, Type meleeType)
         {
@@ -45,14 +42,10 @@ namespace MSC.Core
             var ceShoot = AccessTools.TypeByName("CombatExtended.Verb_ShootCE");
             var vanillaMelee = AccessTools.TypeByName("Verse.Verb_MeleeAttack");
             var vanillaLaunch = AccessTools.TypeByName("Verse.Verb_LaunchProjectile");
-            var types = new[] { typeof(Verb), ceMelee, ceLaunch, ceShoot, vanillaMelee, vanillaLaunch };
+            var types = new[] { ceLaunch, ceShoot, vanillaMelee, vanillaLaunch,
+                AccessTools.TypeByName("CombatExtended.Verb_ThrowGrenade"),
+                AccessTools.TypeByName("CombatExtended.Verb_ShootMortarCE") };
             foreach (var type in types) PatchVerbType(harmony, type);
-            foreach (var method in AccessTools.GetDeclaredMethods(typeof(Pawn)))
-            {
-                if (method.Name != "TryGetAttackVerb" || method.ReturnType != typeof(Verb)) continue;
-                try { harmony.Patch(method, prefix: new HarmonyMethod(typeof(CombatAttackGate), nameof(SelectAttackGate))); }
-                catch (Exception e) { Log.Error("[MSC] Native attack selector gate failed: " + e.Message); }
-            }
             // Discover custom weapon Verb overrides once after Def loading, never in combat ticks.
             LongEventHandler.ExecuteWhenFinished(() => {
                 var discovered = new HashSet<Type>();
@@ -62,7 +55,9 @@ namespace MSC.Core
                     foreach (var props in def.Verbs)
                     {
                         Type type = props?.verbClass;
-                        if (type == null || !typeof(Verb).IsAssignableFrom(type)) continue;
+                        if (type == null || !typeof(Verb).IsAssignableFrom(type) ||
+                            !(props.IsMeleeAttack || props.defaultProjectile != null ||
+                              ceLaunch?.IsAssignableFrom(type) == true || ceMelee?.IsAssignableFrom(type) == true)) continue;
                         for (var t = type; t != null && t != typeof(Verb); t = t.BaseType)
                             if (discovered.Add(t))
                             {
@@ -74,24 +69,20 @@ namespace MSC.Core
                 Log.Message("[MSC] Exhaustion gate audited " + discovered.Count + " loaded weapon Verb types.");
             });
         }
-        public static bool SelectAttackGate(Pawn __instance, ref Verb __result)
-        {
-            if (CombatStamina.CanAttack(__instance)) return true;
-            __result = null;
-            return false;
-        }
         private static void PatchVerbType(Harmony harmony, Type type)
         {
-            if (type == null) return;
-            foreach (var method in AccessTools.GetDeclaredMethods(type))
-                {
-                    if (method.IsAbstract || method.IsStatic || method.ReturnType != typeof(bool)) continue;
-                    bool availability = method.Name == "Available" || method.Name == "TryStartCastOn";
-                    bool execution = method.Name == "TryCastShot" && type != ceMelee && type != typeof(Verb);
-                    if ((!availability && !execution) || !installed.Add(method)) continue;
-                    try { harmony.Patch(method, prefix: new HarmonyMethod(typeof(CombatAttackGate), nameof(Gate))); }
-                    catch (Exception e) { Log.Error("[MSC] Attack gate patch failed: " + method + " " + e.Message); }
-                }
+            if (type == null || type == typeof(Verb) || type == ceMelee) return;
+            // The base CE melee action already gates and accounts for itself.
+            // Never patch shared availability or target-selection methods.
+            var method = AccessTools.DeclaredMethod(type, "TryCastShot", Type.EmptyTypes);
+            if (method == null || method.IsAbstract || method.IsStatic ||
+                method.ReturnType != typeof(bool) || !installed.Add(method)) return;
+            try
+            {
+                harmony.Patch(method, prefix: new HarmonyMethod(typeof(CombatAttackGate), nameof(Gate))
+                { priority = Priority.First });
+            }
+            catch (Exception e) { Log.Error("[MSC] Attack execution gate failed: " + method + " " + e.Message); }
         }
     }
 }

@@ -46,7 +46,8 @@ namespace MSC.Melee
             if ((tick + pawn.thingIDNumber) % interval != 0)
                 return;
 
-            if (CombatStamina.HasRawStance(pawn)) StanceHealthMarker.Sync(pawn);
+            // Reconstruct transient markers outside Pawn.Tick (including after loading).
+            if (CombatStamina.HasRawStance(pawn)) StanceHealthMarker.Queue(pawn);
 
             // Reuse existing staggered scheduler for depleted player and NPC pools.
             // Combat events mark themselves even if the native AI has no enemy target.

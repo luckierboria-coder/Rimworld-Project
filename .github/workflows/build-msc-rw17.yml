@@ -34,6 +34,12 @@ jobs:
           $a = @($en.LanguageData.ChildNodes | Where-Object NodeType -eq Element | ForEach-Object Name)
           $b = @($zh.LanguageData.ChildNodes | Where-Object NodeType -eq Element | ForEach-Object Name)
           if ($a.Count -eq 0 -or $a.Count -ne @($a | Sort-Object -Unique).Count -or $b.Count -ne @($b | Sort-Object -Unique).Count -or (Compare-Object ($a | Sort-Object) ($b | Sort-Object))) { throw 'Translation key mismatch or duplicate' }
+      - name: Guard against global verb selection hooks
+        shell: pwsh
+        run: |
+          $gate = Get-Content -Raw 'MSC-1.7/Source/Core/CombatAttackGate.cs'
+          if ($gate -match '"(Available|TryStartCastOn|TryGetAttackVerb)"' -or $gate -match 'SelectAttackGate') { throw 'Global job/verb selection hook reintroduced' }
+          if ($gate -notmatch 'DeclaredMethod\(type, "TryCastShot"') { throw 'Missing execution-only gate' }
       - name: Run production stamina policy regression tests
         shell: pwsh
         run: |

@@ -66,4 +66,7 @@ Near(StaminaMath.RiposteChance(0.2f, -0.1f, 1f, true), 0.1f, "Skirmish reduces r
 Near(StaminaMath.RiposteChance(0.2f, 0.5f, 1f, false), 0f, "exhaustion denies riposte");
 Near(StaminaMath.RiposteChance(0.9f, 0.5f, 1f, true), 1f, "riposte capped at unity");
 Near(StaminaMath.RiposteChance(0.1f, -0.5f, 1f, true), 0f, "riposte bounded at zero");
+Near(StaminaMath.FiniteOr(float.NaN, 100f), 100f, "NaN stamina setting uses finite default");
+Near(StaminaMath.FiniteOr(float.PositiveInfinity, 0.5f), 0.5f, "infinite recovery setting uses default");
+Near(StaminaMath.FiniteOr(0f, 0.5f), 0f, "valid zero recovery preserved");
 Console.WriteLine($"MSC policy checks passed: {passed}");

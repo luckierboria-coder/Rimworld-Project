@@ -139,3 +139,7 @@ Assign all ten stance buttons to existing MO/CE/vanilla resources with per-key l
 
 ## Numeric text input and health overview cleanup
 All three settings pages now pair existing sliders with editable numeric fields. Typed drafts commit on Enter, focus loss, page change or settings write; finite numbers only, bounds clamped, integer unlock/tick/count settings enforced. Direct decimal edits preserve precision (melee slider still snaps to catalog step). No save schema or default balance changes. Removed native health stamina row and its resize/palette patches; stance Hediff and optional RimHUD widget retained. UI behavior needs runtime verification.
+
+
+## 2026-12-16 — Idle regression isolation hotfix
+User reports all pawns idle with c4e1b9d. Actual cause not yet proven; previous commit only changed settings UI and removed health overview row. Removed MSC patches on Verb.Available, Verb.TryStartCastOn and Pawn.TryGetAttackVerb entirely, retaining N threshold at concrete TryCastShot execution and existing CE melee/ranged accounting. No changes to job assignment or balance. Discovery limited to real attack verb definitions, not generic Verse.Verb. Queue marker regeneration out of Pawn.Tick; presentation failures disable that display path and log explicitly. Nonfinite stamina settings/records recover safely. CI checks finite-setting fallback; add registration scope guard. Actual same-save A/B test required; exhausted combat AI may retry an attack because native selection is now unchanged.

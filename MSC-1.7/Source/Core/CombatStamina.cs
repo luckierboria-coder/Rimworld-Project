@@ -37,12 +37,12 @@ namespace MSC.Core
 
     public static class CombatStamina
     {
-        public static float Maximum => Mathf.Clamp(CoreMod.Settings?.maximum ?? 100f, 1f, 1000f);
-        public static float ActivationMinimum => Mathf.Clamp(CoreMod.Settings?.activationMinimum ?? 25f, 0f, Maximum);
-        public static float Recovery => Mathf.Clamp(CoreMod.Settings?.recoveryPerSecond ?? 0.5f, 0f, 100f);
-        public static float MinimumParryEfficiency => Mathf.Clamp(CoreMod.Settings?.minimumParryEfficiency ?? 0.5f, 0.01f, 1f);
-        public static float CombatRecoveryFactor => Mathf.Clamp01(CoreMod.Settings?.combatRecoveryFactor ?? 0.5f);
-        public static float StanceCombatRecoveryFactor => Mathf.Clamp(CoreMod.Settings?.stanceCombatRecoveryFactor ?? 0.25f, 0f, CombatRecoveryFactor);
+        public static float Maximum => Mathf.Clamp(StaminaMath.FiniteOr(CoreMod.Settings?.maximum ?? 100f, 100f), 1f, 1000f);
+        public static float ActivationMinimum => Mathf.Clamp(StaminaMath.FiniteOr(CoreMod.Settings?.activationMinimum ?? 25f, 25f), 0f, Maximum);
+        public static float Recovery => Mathf.Clamp(StaminaMath.FiniteOr(CoreMod.Settings?.recoveryPerSecond ?? 0.5f, 0.5f), 0f, 100f);
+        public static float MinimumParryEfficiency => Mathf.Clamp(StaminaMath.FiniteOr(CoreMod.Settings?.minimumParryEfficiency ?? 0.5f, 0.5f), 0.01f, 1f);
+        public static float CombatRecoveryFactor => Mathf.Clamp01(StaminaMath.FiniteOr(CoreMod.Settings?.combatRecoveryFactor ?? 0.5f, 0.5f));
+        public static float StanceCombatRecoveryFactor => Mathf.Clamp(StaminaMath.FiniteOr(CoreMod.Settings?.stanceCombatRecoveryFactor ?? 0.25f, 0.25f), 0f, CombatRecoveryFactor);
         public static int RecoveryCombatMemoryTicks => Mathf.Clamp(CoreMod.Settings?.recoveryCombatMemoryTicks ?? 300, 1, 36000);
         public static float ParryEfficiency(Pawn pawn)
             => !Eligible(pawn) || Pool == null ? 1f : StaminaMath.ParryEfficiency(Pool.Read(pawn), SlowThreshold, MinimumParryEfficiency);
@@ -60,9 +60,9 @@ namespace MSC.Core
             if (Eligible(pawn)) Pool?.SetStance(pawn);
             StanceHealthMarker.Queue(pawn);
         }
-        public static float AttackMinimum => StaminaMath.AttackThreshold(CoreMod.Settings?.attackMinimum ?? 10f, Maximum);
-        public static float SlowThreshold => StaminaMath.SlowThreshold(CoreMod.Settings?.slowThreshold ?? 30f, AttackMinimum, Maximum);
-        public static float LowMovementFactor => Mathf.Clamp(CoreMod.Settings?.lowMovementFactor ?? 0.5f, 0.05f, 1f);
+        public static float AttackMinimum => StaminaMath.AttackThreshold(StaminaMath.FiniteOr(CoreMod.Settings?.attackMinimum ?? 10f, 10f), Maximum);
+        public static float SlowThreshold => StaminaMath.SlowThreshold(StaminaMath.FiniteOr(CoreMod.Settings?.slowThreshold ?? 30f, 30f), AttackMinimum, Maximum);
+        public static float LowMovementFactor => Mathf.Clamp(StaminaMath.FiniteOr(CoreMod.Settings?.lowMovementFactor ?? 0.5f, 0.5f), 0.05f, 1f);
         public static bool CanAttack(Pawn pawn)
         {
             if (!Eligible(pawn)) return true;
@@ -182,6 +182,12 @@ namespace MSC.Core
             int id = pawn.thingIDNumber;
             if (!records.TryGetValue(id, out var record)) return CombatStamina.Maximum;
             int tick = Now;
+            if (!float.IsFinite(record.remaining))
+            {
+                // Recover corrupt/nonfinite old values rather than making all attacks permanently unavailable.
+                record.remaining = CombatStamina.Maximum;
+                record.lastTick = tick;
+            }
             Settle(pawn, record, tick);
             record.remaining = Mathf.Clamp(record.remaining, 0f, CombatStamina.Maximum);
             if (record.remaining >= CombatStamina.Maximum && record.combatUntil <= tick) records.Remove(id);

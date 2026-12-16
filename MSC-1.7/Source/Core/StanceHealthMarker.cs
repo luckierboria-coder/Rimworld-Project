@@ -38,7 +38,21 @@ namespace MSC.Core
             if (pending.Count == 0 || SafeUninstall.Prepared) return;
             processing.AddRange(pending);
             pending.Clear();
-            try { foreach (var pawn in processing) Sync(pawn); }
+            try
+            {
+                foreach (var pawn in processing)
+                {
+                    try { Sync(pawn); }
+                    catch (Exception e)
+                    {
+                        // A presentation-only failure must never interrupt pawn or map ticks.
+                        installed = false;
+                        Log.Error("[MSC] Stance health marker disabled after runtime error: " + e);
+                        pending.Clear();
+                        break;
+                    }
+                }
+            }
             finally { processing.Clear(); }
         }
 

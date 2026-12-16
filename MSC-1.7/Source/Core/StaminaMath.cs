@@ -6,6 +6,7 @@ namespace MSC.Core
     internal static class StaminaMath
     {
         internal const float ThresholdGap = 0.01f;
+        internal static float FiniteOr(float value, float fallback) => float.IsFinite(value) ? value : fallback;
         internal static float AttackThreshold(float configured, float maximum)
             => Math.Clamp(configured, ThresholdGap, maximum - ThresholdGap);
         internal static float SlowThreshold(float configured, float attack, float maximum)
