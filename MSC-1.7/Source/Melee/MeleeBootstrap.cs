@@ -10,6 +10,12 @@ namespace MSC.Melee
         private static bool initialized;
         private static Harmony harmony;
 
+        private static void InstallStage(string name, Action install)
+        {
+            try { install(); }
+            catch (Exception e) { Log.Error("[MSC] Bootstrap stage failed (" + name + "): " + e); }
+        }
+
         public static void Initialize()
         {
             if (initialized)
@@ -26,14 +32,14 @@ namespace MSC.Melee
             }
 
             CombatStamina.Depleted += pawn => MeleeGameComponent.Instance?.ClearDepletedStance(pawn);
-            MeleeStatPartRegistrar.Schedule();
-            MeleeWeaponClassifier.Schedule();
-            MeleeHarmonyPatches.Install(harmony, ceMeleeVerb);
-            global::MSC.Range.RangeCombatHooks.Install(harmony);
-            global::MSC.Range.RangedStanceEffects.Install(harmony);
-            CombatAttackGate.Install(harmony, ceMeleeVerb);
-            PermanentStanceUnlocks.Install(harmony);
-            HealthStaminaRow.Install(harmony);
+            InstallStage("stat parts", () => MeleeStatPartRegistrar.Schedule());
+            InstallStage("weapon classifier", () => MeleeWeaponClassifier.Schedule());
+            InstallStage("melee hooks", () => MeleeHarmonyPatches.Install(harmony, ceMeleeVerb));
+            InstallStage("ranged hooks", () => global::MSC.Range.RangeCombatHooks.Install(harmony));
+            InstallStage("ranged effects", () => global::MSC.Range.RangedStanceEffects.Install(harmony));
+            InstallStage("attack gate", () => CombatAttackGate.Install(harmony, ceMeleeVerb));
+            InstallStage("permanent unlocks", () => PermanentStanceUnlocks.Install(harmony));
+            InstallStage("health row", () => HealthStaminaRow.Install(harmony));
             // Mastery UI is dormant.
             Log.Message("[MSC: Melee] Bootstrap initialized. CE melee entry point found: " + ceMeleeVerb.FullName);
             Log.Message("[MSC: Melee] Settings registry contains " + MeleeSettingsCatalog.All.Count + " numeric parameters.");

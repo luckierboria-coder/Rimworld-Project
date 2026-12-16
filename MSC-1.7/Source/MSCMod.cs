@@ -39,7 +39,9 @@ namespace MSC
             MeleeSettingsCatalog.EnsureRegistered();
             Settings = GetSettings<MSCSettings>();
             CombatStamina.Depleted += pawn => GameComponent_RangedStanceRegistry.Instance?.ClearStance(pawn);
-            MeleeBootstrap.Initialize();
+            // Keep the settings instance available even if an optional runtime hook fails.
+            try { MeleeBootstrap.Initialize(); }
+            catch (System.Exception e) { Log.Error("[MSC] Bootstrap failed; some combat features unavailable: " + e); }
             Log.Message("[MSC] Unified combat mod initialized.");
         }
 

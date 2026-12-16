@@ -83,12 +83,36 @@ namespace MSC.Melee
             public float receivedCost;
         }
 
+        private static void InstallPatch(Harmony harmony, MethodInfo original, HarmonyMethod prefix = null,
+            HarmonyMethod postfix = null, HarmonyMethod transpiler = null, HarmonyMethod finalizer = null)
+        {
+            try
+            {
+                if (original.ReflectedType != original.DeclaringType)
+                {
+                    var declared = original.DeclaringType.GetMethods(BindingFlags.Public | BindingFlags.NonPublic |
+                        BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly);
+                    MethodInfo resolved = null;
+                    foreach (var method in declared)
+                        if (method.Module == original.Module && method.MetadataToken == original.MetadataToken)
+                        { resolved = method; break; }
+                    if (resolved == null) throw new InvalidOperationException("Cannot resolve declaring method");
+                    original = resolved;
+                }
+                harmony.Patch(original, prefix: prefix, postfix: postfix, transpiler: transpiler, finalizer: finalizer);
+            }
+            catch (Exception e)
+            {
+                Log.Error("[MSC] Melee hook failed (feature unavailable): " + original + " : " + e);
+            }
+        }
+
         public static void Install(Harmony harmony, Type ceMeleeVerb)
         {
             MethodInfo tryCastShot = AccessTools.Method(ceMeleeVerb, "TryCastShot");
             if (tryCastShot != null)
             {
-                harmony.Patch(tryCastShot,
+                InstallPatch(harmony, tryCastShot,
                     prefix: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(TryCastShotPrefix)) { priority = Priority.Last },
                     postfix: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(TryCastShotPostfix)),
                     finalizer: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(TryCastShotFinalizer)),
@@ -112,7 +136,7 @@ namespace MSC.Melee
                 var parameters = method.GetParameters();
                 if (parameters.Length < 2 || parameters[0].ParameterType != typeof(Verb) ||
                     parameters[1].ParameterType != typeof(Pawn)) continue;
-                try { harmony.Patch(method,
+                try { InstallPatch(harmony, method,
                     prefix: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(StatVerbPrefix)),
                     finalizer: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(StatVerbFinalizer))); }
                 catch (Exception e) { Log.Warning("[MSC] Actual melee Verb stat scope unavailable: " + e.Message); }
@@ -120,7 +144,7 @@ namespace MSC.Melee
 
             MethodInfo applyDamage = AccessTools.Method(ceMeleeVerb, "ApplyMeleeDamageToTarget", new[] { typeof(LocalTargetInfo) });
             if (applyDamage != null)
-                harmony.Patch(applyDamage,
+                InstallPatch(harmony, applyDamage,
                     prefix: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(ApplyMeleeDamagePrefix)),
                     finalizer: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(ApplyMeleeDamageFinalizer)));
             else
@@ -133,7 +157,7 @@ namespace MSC.Melee
                 AccessTools.DeclaredMethod(hediffType, "ApplyMeleeDamageToTarget", new[] { typeof(LocalTargetInfo) });
             if (hediffApply != null)
             {
-                try { harmony.Patch(hediffApply,
+                try { InstallPatch(harmony, hediffApply,
                     prefix: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(HediffRipostePrefix)),
                     finalizer: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(HediffRiposteFinalizer))); }
                 catch (Exception e) { Log.Warning("[MSC] Hediff riposte hook unavailable: " + e.Message); }
@@ -143,7 +167,7 @@ namespace MSC.Melee
             MethodInfo doParry = AccessTools.Method(ceMeleeVerb, "DoParry", new[] { typeof(Pawn), typeof(Thing), typeof(bool), typeof(bool) });
             if (doParry != null)
             {
-                harmony.Patch(doParry,
+                InstallPatch(harmony, doParry,
                     prefix: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(DoParryPrefix)),
                     finalizer: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(DoParryFinalizer)));
             }
@@ -157,49 +181,51 @@ namespace MSC.Melee
                 "GetComparativeChanceAgainst",
                 new[] { typeof(Pawn), typeof(Pawn), typeof(StatDef), typeof(float), typeof(float) });
             if (comparativeChance != null)
-                harmony.Patch(comparativeChance, postfix: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(ComparativeChancePostfix)));
+                InstallPatch(harmony, comparativeChance, postfix: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(ComparativeChancePostfix)));
             else
                 Log.Warning("[MSC: Melee] CE GetComparativeChanceAgainst method was not found; stance riposte chance modifiers were not installed.");
 
-            MethodInfo takeDamage = AccessTools.Method(typeof(Pawn), nameof(Pawn.TakeDamage), new[] { typeof(DamageInfo) });
+            // Pawn inherits this method in Waylith 1.7. Harmony 3 rejects a
+            // MethodInfo reflected through a derived type. Patch its declaring type.
+            MethodInfo takeDamage = AccessTools.DeclaredMethod(typeof(Thing), nameof(Thing.TakeDamage), new[] { typeof(DamageInfo) });
             if (takeDamage != null)
             {
-                harmony.Patch(takeDamage,
+                InstallPatch(harmony, takeDamage,
                     prefix: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(TakeDamagePrefix)),
                     postfix: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(TakeDamagePostfix)));
             }
             else
             {
-                Log.Warning("[MSC: Melee] Pawn.TakeDamage(DamageInfo) was not found; riposte damage and Master event hooks were not installed.");
+                Log.Warning("[MSC: Melee] Thing.TakeDamage(DamageInfo) was not found; riposte damage and Master event hooks were not installed.");
             }
 
             MethodInfo pawnTick = AccessTools.DeclaredMethod(typeof(Pawn), "Tick");
             if (pawnTick != null)
-                harmony.Patch(pawnTick, postfix: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(PawnTickPostfix)));
+                InstallPatch(harmony, pawnTick, postfix: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(PawnTickPostfix)));
             else
                 Log.Warning("[MSC: Melee] Pawn.Tick was not found; NPC stance AI will not be scheduled.");
 
             MethodInfo pawnSpawnSetup = AccessTools.Method(typeof(Pawn), nameof(Pawn.SpawnSetup), new[] { typeof(Map), typeof(bool) });
             if (pawnSpawnSetup != null)
-                harmony.Patch(pawnSpawnSetup, postfix: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(PawnSpawnSetupPostfix)));
+                InstallPatch(harmony, pawnSpawnSetup, postfix: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(PawnSpawnSetupPostfix)));
             else
                 Log.Warning("[MSC: Melee] Pawn.SpawnSetup(Map,bool) was not found; permanent unlock initialization was not installed.");
 
             MethodInfo pawnDestroy = AccessTools.DeclaredMethod(typeof(Pawn), nameof(Pawn.Destroy), new[] { typeof(DestroyMode) });
             if (pawnDestroy != null)
-                harmony.Patch(pawnDestroy, postfix: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(PawnDestroyPostfix)));
+                InstallPatch(harmony, pawnDestroy, postfix: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(PawnDestroyPostfix)));
             else
             {
                 MethodInfo thingDestroy = AccessTools.Method(typeof(Thing), nameof(Thing.Destroy), new[] { typeof(DestroyMode) });
                 if (thingDestroy != null)
-                    harmony.Patch(thingDestroy, postfix: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(ThingDestroyPostfix)));
+                    InstallPatch(harmony, thingDestroy, postfix: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(ThingDestroyPostfix)));
                 else
                     Log.Warning("[MSC: Melee] Destroy(DestroyMode) was not found; destroyed-Pawn mastery cleanup was not installed.");
             }
 
             MethodInfo pawnGetGizmos = AccessTools.Method(typeof(Pawn), nameof(Pawn.GetGizmos));
             if (pawnGetGizmos != null)
-                harmony.Patch(pawnGetGizmos, postfix: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(PawnGetGizmosPostfix)));
+                InstallPatch(harmony, pawnGetGizmos, postfix: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(PawnGetGizmosPostfix)));
             else
                 Log.Warning("[MSC: Melee] Pawn.GetGizmos was not found; stance Gizmos were not installed.");
         }
@@ -208,7 +234,7 @@ namespace MSC.Melee
         {
             var method = AccessTools.Method(type, name, new[] { typeof(Pawn) });
             if (method == null) { Log.Warning("[MSC] CE defense hook unavailable: " + name); return; }
-            try { harmony.Patch(method, postfix: new HarmonyMethod(typeof(MeleeHarmonyPatches), handler)); }
+            try { InstallPatch(harmony, method, postfix: new HarmonyMethod(typeof(MeleeHarmonyPatches), handler)); }
             catch (Exception e) { Log.Warning("[MSC] CE defense hook failed: " + name + " " + e.Message); }
         }
 
