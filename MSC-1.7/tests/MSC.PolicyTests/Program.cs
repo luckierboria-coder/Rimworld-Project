@@ -40,4 +40,13 @@ Check(StaminaMath.WeightedTerm(30f, 15f, 0.7f) > StaminaMath.WeightedTerm(5f, 15
 Near(StaminaMath.WeightedTerm(-1f, 15f, 0.7f), 0f, "missing source neutral");
 Near(StaminaMath.WeightedTerm(float.NaN, 15f, 0.7f), 0f, "nonfinite source neutral");
 Near(StaminaMath.WeightedTerm(30f, 15f, 0f), 0f, "disabled weight neutral");
+Check(StaminaMath.CanRiposteAfterDefense(15f, 5f, 10f), "riposte at N after defense");
+Check(!StaminaMath.CanRiposteAfterDefense(14f, 5f, 10f), "riposte blocked after defense dips below N");
+float reserve = StaminaMath.ReserveThreshold(100f, 10f, 0.35f);
+float resume = StaminaMath.ResumeThreshold(100f, reserve, 0.15f, 25f);
+Check(StaminaMath.ShouldConserve(true, reserve, reserve, resume), "NPC drops stance at reserve");
+Check(StaminaMath.ShouldConserve(false, reserve + 1f, reserve, resume), "NPC waits for resume hysteresis");
+Check(!StaminaMath.ShouldConserve(false, resume, reserve, resume), "NPC can resume at threshold");
+Check(StaminaMath.ReserveThreshold(100f, 10f, 1f) < 100f, "reserve cannot equal full stamina");
+Check(StaminaMath.ResumeThreshold(100f, 99.99f, 1f, 25f) <= 100f, "resume bounded by pool");
 Console.WriteLine($"MSC policy checks passed: {passed}");

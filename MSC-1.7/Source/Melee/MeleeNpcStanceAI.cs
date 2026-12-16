@@ -70,9 +70,10 @@ namespace MSC.Melee
             var range = global::MSC.Range.GameComponent_RangedStanceRegistry.Instance;
             bool hasStance = state.stance != MeleeStance.None || range?.GetActiveStance(pawn) != null;
             float remaining = CombatStamina.Read(pawn);
-            float reserve = Mathf.Max(CombatStamina.AttackMinimum, CombatStamina.Maximum * Setting("AI.ReserveFraction", 0.35f));
-            float resume = Mathf.Min(CombatStamina.Maximum, Mathf.Max(reserve + CombatStamina.Maximum * Setting("AI.ResumeGapFraction", 0.15f), CombatStamina.ActivationMinimum));
-            if ((hasStance && remaining <= reserve) || (!hasStance && remaining < resume))
+            float maximum = CombatStamina.Maximum;
+            float reserve = StaminaMath.ReserveThreshold(maximum, CombatStamina.AttackMinimum, Setting("AI.ReserveFraction", 0.35f));
+            float resume = StaminaMath.ResumeThreshold(maximum, reserve, Setting("AI.ResumeGapFraction", 0.15f), CombatStamina.ActivationMinimum);
+            if (StaminaMath.ShouldConserve(hasStance, remaining, reserve, resume))
             {
                 CancelCurrentStance(component, state);
                 range?.ClearStance(pawn);

@@ -13,12 +13,14 @@ namespace MSC.Melee
         private static readonly Type ceShieldType = AccessTools.TypeByName("CombatExtended.Apparel_Shield");
         [ThreadStatic] private static Pawn activeTryCastCaster;
         [ThreadStatic] private static Verb activeAttackVerb;
+        [ThreadStatic] private static Verb statAttackVerb;
         [ThreadStatic] private static Verb activeRiposteVerb;
         [ThreadStatic] private static Pawn dodger;
         [ThreadStatic] private static float dodgeCost;
         [ThreadStatic] private static float attackReward, riposteReward;
         internal static Verb ActualAttackVerb(Pawn pawn)
-            => pawn == activeRiposter && activeRiposteVerb != null ? activeRiposteVerb :
+            => statAttackVerb?.CasterPawn == pawn && statAttackVerb != null ? statAttackVerb :
+               pawn == activeRiposter && activeRiposteVerb != null ? activeRiposteVerb :
                pawn == activeTryCastCaster ? activeAttackVerb : null;
         [ThreadStatic] private static bool activeTryCastWasMaster;
         [ThreadStatic] private static Pawn activeRiposter;
@@ -95,6 +97,21 @@ namespace MSC.Melee
             PatchDefense(harmony, ceMeleeVerb, "GetDodgeChance", nameof(DodgeChancePostfix));
             PatchDefense(harmony, ceMeleeVerb, "CanDoParry", nameof(ParryAllowedPostfix));
             PatchDefense(harmony, ceMeleeVerb, "SoundDodge", nameof(DodgeExecutedPostfix));
+
+            // Cooldown and damage stat lookups may occur outside TryCastShot.
+            // Only use the actual melee Verb when its owner is the requesting Pawn.
+            foreach (var method in AccessTools.GetDeclaredMethods(typeof(VerbProperties)))
+            {
+                if (method.Name != "AdjustedCooldown" && method.Name != "AdjustedCooldownTicks" &&
+                    method.Name != "AdjustedFullCycleTime" && method.Name != "AdjustedMeleeDamageAmount") continue;
+                var parameters = method.GetParameters();
+                if (parameters.Length < 2 || parameters[0].ParameterType != typeof(Verb) ||
+                    parameters[1].ParameterType != typeof(Pawn)) continue;
+                try { harmony.Patch(method,
+                    prefix: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(StatVerbPrefix)),
+                    finalizer: new HarmonyMethod(typeof(MeleeHarmonyPatches), nameof(StatVerbFinalizer))); }
+                catch (Exception e) { Log.Warning("[MSC] Actual melee Verb stat scope unavailable: " + e.Message); }
+            }
 
             MethodInfo applyDamage = AccessTools.Method(ceMeleeVerb, "ApplyMeleeDamageToTarget", new[] { typeof(LocalTargetInfo) });
             if (applyDamage != null)
@@ -194,10 +211,18 @@ namespace MSC.Melee
         { if (!CombatStamina.CanAttack(__0)) __result = 0f; }
         public static void ParryAllowedPostfix(Pawn __0, ref bool __result)
         { if (!CombatStamina.CanAttack(__0)) __result = false; }
-        public static void DodgeExecutedPostfix(Verb __instance, Pawn __0)
+        public static void StatVerbPrefix(Verb __0, Pawn __1, out Verb __state)
+        {
+            __state = statAttackVerb;
+            if (__0?.verbProps?.IsMeleeAttack == true && __0.CasterPawn == __1)
+                statAttackVerb = __0;
+        }
+        public static Exception StatVerbFinalizer(Verb __state, Exception __exception)
+        { statAttackVerb = __state; return __exception; }
+        public static void DodgeExecutedPostfix(Pawn __0)
         {
             // CE calls SoundDodge only from the successful dodge branch. No roll duplication.
-            if (__instance != activeAttackVerb || !CombatStamina.Eligible(__0) || dodger != null) return;
+            if (activeAttackVerb == null || activeTryCastCaster == null || !CombatStamina.Eligible(__0) || dodger != null) return;
             dodger = __0;
             dodgeCost = MeleeGameComponent.QuoteDefense(__0, "Dodge");
         }
@@ -297,7 +322,7 @@ namespace MSC.Melee
             __state.defenseCost = MeleeGameComponent.QuoteDefense(defender, shield ? "Block" : "Parry");
             // A riposte is a separate stamina-consuming action after the native parry.
             if (isRiposte && CombatStamina.Eligible(defender) &&
-                !StaminaMath.CanAttack(CombatStamina.Read(defender) - __state.defenseCost, CombatStamina.AttackMinimum))
+                !StaminaMath.CanRiposteAfterDefense(CombatStamina.Read(defender), __state.defenseCost, CombatStamina.AttackMinimum))
                 isRiposte = false;
             if (!isRiposte) return;
             activeRiposter = defender;
