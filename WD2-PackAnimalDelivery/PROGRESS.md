@@ -113,3 +113,27 @@
 - 最终 DLL SHA-256：`355d8acba3704bc44e8094b89d4e353025f61e6726d2a5b1dc774f4e590c6b01`。
 - 已下载并检查内层 ZIP：仅包含补丁 DLL、About、Defs 和 README；两个 XML 均解析通过，运行时 DLL 数量为 1。
 - 结论：M1 构建与安装包检查通过；仍未进行 RimWorld 实机验证。
+
+## 2026-12-17 — 0.1.2-alpha regression recovery / 回归修复
+
+### 中文
+- 用户确认 0.1.0 能生成驮畜，0.1.1 完全不生成。启动日志没有补丁启动记录，因此精确运行时失败点尚不能确认。
+- 源码确认 0.1.1 将地面货运、HediffDef 和门钩子签名检查绑在同一个失败开关；任何开门初始化异常均会禁用地面货运。
+- 0.1.2 恢复旧版地面货运独立初始化；开门钩子单独安装，移除不必要的虚方法限制，标记添加失败时仍尝试普通配送。
+- 根目录 Assemblies/Defs 配合明确 LoadFolders.xml；Mod 构造、初始化、配送生成和货物转移均有低频日志。保持 WD2 回退与货物实例完整性。
+- 状态：实现，CI 与实机验证待完成。用户的 1.7.4985 实机测试仍为最终验收；如失败，请提供本次启动及地面货运抵达后的日志。
+
+### English
+- User confirms 0.1.0 spawns carriers, but 0.1.1 never spawns them. The startup log contains no patch startup entry, so the exact runtime failure is unconfirmed.
+- Source confirms 0.1.1 coupled ground shipment setup, HediffDef resolution, and door-signature checks behind one failure switch; any door setup exception disables ground delivery.
+- 0.1.2 restores independent ground-delivery initialization; door hooks install separately, the unnecessary virtual-method condition is removed, and a marker-add failure still attempts ordinary delivery.
+- Root Assemblies/Defs with explicit LoadFolders.xml; low-frequency messages for Mod construction, initialization, carrier spawn and shipment transfer. Preserve WD2 fallback and original cargo instances.
+- Status: implemented, CI and in-game validation pending. User runtime 1.7.4985 remains final acceptance; if failure persists, collect a fresh startup and post-arrival log.
+
+### CI and packaged artifact evidence / CI 与安装包证据
+
+- 2026-12-17: GitHub Actions run [50080251548](https://github.com/luckierboria-coder/Rimworld-Project/actions/runs/50080251548), job `154398746251`; compiled successfully, 0 Warning(s), 0 Error(s). / 编译通过，无警告及错误。
+- Source commit / 源码提交: `04ae1dceae89f499bd69f905c21f4542222d9ce1`; PR [#91](https://github.com/luckierboria-coder/Rimworld-Project/pull/91).
+- Artifact ID: `17130170802`; ZIP SHA-256: `7961b76b296c0fce42a02740fd04b32586a230cd0cca118c5b4177a48464983b`; DLL SHA-256: `57b68cfd52939f8c38a348e34e4c2c29f066585961abdd7fc95fb758b9f15f20`.
+- Validated archive integrity, root load-folder XML, marker XML, About XML and exactly one runtime DLL. / ZIP 完整性、根目录 LoadFolders、标记 XML、About XML 以及唯一运行时 DLL 校验通过。
+- Compilation targets 1.7.5028 references; actual 1.7.4985 runtime not yet verified. / 编译参考 1.7.5028，尚未在 1.7.4985 游戏中实测。
