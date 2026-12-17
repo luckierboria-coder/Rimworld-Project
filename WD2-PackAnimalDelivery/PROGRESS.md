@@ -113,3 +113,19 @@
 - 最终 DLL SHA-256：`355d8acba3704bc44e8094b89d4e353025f61e6726d2a5b1dc774f4e590c6b01`。
 - 已下载并检查内层 ZIP：仅包含补丁 DLL、About、Defs 和 README；两个 XML 均解析通过，运行时 DLL 数量为 1。
 - 结论：M1 构建与安装包检查通过；仍未进行 RimWorld 实机验证。
+
+## 2026-12-17 — 0.1.2-alpha regression recovery / 回归修复
+
+### 中文
+- 用户确认 0.1.0 能生成驮畜，0.1.1 完全不生成。启动日志没有补丁启动记录，因此精确运行时失败点尚不能确认。
+- 源码确认 0.1.1 将地面货运、HediffDef 和门钩子签名检查绑在同一个失败开关；任何开门初始化异常均会禁用地面货运。
+- 0.1.2 恢复旧版地面货运独立初始化；开门钩子单独安装，移除不必要的虚方法限制，标记添加失败时仍尝试普通配送。
+- 根目录 Assemblies/Defs 配合明确 LoadFolders.xml；Mod 构造、初始化、配送生成和货物转移均有低频日志。保持 WD2 回退与货物实例完整性。
+- 状态：实现，CI 与实机验证待完成。用户的 1.7.4985 实机测试仍为最终验收；如失败，请提供本次启动及地面货运抵达后的日志。
+
+### English
+- User confirms 0.1.0 spawns carriers, but 0.1.1 never spawns them. The startup log contains no patch startup entry, so the exact runtime failure is unconfirmed.
+- Source confirms 0.1.1 coupled ground shipment setup, HediffDef resolution, and door-signature checks behind one failure switch; any door setup exception disables ground delivery.
+- 0.1.2 restores independent ground-delivery initialization; door hooks install separately, the unnecessary virtual-method condition is removed, and a marker-add failure still attempts ordinary delivery.
+- Root Assemblies/Defs with explicit LoadFolders.xml; low-frequency messages for Mod construction, initialization, carrier spawn and shipment transfer. Preserve WD2 fallback and original cargo instances.
+- Status: implemented, CI and in-game validation pending. User runtime 1.7.4985 remains final acceptance; if failure persists, collect a fresh startup and post-arrival log.

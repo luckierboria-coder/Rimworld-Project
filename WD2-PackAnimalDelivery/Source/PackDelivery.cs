@@ -10,6 +10,16 @@ using Verse.AI.Group;
 
 namespace WD2.PackAnimalDelivery;
 
+// Explicit early load evidence; retain the proven static-startup path as a backup.
+public sealed class PackDeliveryMod : Mod
+{
+    public PackDeliveryMod(ModContentPack content) : base(content)
+    {
+        Log.Message("[WD2 Pack Delivery] 0.1.2: Mod assembly loaded; delivery initialization scheduled.");
+        LongEventHandler.ExecuteWhenFinished(() => PackDelivery.Install());
+    }
+}
+
 /// <summary>
 /// Redirect only the placement of items during WD2's ground arrival handler.
 /// WD2 remains responsible for constructing every Thing, including uniques,
@@ -22,14 +32,20 @@ internal static class PackDelivery
     private const string Id = "allen.wd2.packanimaldelivery";
     private const string Tag = "[WD2 Pack Delivery] ";
     private static bool installed;
+    private static bool installAttempted;
+    private static bool doorInstalled;
     private static ConstructorInfo lordConstructor;
     private static FieldInfo originField;
     private static HediffDef carrierMarkerDef;
     private const string CarrierMarkerDefName = "WD2PackAnimalDelivery_CarrierMarker";
     [ThreadStatic] private static DeliveryScope active;
 
-    static PackDelivery()
+    static PackDelivery() => Install();
+
+    internal static void Install()
     {
+        if (installAttempted) return;
+        installAttempted = true;
         try
         {
             Type actions = AccessTools.TypeByName("TSA_WorldDomination.WorldActions_Traveler");
@@ -38,38 +54,57 @@ internal static class PackDelivery
             if (actions == null || delivery == null || lordType == null || !typeof(LordJob).IsAssignableFrom(lordType))
                 throw new InvalidOperationException("WD2 or VEF delivery types were not found.");
 
-            carrierMarkerDef = DefDatabase<HediffDef>.GetNamedSilentFail(CarrierMarkerDefName);
-            if (carrierMarkerDef == null)
-                throw new InvalidOperationException("The hidden carrier marker HediffDef was not loaded. Check the mod's Defs folder.");
-
             MethodInfo ground = AccessTools.Method(actions, "ExecuteOutpostDeliveryColonyCaravan", new[] { delivery, typeof(MapParent) });
             MethodInfo place = AccessTools.Method(actions, "TryPlaceDeliveryThing", new[] {
                 typeof(Thing), typeof(IntVec3).MakeByRefType(), typeof(Map), typeof(IntVec3), typeof(List<Thing>), typeof(bool)
             });
             lordConstructor = lordType.GetConstructor(new[] { typeof(IntVec3) });
             originField = AccessTools.Field(delivery, "originObject");
-            MethodInfo doorCanOpen = AccessTools.Method(typeof(Building_Door), "PawnCanOpen", new[] { typeof(Pawn) });
-            MethodInfo pawnDespawn = AccessTools.Method(typeof(Pawn), "DeSpawn", new[] { typeof(DestroyMode) });
             if (ground == null || !ground.IsStatic || ground.ReturnType != typeof(void) ||
-                place == null || !place.IsStatic || place.ReturnType != typeof(bool) || lordConstructor == null ||
-                doorCanOpen == null || !doorCanOpen.IsVirtual || doorCanOpen.ReturnType != typeof(bool) ||
-                pawnDespawn == null || pawnDespawn.ReturnType != typeof(void))
-                throw new InvalidOperationException("Unsupported WD2/VEF/RimWorld method signature; no delivery replacement enabled.");
+                place == null || !place.IsStatic || place.ReturnType != typeof(bool) || lordConstructor == null)
+                throw new InvalidOperationException("Unsupported WD2/VEF method signature; no delivery replacement enabled.");
 
             var harmony = new Harmony(Id);
             // Patch the sink first. Until installed=true and a valid arrival scope
             // exists, it always runs the original method unchanged.
             harmony.Patch(place, prefix: Hook(nameof(RouteCargo)));
             harmony.Patch(ground, prefix: Hook(nameof(BeginArrival)), finalizer: Hook(nameof(EndArrival)));
-            harmony.Patch(doorCanOpen, postfix: Hook(nameof(AllowDeliveryCarrierDoorAccess)));
-            harmony.Patch(pawnDespawn, postfix: Hook(nameof(RemoveCarrierMarkerOnDespawn)));
             installed = true;
-            Log.Message(Tag + "0.1.1: ground delivery and temporary carrier door-access hooks installed.");
+            Log.Message(Tag + "0.1.2: ground delivery hooks installed; VEF LordJob_Deliver available.");
         }
         catch (Exception ex)
         {
             installed = false;
-            Log.Warning(Tag + "Disabled; WD2 original delivery remains active ." + ex);
+            Log.Error(Tag + "Ground delivery disabled; WD2 original delivery remains active. " + ex);
+        }
+        if (installed) InstallDoorHooks();
+    }
+
+    // Door compatibility is optional. Never disable the known-working ground
+    // delivery hooks because a newer/older engine has a different door API.
+    private static void InstallDoorHooks()
+    {
+        try
+        {
+            carrierMarkerDef = DefDatabase<HediffDef>.GetNamedSilentFail(CarrierMarkerDefName);
+            if (carrierMarkerDef == null)
+                throw new InvalidOperationException("Carrier marker Def not loaded.");
+            var door = AccessTools.Method(typeof(Building_Door), "PawnCanOpen", new[] { typeof(Pawn) });
+            var despawn = AccessTools.Method(typeof(Pawn), "DeSpawn", new[] { typeof(DestroyMode) });
+            if (door == null || door.IsStatic || door.ReturnType != typeof(bool))
+                throw new InvalidOperationException("PawnCanOpen(Pawn) signature not found.");
+            if (despawn == null || despawn.IsStatic || despawn.ReturnType != typeof(void))
+                throw new InvalidOperationException("Pawn.DeSpawn(DestroyMode) signature not found.");
+            var harmony = new Harmony(Id + ".doors");
+            harmony.Patch(despawn, postfix: Hook(nameof(RemoveCarrierMarkerOnDespawn)));
+            harmony.Patch(door, postfix: Hook(nameof(AllowDeliveryCarrierDoorAccess)));
+            doorInstalled = true;
+            Log.Message(Tag + "0.1.2: temporary carrier door hooks installed.");
+        }
+        catch (Exception ex)
+        {
+            doorInstalled = false;
+            Log.Warning(Tag + "Door access disabled; ground delivery remains active. " + ex);
         }
     }
 
@@ -82,7 +117,7 @@ internal static class PackDelivery
     /// </summary>
     private static void AllowDeliveryCarrierDoorAccess(Building_Door __instance, Pawn __0, ref bool __result)
     {
-        if (!installed || __result || __instance == null || __0 == null)
+        if (!doorInstalled || __result || __instance == null || __0 == null)
             return;
 
         // Keep this narrowly scoped to ordinary vanilla doors. Modded door classes
@@ -119,6 +154,7 @@ internal static class PackDelivery
         internal Pawn Animal;
         internal bool CarrierAttempted;
         internal bool Warned;
+        internal int CargoTransfers;
     }
 
     // The original handler is not skipped. Its own cargo consumption and
@@ -131,7 +167,11 @@ internal static class PackDelivery
         try
         {
             Map map = __1?.Map;
-            if (map == null || !map.IsPlayerHome || __1.Faction != Faction.OfPlayer) return;
+            if (map == null || !map.IsPlayerHome || __1.Faction != Faction.OfPlayer)
+            {
+                Log.Message(Tag + "Ground arrival not eligible: destination is not a loaded player home map.");
+                return;
+            }
             string biome = map.Biome?.defName ?? "";
             if (biome.IndexOf("space", StringComparison.OrdinalIgnoreCase) >= 0 ||
                 biome.IndexOf("vacuum", StringComparison.OrdinalIgnoreCase) >= 0 ||
@@ -142,6 +182,7 @@ internal static class PackDelivery
                 Destination = __1,
                 Origin = originField?.GetValue(__0) as WorldObject
             };
+            Log.Message(Tag + "Ground shipment arrived; attempting pack-animal delivery.");
         }
         catch (Exception ex)
         {
@@ -154,6 +195,8 @@ internal static class PackDelivery
     // original handler or a third-party patch throws. Never swallow exceptions.
     private static Exception EndArrival(Exception __exception, DeliveryScope __state)
     {
+        if (active != null)
+            Log.Message(Tag + $"Shipment finished: carrier={active.Animal != null}, cargo transfers={active.CargoTransfers}.");
         active = __state;
         return __exception;
     }
@@ -193,6 +236,7 @@ internal static class PackDelivery
         if (item.Destroyed || inventory.Contains(item))
         {
             if (__4 != null && !__4.Contains(animal)) __4.Add(animal);
+            scope.CargoTransfers++;
             __result = true;
             return false;
         }
@@ -254,7 +298,14 @@ internal static class PackDelivery
             GenSpawn.Spawn(animal, entry, map);
             // This hidden marker grants door access only to this temporary carrier.
             // Add it before CanReach so pathfinding recognizes closed vanilla doors.
-            animal.health.AddHediff(carrierMarkerDef);
+            if (doorInstalled)
+            {
+                try { animal.health.AddHediff(carrierMarkerDef); }
+                catch (Exception ex)
+                {
+                    Log.Warning(Tag + "Could not mark carrier for door access; attempting ordinary delivery. " + ex);
+                }
+            }
 
             IntVec3 target = IntVec3.Invalid;
             foreach (IntVec3 candidate in targets)
@@ -272,6 +323,7 @@ internal static class PackDelivery
             // in the save; no custom MapComponent or per-tick scan is required.
             var lordJob = (LordJob)lordConstructor.Invoke(new object[] { target });
             LordMaker.MakeNewLord(Faction.OfPlayer, lordJob, map, new[] { animal });
+            Log.Message(Tag + $"Spawned {kind.defName} delivery carrier at {entry}; unloading at {target}.");
             return animal;
         }
         catch (Exception ex)

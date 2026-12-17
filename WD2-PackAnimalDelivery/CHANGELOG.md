@@ -1,5 +1,16 @@
 # Changelog / 更新日志
 
+## 0.1.2-alpha — 2026-12-17
+
+### 中文
+- 修复 0.1.1 开门钩子初始化失败导致地面货运整体失效的源码缺陷；门钩子独立失败回退。
+- 明确根目录加载路径并新增启动/配送日志，移除门方法必须为虚方法的限制。实机验证待完成。
+
+### English
+- Fix 0.1.1 source defect where door-hook initialization failure disabled all ground delivery; door hooks now fail independently.
+- Explicit root load path, startup/shipment diagnostics, and removal of the virtual door-method requirement. In-game validation pending.
+
+
 ## 0.1.1-alpha — 2026-12-16
 
 ### 中文

@@ -5,6 +5,7 @@ on:
     branches: ['**']
     paths:
       - 'WD2-PackAnimalDelivery/Source/**'
+      - 'WD2-PackAnimalDelivery/LoadFolders.xml'
       - 'WD2-PackAnimalDelivery/Defs/**'
       - 'WD2-PackAnimalDelivery/About/**'
       - 'WD2-PackAnimalDelivery/README.md'
@@ -15,6 +16,7 @@ on:
     branches: [main]
     paths:
       - 'WD2-PackAnimalDelivery/Source/**'
+      - 'WD2-PackAnimalDelivery/LoadFolders.xml'
       - 'WD2-PackAnimalDelivery/Defs/**'
       - 'WD2-PackAnimalDelivery/About/**'
       - 'WD2-PackAnimalDelivery/README.md'
@@ -51,30 +53,33 @@ jobs:
         shell: pwsh
         run: |
           $root = 'WD2-PackAnimalDelivery'
-          $dll = "$root/1.7/Assemblies/WD2.PackAnimalDelivery.dll"
+          $dll = "$root/Assemblies/WD2.PackAnimalDelivery.dll"
           if (!(Test-Path -LiteralPath $dll)) { throw "Compiled DLL not found: $dll" }
-          $assemblies = @(Get-ChildItem "$root/1.7/Assemblies" -Filter '*.dll' -File)
+          $assemblies = @(Get-ChildItem "$root/Assemblies" -Filter '*.dll' -File)
           if ($assemblies.Count -ne 1 -or $assemblies[0].Name -ne 'WD2.PackAnimalDelivery.dll') {
             throw 'Unexpected runtime DLLs in output; game and Harmony references must not be redistributed.'
           }
           $stage = 'build/WD2-PackAnimalDelivery'
-          New-Item -ItemType Directory -Force -Path "$stage/1.7/Assemblies" | Out-Null
+          New-Item -ItemType Directory -Force -Path "$stage/Assemblies" | Out-Null
           $defFiles = @(Get-ChildItem "$root/Defs" -Filter '*.xml' -File -Recurse)
           if ($defFiles.Count -lt 1) { throw 'No XML Defs found in the mod package.' }
           foreach ($file in $defFiles) { [xml](Get-Content -Raw -LiteralPath $file.FullName) | Out-Null }
           New-Item -ItemType Directory -Force -Path $stage | Out-Null
           Copy-Item "$root/About" "$stage/About" -Recurse
           Copy-Item "$root/Defs" "$stage/Defs" -Recurse
-          Copy-Item $dll "$stage/1.7/Assemblies/WD2.PackAnimalDelivery.dll"
+          Copy-Item "$root/LoadFolders.xml" "$stage/LoadFolders.xml"
+          $loadFolders = [xml](Get-Content -Raw -LiteralPath "$stage/LoadFolders.xml")
+          if ($loadFolders.loadFolders.'v1.7'.li -ne '/') { throw 'Root load folder missing for RimWorld 1.7.' }
+          Copy-Item $dll "$stage/Assemblies/WD2.PackAnimalDelivery.dll"
           Copy-Item "$root/README.md" "$stage/README.md"
           New-Item -ItemType Directory -Force -Path 'build' | Out-Null
-          Compress-Archive -Path $stage -DestinationPath 'build/WD2-PackAnimalDelivery-1.7-v0.1.1-alpha.zip' -Force
+          Compress-Archive -Path $stage -DestinationPath 'build/WD2-PackAnimalDelivery-1.7-v0.1.2-alpha.zip' -Force
           Get-FileHash $dll -Algorithm SHA256
-          Get-Item 'build/WD2-PackAnimalDelivery-1.7-v0.1.1-alpha.zip' | Format-List FullName,Length
+          Get-Item 'build/WD2-PackAnimalDelivery-1.7-v0.1.2-alpha.zip' | Format-List FullName,Length
 
       - uses: actions/upload-artifact@v4
         with:
-          name: WD2-PackAnimalDelivery-1.7-v0.1.1-alpha
-          path: build/WD2-PackAnimalDelivery-1.7-v0.1.1-alpha.zip
+          name: WD2-PackAnimalDelivery-1.7-v0.1.2-alpha
+          path: build/WD2-PackAnimalDelivery-1.7-v0.1.2-alpha.zip
           if-no-files-found: error
           retention-days: 30
