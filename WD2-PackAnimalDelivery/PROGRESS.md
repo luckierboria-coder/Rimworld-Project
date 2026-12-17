@@ -153,3 +153,11 @@
 - Prioritize the intended spot; sample at most 24 alternative map-edge entries and verify actual reachability. If the intended unload point cannot be reached, try a reachable outdoor cell nearby, then a safe cell near entry; if neither exists preserve WD2 placement.
 - Diagnostic messages only at startup/arrival include version, marker, door types and connectivity. Door/fence-ignoring reachability is diagnostic only and never used for movement. No global fence changes or wall traversal.
 - Status: source implemented, CI and runtime validation pending. Exact third-party door class is unknown; custom permission overrides may require dedicated source-level integration.
+
+### CI / artifact evidence · 编译与安装包证据
+
+- Run [50085919474](https://github.com/luckierboria-coder/Rimworld-Project/actions/runs/50085919474), job `154418807244`, success; 0 compiler warnings/errors. / CI 成功，编译 0 警告、0 错误。
+- Source commit / 源码提交 `18522d8cc0d7b368724b686f68bbed8b9d9907ea`, PR [#92](https://github.com/luckierboria-coder/Rimworld-Project/pull/92).
+- Artifact ID `17131054560`; inner ZIP SHA-256 `6b32fb6ff1d9c5cbedeedf39eb13fc9fc9ab8b3ff88c919ab5685a3f74531f3e`; DLL SHA-256 `6bb70b7dc47e56f7aedcdc7bc8750a0d2fda87e7725b5f64487041e1b48cea20`.
+- Verified ZIP CRC, three XML files, root load folder and exactly one runtime assembly. / ZIP 完整性、三份 XML、根目录加载及唯一运行时程序集检查通过。
+- Compile reference 1.7.5028; 1.7.4985 and the user's actual gate mod are not yet runtime validated. / 编译参考 1.7.5028；尚未通过 1.7.4985 和用户实际门 Mod 实机验证。
