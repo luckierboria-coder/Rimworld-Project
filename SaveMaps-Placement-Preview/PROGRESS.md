@@ -16,6 +16,7 @@
 
 - **中文**：仓库内 `SaveMaps-Placement-Preview/` 补上 `Assemblies/SaveMapsPlacementPreview.dll`（与 CI 产物一致），使其本身就是可直接放入 `Mods/` 的模组目录（`About/About.xml` + `Assemblies/<dll>`；无 `LoadFolders.xml` 时游戏默认加载根目录）；csproj 新增 `StageRimWorldModFolder` 目标，CI 输出目录会额外生成可直接拖入 Mods 的 `SaveMaps-Placement-Preview/{About,Assemblies}` 结构；`ci/rw17/build-request.txt` 升到 rev 2 触发重建验证。
 - **English**: added `Assemblies/SaveMapsPlacementPreview.dll` to `SaveMaps-Placement-Preview/` so the repo folder itself is a drop-in RimWorld mod (`About/About.xml` + `Assemblies/<dll>`; root is loaded by default when no `LoadFolders.xml` exists); added the `StageRimWorldModFolder` csproj target so CI output also contains a ready-to-drop `SaveMaps-Placement-Preview/{About,Assemblies}` folder; bumped `ci/rw17/build-request.txt` to rev 2 to verify.
+- **rev 2 CI 证据 / evidence**：run [50006149394](https://github.com/luckierboria-coder/Rimworld-Project/actions/runs/50006149394) 在 commit `4d11f17fb350c3b700255686f6d5892532e6464c` 上 success；artifact `rw17-build` 含 `SaveMaps-Placement-Preview/About/About.xml`、`SaveMaps-Placement-Preview/Assemblies/SaveMapsPlacementPreview.dll`（33,280 bytes，SHA-256 `c0a1579c3ce363ca3a1b6216311574b6ad23ac1266acd3e20c98450fd58f8f90`，取代 rev 1 的 `4e61ad9b...`）；仓库内 `Assemblies/` 已同步为该 DLL。 / artifact contains the drop-in mod folder; repo `Assemblies/` synced to the rev 2 DLL.
 
 ### English
 
