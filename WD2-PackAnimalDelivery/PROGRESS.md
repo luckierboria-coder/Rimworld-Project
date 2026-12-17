@@ -137,3 +137,19 @@
 - Artifact ID: `17130170802`; ZIP SHA-256: `7961b76b296c0fce42a02740fd04b32586a230cd0cca118c5b4177a48464983b`; DLL SHA-256: `57b68cfd52939f8c38a348e34e4c2c29f066585961abdd7fc95fb758b9f15f20`.
 - Validated archive integrity, root load-folder XML, marker XML, About XML and exactly one runtime DLL. / ZIP 完整性、根目录 LoadFolders、标记 XML、About XML 以及唯一运行时 DLL 校验通过。
 - Compilation targets 1.7.5028 references; actual 1.7.4985 runtime not yet verified. / 编译参考 1.7.5028，尚未在 1.7.4985 游戏中实测。
+
+## 2026-12-17 — 0.1.3-alpha reachability repair / 寻路修复
+
+### 中文
+- 实机日志确认：地面货运钩子确实执行，已生成驮畜，但所有候选卸货点的 CanReach 返回 false；原先回退时删除空驮畜，导致表面上完全不生成。用户确认同一存档和集结点，集结点在城墙内，门来自第三方门 Mod。
+- 在 SpawnSetup 前设置标记；从仅精确原版 Building_Door 改为支持继承游戏原生开门权限方法的普通门（含普通多格门）。保留敌对门、明确禁止门和第三方自定义开门权限 override。
+- 优先原集结点，最多采样 24 个候选地图边缘入口，实际验证替代入口的路径。若无法抵达指定卸货点，尝试原点附近可达的室外点，再尝试入口附近安全点；仍不可达则保留 WD2 原投放。
+- 增加仅在初始化/货运阶段产生的版本、标记、门类及道路连通性诊断。忽略门及围栏的寻路只作诊断，不用于移动。不修改全局栅栏行为，也不穿墙。
+- 状态：源码实现，CI/实机验证待完成。尚未明确用户第三方门 Mod 的具体类；若其自定义门禁方法阻拦，需针对该 Mod 源码适配。
+
+### English
+- Runtime log confirms the ground shipment hook runs and generates a carrier, but all candidate unload cells fail CanReach; the original fallback deletes the empty carrier, making it appear not to spawn. User confirms the same save and packing spot, within colony walls and a third-party door mod.
+- Apply marker before SpawnSetup; support ordinary doors that inherit native game permission methods (including native multi-tile doors), instead of exact vanilla Building_Door only. Preserve hostile/explicitly forbidden doors and custom third-party permission overrides.
+- Prioritize the intended spot; sample at most 24 alternative map-edge entries and verify actual reachability. If the intended unload point cannot be reached, try a reachable outdoor cell nearby, then a safe cell near entry; if neither exists preserve WD2 placement.
+- Diagnostic messages only at startup/arrival include version, marker, door types and connectivity. Door/fence-ignoring reachability is diagnostic only and never used for movement. No global fence changes or wall traversal.
+- Status: source implemented, CI and runtime validation pending. Exact third-party door class is unknown; custom permission overrides may require dedicated source-level integration.

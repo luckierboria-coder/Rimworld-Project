@@ -1,5 +1,18 @@
 # Changelog / 更新日志
 
+## 0.1.3-alpha — 2026-12-17
+
+### 中文
+- 修复日志确认的不可达路径自动删除空驮畜问题：先重试入口及附近可达卸货点，再回退原投放。
+- 临时驮畜支持继承原版权限方法的门类（含普通多格门）；保留禁止门和模组自定义门禁。
+- 增加低频门类和连通性诊断；不修改正常动物、围栏或墙体规则。实机验证待完成。
+
+### English
+- Address runtime-confirmed empty-carrier deletion on unreachable path: retry alternate entries and nearby reachable cells before WD2 fallback.
+- Temporary carriers can use doors inheriting native permission methods (including ordinary wide doors); preserve forbidden doors and custom permission overrides.
+- Low-frequency door and connectivity diagnostics; no change to ordinary animals, fences or walls. Runtime validation pending.
+
+
 ## 0.1.2-alpha — 2026-12-17
 
 ### 中文
