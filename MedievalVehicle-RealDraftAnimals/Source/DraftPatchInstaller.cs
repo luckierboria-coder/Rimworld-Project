@@ -54,15 +54,6 @@ internal static class DraftPatchInstaller
             Bind(AccessTools.DeclaredMethod(typeof(VehiclePawn), nameof(VehiclePawn.DeSpawn), new[] { typeof(DestroyMode) }), typeof(DraftLifecycleHooks), nameof(DraftLifecycleHooks.DeSpawnPrefix), Kind.Prefix)
         };
 
-        MethodInfo manualTarget = ManualDraftOrderHooks.Target();
-        MethodInfo manualHook = AccessTools.DeclaredMethod(typeof(ManualDraftOrderHooks),
-            nameof(ManualDraftOrderHooks.AddHumanlikeOrdersPostfix));
-        bool manualHookAvailable = manualTarget != null && manualHook != null;
-        if (manualHookAvailable)
-            bindings.Add((manualTarget, manualHook, Kind.Postfix));
-        else
-            Log.Warning("[MVRDA] Manual right-click hook unavailable; scanner-based automatic dispatch remains enabled.");
-
         try
         {
             foreach (var binding in bindings)
@@ -83,7 +74,7 @@ internal static class DraftPatchInstaller
             }
             installed = true;
             Log.Message("[MVRDA] Installed " + bindings.Count + " scoped hook bindings.");
-            if (manualHookAvailable) Log.Message("[MVRDA] Manual right-click order hook installed.");
+
         }
         catch
         {
@@ -94,7 +85,33 @@ internal static class DraftPatchInstaller
         }
 
         // Cosmetic integration is independent of the gameplay hook set.
-        DraftPackVisuals.Install();
+        try { DraftPackVisuals.Install(); }
+        catch (Exception ex) { Log.Warning("[MVRDA] Pack visuals failed: " + ex); }
+        InstallManualOrders();
+    }
+
+    private static void InstallManualOrders()
+    {
+        const string id = HarmonyId + ".ManualOrders";
+        try
+        {
+            var target = ManualDraftOrderHooks.Target();
+            var hook = AccessTools.DeclaredMethod(typeof(ManualDraftOrderHooks),
+                nameof(ManualDraftOrderHooks.AddHumanlikeOrdersPostfix));
+            if (target == null || hook == null)
+            {
+                Log.Warning("[MVRDA] Manual order API unavailable; core remains active.");
+                return;
+            }
+            new Harmony(id).Patch(target, postfix: new HarmonyMethod(hook));
+            Log.Message("[MVRDA] Manual right-click order hook installed.");
+        }
+        catch (Exception ex)
+        {
+            try { new Harmony(id).UnpatchAll(id); }
+            catch (Exception cleanup) { Log.Warning("[MVRDA] Manual cleanup failed: " + cleanup); }
+            Log.Warning("[MVRDA] Manual order installation failed; core remains active: " + ex);
+        }
     }
 
     private enum Kind { Prefix, Postfix, Transpiler }
