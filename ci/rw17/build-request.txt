@@ -1,2 +1,3 @@
-# Initial end-to-end agent build request; replace with target mod csproj.
-ci/rw17/SmokeTest/SmokeTest.csproj
+# Agent build request (one project path per build; bump the revision comment to retrigger).
+# rev 2: stage drop-in RimWorld mod folder (About/ + Assemblies/) in build output
+SaveMaps-Placement-Preview/Source/SaveMapsPlacementPreview.csproj
