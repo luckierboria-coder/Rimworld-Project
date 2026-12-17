@@ -12,6 +12,11 @@
 - **已知限制**：仅拦截开发者菜单加载；不支持旋转；任一格越界禁止确认；公开参考 1.7.5028 与本地 1.7.4984 可能存在差异；预览对齐依赖 `UI.MapToUIPosition` / `UI.CurUICellSize`，待实机确认。
 - **下一步**：在本机 RimWorld 1.7 中按 AGENTS 验证清单实测（安装 Save Maps + Harmony + 本 DLL）；按实测结果修复；合并 PR。
 
+### 修订：补齐 RimWorld 模组目录格式（rev 2）
+
+- **中文**：仓库内 `SaveMaps-Placement-Preview/` 补上 `Assemblies/SaveMapsPlacementPreview.dll`（与 CI 产物一致），使其本身就是可直接放入 `Mods/` 的模组目录（`About/About.xml` + `Assemblies/<dll>`；无 `LoadFolders.xml` 时游戏默认加载根目录）；csproj 新增 `StageRimWorldModFolder` 目标，CI 输出目录会额外生成可直接拖入 Mods 的 `SaveMaps-Placement-Preview/{About,Assemblies}` 结构；`ci/rw17/build-request.txt` 升到 rev 2 触发重建验证。
+- **English**: added `Assemblies/SaveMapsPlacementPreview.dll` to `SaveMaps-Placement-Preview/` so the repo folder itself is a drop-in RimWorld mod (`About/About.xml` + `Assemblies/<dll>`; root is loaded by default when no `LoadFolders.xml` exists); added the `StageRimWorldModFolder` csproj target so CI output also contains a ready-to-drop `SaveMaps-Placement-Preview/{About,Assemblies}` folder; bumped `ci/rw17/build-request.txt` to rev 2 to verify.
+
 ### English
 
 - **Goal**: add placement selection and preview to Save Maps (Continued) dev-menu blueprint imports.

@@ -27,6 +27,18 @@
 
 预览数据由 `Source/BlueprintPreview.cs` 直接解析蓝图 XML，不触发 Scribe 生成真实对象；中心格算法复刻 Save Maps 的 `getCellCenterFor`。确认后通过反射回调原 `DoSettlementGeneration`，避免编译期依赖 `LocationGeneration.dll`。
 
+### 目录结构（RimWorld 模组格式）
+
+```text
+SaveMaps-Placement-Preview/     ← 直接放进 Mods/ 的模组根目录
+  About/About.xml               ← 模组元数据（必需）
+  Assemblies/SaveMapsPlacementPreview.dll  ← 编译产物（必需，随 CI 产物/提交更新）
+  Source/                       ← 源码与 csproj（游戏不会加载）
+  README.md / AGENTS.md / PROGRESS.md
+```
+
+不写 `LoadFolders.xml`：RimWorld 对没有该文件的模组默认加载根目录（以及同名版本目录，如 `1.7/`），因此根级 `About/` + `Assemblies/` 即可被 1.7 识别（与仓库内 DBH、CommonSense 等项目及用户自己的 Map Migration 一致）。
+
 ### 构建
 
 使用仓库 `ci/rw17` 构建环境（.NET 10，公开仅编译参考 RimRef 1.7.5028 + Harmony 3.0.0-rc.2）：
@@ -35,11 +47,11 @@
 dotnet build SaveMaps-Placement-Preview\Source\SaveMapsPlacementPreview.csproj -c Release -f net10.0
 ```
 
-CI：把本项目 csproj 路径写入 `ci/rw17/build-request.txt` 并推送即可触发 `build-rw17-dotnet.yml`，成功后下载 `rw17-build` artifact。仅打包模组自身 DLL，不携带参考 DLL 或 Harmony。
+CI：把本项目 csproj 路径写入 `ci/rw17/build-request.txt` 并推送即可触发 `build-rw17-dotnet.yml`，成功后下载 `rw17-build` artifact。csproj 的 `StageRimWorldModFolder` 目标会在输出目录额外生成可直接拖入 Mods 的 `SaveMaps-Placement-Preview/About/About.xml` + `SaveMaps-Placement-Preview/Assemblies/SaveMapsPlacementPreview.dll` 目录结构；仅打包模组自身 DLL 与 About，不携带参考 DLL 或 Harmony。
 
 ### 安装
 
-将 `SaveMaps-Placement-Preview/`（含 `About/`、编译出的 `Assemblies/SaveMapsPlacementPreview.dll`）放入 RimSort Mods 目录，启用顺序放在 Harmony、Save Maps (Continued) 之后（`About.xml` 已声明依赖与 `loadAfter`）。
+把 `SaveMaps-Placement-Preview/`（含 `About/` 与 `Assemblies/SaveMapsPlacementPreview.dll`）整个放进游戏模组目录（本机为 `D:\RimSort\Rimworld.v1.7.4984\Mods\`），在模组列表启用并排在 Harmony、Save Maps (Continued) 之后（`About.xml` 已声明依赖与 `loadAfter`）。
 
 ### 限制
 
@@ -72,7 +84,19 @@ Two Harmony prefixes (`Source/PlacementMod.cs`): intercept `DoSettlementGenerati
 
 ### Build
 
-Uses the repository `ci/rw17` environment (.NET 10, public compile-only references RimRef 1.7.5028 + Harmony 3.0.0-rc.2). Write the project csproj path into `ci/rw17/build-request.txt` and push to trigger `build-rw17-dotnet.yml`; download the `rw17-build` artifact on success. Only the mod's own DLL is packaged; no reference DLLs or Harmony are shipped.
+Uses the repository `ci/rw17` environment (.NET 10, public compile-only references RimRef 1.7.5028 + Harmony 3.0.0-rc.2). Write the project csproj path into `ci/rw17/build-request.txt` and push to trigger `build-rw17-dotnet.yml`; download the `rw17-build` artifact on success. The csproj `StageRimWorldModFolder` target also stages a drop-in RimWorld mod folder in the output (`SaveMaps-Placement-Preview/About/About.xml` + `SaveMaps-Placement-Preview/Assemblies/SaveMapsPlacementPreview.dll`); only the mod's own DLL and About are packaged, no reference DLLs or Harmony.
+
+### Layout (RimWorld mod format)
+
+```text
+SaveMaps-Placement-Preview/     <- mod root, drop into Mods/
+  About/About.xml               <- mod metadata (required)
+  Assemblies/SaveMapsPlacementPreview.dll  <- built assembly (required)
+  Source/                       <- sources and csproj (not loaded by the game)
+  README.md / AGENTS.md / PROGRESS.md
+```
+
+No `LoadFolders.xml`: RimWorld loads the mod root by default when the file is absent (plus a same-named version folder such as `1.7/` if present), so root `About/` + `Assemblies/` is recognized by 1.7 — matching DBH, CommonSense and the user's own Map Migration.
 
 ### Limitations
 
