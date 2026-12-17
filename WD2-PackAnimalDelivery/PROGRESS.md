@@ -129,3 +129,11 @@
 - 0.1.2 restores independent ground-delivery initialization; door hooks install separately, the unnecessary virtual-method condition is removed, and a marker-add failure still attempts ordinary delivery.
 - Root Assemblies/Defs with explicit LoadFolders.xml; low-frequency messages for Mod construction, initialization, carrier spawn and shipment transfer. Preserve WD2 fallback and original cargo instances.
 - Status: implemented, CI and in-game validation pending. User runtime 1.7.4985 remains final acceptance; if failure persists, collect a fresh startup and post-arrival log.
+
+### CI and packaged artifact evidence / CI 与安装包证据
+
+- 2026-12-17: GitHub Actions run [50080251548](https://github.com/luckierboria-coder/Rimworld-Project/actions/runs/50080251548), job `154398746251`; compiled successfully, 0 Warning(s), 0 Error(s). / 编译通过，无警告及错误。
+- Source commit / 源码提交: `04ae1dceae89f499bd69f905c21f4542222d9ce1`; PR [#91](https://github.com/luckierboria-coder/Rimworld-Project/pull/91).
+- Artifact ID: `17130170802`; ZIP SHA-256: `7961b76b296c0fce42a02740fd04b32586a230cd0cca118c5b4177a48464983b`; DLL SHA-256: `57b68cfd52939f8c38a348e34e4c2c29f066585961abdd7fc95fb758b9f15f20`.
+- Validated archive integrity, root load-folder XML, marker XML, About XML and exactly one runtime DLL. / ZIP 完整性、根目录 LoadFolders、标记 XML、About XML 以及唯一运行时 DLL 校验通过。
+- Compilation targets 1.7.5028 references; actual 1.7.4985 runtime not yet verified. / 编译参考 1.7.5028，尚未在 1.7.4985 游戏中实测。
