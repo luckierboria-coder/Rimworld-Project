@@ -3,6 +3,7 @@
   <MVRDA_Left>Left</MVRDA_Left>
   <MVRDA_Right>Right</MVRDA_Right>
   <MVRDA_PendingHitch>{0}: Hitch {1} (pending)</MVRDA_PendingHitch>
+  <MVRDA_ManualHitch>{0}: Manually hitch {1}</MVRDA_ManualHitch>
   <MVRDA_PendingUnhitch>{0}: Unhitch {1} (pending)</MVRDA_PendingUnhitch>
   <MVRDA_CancelDesc>Cancel this pending request. A completed hitch is not affected.</MVRDA_CancelDesc>
   <MVRDA_Select>{0}: Select draft animal</MVRDA_Select>
@@ -17,6 +18,4 @@
   <MVRDA_FormationNeedsTeamAndDriver>Before forming the caravan, hitch both able draft animals, assign a driver, and finish or cancel pending unhitch work. Attached animals must travel with their cart.</MVRDA_FormationNeedsTeamAndDriver>
   <MVRDA_DebugSnapshot>DEV: draft animal snapshot</MVRDA_DebugSnapshot>
   <MVRDA_DebugSnapshotDesc>Log current draft animal identity, ownership, caravan roster, food and rest. Read only.</MVRDA_DebugSnapshotDesc>
-  <MVRDA_DebugWork>DEV: diagnose hitch work</MVRDA_DebugWork>
-  <MVRDA_DebugWorkDesc>Log WorkGiver registration, colonist work eligibility and exact reasons why a pending hitch/unhitch job is not offered. Read only.</MVRDA_DebugWorkDesc>
 </LanguageData>

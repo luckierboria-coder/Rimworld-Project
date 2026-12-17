@@ -2,7 +2,7 @@
 
 ## 中文
 
-**仅供开发测试，不是正式发布版。** 当前候选为 HorseCal01 + PackVisual01 + WorkDispatch01。临时使用 v0.1.7 的14张去牲畜马车/牦牛车贴图及遮罩，像素原样保留；不恢复旧版 DLL、私有 Holder 或旧工作流程。HorseCal01 为马车临时四向绘制锚点，PackVisual01 仅尝试显示真实上挽动物已有的原生 AnimalPack 图层，均未实机验收。WorkDispatch01 通过地图待处理车辆索引和 `WorkGiver.NonScanJob` 派发上挽/卸挽工作，并提供开发者诊断。
+**仅供开发测试，不是正式发布版。** 当前候选为 HorseCal01 + PackVisual01 + ScannerManual01。临时使用 v0.1.7 的14张去牲畜马车/牦牛车贴图及遮罩，像素原样保留；不恢复旧版 DLL、私有 Holder 或旧工作流程。HorseCal01 为马车临时四向绘制锚点，PackVisual01 仅尝试显示真实上挽动物已有的原生 AnimalPack 图层，均未实机验收。自动派工恢复旧版 `WorkGiver_Scanner` / `PotentialWorkThingsGlobal` 路径；新增右键菜单，让当前选中的殖民者执行指定的待上挽工作。未包含 WorkDispatch01 的 `NonScanJob` 改造。
 
 - 环境：RimWorld 1.7，编译参考 1.7.5028 与 VF 1.7.2563。用户实际安装版本仍须核实。原 RX97 压缩包仅声明 1.4–1.6，1.7 能否加载须实测。
 - 依赖：Harmony、Vehicle Framework、RX97 Medieval Vehicle: Cammel，加载在三者之后。仅启用一个 Allen.MedievalVehicle.RealDraftAnimals；禁用所有旧版补丁。
@@ -14,14 +14,14 @@
 
 ## English
 
-**Developer testing only, not a formal release.** This candidate combines HorseCal01 + PackVisual01 + WorkDispatch01. It temporarily uses the 14 unchanged animal-free horse/yak cart sprites and masks from v0.1.7; no legacy DLL, private holder or old job flow is restored. HorseCal01 provides provisional four-direction horse-cart anchors; PackVisual01 attempts to show the existing native AnimalPack layer on genuinely hitched animals. Neither is game-validated. WorkDispatch01 dispatches hitch/unhitch requests through the map-local pending-cart index and `WorkGiver.NonScanJob`, with an explicit developer diagnostic.
+**Developer testing only, not a formal release.** This candidate combines HorseCal01 + PackVisual01 + ScannerManual01. It temporarily uses the 14 unchanged animal-free horse/yak cart sprites and masks from v0.1.7; no legacy DLL, private holder or old job flow is restored. HorseCal01 provides provisional four-direction horse-cart anchors; PackVisual01 attempts to show the existing native AnimalPack layer on genuinely hitched animals. Neither is game-validated. Automatic dispatch restores the original `WorkGiver_Scanner` / `PotentialWorkThingsGlobal` path. A new right-click option lets the currently selected colonist execute a specific pending hitch request. The WorkDispatch01 `NonScanJob` change is excluded.
 
 - Environment: RimWorld 1.7; compile references 1.7.5028 and VF 1.7.2563. Verify the actual installed versions. Original RX97 archive declares only 1.4–1.6; loading on 1.7 requires testing.
 - Dependencies: Harmony, Vehicle Framework, RX97 Medieval Vehicle: Cammel. Load after all three. Enable only one Allen.MedievalVehicle.RealDraftAnimals; disable all older patches.
 - Install: obtain the ZIP named GAMEPLAY-TEST and extract its complete mod folder to RimWorld/Mods. Verify About, Assemblies, Defs, Patches and Languages share one mod root. Do not install the compile-only DLL.
 - First launch: create a separate new test save only; do not load the main colony. Inspect the log for [MVRDA] Installed ... scoped hook bindings and Runtime test build initialized. On initialization FAILED, XML errors, red errors or missing definitions, do not continue playing or save; retain Player.log.
-- Startup should log `[MVRDA] WorkGiver verified: def=MVRDA_HandleDraftAnimals, workType=Handling, dispatch=NonScanJob, scanThings=false.`
-- Work diagnosis: enable Show dev gizmos, select the cart and click `DEV: diagnose hitch work`; send the complete `[MVRDA] workgiver diagnostic` block. Inspect `giverInNormalList`, `missingCapacity`, `shouldSkip`, `canFindJob` and `rejection`.
+- Automatic work dispatch must use the original scanner-based WorkGiver path. Verify Handling-enabled colonists receive pending hitch jobs.
+- Select a colonist and right-click a cart with a live hitch request. The menu must offer a manual hitch order for that selected colonist; cancelled/stale/unhitch requests must not expose it.
 - Follow RUNTIME-ACCEPTANCE.md. Verify actual animal state via roles and developer snapshots, not fake animals baked into the original art.
 - A successful package build establishes file structure and compilation only, not successful Harmony application, vehicle operation, saving/loading, performance, complete bilingual text or compatibility. DBH, special world paths and render alignment remain unverified.
 - Rollback: exit the game, disable/remove the test mod, restore the previous mod list and use a backup unaffected by the test mod. Do not remove the mod and continue long-term play in the same test save.

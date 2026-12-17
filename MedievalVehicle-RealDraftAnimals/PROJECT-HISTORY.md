@@ -301,6 +301,7 @@ The work evolved from searching for an existing pack-animal cart mod, inspecting
 | Source/DraftLifecycleHooks.cs | Save/load, despawn and lifecycle hooks |
 | Source/DraftGizmoHooks.cs | Player-facing role selection/cancellation gizmos |
 | Source/DraftRuntimeDiagnostics.cs | Explicit developer snapshot diagnostics |
+| Source/ManualDraftOrderHooks.cs | Selected-colonist right-click hitch orders |
 | Source/DraftPackVisuals.cs | PackVisual01 native AnimalPack visibility postfix |
 | Source/DraftPatchInstaller.cs | Centralized scoped Harmony registration |
 | Source/DraftStartup.cs | Runtime-test-only startup entry behind MVRDA_RUNTIME_TEST |
@@ -367,3 +368,34 @@ The work evolved from searching for an existing pack-animal cart mod, inspecting
 - Startup verifies WorkGiverDef and Handling registration. The `DEV: diagnose hitch work` command reports work-list membership, missing Manipulation, ShouldSkip, request state and rejection reasons.
 - CI run 49436956682/job 152176303834 succeeded: ordinary and runtime-test DLLs both built with 0 warnings/errors and the test package was generated. This is build/package evidence, not in-game evidence.
 - See DEVELOPMENT.md for the local combined test package and hash. Next use a new test save for T00, then T01; no actual gameplay pass is recorded.
+
+
+---
+
+## M5.2C — Scanner 回退与手动右键派工 / Scanner rollback and manual right-click dispatch (2026-12-15)
+
+**中文**
+- 以用户确认可用的 HorseCal01 + PackVisual01 包为行为基线，撤回 WorkDispatch01 的 NonScanJob 改造和 XML 扫描关闭设置。
+- 自动派工恢复 `WorkGiver_Scanner` 的 `PotentialWorkThingsGlobal` 路径。
+- 新增 `Source/ManualDraftOrderHooks.cs`：当前选中殖民者右键车辆，针对有效待上挽请求显示“指定当前殖民者牵引”菜单；执行前重新校验并复用原 JobDriver/请求令牌。
+- `WorkGiver_HitchDraftAnimal.TryCreateManualJob` 通过 request-filtered 查询定位具体槽位，避免多个待处理槽位时手动命令选错目标。
+- 删除 WorkDispatch 专用诊断流程，恢复基线启动入口与只读快照诊断。
+- 这是代码回退与功能移植检查点；等待 CI 编译、打包和用户新测试存档验收。旧日志中的 MVRDA 类型无法解析问题尚未在用户实际 1.7.4985 环境复测。
+
+**English**
+- Restored the known-working HorseCal01 + PackVisual01 WorkGiver behavior and reverted WorkDispatch01's NonScanJob route and XML scanner-disable flags.
+- Automatic dispatch again uses `WorkGiver_Scanner.PotentialWorkThingsGlobal`.
+- Added `Source/ManualDraftOrderHooks.cs`: the currently selected colonist can right-click a cart and receive a manual order for each live pending hitch request; execution revalidates and reuses the existing JobDriver/request token.
+- `WorkGiver_HitchDraftAnimal.TryCreateManualJob` uses a request-filtered query so a manual order targets the exact pending slot when multiple slots exist.
+- Removed WorkDispatch-specific diagnostic flow and restored baseline startup/read-only snapshot diagnostics.
+- This is a rollback/feature-port checkpoint, pending CI compilation, package generation and user acceptance in a new test save. The MVRDA type-resolution errors from the supplied log have not yet been retested in the user's actual 1.7.4985 environment.
+
+
+
+### M5.2C build handoff / 编译交付记录
+
+- CI run `49545439864` succeeded for commit `f9f8ae4da5833fa744a8b3ecbd58d856450459cd`; both compile-only and runtime-test builds: 0 warnings, 0 errors.
+- Gameplay-test artifact `MVRDA-0.2.0-alpha-GAMEPLAY-TEST-SCANNER-MANUAL-01`, artifact ID `16882301847`.
+- Inner ZIP: 55,398 bytes; SHA-256 `93388c64cdbde1b63d399b4ca9972f049a7ad14a299289836ac723faa7fb7df7`. DLL: 73,728 bytes.
+- DLL string audit: scanner path and `ManualDraftOrderHooks` present; `NonScanJob` absent.
+- Draft PR #87 is open. Runtime acceptance remains pending in the user's RimWorld 1.7.4985 environment; build success is not gameplay validation.
