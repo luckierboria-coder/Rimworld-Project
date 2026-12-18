@@ -198,3 +198,12 @@ Record commit/run evidence for each phase. Do not infer that a successful instal
 - 明确禁止整图染色、矩形色块、随机纹理和自动滤镜冒充手工材质重制。生成式图像仅在用户明确要求概念稿或授权特定实验时例外，且不得自动成为生产贴图。
 - 旧 C1 image_gen 探针保留为历史实验记录，不再作为 RVTS 生产入口；后续验证改为源图读取、区域遮罩、像素编辑、差异审计和输出回读。
 - 本次仅修改公开仓库中的通用工作规则，不提交任何原版/Mod 贴图、私有素材或用户私有反馈。
+
+
+## 第一轮 RimWorld 绘图风格学习 — 2026-12-18
+
+- 按新的手工编辑准则，重新读取私有精选库的 Vanilla Column、Vanilla DeepDrill、MO LogColumn A、MO DryingRack south，以及 Surveillance Shift 的 TribalWatchtower、DominionTower 六张实际 PNG；通过私有 GitHub 文件读取取得图像像素并逐张目视检查。未调用 image_gen，未修改任何贴图。
+- 已将共同绘图语法、逐张参考分工、临时准则及下一步参考扩充顺序记录到 `RVTS/knowledge/reference-observations.md`。
+- 初步结论：RimWorld 资产以清晰剪影、有限且有目的的明暗分组、受控细节密度和物体可读性为核心；轮廓线宽/颜色并非所有物体统一，必须按实际同类贴图判断。Vanilla、MO、Surveillance Shift 与用户选定 Medieval Tower 分属不同参考角色，不得混为一种画风。
+- 参考来源：Ludeon 官方 Art Source（用于制作 RimWorld Mod，版权仍归 Ludeon）；RimWorld Wiki《Mod Textures》（页面处于 Under Review，仅作为技术建议）；私有精选库实际 PNG 与 Def 证据。
+- 状态：完成一次初步学习与知识记录；尚未完成原版建筑多材质样本扩充，也未开始任何具体贴图编辑或美术验收。下一步优先补充原版木/石/金属建筑及 MO 原木/木板/石砌/金属参考，并登记每张的 Def 与渲染参数。
