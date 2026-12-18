@@ -1,46 +1,48 @@
 ---
 name: rimworld-texture-art
-description: 为 RimWorld 贴图查找原版或二次元种族参考，准备 Codex 内置生图要求，保持方向与占位，处理透明 PNG 和黑线增量，并向参考图库录入或修订可复用素材。适用于武器、建筑、物品、身体、服装、头发、头部、BodyAddon、面部部件、植物与 UI；不处理 Shader 或三维模型。
+description: Learn RimWorld texture style from actual vanilla/mod image references and manually edit existing PNG/DDS sprite files at pixel level. No generative replacement images for production assets.
 ---
 
-# RimWorld 贴图参考与生图
+# RimWorld Texture Art — Reference Learning and Manual Editing
 
-使用 `rimworldArt` MCP。它负责参考、说明和确定性的本地处理；生图由当前 Codex 的内置 `image_gen` 完成，无需 Packy 或 API Key。
+This skill covers actual RimWorld sprites: buildings, weapons, items, apparel, bodies, hair, heads, plants, UI and directional sprites. It does not cover shaders or 3D models.
 
-## 选择参考
+## Non-negotiable rule
 
-- 用 `search_references` 搜索中文名称或别名。默认 `styleFamily=vanilla`。二次元种族使用 `styleFamily=anime`，先找到候选，再按返回的 `race`、体型与部件筛选；`all` 仅用于跨风格浏览。
-- 用 `get_reference` 实际看图；需要方向组时设置 `includeGroup=true`。返回的 `absolutePath` 是当前安装位置的真实路径，不要猜测开发者电脑上的路径。
-- 先分清 `main/template/component/mask/ui`。炮塔顶部不是完整建筑，面部部件不是完整头像，遮罩不是配色参考。
-- 原版风格以同类剪影、克制的明暗和小尺寸辨识度为准。植物可以使用有色边缘；UI 不能统一加黑边。
-- 二次元种族以自己的头身比例、部件层级、线宽和占位为准。原版、不同种族、不同角色或体型的模板不能直接混用。头部是否已含五官必须看图并查元数据。
+Learn the style from real, visually inspected RimWorld vanilla and approved mod texture files, then edit the actual source image directly. Use Python/Pillow, ImageMagick, Krita, GIMP, or equivalent tools. **Do not use image-generation models to create or modify production texture files unless the user explicitly asks for a concept image or separately authorizes a specific generative experiment.** A concept image is not a production texture and must never silently replace the source.
 
-## 准备与生图
+If the source file cannot be accessed or the environment lacks image-editing tools, report the precise blocker and request access. Do not fall back to text-only prompting or image generation.
 
-调用 `prepare_texture_brief`，明确主参考及每张图片的 `style`、`structure` 或 `template` 用途。一次只准备一张成品；其他方向可作为结构参考。尺寸默认沿用主参考，也可成对指定宽高。
+## Reference study
 
-绘制 Pawn 或其身体、服装、头部、头发、BodyAddon、面部部件时，提示词必须明确标记“禁止出现手部”：不画手掌、手指、拳头、握持武器的手、手套手形、机械手或手形夹爪，不为持械或姿势补出手部。原版、二次元种族、自定义 Pawn 和机械体均遵守；不要在设计描述中要求与此冲突的手部结构。
+- Search the reference library by category and style family. Default to vanilla; use MO as a separately tagged style profile when requested.
+- Open and inspect the actual image, not just a filename, metadata, prompt, or contact sheet.
+- Classify each reference as style, structure, material, template, mask, layer, or direction.
+- Compare like with like: similar silhouette, footprint, drawSize, camera projection, and facing.
+- Record palette, outline thickness, pixel scale, shadow/highlight grouping, material grain direction/frequency, edge treatment, and occlusion/layer behavior.
+- Record provenance and licensing/usage boundaries. Do not publish game/mod source images or private references.
 
-实际查看需要传入的参考图后，调用内置 `image_gen`，使用工具返回的提示词、真实参考路径和 `transparent_background=true`。参考拼图中的底色、标签和多格布局都不是输出要求。不能让 MCP 代为调用这个内置工具。
+## Source-safe manual workflow
 
-生成工具没有目标尺寸或保存路径参数时，不虚构参数。取得实际生成文件，再使用 `process_texture` 输出到用户指定位置或当前 Mod 的正确 Textures 目录。保留真正的 Alpha，不默认用绿幕抠图。内置生图不可用时明确报告，不自动切换收费接口。
+1. Identify the actual target Def and rendering behavior when available: graphicClass, drawSize, drawOffset, shader, masks, alpha, draw phases, and direction mapping. Keep map footprint separate from texture resolution.
+2. Read the original image and record SHA-256, dimensions, mode, alpha bounds, and anchor. Preserve the only original; create a working copy.
+3. Create a region map and edit plan. Mark protected regions and intended changes. For multi-direction sets, label every source by actual facing; do not infer directions from arbitrary ordering.
+4. Create a limited palette from inspected references. Work with deliberate pixel clusters and material-specific light/value groups. Match native sprite texture frequency; avoid high-frequency noise, smooth gradients, and photorealistic grain.
+5. Edit locally with pixel drawing, masks, cloning/repair, palette remapping, and layer compositing. Do not use blanket hue shifts, flat rectangular paint-over, random procedural grain, or automatic filters as substitutes for art direction.
+6. For structural changes, reconstruct only the affected region using original construction logic and real same-style references. Preserve untouched geometry and alpha.
+7. Inspect every direction independently. A rotated or mirrored image is not a valid alternate view unless source assets and Defs explicitly use that mapping.
+8. Save a new file, preserving canvas, alpha, dimensions, and anchor unless the user explicitly requests a change.
+9. Compare original and result side by side at native size and 128/64 previews. Verify pixel differences are confined to intended regions, alpha is valid, and no accidental shifts/crops occurred.
 
-## 检查与加粗
+## Quality gate
 
-- 用 `inspect_texture` 或处理结果中的对比图查看原画布、128 和 64 缩略预览。数值检查只说明透明度、尺寸、占位与触边，不能证明美术质量。
-- Pawn 贴图必须看图确认没有手部；出现手掌、手指、握持手或机械手时不能验收为成品，应通过生图编辑去除并恢复正确轮廓。
-- `outlineExpandPx` 是额外增加的最终输出像素，不是总线宽。默认 0；确认过细后再增加，并检查细枪管、发梢、领口等是否黏连。
-- 内线只能提供 `lineMaskPath` 明确选择：白色为线、黑色排除、透明度参与权重；`innerExpandPx` 控制增量。没有掩膜时用内置生图编辑，不把黑色填充或阴影当成线稿。
-- 身体、头部、服装及挂接部件需要原模板时，传 `templateReferenceId` 或 `templatePath`。模板只限制 Alpha，不复制模板颜色，也不会补出源图缺少的部分。
-- 多方向保留各自模板画布、中心和锚点，不逐张裁切居中。建筑方向图可能交换宽高，应依据真实参考。
-- 成品检查通过后保存到任务目标；除非用户要求替换，否则使用新文件名。工具不会覆盖参考图库或输入原图。
+- The result reads as a RimWorld game sprite at native size, not concept art.
+- Silhouette, perspective, construction, outline and shading remain consistent with chosen references.
+- Material texture density and palette fit the source resolution.
+- Directional variants are geometrically coherent but individually correct.
+- Protected pixels/regions remain unchanged.
+- Technical checks and agent visual review are complete; user approval is required for visually_approved.
 
-## 让图库成长
+## Learning loop
 
-用户要求收录参考，或本次任务已明确选定值得复用的参考时，使用 `add_reference_group` 复制图片进图库。录入前实际查看各方向并核对来源，不能只按文件名收图。
-
-每组对应一个种族/角色、体型和部件，包含完整可用方向；缺失方向如实保留，不假造。提供稳定 `groupKey`、中文名称、别名、`styleFamily`、`category`、`role`、种族和来源。说明前后层、是否含五官、保留的留白、线条与上色要求。来源只写核实的信息；不把个人绝对路径或凭据写进可分享元数据。
-
-录入后用 `get_reference` 看整组。用 `update_reference_group` 补充发现的限制、别名或风格说明；数组字段是整项替换，先读取现有内容后合并。图片替换使用新组名，不改掉既有参考。生成草稿不自动入库，选定成品可按 `source.kind=generated` 录入。
-
-图库变化立即可检索，不需要重建全盘索引。分享时包含项目的 `library` 目录；若配置了外部图库目录，按项目 README 的说明一并导出。
+Store user feedback as evidence and derive scoped rules. Rejected samples are negative examples, never positive references. Partial approval applies only to the explicitly approved property. Keep private images and source archives in authorized private storage; public Git stores only generalized rules and non-sensitive metadata.
