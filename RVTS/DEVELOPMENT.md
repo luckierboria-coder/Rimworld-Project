@@ -189,3 +189,12 @@ Record commit/run evidence for each phase. Do not infer that a successful instal
 - SHA-256 source `2fe8378123aa72518876deb781a750020d20bee8d90a028ee551745bb3b90d47`, output `0be0d1ec53b1b4e6a3a2344486893cc86ec6969e86d005399988f7f091ccdda6`. Target recoloring accuracy was 100.0000%, non-target foreground retention 99.9625%, and background retention 99.9794%. The square aspect ratio passed. The source was 512×512 and the original output 1254×1254. The evaluator normalized their dimensions for comparison.
 - Displayed both images in the session and compared them visually as the agent. The central square turned orange. All eight peripheral shapes retained their geometry, relative positions and main colors, with slight tonal changes in the edges, fills and background. Tool evidence comes from session calls and the returned artifact. The provider's internal input trace was unavailable. See `evaluations/codex-native.json` for the non-sensitive metrics and call summary. The PNGs and run records are in the ignored `RVTS/runs/codex-c1-5efccb2c-487a-47d6-894c-a57b54438e59/` directory.
 - C1 awaits human visual acceptance. C2 remains unstarted and requires separate approval after C1 acceptance. This run used no private repository access or paid fallback and produced no game art or library entries.
+
+
+## RVTS 工作流规则变更：参考学习 + 手工像素编辑 — 2026-12-18
+
+- 用户明确要求所有 Agent 学习 RimWorld 原版/指定 Mod 的真实贴图，并直接在实际图片文件上手工修改；不得默认使用图像生成模型生成替代图片。
+- 更新 RVTS/AGENTS.md、根 AGENTS.md、.agents/skills/rimworld-art-studio/SKILL.md、.agents/skills/rimworld-texture-art/SKILL.md 与 RVTS/CODEX.md。将 Python/Pillow、ImageMagick、Krita、GIMP 等确定性图像编辑列为默认执行工具；强调源文件复制、SHA-256、Alpha/尺寸/锚点保护、区域遮罩、材质参考学习、四方向独立编辑、原图/结果差异审计和用户验收。
+- 明确禁止整图染色、矩形色块、随机纹理和自动滤镜冒充手工材质重制。生成式图像仅在用户明确要求概念稿或授权特定实验时例外，且不得自动成为生产贴图。
+- 旧 C1 image_gen 探针保留为历史实验记录，不再作为 RVTS 生产入口；后续验证改为源图读取、区域遮罩、像素编辑、差异审计和输出回读。
+- 本次仅修改公开仓库中的通用工作规则，不提交任何原版/Mod 贴图、私有素材或用户私有反馈。
