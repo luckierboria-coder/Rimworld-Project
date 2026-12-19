@@ -30,8 +30,9 @@ namespace MedievalStealth
 
         internal static bool Allows(Thing thing)
         {
-            if (!Enabled || thing is not Pawn pawn || !pawn.Spawned ||
-                pawn.Dead) return true;
+            if (thing is not Pawn pawn) return MSFThingConcealment.Allows(thing);
+            if (MSFThingConcealment.AllowsAllyPawn(pawn)) return true;
+            if (!Enabled || !pawn.Spawned || pawn.Dead) return true;
             var player = Faction.OfPlayer;
             var map = pawn.Map;
             if (player == null || map == null || pawn.Faction == player ||

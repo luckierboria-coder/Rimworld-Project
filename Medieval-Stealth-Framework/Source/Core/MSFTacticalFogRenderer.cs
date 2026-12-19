@@ -14,9 +14,11 @@ namespace MedievalStealth
         private readonly Map map;
         private readonly FogChunkQueue queue;
         private readonly Chunk[] chunks;
+        private readonly int columns, chunkSize;
         private readonly List<int> dirtyCells = new List<int>();
         private byte lastKnownAlpha;
         private bool initialized;
+        private bool suspended;
         private int auditChunk;
         private SharedTerrainView lastView;
         private long lastRevision = -1;
@@ -24,12 +26,26 @@ namespace MedievalStealth
         internal MSFTacticalFogRenderer(Map map)
         {
             this.map = map;
-            queue = new FogChunkQueue(map.Size.x, map.Size.z, 16);
+            chunkSize = 16;
+            queue = new FogChunkQueue(map.Size.x, map.Size.z, chunkSize);
+            columns = queue.Columns;
             chunks = new Chunk[queue.Count];
         }
 
         internal void Update(SharedTerrainView grid, byte knownAlpha, int cellBudget, int chunkBudget)
         {
+            // Vanilla fog rendering disabled: skip all per-frame overlay work.
+            // Resuming rebuilds visible chunks through the normal MarkAll path.
+            if (!DebugViewSettings.drawFog)
+            {
+                suspended = true;
+                return;
+            }
+            if (suspended)
+            {
+                suspended = false;
+                initialized = false;
+            }
             if (!initialized || lastKnownAlpha != knownAlpha ||
                 lastView != grid || lastRevision != grid.Revision)
             {
@@ -44,13 +60,37 @@ namespace MedievalStealth
             for (int i = 0; i < dirtyCells.Count; i++)
                 queue.MarkCell(dirtyCells[i]);
 
-            // Vanilla fog may change without a tactical coverage transition.
-            // Audit one chunk per frame, coalesced with ordinary invalidations.
-            queue.MarkChunk(auditChunk);
-            auditChunk = (auditChunk + 1) % chunks.Length;
+            // Restrict refresh and vanilla-fog auditing to chunks that can be
+            // drawn by the current camera view. Off-screen dirty chunks keep
+            // their queued flag and are refreshed when the camera reaches them.
+            var view = Find.CameraDriver.CurrentViewRect;
+            const int margin = 2;
+            int minX = Math.Max(0, view.minX - margin), maxX = Math.Min(map.Size.x - 1, view.maxX + margin);
+            int minZ = Math.Max(0, view.minZ - margin), maxZ = Math.Min(map.Size.z - 1, view.maxZ + margin);
+            int minCX = minX / chunkSize, maxCX = maxX / chunkSize;
+            int minCZ = minZ / chunkSize, maxCZ = maxZ / chunkSize;
+            if (minCX > maxCX || minCZ > maxCZ) return;
+            int spanX = maxCX - minCX + 1, spanZ = maxCZ - minCZ + 1;
+            int visibleChunks = spanX * spanZ;
+            int pick = auditChunk++ % visibleChunks;
+            if (auditChunk >= 1000000) auditChunk = 0;
+            queue.MarkChunk((minCZ + pick / spanX) * columns + minCX + pick % spanX);
 
-            for (int i = 0; i < chunkBudget && queue.TryTake(out int id); i++)
+            int budget = chunkBudget;
+            int limit = Math.Min(queue.Pending, Math.Max(chunkBudget * 8, 32));
+            int rotated = 0;
+            while (budget > 0 && rotated < limit && queue.TryTake(out int id))
+            {
+                int cx = id % columns, cz = id / columns;
+                if (cx < minCX || cx > maxCX || cz < minCZ || cz > maxCZ)
+                {
+                    queue.MarkChunk(id);
+                    rotated++;
+                    continue;
+                }
                 Refresh(id, grid, knownAlpha);
+                budget--;
+            }
         }
 
         private void Refresh(int id, SharedTerrainView grid, byte knownAlpha)

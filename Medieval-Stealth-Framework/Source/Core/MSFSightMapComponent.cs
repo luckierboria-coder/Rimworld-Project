@@ -36,6 +36,16 @@ namespace MedievalStealth
         private readonly FactionContactIndex factionContacts = new FactionContactIndex();
         private readonly WitnessHintCache witnessHints = new WitnessHintCache(2048);
         private readonly Dictionary<int, FactionShareCache> factionShareCaches = new Dictionary<int, FactionShareCache>();
+        // Per-tick memo of target-only visibility factors (movement, light,
+        // plants, size). Cover still depends on the observer origin and is
+        // evaluated per pair. Cleared when state changes or the map resets.
+        private readonly Dictionary<int, VisibilityMemo> visibilityMemo = new Dictionary<int, VisibilityMemo>();
+        private struct VisibilityMemo
+        {
+            internal int Tick, X, Z;
+            internal bool Sneaking, Moving;
+            internal float Value;
+        }
         private bool[] initialOpacity, initialHardOpacity;
         private int initCursor, pawnCursor, cleanupCursor, auditCursor;
         private string savedExploration;
@@ -315,6 +325,15 @@ namespace MedievalStealth
                 int maxContacts = Mathf.Clamp(config.MaxContactsPerObserver, 1, 1024);
                 state.Book.Prune(now, Mathf.Clamp(config.KnowledgeMemoryTicks, 0, 60000), maxAge);
                 var origin = source.Position;
+                int originIndex = Index(origin);
+                float radiusScale = Mathf.Max(1f, state.Radius);
+                float decay = float.IsFinite(config.DetectionDecayPerSecond)
+                    ? Mathf.Max(0f, config.DetectionDecayPerSecond) : 0f;
+                // Facility-level geometry checks are identical for every target
+                // in this sample: evaluate once instead of once per candidate.
+                bool originBlocked = state.Penetrates && CellIsHardOpaque(origin);
+                bool geometryFresh = !originBlocked && registry.HasCurrentMask(id, state.FactionId,
+                    origin.x, origin.z, state.Radius, state.Penetrates);
                 int examined = pawnIndex.QueryRotating(origin.x, origin.z, state.Radius,
                     Mathf.Clamp(config.FacilityCandidatesPerCheck, 1, 1024), 128,
                     Mathf.Clamp(config.ContactCandidatesPerUpdate, 1, 256),
@@ -328,17 +347,16 @@ namespace MedievalStealth
                     var target = facilityNearby[j];
                     if (!CanBeDetected(target) || target.Faction == source.Faction) continue;
                     float rate = 0f;
-                    if (FacilitySees(state, target))
+                    if (geometryFresh && !(state.Penetrates && CellIsHardOpaque(target.Position)) &&
+                        registry.SourceSees(id, origin.x, origin.z, -1, Index(target.Position)))
                     {
                         float distance = (target.Position - origin).LengthHorizontal;
-                        float geometry = Mathf.Max(0f, 1f - distance / Mathf.Max(1f, state.Radius));
+                        float geometry = Mathf.Max(0f, 1f - distance / radiusScale);
                         rate = DetectionRate(target, origin, config, now, geometry, state.Efficiency);
                     }
                     bool wasConfirmed = state.Book.HasRecentConfirmation(target.thingIDNumber, now, maxAge);
-                    state.Book.Sample(target.thingIDNumber, Index(origin), Index(target.Position), now,
-                        float.IsFinite(rate) ? Mathf.Max(0f, rate) : 0f,
-                        float.IsFinite(config.DetectionDecayPerSecond) ? Mathf.Max(0f, config.DetectionDecayPerSecond) : 0f,
-                        maxAge, maxContacts);
+                    state.Book.Sample(target.thingIDNumber, originIndex, Index(target.Position), now,
+                        float.IsFinite(rate) ? Mathf.Max(0f, rate) : 0f, decay, maxAge, maxContacts);
                     bool confirmed = rate > 0f && state.Book.HasRecentConfirmation(target.thingIDNumber, now, maxAge);
                     if (confirmed && !wasConfirmed) NotifyFacilityAlarm(state, target, now, config);
                     if (confirmed &&
@@ -884,18 +902,40 @@ namespace MedievalStealth
             int now, float geometry, float efficiency)
         {
             float coverChance = CoverUtility.CalculateOverallBlockChance(target, origin, map);
-            Plant plant = target.Position.GetPlant(map);
-            float plantCoverage = plant == null ? 0f : plant.def.fillPercent * plant.Growth;
-            float visibility = StealthVisibilityPolicy.Evaluate(
-                MSFGameComponent.IsSneaking(target), target.pather != null && target.pather.MovingNow,
-                config.NormalMovingVisibility, config.NormalStationaryVisibility,
-                config.SneakMovingVisibility, config.SneakStationaryVisibility,
-                map.glowGrid.GroundGlowAt(target.Position), config.DarknessVisibilityFloor,
-                plantCoverage, config.PlantVisibilityFloor, coverChance, config.CoverVisibilityFloor,
-                target.BodySize, config.BodySizeVisibilityMin, config.BodySizeVisibilityMax,
-                config.MinimumTargetVisibility);
+            float baseVisibility = BaseTargetVisibility(target, config, now);
+            float visibility = Mathf.Max(StealthVisibilityPolicy.VisibilityFloor(config.MinimumTargetVisibility),
+                baseVisibility * StealthVisibilityPolicy.CoverFactor(coverChance, config.CoverVisibilityFloor));
             visibility = noise.ApplyExposure(target, visibility, config, now);
             return Mathf.Max(0f, config.BaseDetectionRate) * geometry * efficiency * visibility;
+        }
+
+        // Evaluate every target-only factor once per tick per target. Equivalent
+        // to calling StealthVisibilityPolicy.Evaluate with the current cover.
+        private float BaseTargetVisibility(Pawn target, MedievalStealthSettings config, int now)
+        {
+            int id = target.thingIDNumber;
+            var cell = target.Position;
+            bool sneaking = MSFGameComponent.IsSneaking(target);
+            bool moving = target.pather != null && target.pather.MovingNow;
+            if (visibilityMemo.TryGetValue(id, out var memo) && memo.Tick == now &&
+                memo.X == cell.x && memo.Z == cell.z && memo.Sneaking == sneaking && memo.Moving == moving)
+                return memo.Value;
+            Plant plant = cell.GetPlant(map);
+            float plantCoverage = plant == null ? 0f : plant.def.fillPercent * plant.Growth;
+            float value = StealthVisibilityPolicy.Evaluate(
+                sneaking, moving,
+                config.NormalMovingVisibility, config.NormalStationaryVisibility,
+                config.SneakMovingVisibility, config.SneakStationaryVisibility,
+                map.glowGrid.GroundGlowAt(cell), config.DarknessVisibilityFloor,
+                plantCoverage, config.PlantVisibilityFloor, 0f, config.CoverVisibilityFloor,
+                target.BodySize, config.BodySizeVisibilityMin, config.BodySizeVisibilityMax,
+                config.MinimumTargetVisibility);
+            if (visibilityMemo.Count >= 4096) visibilityMemo.Clear();
+            visibilityMemo[id] = new VisibilityMemo
+            {
+                Tick = now, X = cell.x, Z = cell.z, Sneaking = sneaking, Moving = moving, Value = value
+            };
+            return value;
         }
 
         private void UpdateContacts(Pawn observer, int radius, int sector, MedievalStealthSettings config)
@@ -938,6 +978,17 @@ namespace MedievalStealth
             }
             bool watchNpcContact = npcSneak.WantsContact(observer, config);
             diagnostics.Add(PerfCounter.PawnPairsExamined, nearby.Count);
+            // Loop-invariant settings and observer state are read once per
+            // sample instead of once per candidate pair.
+            float sight = -1f;
+            float decay = float.IsFinite(config.DetectionDecayPerSecond)
+                ? Mathf.Max(0f, config.DetectionDecayPerSecond) : 0f;
+            int maxContacts = Mathf.Clamp(config.MaxContactsPerObserver, 1, 1024);
+            float radiusScale = Mathf.Max(1f, radius);
+            float closeSightRadius = config.CloseSightRadius;
+            float closeRadius = Mathf.Clamp(closeSightRadius, 0, radius);
+            bool forceCloseEnabled = config.ForceCloseDetection;
+            bool lostContactSearch = config.ExperimentalLostContactSearch;
             for (int i = 0; i < nearby.Count; i++)
             {
                 var target = nearby[i];
@@ -947,28 +998,25 @@ namespace MedievalStealth
                 bool forceCloseDetection = false;
                 if (registry.SourceSees(id, origin.x, origin.z, sector, cell))
                 {
+                    if (sight < 0f)
+                        sight = Mathf.Clamp01(observer.health.capacities.GetLevel(PawnCapacityDefOf.Sight));
                     float distance = (target.Position - origin).LengthHorizontal;
-                    float geometry = distance <= config.CloseSightRadius
-                        ? 0.9f : Mathf.Max(0f, 1f - distance / Mathf.Max(1f, radius));
-                    float sight = Mathf.Clamp01(observer.health.capacities.GetLevel(PawnCapacityDefOf.Sight));
-                    forceCloseDetection = config.ForceCloseDetection &&
-                        distance <= Mathf.Clamp(config.CloseSightRadius, 0, radius) && sight > 0.01f;
+                    float geometry = distance <= closeSightRadius
+                        ? 0.9f : Mathf.Max(0f, 1f - distance / radiusScale);
+                    forceCloseDetection = forceCloseEnabled && distance <= closeRadius && sight > 0.01f;
                     rate = DetectionRate(target, origin, config, now, geometry, sight);
                 }
                 state.Book.Sample(target.thingIDNumber, originIndex, cell, now,
-                    float.IsFinite(rate) ? Mathf.Max(0f, rate) : 0f,
-                    float.IsFinite(config.DetectionDecayPerSecond) ? Mathf.Max(0f, config.DetectionDecayPerSecond) : 0f,
-                    maxAge, Mathf.Clamp(config.MaxContactsPerObserver, 1, 1024));
+                    float.IsFinite(rate) ? Mathf.Max(0f, rate) : 0f, decay, maxAge, maxContacts);
                 if (forceCloseDetection)
-                    state.Book.ForceConfirm(target.thingIDNumber, originIndex, cell, now,
-                        Mathf.Clamp(config.MaxContactsPerObserver, 1, 1024));
+                    state.Book.ForceConfirm(target.thingIDNumber, originIndex, cell, now, maxContacts);
                 if (rate > 0f || forceCloseDetection)
                     NotifyRaidContact(observer, target, now, config);
-                if ((watchNpcContact || config.ExperimentalLostContactSearch) &&
+                if ((watchNpcContact || lostContactSearch) &&
                     (rate > 0f || forceCloseDetection) &&
                     observer.HostileTo(target) && IsContactConfirmed(observer, target))
                 {
-                    if (config.ExperimentalLostContactSearch)
+                    if (lostContactSearch)
                         state.Search.Observe(target.thingIDNumber, cell, now);
                     if (watchNpcContact)
                     {
@@ -1213,6 +1261,8 @@ namespace MedievalStealth
 
         private bool CanObserve(Pawn pawn)
         {
+            // Animals and vehicle/airship pawns never observe for a faction.
+            if (MSFObserverFilter.IsExcludedObserver(pawn)) return false;
             if (pawn == null || !pawn.Spawned || pawn.Map != map || pawn.Dead ||
                 pawn.Downed || pawn.IsPrisoner || pawn.Faction == null ||
                 !InBounds(pawn.Position) || !RestUtility.Awake(pawn)) return false;
@@ -1263,6 +1313,7 @@ namespace MedievalStealth
             contactBooks.Clear();
             factionContacts.Clear();
             witnessHints.Clear();
+            visibilityMemo.Clear();
             facilities.Clear();
             facilityIds.Clear();
             facilityNearby.Clear();

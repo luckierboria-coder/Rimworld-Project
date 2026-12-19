@@ -16,7 +16,7 @@ on:
       - 'ci/rw17/RimWorld17.props'
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   package:
     runs-on: windows-latest
@@ -48,3 +48,14 @@ jobs:
           path: ${{ runner.temp }}/mfsf-alpha-package/
           if-no-files-found: error
           retention-days: 30
+      - name: Publish prerelease build asset
+        if: github.event_name == 'push' && github.ref == 'refs/heads/feature/medieval-stealth-framework-1.7'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "msf-alpha-ci-${{ github.run_number }}"
+          $zip = "$env:RUNNER_TEMP/MFSF-Alpha1-RW17.zip"
+          Compress-Archive -Path "$env:RUNNER_TEMP/mfsf-alpha-package/*" -DestinationPath $zip -Force
+          gh release create $tag $zip "$env:RUNNER_TEMP/mfsf-alpha-build/MedievalStealth.dll" --title "MFSF Alpha CI build ${{ github.run_number }}" --notes "Automated build of ${{ github.sha }}." --prerelease --target "${{ github.sha }}"
+          if ($LASTEXITCODE -ne 0) { throw 'Release publish failed' }

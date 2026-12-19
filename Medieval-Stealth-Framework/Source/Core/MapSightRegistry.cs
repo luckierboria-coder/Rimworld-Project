@@ -18,7 +18,7 @@ namespace MedievalStealth
         private readonly Dictionary<int, FactionVisibilityGrid> factions = new Dictionary<int, FactionVisibilityGrid>();
         private readonly Dictionary<int, Source> sources = new Dictionary<int, Source>();
         private readonly LinkedList<int> dirty = new LinkedList<int>();
-        private const int InvalidationChunkSize = 16;
+        private const int InvalidationChunkSize = 32;
         private readonly Dictionary<int, HashSet<int>> ordinaryInvalidation = new();
         private readonly Dictionary<int, HashSet<int>> hardInvalidation = new();
         private readonly int invalidationColumns;
@@ -80,7 +80,14 @@ namespace MedievalStealth
             if (HasCurrentMask(sourceId, factionId, x, z, radius, penetrateWalls,
                 facingSector, halfAngle, nearRadius)) return true;
             sources.TryGetValue(sourceId, out var previous);
-            int cost = MaskWorkBudget.Estimate(radius, previous?.Radius ?? -1);
+            // Turning or changing only the view cone reuses the cached full
+            // mask and never rescans the map, so charge the linear filter cost
+            // instead of a full shadowcast rebuild.
+            bool coneOnly = previous != null && previous.DirtyNode == null && previous.FullValid &&
+                previous.FactionId == factionId && previous.X == x && previous.Z == z &&
+                previous.Radius == radius && previous.Penetrates == penetrateWalls;
+            int cost = coneOnly ? Math.Max(1, previous.FullLength)
+                : MaskWorkBudget.Estimate(radius, previous?.Radius ?? -1);
             if (!budget.TrySpend(cost))
             {
                 // Do not leave an old faction's contribution after a known
@@ -113,25 +120,72 @@ namespace MedievalStealth
 
             using var timing = Diagnostics?.Measure(PerfPhase.MaskBuild) ?? default;
             Diagnostics?.Add(PerfCounter.MaskBuilds);
-            if (penetrateWalls && hardOpaque[z * width + x]) scratch.Clear();
-            else scanner.Build(x, z, radius, penetrateWalls ? hardOpaque : opaque, false, scratch);
-            // Hard cells themselves are excluded for elevated reconnaissance.
-            if (penetrateWalls) scratch.RemoveAll(cell => hardOpaque[cell]);
-            if (facingSector >= 0 && halfAngle < 180)
+            Source source = old;
+            if (source == null)
+                source = new Source(factionId, x, z, radius, penetrateWalls)
+                { Facing = facingSector, HalfAngle = halfAngle, NearRadius = nearRadius };
+            bool reusedFullMask = old != null && old.DirtyNode == null && old.FullValid &&
+                old.FullX == x && old.FullZ == z && old.FullRadius == radius &&
+                old.FullPenetrates == penetrateWalls;
+            if (reusedFullMask)
             {
-                double direction = facingSector * (Math.PI / 8);
-                double fx = Math.Sin(direction), fz = Math.Cos(direction);
-                double cosine = Math.Cos(halfAngle * (Math.PI / 180));
-                int kept = 0, near2 = nearRadius * nearRadius;
-                for (int i = 0; i < scratch.Count; i++)
+                // Turning or changing only the view cone never re-runs
+                // shadowcasting or sorting; filter the cached sorted full mask.
+                scratch.Clear();
+                int[] full = old.FullMask;
+                int count = old.FullLength;
+                if (facingSector >= 0 && halfAngle < 180)
                 {
-                    int cell = scratch[i];
-                    int dx = cell % width - x, dz = cell / width - z;
-                    int d2 = dx * dx + dz * dz;
-                    if (d2 <= near2 || dx * fx + dz * fz + 1e-9 >= cosine * Math.Sqrt(d2))
-                        scratch[kept++] = cell;
+                    double direction = facingSector * (Math.PI / 8);
+                    double fx = Math.Sin(direction), fz = Math.Cos(direction);
+                    double cosine = Math.Cos(halfAngle * (Math.PI / 180));
+                    int near2 = nearRadius * nearRadius;
+                    for (int i = 0; i < count; i++)
+                    {
+                        int cell = full[i];
+                        int dx = cell % width - x, dz = cell / width - z;
+                        int d2 = dx * dx + dz * dz;
+                        if (d2 <= near2 || dx * fx + dz * fz + 1e-9 >= cosine * Math.Sqrt(d2))
+                            scratch.Add(cell);
+                    }
                 }
-                if (kept < scratch.Count) scratch.RemoveRange(kept, scratch.Count - kept);
+                else
+                {
+                    for (int i = 0; i < count; i++) scratch.Add(full[i]);
+                }
+            }
+            else
+            {
+                if (penetrateWalls && hardOpaque[z * width + x]) scratch.Clear();
+                else scanner.Build(x, z, radius, penetrateWalls ? hardOpaque : opaque, false, scratch);
+                // Hard cells themselves are excluded for elevated reconnaissance.
+                if (penetrateWalls)
+                {
+                    int keptHard = 0;
+                    for (int i = 0; i < scratch.Count; i++)
+                    {
+                        int cell = scratch[i];
+                        if (!hardOpaque[cell]) scratch[keptHard++] = cell;
+                    }
+                    if (keptHard < scratch.Count) scratch.RemoveRange(keptHard, scratch.Count - keptHard);
+                }
+                StoreFullMask(source, scratch, x, z, radius, penetrateWalls);
+                if (facingSector >= 0 && halfAngle < 180)
+                {
+                    double direction = facingSector * (Math.PI / 8);
+                    double fx = Math.Sin(direction), fz = Math.Cos(direction);
+                    double cosine = Math.Cos(halfAngle * (Math.PI / 180));
+                    int kept = 0, near2 = nearRadius * nearRadius;
+                    for (int i = 0; i < scratch.Count; i++)
+                    {
+                        int cell = scratch[i];
+                        int dx = cell % width - x, dz = cell / width - z;
+                        int d2 = dx * dx + dz * dz;
+                        if (d2 <= near2 || dx * fx + dz * fz + 1e-9 >= cosine * Math.Sqrt(d2))
+                            scratch[kept++] = cell;
+                    }
+                    if (kept < scratch.Count) scratch.RemoveRange(kept, scratch.Count - kept);
+                }
             }
             MaskBuildCount++;
             var grid = GridFor(factionId);
@@ -153,11 +207,23 @@ namespace MedievalStealth
             }
             else
             {
-                var source = new Source(factionId, x, z, radius, penetrateWalls)
-                { Facing = facingSector, HalfAngle = halfAngle, NearRadius = nearRadius };
                 sources.Add(sourceId, source);
                 IndexBounds(sourceId, source, true);
             }
+        }
+
+        private static void StoreFullMask(Source source, List<int> full, int x, int z, int radius, bool penetrates)
+        {
+            int count = full.Count;
+            if (source.FullMask == null || source.FullMask.Length < count)
+                source.FullMask = count == 0 ? Array.Empty<int>() : new int[count];
+            if (count > 0) full.CopyTo(source.FullMask);
+            source.FullLength = count;
+            source.FullX = x;
+            source.FullZ = z;
+            source.FullRadius = radius;
+            source.FullPenetrates = penetrates;
+            source.FullValid = true;
         }
 
         // Reject stale origin/facing or opacity-invalidated masks for detection.
@@ -295,6 +361,9 @@ namespace MedievalStealth
             internal int FactionId, X, Z, Radius, Facing, HalfAngle, NearRadius;
             internal bool Penetrates;
             internal LinkedListNode<int> DirtyNode;
+            internal int[] FullMask = Array.Empty<int>();
+            internal int FullLength, FullX, FullZ, FullRadius;
+            internal bool FullPenetrates, FullValid;
             internal Source(int factionId, int x, int z, int radius, bool penetrates)
             {
                 FactionId = factionId; X = x; Z = z; Radius = radius; Penetrates = penetrates;

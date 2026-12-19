@@ -19,7 +19,16 @@ namespace MedievalStealth
         public static float ViewRange(Pawn observer, MedievalStealthSettings settings)
         {
             float sight = observer.health?.capacities?.GetLevel(PawnCapacityDefOf.Sight) ?? 1f;
-            return settings.ViewRange * Mathf.Clamp01(sight);
+            float range = settings.ViewRange * Mathf.Clamp01(sight);
+            // Darkness shortens how far an observer can notice targets. Uses
+            // ground glow at the observer's cell so every caller (mask radius,
+            // contact sampling, live geometry) sees the same effective range.
+            if (observer.Spawned && observer.Map != null)
+            {
+                float glow = observer.Map.glowGrid.GroundGlowAt(observer.Position, false, false);
+                range *= DetectionLatencyPolicy.LightFactor(glow, settings.DarknessVisibilityFloor);
+            }
+            return range;
         }
 
         public static void UpdateFacing(MSFObserverData data, float dtSeconds, int now)

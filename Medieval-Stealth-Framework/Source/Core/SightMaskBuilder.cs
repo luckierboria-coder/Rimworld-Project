@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Numerics;
 
 namespace MedievalStealth
 {
@@ -8,6 +9,8 @@ namespace MedievalStealth
     /// A normal source uses symmetric row-based shadowcasting; a penetrating source
     /// uses a clipped disk with no opacity reads. Output is sorted and unique.
     /// No Verse/Unity calls, allocations per cell, worker threads or ray per cell.
+    /// Visible cells are recorded in a reusable bitset and emitted in row-major
+    /// order, which removes the per-build sort of the shadowcast result.
     /// </summary>
     internal sealed class SightMaskBuilder
     {
@@ -15,16 +18,16 @@ namespace MedievalStealth
         // and worst-case work. Runtime settings must validate before scheduling.
         internal const int MaxRadius = 512;
         private readonly int width, height;
-        private readonly int[] visited;
+        private readonly ulong[] visibleBits;
+        private readonly List<int> touchedWords = new List<int>();
         private readonly List<Row> pending = new List<Row>();
-        private int generation;
 
         internal SightMaskBuilder(int width, int height)
         {
             if (width <= 0 || height <= 0) throw new ArgumentOutOfRangeException();
             this.width = width;
             this.height = height;
-            visited = new int[checked(width * height)];
+            visibleBits = new ulong[checked(width * height + 63) / 64];
         }
 
         internal void Build(int x, int z, int radius, bool[] opaque,
@@ -35,7 +38,7 @@ namespace MedievalStealth
                 throw new ArgumentOutOfRangeException("Origin");
             if (radius < 0 || radius > MaxRadius)
                 throw new ArgumentOutOfRangeException(nameof(radius));
-            if (!penetrateWalls && (opaque == null || opaque.Length != visited.Length))
+            if (!penetrateWalls && (opaque == null || opaque.Length != width * height))
                 throw new ArgumentException("Opacity grid must match map dimensions.", nameof(opaque));
 
             destination.Clear();
@@ -45,60 +48,56 @@ namespace MedievalStealth
                 return;
             }
 
-            if (generation == int.MaxValue)
+            ClearBits();
+            Mark(x, z);
+            if (radius > 0)
             {
-                Array.Clear(visited, 0, visited.Length);
-                generation = 0;
-            }
-            generation++;
-            Add(x, z, destination);
-            if (radius == 0) return;
-            int r2 = radius * radius;
-
-            // Four 90-degree quadrants, including diagonals. Generation stamps
-            // remove overlaps without clearing a whole map-sized buffer per scan.
-            for (int quadrant = 0; quadrant < 4; quadrant++)
-            {
-                pending.Clear();
-                pending.Add(new Row(1, new Slope(-1, 1), new Slope(1, 1)));
-                while (pending.Count > 0)
+                int r2 = radius * radius;
+                // Four 90-degree quadrants, including diagonals. The bitset
+                // removes overlaps without clearing a map-sized buffer per scan.
+                for (int quadrant = 0; quadrant < 4; quadrant++)
                 {
-                    int last = pending.Count - 1;
-                    Row row = pending[last];
-                    pending.RemoveAt(last);
-                    if (row.Depth > radius || row.Start.Compare(row.End) > 0) continue;
-
-                    int d = row.Depth;
-                    int first = RoundUpTie(row.Start, d);
-                    int end = RoundDownTie(row.End, d);
-                    Slope start = row.Start;
-                    bool havePrevious = false, previousWall = false;
-                    for (int c = first; c <= end; c++)
+                    pending.Clear();
+                    pending.Add(new Row(1, new Slope(-1, 1), new Slope(1, 1)));
+                    while (pending.Count > 0)
                     {
-                        Transform(x, z, quadrant, d, c, out int tx, out int tz);
-                        bool inside = (uint)tx < (uint)width && (uint)tz < (uint)height;
-                        bool wall = !inside || opaque[tz * width + tx];
+                        int last = pending.Count - 1;
+                        Row row = pending[last];
+                        pending.RemoveAt(last);
+                        if (row.Depth > radius || row.Start.Compare(row.End) > 0) continue;
 
-                        // Visible walls terminate a ray; floor centers must lie
-                        // inside the remaining angular interval. Clip to a disk.
-                        if (inside && d * d + c * c <= r2 &&
-                            (wall || (start.ContainsAbove(c, d) && row.End.ContainsBelow(c, d))))
-                            Add(tx, tz, destination);
+                        int d = row.Depth;
+                        int first = RoundUpTie(row.Start, d);
+                        int end = RoundDownTie(row.End, d);
+                        Slope start = row.Start;
+                        bool havePrevious = false, previousWall = false;
+                        for (int c = first; c <= end; c++)
+                        {
+                            Transform(x, z, quadrant, d, c, out int tx, out int tz);
+                            bool inside = (uint)tx < (uint)width && (uint)tz < (uint)height;
+                            bool wall = !inside || opaque[tz * width + tx];
 
-                        Slope boundary = new Slope(2 * c - 1, 2 * d);
-                        if (havePrevious && previousWall && !wall)
-                            start = boundary;
-                        else if (havePrevious && !previousWall && wall && d < radius)
-                            pending.Add(new Row(d + 1, start, boundary));
+                            // Visible walls terminate a ray; floor centers must lie
+                            // inside the remaining angular interval. Clip to a disk.
+                            if (inside && d * d + c * c <= r2 &&
+                                (wall || (start.ContainsAbove(c, d) && row.End.ContainsBelow(c, d))))
+                                Mark(tx, tz);
 
-                        havePrevious = true;
-                        previousWall = wall;
+                            Slope boundary = new Slope(2 * c - 1, 2 * d);
+                            if (havePrevious && previousWall && !wall)
+                                start = boundary;
+                            else if (havePrevious && !previousWall && wall && d < radius)
+                                pending.Add(new Row(d + 1, start, boundary));
+
+                            havePrevious = true;
+                            previousWall = wall;
+                        }
+                        if (havePrevious && !previousWall && d < radius)
+                            pending.Add(new Row(d + 1, start, row.End));
                     }
-                    if (havePrevious && !previousWall && d < radius)
-                        pending.Add(new Row(d + 1, start, row.End));
                 }
             }
-            destination.Sort();
+            Emit(x, z, radius, destination);
         }
 
         private void BuildDisk(int x, int z, int radius, List<int> output)
@@ -115,12 +114,47 @@ namespace MedievalStealth
             }
         }
 
-        private void Add(int x, int z, List<int> output)
+        private void ClearBits()
+        {
+            for (int i = 0; i < touchedWords.Count; i++) visibleBits[touchedWords[i]] = 0;
+            touchedWords.Clear();
+        }
+
+        private void Mark(int x, int z)
         {
             int index = z * width + x;
-            if (visited[index] == generation) return;
-            visited[index] = generation;
-            output.Add(index);
+            int word = index >> 6;
+            if (visibleBits[word] == 0) touchedWords.Add(word);
+            visibleBits[word] |= 1UL << (index & 63);
+        }
+
+        // Emit marked cells in row-major order (the required sorted order) by
+        // scanning only words intersecting the radius square.
+        private void Emit(int x, int z, int radius, List<int> output)
+        {
+            int minZ = Math.Max(0, z - radius), maxZ = Math.Min(height - 1, z + radius);
+            int minX = Math.Max(0, x - radius), maxX = Math.Min(width - 1, x + radius);
+            if (minX > maxX || minZ > maxZ) return;
+            for (int tz = minZ; tz <= maxZ; tz++)
+            {
+                int first = tz * width + minX;
+                int last = tz * width + maxX;
+                int firstWord = first >> 6, lastWord = last >> 6;
+                for (int word = firstWord; word <= lastWord; word++)
+                {
+                    ulong bits = visibleBits[word];
+                    if (bits == 0) continue;
+                    if (word == firstWord) bits &= ulong.MaxValue << (first & 63);
+                    if (word == lastWord && (last & 63) != 63)
+                        bits &= (1UL << ((last & 63) + 1)) - 1;
+                    int baseIndex = word << 6;
+                    while (bits != 0)
+                    {
+                        output.Add(baseIndex + BitOperations.TrailingZeroCount(bits));
+                        bits &= bits - 1;
+                    }
+                }
+            }
         }
 
         private static void Transform(int x, int z, int quadrant, int d, int c,

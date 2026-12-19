@@ -12,7 +12,7 @@ namespace MedievalStealth
         private readonly bool[] explored;
         private readonly bool[] dirtyFlags;
         private readonly Queue<int> dirty = new Queue<int>();
-        private readonly Dictionary<int, int[]> sources = new Dictionary<int, int[]>();
+        private readonly Dictionary<int, MaskBuffer> sources = new Dictionary<int, MaskBuffer>();
 
         internal FactionVisibilityGrid(int width, int height)
         {
@@ -27,8 +27,11 @@ namespace MedievalStealth
         internal bool IsVisible(int cell) => coverage[cell] != 0;
         internal bool IsExplored(int cell) => explored[cell];
 
-        internal bool SourceContains(int sourceId, int cell) =>
-            sources.TryGetValue(sourceId, out var mask) && Array.BinarySearch(mask, cell) >= 0;
+        internal bool SourceContains(int sourceId, int cell)
+        {
+            if (!sources.TryGetValue(sourceId, out var mask) || mask.Length == 0) return false;
+            return Array.BinarySearch(mask.Cells, 0, mask.Length, cell) >= 0;
+        }
 
         internal int ExplorationByteCount => (CellCount + 7) / 8;
 
@@ -69,38 +72,67 @@ namespace MedievalStealth
             MarkDirty(cell);
         }
 
-        // Input must be sorted and unique. Copy to avoid caller mutation.
-        // Validation precedes mutation; unchanged cells incur no coverage/dirty writes.
+        // Input must be sorted and unique. Buffers are reused across rebuilds to
+        // avoid per-update array allocations; validation precedes mutation and
+        // unchanged cells incur no coverage/dirty writes.
         internal void ReplaceSource(int sourceId, ReadOnlySpan<int> cells)
         {
             for (int i = 0; i < cells.Length; i++)
                 if ((uint)cells[i] >= (uint)CellCount || (i > 0 && cells[i - 1] >= cells[i]))
                     throw new ArgumentException("Cells must be valid, sorted and unique.", nameof(cells));
 
-            if (!sources.TryGetValue(sourceId, out int[] previous))
-                previous = Array.Empty<int>();
-            if (cells.SequenceEqual(previous.AsSpan())) return;
-            int[] next = cells.ToArray();
-
-            int a = 0, b = 0;
-            while (a < previous.Length || b < next.Length)
+            sources.TryGetValue(sourceId, out var previous);
+            if (previous == null)
             {
-                if (b == next.Length || (a < previous.Length && previous[a] < next[b]))
-                    RemoveCell(previous[a++]);
-                else if (a == previous.Length || next[b] < previous[a])
-                    AddCell(next[b++]);
+                if (cells.Length == 0) return;
+                var created = new MaskBuffer(new int[cells.Length]);
+                cells.CopyTo(created.Cells);
+                created.Length = cells.Length;
+                for (int i = 0; i < created.Length; i++) AddCell(created.Cells[i]);
+                sources.Add(sourceId, created);
+                return;
+            }
+            if (previous.Length == cells.Length &&
+                cells.SequenceEqual(previous.Cells.AsSpan(0, previous.Length))) return;
+
+            int[] oldCells = previous.Cells;
+            int oldLength = previous.Length;
+            int a = 0, b = 0;
+            while (a < oldLength || b < cells.Length)
+            {
+                if (b == cells.Length || (a < oldLength && oldCells[a] < cells[b]))
+                    RemoveCell(oldCells[a++]);
+                else if (a == oldLength || cells[b] < oldCells[a])
+                    AddCell(cells[b++]);
                 else { a++; b++; }
             }
 
-            if (next.Length == 0) sources.Remove(sourceId);
-            else sources[sourceId] = next;
+            if (cells.Length == 0)
+            {
+                sources.Remove(sourceId);
+                return;
+            }
+            if (oldCells.Length < cells.Length)
+            {
+                oldCells = new int[cells.Length];
+                previous.Cells = oldCells;
+            }
+            cells.CopyTo(oldCells);
+            previous.Length = cells.Length;
         }
 
         internal void RemoveSource(int sourceId)
         {
-            if (!sources.TryGetValue(sourceId, out int[] previous)) return;
-            for (int i = 0; i < previous.Length; i++) RemoveCell(previous[i]);
+            if (!sources.TryGetValue(sourceId, out var previous)) return;
+            for (int i = 0; i < previous.Length; i++) RemoveCell(previous.Cells[i]);
             sources.Remove(sourceId);
+        }
+
+        private sealed class MaskBuffer
+        {
+            internal int[] Cells;
+            internal int Length;
+            internal MaskBuffer(int[] cells) { Cells = cells; }
         }
 
         private void AddCell(int cell)
