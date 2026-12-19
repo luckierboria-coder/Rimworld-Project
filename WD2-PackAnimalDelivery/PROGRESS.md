@@ -137,3 +137,49 @@
 - Artifact ID: `17130170802`; ZIP SHA-256: `7961b76b296c0fce42a02740fd04b32586a230cd0cca118c5b4177a48464983b`; DLL SHA-256: `57b68cfd52939f8c38a348e34e4c2c29f066585961abdd7fc95fb758b9f15f20`.
 - Validated archive integrity, root load-folder XML, marker XML, About XML and exactly one runtime DLL. / ZIP 完整性、根目录 LoadFolders、标记 XML、About XML 以及唯一运行时 DLL 校验通过。
 - Compilation targets 1.7.5028 references; actual 1.7.4985 runtime not yet verified. / 编译参考 1.7.5028，尚未在 1.7.4985 游戏中实测。
+
+## 2026-12-17 — 0.1.3-alpha reachability repair / 寻路修复
+
+### 中文
+- 实机日志确认：地面货运钩子确实执行，已生成驮畜，但所有候选卸货点的 CanReach 返回 false；原先回退时删除空驮畜，导致表面上完全不生成。用户确认同一存档和集结点，集结点在城墙内，门来自第三方门 Mod。
+- 在 SpawnSetup 前设置标记；从仅精确原版 Building_Door 改为支持继承游戏原生开门权限方法的普通门（含普通多格门）。保留敌对门、明确禁止门和第三方自定义开门权限 override。
+- 优先原集结点，最多采样 24 个候选地图边缘入口，实际验证替代入口的路径。若无法抵达指定卸货点，尝试原点附近可达的室外点，再尝试入口附近安全点；仍不可达则保留 WD2 原投放。
+- 增加仅在初始化/货运阶段产生的版本、标记、门类及道路连通性诊断。忽略门及围栏的寻路只作诊断，不用于移动。不修改全局栅栏行为，也不穿墙。
+- 状态：源码实现，CI/实机验证待完成。尚未明确用户第三方门 Mod 的具体类；若其自定义门禁方法阻拦，需针对该 Mod 源码适配。
+
+### English
+- Runtime log confirms the ground shipment hook runs and generates a carrier, but all candidate unload cells fail CanReach; the original fallback deletes the empty carrier, making it appear not to spawn. User confirms the same save and packing spot, within colony walls and a third-party door mod.
+- Apply marker before SpawnSetup; support ordinary doors that inherit native game permission methods (including native multi-tile doors), instead of exact vanilla Building_Door only. Preserve hostile/explicitly forbidden doors and custom third-party permission overrides.
+- Prioritize the intended spot; sample at most 24 alternative map-edge entries and verify actual reachability. If the intended unload point cannot be reached, try a reachable outdoor cell nearby, then a safe cell near entry; if neither exists preserve WD2 placement.
+- Diagnostic messages only at startup/arrival include version, marker, door types and connectivity. Door/fence-ignoring reachability is diagnostic only and never used for movement. No global fence changes or wall traversal.
+- Status: source implemented, CI and runtime validation pending. Exact third-party door class is unknown; custom permission overrides may require dedicated source-level integration.
+
+### CI / artifact evidence · 编译与安装包证据
+
+- Run [50085919474](https://github.com/luckierboria-coder/Rimworld-Project/actions/runs/50085919474), job `154418807244`, success; 0 compiler warnings/errors. / CI 成功，编译 0 警告、0 错误。
+- Source commit / 源码提交 `18522d8cc0d7b368724b686f68bbed8b9d9907ea`, PR [#92](https://github.com/luckierboria-coder/Rimworld-Project/pull/92).
+- Artifact ID `17131054560`; inner ZIP SHA-256 `6b32fb6ff1d9c5cbedeedf39eb13fc9fc9ab8b3ff88c919ab5685a3f74531f3e`; DLL SHA-256 `6bb70b7dc47e56f7aedcdc7bc8750a0d2fda87e7725b5f64487041e1b48cea20`.
+- Verified ZIP CRC, three XML files, root load folder and exactly one runtime assembly. / ZIP 完整性、三份 XML、根目录加载及唯一运行时程序集检查通过。
+- Compile reference 1.7.5028; 1.7.4985 and the user's actual gate mod are not yet runtime validated. / 编译参考 1.7.5028；尚未通过 1.7.4985 和用户实际门 Mod 实机验证。
+
+## 2026-12-19 — 0.1.4-alpha door-hook fix / 开门钩子修复
+
+### 中文
+- 用户日志（2026-12-19 20:28:21）确认 `0.1.3: ground delivery hooks installed`，但随后 `Door access disabled ... System.ArgumentException: You can only patch implemented methods/constructors. Patch the declared method virtual System.Boolean RimWorld.Building_Door::PawnCanOpen(Verse.Pawn p) instead.`，异常位置为 `InstallDoorHooks` 第 110 行，即对 `Building_MultiTileDoor` 的重复补丁。
+- 游戏 1.7.4984 的 `Building_MultiTileDoor` 未声明 `PawnCanOpen`；`AccessTools.Method` 返回继承自 `Building_Door` 的 `MethodInfo`，Harmony 3 拒绝补丁非声明方法。该异常使外层 catch 把 `doorInstalled` 置回 `false`，于是 `MarkCarrier` 跳过隐藏标记，`AllowDeliveryCarrierDoorAccess` 也直接返回，驮畜无法通过围墙上的门，卸货点不可达后回退到墙外投放。
+- 0.1.4 将可选多格门探测改为 `AccessTools.DeclaredMethod` 并校验 `DeclaringType == type`，放入独立 try/catch；核心门钩子成功后立即置 `doorInstalled = true`；`MarkCarrier` 不再依赖 `doorInstalled`；创建驮畜失败时记录完整异常。
+- 修复提交至 `agent/gpt62/wd2-pack-animal-delivery-20261217-reachability` 分支（PR #92），由仓库既有 GitHub Actions 工作流（.NET SDK 10.0.405 + RimWorld 1.7.5028 NuGet 参考 + Harmony 3）构建 0.1.4-alpha 安装包；实机验证待完成。
+
+### English
+- The user's log (2026-12-19 20:28:21) confirms `0.1.3: ground delivery hooks installed`, followed by `Door access disabled ... System.ArgumentException: You can only patch implemented methods/constructors. Patch the declared method virtual System.Boolean RimWorld.Building_Door::PawnCanOpen(Verse.Pawn p) instead.` at `InstallDoorHooks` line 110 — the duplicate patch of `Building_MultiTileDoor`.
+- In game 1.7.4984 `Building_MultiTileDoor` does not declare `PawnCanOpen`; `AccessTools.Method` returns the inherited `Building_Door` `MethodInfo`, and Harmony 3 rejects patching non-declared methods. The exception made the outer catch reset `doorInstalled` to `false`, so `MarkCarrier` skipped the hidden marker and `AllowDeliveryCarrierDoorAccess` returned immediately; carriers could not open compound doors, the unload point was unreachable, and cargo fell back outside the wall.
+- 0.1.4 switches the optional wide-door probe to `AccessTools.DeclaredMethod` with a `DeclaringType == type` check inside its own try/catch; sets `doorInstalled = true` immediately after the core door hooks succeed; decouples `MarkCarrier` from `doorInstalled`; logs the full exception on carrier setup failure.
+- The fix was committed to branch `agent/gpt62/wd2-pack-animal-delivery-20261217-reachability` (PR #92) and is built by the repository's GitHub Actions workflow (.NET SDK 10.0.405 + RimWorld 1.7.5028 NuGet references + Harmony 3) as a 0.1.4-alpha package; in-game validation remains pending.
+
+### CI and packaged artifact evidence (0.1.4-alpha) / CI 与安装包证据
+
+- 2026-12-19: GitHub Actions run [50499342109](https://github.com/luckierboria-coder/Rimworld-Project/actions/runs/50499342109), job `155818975342`, `success`; 0 compiler warnings/errors. / 编译成功，0 警告、0 错误。
+- Source commit / 源码提交: `97d9eea51483d2d3274778f375bc9a9810213c11`, PR [#92](https://github.com/luckierboria-coder/Rimworld-Project/pull/92).
+- Artifact: `WD2-PackAnimalDelivery-1.7-v0.1.4-alpha` (ID `17313709614`); inner ZIP `WD2-PackAnimalDelivery-1.7-v0.1.4-alpha.zip`; DLL SHA-256 `ddf36ff1ae97e0f37cb853771aee728f0ec251aadaf7ea9f24e81817233d3bfa`; README SHA-256 `49ff5e846ef63cca5952ddecc7c9414a2d91bf567f8b4bcf7aac18ea2d99a14b`.
+- Verified the packaged ZIP contains only About, Defs, LoadFolders.xml, README.md and one runtime DLL; installed into the user's RimWorld 1.7.4984 mod folder. / 已校验 ZIP 仅包含 About、Defs、LoadFolders.xml、README.md 与唯一运行时 DLL，并安装到用户 RimWorld 1.7.4984 Mod 目录。
+- In-game validation on 1.7.4984 remains pending (requires a game restart). / 1.7.4984 实机验证仍待完成（需重启游戏）。

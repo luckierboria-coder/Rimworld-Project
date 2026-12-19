@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.Concurrent;
 using System.Reflection;
 using HarmonyLib;
 using RimWorld;
@@ -15,7 +16,7 @@ public sealed class PackDeliveryMod : Mod
 {
     public PackDeliveryMod(ModContentPack content) : base(content)
     {
-        Log.Message("[WD2 Pack Delivery] 0.1.2: Mod assembly loaded; delivery initialization scheduled.");
+        Log.Message("[WD2 Pack Delivery] 0.1.4: Mod assembly loaded; delivery initialization scheduled.");
         LongEventHandler.ExecuteWhenFinished(() => PackDelivery.Install());
     }
 }
@@ -34,6 +35,7 @@ internal static class PackDelivery
     private static bool installed;
     private static bool installAttempted;
     private static bool doorInstalled;
+    private static readonly ConcurrentDictionary<Type, bool> ordinaryDoorTypes = new();
     private static ConstructorInfo lordConstructor;
     private static FieldInfo originField;
     private static HediffDef carrierMarkerDef;
@@ -70,7 +72,7 @@ internal static class PackDelivery
             harmony.Patch(place, prefix: Hook(nameof(RouteCargo)));
             harmony.Patch(ground, prefix: Hook(nameof(BeginArrival)), finalizer: Hook(nameof(EndArrival)));
             installed = true;
-            Log.Message(Tag + "0.1.2: ground delivery hooks installed; VEF LordJob_Deliver available.");
+            Log.Warning(Tag + "0.1.4: ground delivery hooks installed; VEF LordJob_Deliver available (diagnostic build).");
         }
         catch (Exception ex)
         {
@@ -98,8 +100,33 @@ internal static class PackDelivery
             var harmony = new Harmony(Id + ".doors");
             harmony.Patch(despawn, postfix: Hook(nameof(RemoveCarrierMarkerOnDespawn)));
             harmony.Patch(door, postfix: Hook(nameof(AllowDeliveryCarrierDoorAccess)));
+            // Core door access is now live. Anything below is an optional
+            // engine-specific extra and must never disable these two hooks.
             doorInstalled = true;
-            Log.Message(Tag + "0.1.2: temporary carrier door hooks installed.");
+            // The engine also exposes native multi-tile doors. Only patch a
+            // method actually declared on that type: an inherited
+            // Building_Door.PawnCanOpen is already covered by the hook above,
+            // and Harmony 3 rejects patching non-declared members.
+            try
+            {
+                var wideDoorType = AccessTools.TypeByName("RimWorld.Building_MultiTileDoor") ?? AccessTools.TypeByName("Verse.Building_MultiTileDoor");
+                if (wideDoorType != null && wideDoorType != typeof(Building_Door) && typeof(Building_Door).IsAssignableFrom(wideDoorType))
+                {
+                    var wideDoor = AccessTools.DeclaredMethod(wideDoorType, "PawnCanOpen", new[] { typeof(Pawn) });
+                    if (wideDoor != null && wideDoor.DeclaringType == wideDoorType && wideDoor != door &&
+                        !wideDoor.IsStatic && wideDoor.ReturnType == typeof(bool) &&
+                        wideDoor.DeclaringType.Assembly == typeof(Building_Door).Assembly)
+                    {
+                        harmony.Patch(wideDoor, postfix: Hook(nameof(AllowDeliveryCarrierDoorAccess)));
+                        Log.Message(Tag + "0.1.4: patched declared PawnCanOpen override on " + wideDoorType.FullName + ".");
+                    }
+                }
+            }
+            catch (Exception wideEx)
+            {
+                Log.Warning(Tag + "Optional multi-tile door hook skipped; inherited Building_Door hook remains active. " + wideEx.Message);
+            }
+            Log.Warning(Tag + "0.1.4: temporary carrier door hooks installed (diagnostic build).");
         }
         catch (Exception ex)
         {
@@ -111,29 +138,39 @@ internal static class PackDelivery
     private static HarmonyMethod Hook(string name) => new HarmonyMethod(AccessTools.Method(typeof(PackDelivery), name));
 
     /// <summary>
-    /// Only this mod's temporary delivery animals may open ordinary vanilla doors
+    /// Only this mod's temporary delivery animals may open doors that inherit vanilla access rules
     /// belonging to the player or unclaimed. The marker is hidden and removed as
     /// soon as the pawn despawns, so normal animals retain vanilla door behavior.
     /// </summary>
     private static void AllowDeliveryCarrierDoorAccess(Building_Door __instance, Pawn __0, ref bool __result)
     {
-        if (!doorInstalled || __result || __instance == null || __0 == null)
-            return;
-
-        // Keep this narrowly scoped to ordinary vanilla doors. Modded door classes
-        // (locks, access-control gates, faction gates, etc.) keep their own rules.
-        if (__instance.GetType() != typeof(Building_Door))
+        if (!doorInstalled || __result || __instance == null || __0 == null || !HasMarker(__0))
             return;
         if (!__instance.Spawned || !__0.Spawned || __instance.Map != __0.Map)
             return;
-        if (__instance.Faction != null && __instance.Faction != Faction.OfPlayer)
-            return;
         if (__0.Faction != Faction.OfPlayer || __0.Map == null || !__0.Map.IsPlayerHome)
             return;
-        if (__0.health?.hediffSet == null || !__0.health.hediffSet.HasHediff(carrierMarkerDef))
+        if (__instance.Faction != null && __instance.Faction != Faction.OfPlayer)
             return;
-
+        // Preserve explicit forbidden doors and mod-specific overrides. A door
+        // inheriting the vanilla permission method is not custom access control,
+        // even if its class/graphic is from a content mod (including wide gates).
+        if (__instance.TryGetComp<CompForbiddable>()?.Forbidden == true ||
+            !ordinaryDoorTypes.GetOrAdd(__instance.GetType(), IsOrdinaryDoorType))
+        {
+            if (active != null)
+                active.DeniedDoorType ??= __instance.def.defName + "/" + __instance.GetType().FullName;
+            return;
+        }
         __result = true;
+        if (active != null) active.DoorGrants++;
+    }
+
+    private static bool IsOrdinaryDoorType(Type type)
+    {
+        MethodInfo permission = AccessTools.Method(type, "PawnCanOpen", new[] { typeof(Pawn) });
+        // Do not override a custom access-control method from another assembly.
+        return permission != null && permission.DeclaringType?.Assembly == typeof(Building_Door).Assembly;
     }
 
     private static void RemoveCarrierMarkerOnDespawn(Pawn __instance)
@@ -155,6 +192,8 @@ internal static class PackDelivery
         internal bool CarrierAttempted;
         internal bool Warned;
         internal int CargoTransfers;
+        internal int DoorGrants;
+        internal string DeniedDoorType;
     }
 
     // The original handler is not skipped. Its own cargo consumption and
@@ -295,35 +334,24 @@ internal static class PackDelivery
                 throw new InvalidOperationException("Selected animal has no inventory.");
             // Generated supplies are not part of WD2 cargo; do not hand extras.
             animal.inventory.innerContainer.ClearAndDestroyContents();
+            // Install the identity before SpawnSetup and its path caches run.
+            MarkCarrier(animal);
             GenSpawn.Spawn(animal, entry, map);
-            // This hidden marker grants door access only to this temporary carrier.
-            // Add it before CanReach so pathfinding recognizes closed vanilla doors.
-            if (doorInstalled)
-            {
-                try { animal.health.AddHediff(carrierMarkerDef); }
-                catch (Exception ex)
-                {
-                    Log.Warning(Tag + "Could not mark carrier for door access; attempting ordinary delivery. " + ex);
-                }
-            }
 
-            IntVec3 target = IntVec3.Invalid;
-            foreach (IntVec3 candidate in targets)
+            if (!TryFindExactDeliveryRoute(animal, targets, out IntVec3 target))
             {
-                if (animal.CanReach(candidate, PathEndMode.OnCell, Danger.Deadly))
-                {
-                    target = candidate;
-                    break;
-                }
+                string probe = DiagnoseExactRoute(animal, targets);
+                target = FindFallbackUnloadCell(animal, targets);
+                Log.Warning(Tag + $"0.1.4: exact unloading route unavailable; kind={kind.defName}, entry={animal.Position}, marker={HasMarker(animal)}, doorHooks={doorInstalled}, doorGrants={scope.DoorGrants}, deniedDoor={scope.DeniedDoorType ?? "none"}, probe=[{probe}], fallback={target}, colonyDoorTypes=[{DoorTypeSummary(map)}].");
+                if (!target.IsValid)
+                    throw new InvalidOperationException("No genuinely reachable unloading cell, even after alternate edge and nearby-cell retries.");
             }
-            if (!target.IsValid)
-                throw new InvalidOperationException("The generated carrier cannot reach an unloading cell.");
 
             // Use the same VEF lord as VOE. It owns its target and toil graph
             // in the save; no custom MapComponent or per-tick scan is required.
             var lordJob = (LordJob)lordConstructor.Invoke(new object[] { target });
             LordMaker.MakeNewLord(Faction.OfPlayer, lordJob, map, new[] { animal });
-            Log.Message(Tag + $"Spawned {kind.defName} delivery carrier at {entry}; unloading at {target}.");
+            Log.Warning(Tag + $"0.1.4: spawned {kind.defName} delivery carrier at {animal.Position}; unloading at {target}; door grants during setup={scope.DoorGrants} (diagnostic build).");
             return animal;
         }
         catch (Exception ex)
@@ -335,9 +363,137 @@ internal static class PackDelivery
                 try { animal.Destroy(DestroyMode.Vanish); }
                 catch (Exception cleanup) { Log.Warning(Tag + "Empty carrier cleanup failed: " + cleanup.Message); }
             }
-            WarnOnce(scope, "Carrier setup failed; keeping WD2 original delivery. " + ex.Message);
+            WarnOnce(scope, "Carrier setup failed; keeping WD2 original delivery. " + ex);
             return null;
         }
+    }
+
+    private static void MarkCarrier(Pawn animal)
+    {
+        if (carrierMarkerDef == null || animal?.health?.hediffSet == null) return;
+        if (animal.health.hediffSet.HasHediff(carrierMarkerDef)) return;
+        try { animal.health.AddHediff(carrierMarkerDef); }
+        catch (Exception ex) { Log.Warning(Tag + "Could not mark carrier; attempting ordinary delivery. " + ex); }
+    }
+
+    private static bool HasMarker(Pawn animal) =>
+        carrierMarkerDef != null && animal?.health?.hediffSet != null &&
+        animal.health.hediffSet.HasHediff(carrierMarkerDef);
+
+    // A shipment can enter from a different map edge when its first random
+    // entry cannot reach the requested spot. Do not change global path rules.
+    private static List<IntVec3> AlternateEntries(Map map, IntVec3 entry)
+    {
+        var entries = new List<IntVec3>();
+        var visited = new HashSet<IntVec3> { entry };
+        for (int i = 0; i < 24; i++)
+        {
+            bool Accept(IntVec3 c) => UsableCell(c, map) && !visited.Contains(c);
+            if (!CellFinder.TryFindRandomEdgeCellWith(Accept, map, CellFinder.EdgeRoadChance_Always, out IntVec3 cell))
+                break;
+            if (visited.Add(cell)) entries.Add(cell);
+        }
+        return entries;
+    }
+
+    private static bool TryFindExactDeliveryRoute(Pawn animal, List<IntVec3> targets, out IntVec3 target)
+    {
+        Map map = animal.Map;
+        List<IntVec3> alternativeEntries = null;
+        var parms = TraverseParms.For(animal, Danger.Deadly);
+        foreach (IntVec3 candidate in targets)
+        {
+            if (animal.CanReach(candidate, PathEndMode.OnCell, Danger.Deadly))
+            {
+                target = candidate;
+                return true;
+            }
+            alternativeEntries ??= AlternateEntries(map, animal.Position);
+            foreach (IntVec3 otherEntry in alternativeEntries)
+            {
+                if (otherEntry == animal.Position ||
+                    !map.reachability.CanReach(otherEntry, candidate, PathEndMode.OnCell, parms))
+                    continue;
+                // Only relocate our still-empty animal during arrival setup.
+                // A physical walk follows from the newly selected map edge.
+                animal.DeSpawn();
+                MarkCarrier(animal);
+                GenSpawn.Spawn(animal, otherEntry, map);
+                if (animal.CanReach(candidate, PathEndMode.OnCell, Danger.Deadly))
+                {
+                    target = candidate;
+                    return true;
+                }
+                // Do not keep respawning an empty animal if a map mod disagrees
+                // with the arbitrary-start reachability result.
+                target = IntVec3.Invalid;
+                return false;
+            }
+        }
+        target = IntVec3.Invalid;
+        return false;
+    }
+
+    private static bool GoodFallbackCell(IntVec3 cell, Map map) =>
+        UsableCell(cell, map) && cell.GetEdifice(map) == null &&
+        cell.x >= 3 && cell.z >= 3 && cell.x < map.Size.x - 3 && cell.z < map.Size.z - 3;
+
+    // Prefer a reachable outdoor cell near the requested unloading point; if
+    // the fortress is entirely inaccessible, use a safe cell near arrival.
+    // Never silently put cargo on the other side of an impassable wall.
+    private static IntVec3 FindFallbackUnloadCell(Pawn animal, List<IntVec3> targets)
+    {
+        Map map = animal.Map;
+        foreach (IntVec3 anchor in targets)
+        {
+            int checks = 0;
+            foreach (IntVec3 cell in GenRadial.RadialCellsAround(anchor, 24f, true))
+            {
+                if (!GoodFallbackCell(cell, map) || cell.Roofed(map)) continue;
+                if (++checks > 600) break;
+                if (animal.CanReach(cell, PathEndMode.OnCell, Danger.Deadly)) return cell;
+            }
+        }
+        foreach (IntVec3 cell in GenRadial.RadialCellsAround(animal.Position, 12f, true))
+        {
+            if (GoodFallbackCell(cell, map) &&
+                animal.CanReach(cell, PathEndMode.OnCell, Danger.Deadly)) return cell;
+        }
+        return IntVec3.Invalid;
+    }
+
+    private static string DoorTypeSummary(Map map)
+    {
+        var doorTypes = new HashSet<string>();
+        foreach (Thing thing in map.listerThings.AllThings)
+        {
+            if (thing is Building_Door door && door.Faction == Faction.OfPlayer)
+                doorTypes.Add(door.def.defName + "/" + door.GetType().FullName);
+            if (doorTypes.Count >= 12) break;
+        }
+        return string.Join(", ", doorTypes);
+    }
+
+    private static string DiagnoseExactRoute(Pawn animal, List<IntVec3> targets)
+    {
+        // Diagnostic only; never use unrestricted traversal to move a pawn.
+        try
+        {
+            var probe = TraverseParms.For(animal, Danger.Deadly);
+            probe.mode = TraverseMode.PassDoors;
+            var normalFence = probe.fenceBlocked;
+            var reports = new List<string>();
+            foreach (IntVec3 target in targets)
+            {
+                bool ignoringDoors = animal.Map.reachability.CanReach(animal.Position, target, PathEndMode.OnCell, probe);
+                probe.fenceBlocked = false;
+                bool ignoringDoorsAndFences = animal.Map.reachability.CanReach(animal.Position, target, PathEndMode.OnCell, probe);
+                probe.fenceBlocked = normalFence;
+                reports.Add($"{target}:passDoors={ignoringDoors},passDoorsAndFences={ignoringDoorsAndFences}");
+            }
+            return string.Join("; ", reports);
+        }
+        catch (Exception ex) { return "probe unavailable: " + ex.Message; }
     }
 
     private static bool UsableCell(IntVec3 c, Map map) => c.IsValid && c.InBounds(map) && c.Standable(map) && !c.Fogged(map);

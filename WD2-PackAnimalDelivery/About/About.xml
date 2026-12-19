@@ -6,7 +6,7 @@
   <supportedVersions>
     <li>1.7</li>
   </supportedVersions>
-  <description>Version 0.1.2-alpha. WD2 ground shipments arrive on real pack animals. The animal carries the actual cargo from the map edge to the caravan packing spot, opens ordinary player/unclaimed vanilla doors while delivering, unloads, then leaves. Other animals and modded access-controlled doors are unaffected.</description>
+  <description>Version 0.1.4-alpha. WD2 ground shipments arrive on real pack animals. The animal carries the actual cargo from the map edge to the caravan packing spot, opens ordinary player/unclaimed doors using vanilla permission logic while delivering, unloads, then leaves. Other animals, explicitly forbidden doors, and custom door permission overrides are unaffected.</description>
   <modDependencies>
     <li>
       <packageId>brrainz.harmony</packageId>
