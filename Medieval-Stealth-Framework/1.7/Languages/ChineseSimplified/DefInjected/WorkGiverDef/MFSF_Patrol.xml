@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LanguageData>
   <WorkGiver_MFSFPatrol.label>巡逻路线</WorkGiver_MFSFPatrol.label>
+  <WorkGiver_MFSFPatrol.verb>巡逻</WorkGiver_MFSFPatrol.verb>
+  <WorkGiver_MFSFPatrol.gerund>正在巡逻</WorkGiver_MFSFPatrol.gerund>
 </LanguageData>

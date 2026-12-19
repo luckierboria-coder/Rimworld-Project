@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Xml.Linq;
 
 internal static class PatrolSourceIntegrityTests
@@ -51,6 +52,7 @@ internal static class PatrolSourceIntegrityTests
         string settings = Read(root, "Medieval-Stealth-Framework/Source/Mod/MedievalStealthSettings.cs");
         string targetPatch = Read(root, "Medieval-Stealth-Framework/Source/Patches/Patch_AttackTargetFinder_BestAttackTarget.cs");
         string manualTargetPatch = Read(root, "Medieval-Stealth-Framework/Source/Patches/Patch_TargetingParameters_CanTarget.cs");
+        string sightLifecyclePatch = Read(root, "Medieval-Stealth-Framework/Source/Patches/Patch_SightLifecycle.cs");
 
         Require(workGiver.Contains("class WorkGiver_Patrol : WorkGiver"),
             "Patrol WorkGiver must use the non-scanning WorkGiver base.");
@@ -193,20 +195,39 @@ internal static class PatrolSourceIntegrityTests
             lookout.Contains("pawn.CanReach(parent.Position, PathEndMode.OnCell, Danger.Some)") &&
             lookoutWork.Contains("pawn.CanReach(t.Position, PathEndMode.OnCell, Danger.Some)"),
             "3x3 lookout must use the center cell, with unchanged 1x1 crow tower.");
-        Require((string)lookoutDef.Element("costList").Element("WoodLog") == "90" &&
+        Require((string)lookoutDef.Element("costStuffCount") == "90" &&
+            lookoutDef.Element("costList") == null &&
+            lookoutDef.Element("stuffCategories").Elements("li").Any(x => (string)x == "Woody") &&
+            lookoutDef.Element("stuffCategories").Elements("li").Any(x => (string)x == "Stony") &&
+            lookoutDef.Element("stuffCategories").Elements("li").Any(x => (string)x == "Metallic") &&
             (string)crowDef.Element("costList").Element("WoodLog") == "150" &&
             settings.Contains("public int LookoutMaterialCount = 90;") &&
             settings.Contains("public int WatchcrowMaterialCount = 150;") &&
-            settings.Contains("Scribe_Values.Look(ref LookoutMaterialCount, \"lookoutMaterialCount\", 90);") &&
-            settings.Contains("Scribe_Values.Look(ref WatchcrowMaterialCount, \"watchcrowMaterialCount\", 150);"),
-            "Doubled facility defaults must match Defs, settings and deserialization defaults.");
-        foreach (var def in new[] { lookoutDef, crowDef })
-        {
-            string path = (string)def.Element("graphicData").Element("texPath");
-            Require(path.StartsWith("Things/Building/MFSF/") &&
-                File.Exists(Path.Combine(modRoot, "1.7", "Textures", path.Replace('/', Path.DirectorySeparatorChar) + ".png")),
-                "Facility must reference its own shipped PNG.");
-        }
+            settings.Contains(@"Scribe_Values.Look(ref LookoutMaterialCount, ""lookoutMaterialCount"", 90);") &&
+            settings.Contains(@"Scribe_Values.Look(ref WatchcrowMaterialCount, ""watchcrowMaterialCount"", 150);"),
+            "Lookout Stuff costs and watchcrow fixed costs must match settings and deserialization defaults.");
+        string lookoutIconPath = (string)lookoutDef.Element("graphicData").Element("texPath");
+        Require(lookoutIconPath == "UI/Watchtower/Build" &&
+            File.Exists(Path.Combine(modRoot, "1.7", "Textures", "UI", "Watchtower", "Build.png")),
+            "Lookout must use the unchanged Total Fog construction icon.");
+        string crowTexturePath = (string)crowDef.Element("graphicData").Element("texPath");
+        Require(crowTexturePath.StartsWith("Things/Building/MFSF/") &&
+            File.Exists(Path.Combine(modRoot, "1.7", "Textures", crowTexturePath.Replace('/', Path.DirectorySeparatorChar) + ".png")),
+            "Watchcrow must reference its own shipped PNG.");
+        string lookoutRenderer = Read(root, "Medieval-Stealth-Framework/Source/Facilities/Building_MSFLookout.cs");
+        string lookoutPawnPresentation = Read(root, "Medieval-Stealth-Framework/Source/Facilities/LookoutPawnPresentation.cs");
+        Require(lookoutRenderer.Contains("case 0: p = new Vector3(-x, 0f, -z)") &&
+            lookoutRenderer.Contains("case 1: p = new Vector3(-z, 0f, x)") &&
+            lookoutRenderer.Contains("case 2: p = new Vector3(x, 0f, z)") &&
+            lookoutRenderer.Contains("default: p = new Vector3(z, 0f, -x)") &&
+            lookoutRenderer.Contains("p.z += height * PlatformHeight") &&
+            lookoutRenderer.Contains("drawLoc.y = AltitudeLayer.BuildingOnTop.AltitudeFor()") &&
+            lookoutRenderer.Contains("drawLoc.y = AltitudeLayer.PawnState.AltitudeFor()") &&
+            lookoutPawnPresentation.Contains("Pawn.DynamicDrawPhaseAt") &&
+            lookoutPawnPresentation.Contains("PawnProjection = 1.65f") &&
+            lookoutPawnPresentation.Contains("HasElevatedGuard") &&
+            lookout.Contains("internal bool HasElevatedGuard(Pawn pawn)"),
+            "Lookout presentation must transform all Rot4 facings and raise only the stationed Pawn's draw position.");
         string settingsUi = Read(root, "Medieval-Stealth-Framework/Source/Mod/MedievalStealthMod.cs");
         string facilityCosts = Read(root, "Medieval-Stealth-Framework/Source/Mod/FacilityConstructionSettings.cs");
         Require(settings.Contains("public void ResetDefaults()") &&
@@ -389,6 +410,12 @@ internal static class PatrolSourceIntegrityTests
         string workTypeXml = Read(root, "Medieval-Stealth-Framework/1.7/Defs/WorkTypes/MFSF_WorkTypes.xml");
         Require(workGiverXml.Contains("MedievalStealth.WorkGiver_Patrol") &&
             workGiverXml.Contains("MFSF_PatrolWorkType"), "WorkGiverDef wiring is incomplete.");
+        Require(workGiverXml.Contains("<verb>patrol</verb>") &&
+            workGiverXml.Contains("<gerund>patrolling</gerund>"),
+            "WorkGiver_MFSFPatrol must declare verb and gerund for RimWorld DefDatabase config checks.");
+        Require(sightLifecyclePatch.Contains("CheckClearReachabilityCacheBecauseOpenedOrClosed") &&
+            !sightLifecyclePatch.Contains("\"ClearReachabilityCache\""),
+            "Door sight hook must bind Building_Door.CheckClearReachabilityCacheBecauseOpenedOrClosed (1.7.5028 state-change hook).");
         Require(jobXml.Contains("MFSF_Patrol") &&
             jobXml.Contains("MedievalStealth.JobDriver_Patrol"), "JobDef wiring is incomplete.");
         Require(workTypeXml.Contains("MFSF_PatrolWorkType") &&
@@ -421,7 +448,9 @@ internal static class PatrolSourceIntegrityTests
             Require(Read(root, prefix + "JobDef/MFSF_PatrolAndSearch.xml").Contains("<MFSF_Patrol.reportString>") &&
                 Read(root, prefix + "JobDef/MFSF_PatrolAndSearch.xml").Contains("<MFSF_LostContactSearch.reportString>") &&
                 Read(root, prefix + "WorkTypeDef/MFSF_Patrol.xml").Contains("<MFSF_PatrolWorkType.label>") &&
-                Read(root, prefix + "WorkGiverDef/MFSF_Patrol.xml").Contains("<WorkGiver_MFSFPatrol.label>"),
+                Read(root, prefix + "WorkGiverDef/MFSF_Patrol.xml").Contains("<WorkGiver_MFSFPatrol.label>") &&
+                Read(root, prefix + "WorkGiverDef/MFSF_Patrol.xml").Contains("<WorkGiver_MFSFPatrol.verb>") &&
+                Read(root, prefix + "WorkGiverDef/MFSF_Patrol.xml").Contains("<WorkGiver_MFSFPatrol.gerund>"),
                 "Patrol/search DefInjected translations must exist in both languages.");
         }
         Require(!workTypeXml.Contains("<label>MFSF_WorkPatrol</label>") &&

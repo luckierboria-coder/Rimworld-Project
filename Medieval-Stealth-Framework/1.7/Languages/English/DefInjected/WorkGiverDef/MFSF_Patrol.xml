@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LanguageData>
   <WorkGiver_MFSFPatrol.label>patrol route</WorkGiver_MFSFPatrol.label>
+  <WorkGiver_MFSFPatrol.verb>patrol</WorkGiver_MFSFPatrol.verb>
+  <WorkGiver_MFSFPatrol.gerund>patrolling</WorkGiver_MFSFPatrol.gerund>
 </LanguageData>
