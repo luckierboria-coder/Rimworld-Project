@@ -5,8 +5,10 @@
        Medieval Tower BunkerPatch: Graphic_Single, drawSize (3,6), drawOffset
        (0,0,1.5), altitudeLayer BuildingOnTop, and the tower texture itself as
        the UI icon. Graphic_Single is tinted automatically by the building's
-       Stuff, so the colour comes from the chosen stone; all four rotations
-       draw the same image. The sprite is taller than the 3x3 footprint, so
+       Stuff, so the colour comes from the chosen stone. rotatable and
+       drawRotated are both false so the tower is always placed upright and
+       every direction draws the same upright image (Graphic_Single would
+       otherwise rotate the sprite with the building rotation). The sprite is taller than the 3x3 footprint, so
        drawOffset lifts it north until the tower base sits on the footprint's
        south edge. -->
   <ThingDef ParentName="BuildingBase">
@@ -16,7 +18,7 @@
     <thingClass>MedievalStealth.Building_MSFLookout</thingClass>
     <uiIconPath>Things/Building/MFSF/LookoutPost</uiIconPath>
     <size>(3,3)</size>
-    <rotatable>true</rotatable>
+    <rotatable>false</rotatable>
     <defaultPlacingRot>South</defaultPlacingRot>
     <drawerType>MapMeshOnly</drawerType>
     <tickerType>Normal</tickerType>
@@ -31,6 +33,7 @@
       <shaderType>Cutout</shaderType>
       <drawSize>(3, 6)</drawSize>
       <drawOffset>(0, 0, 1.5)</drawOffset>
+      <drawRotated>false</drawRotated>
     </graphicData>
     <statBases>
       <MaxHitPoints>120</MaxHitPoints>

@@ -197,12 +197,16 @@ internal static class PatrolSourceIntegrityTests
         Require((string)lookoutDef.Element("size") == "(3,3)" &&
             (string)lookoutDef.Element("graphicData").Element("drawSize") == "(3, 6)" &&
             (string)lookoutDef.Element("graphicData").Element("drawOffset") == "(0, 0, 1.5)" &&
+            (string)lookoutDef.Element("graphicData").Element("drawRotated") == "false" &&
             (string)lookoutDef.Element("graphicData").Element("graphicClass") == "Graphic_Single" &&
             (string)lookoutDef.Element("altitudeLayer") == "BuildingOnTop" &&
+            (string)lookoutDef.Element("rotatable") == "false" &&
+            (string)lookoutDef.Element("defaultPlacingRot") == "South" &&
             (string)lookoutDef.Element("passability") == "Standable" &&
             (string)crowDef.Element("size") == "(1,1)" &&
             (string)crowDef.Element("graphicData").Element("drawSize") == "(1, 3)" &&
             (string)crowDef.Element("graphicData").Element("drawOffset") == "(0, 0, 1)" &&
+            (string)crowDef.Element("graphicData").Element("drawRotated") == "false" &&
             crowDef.Element("inspectorTabs") != null &&
             crowDef.Element("inspectorTabs").Elements("li").Select(x => (string)x).SequenceEqual(new[] { "ITab_Storage" }) &&
             lookout.Contains("guard.Position == parent.Position") &&
@@ -236,7 +240,10 @@ internal static class PatrolSourceIntegrityTests
             lookoutPawnPresentation.Contains("PawnProjection = 2.99f") &&
             lookoutPawnPresentation.Contains("PawnOffsetX = -0.05f") &&
             lookoutPawnPresentation.Contains("HasElevatedGuard") &&
-            lookout.Contains("internal bool HasElevatedGuard(Pawn pawn)"),
+            lookout.Contains("internal bool HasElevatedGuard(Pawn pawn)") &&
+            lookoutRenderer.Contains("SpawnSetup") &&
+            lookoutRenderer.Contains("Rotation.IsHorizontal") &&
+            lookoutRenderer.Contains("Rotation = Rot4.South"),
             "Lookout must use the static stuff-tinted sprite and raise only the stationed Pawn's draw position onto the top platform.");
         string settingsUi = Read(root, "Medieval-Stealth-Framework/Source/Mod/MedievalStealthMod.cs");
         string settingsView = Read(root, "Medieval-Stealth-Framework/Source/Mod/MSFSettingsView.cs");

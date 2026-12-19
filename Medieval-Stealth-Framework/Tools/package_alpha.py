@@ -191,6 +191,8 @@ def validate(files):
         item = matching[0]
         require(item.findtext("size") == dimensions and item.findtext("graphicData/drawSize") == draw_size,
                 f"Incorrect footprint/draw size: {def_name}")
+        require(item.findtext("rotatable") == "false" and item.findtext("graphicData/drawRotated") == "false",
+                f"Static facility sprite must not rotate with the building: {def_name}")
         if def_name == "MFSF_LookoutPost":
             # Lookout is a native stone-only Stuff building drawn from a static
             # Graphic_Single sprite tinted by Stuff, using the BunkerPatch

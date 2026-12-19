@@ -2,7 +2,8 @@
 <Defs>
   <!-- Static pixel-art crow tower sprite. Footprint stays 1x1; the graphic is
        drawn 1 cell wide and 3 cells tall, lifted north by drawOffset so the
-       birdhouse base sits on the south edge of the 1x1 footprint. -->
+       birdhouse base sits on the south edge of the 1x1 footprint.
+       drawRotated is false so the sprite always stays upright. -->
   <ThingDef ParentName="BuildingBase">
     <defName>MFSF_WatchcrowTower</defName>
     <label>watchcrow tower</label>
@@ -13,6 +14,7 @@
       <graphicClass>Graphic_Single</graphicClass>
       <drawSize>(1, 3)</drawSize>
       <drawOffset>(0, 0, 1)</drawOffset>
+      <drawRotated>false</drawRotated>
     </graphicData>
     <size>(1,1)</size>
     <rotatable>false</rotatable>
