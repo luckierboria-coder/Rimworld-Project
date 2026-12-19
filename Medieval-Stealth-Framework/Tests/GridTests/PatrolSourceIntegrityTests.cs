@@ -454,7 +454,24 @@ internal static class PatrolSourceIntegrityTests
         Require(jobXml.Contains("MFSF_Patrol") &&
             jobXml.Contains("MedievalStealth.JobDriver_Patrol"), "JobDef wiring is incomplete.");
         Require(workTypeXml.Contains("MFSF_PatrolWorkType") &&
-            workTypeXml.Contains("WorkGiver_MFSFPatrol"), "WorkTypeDef wiring is incomplete.");
+            workTypeXml.Contains("MFSF_LookoutWorkType") &&
+            workTypeXml.Contains("WorkGiver_MFSFPatrol") &&
+            workTypeXml.Contains("<labelShort>Patrol</labelShort>") &&
+            workTypeXml.Contains("<labelShort>Watch</labelShort>") &&
+            workTypeXml.Contains("<pawnLabel>Patroller</pawnLabel>") &&
+            workTypeXml.Contains("<pawnLabel>Watchman</pawnLabel>") &&
+            workTypeXml.Contains("<verb>Patrol</verb>") &&
+            workTypeXml.Contains("<verb>Watch</verb>"),
+            "WorkTypeDef wiring is incomplete; the 1.7 work tab header reads labelShort, so every work type needs labelShort, pawnLabel and verb.");
+        string sightDirection = Read(root, "Medieval-Stealth-Framework/Source/Core/SightDirectionPolicy.cs");
+        Require(sightComponent.Contains("SightDirectionPolicy.SectorFromOffset") &&
+            sightComponent.Contains("SightDirectionPolicy.SectorFromAngle") &&
+            sightComponent.Contains("pawn.pather.MovingNow") &&
+            sightComponent.Contains("Stance_Busy") &&
+            sightDirection.Contains("Directions = 8") &&
+            sightDirection.Contains("DegreesPerDirection = 360f / Directions") &&
+            !sightComponent.Contains("pawn.Rotation.AsAngle / 22.5f"),
+            "Pawn view direction must use eight 45-degree directions from actual aim/movement instead of four vanilla body rotations.");
 
         string english = Read(root, "Medieval-Stealth-Framework/1.7/Languages/English/Keyed/MSF.xml");
         string chinese = Read(root, "Medieval-Stealth-Framework/1.7/Languages/ChineseSimplified/Keyed/MSF.xml");
@@ -484,6 +501,12 @@ internal static class PatrolSourceIntegrityTests
             Require(Read(root, prefix + "JobDef/MFSF_PatrolAndSearch.xml").Contains("<MFSF_Patrol.reportString>") &&
                 Read(root, prefix + "JobDef/MFSF_PatrolAndSearch.xml").Contains("<MFSF_LostContactSearch.reportString>") &&
                 Read(root, prefix + "WorkTypeDef/MFSF_Patrol.xml").Contains("<MFSF_PatrolWorkType.label>") &&
+                Read(root, prefix + "WorkTypeDef/MFSF_Patrol.xml").Contains("<MFSF_PatrolWorkType.labelShort>") &&
+                Read(root, prefix + "WorkTypeDef/MFSF_Patrol.xml").Contains("<MFSF_PatrolWorkType.pawnLabel>") &&
+                Read(root, prefix + "WorkTypeDef/MFSF_Patrol.xml").Contains("<MFSF_PatrolWorkType.verb>") &&
+                Read(root, prefix + "WorkTypeDef/MFSF_Lookout.xml").Contains("<MFSF_LookoutWorkType.labelShort>") &&
+                Read(root, prefix + "WorkTypeDef/MFSF_Lookout.xml").Contains("<MFSF_LookoutWorkType.pawnLabel>") &&
+                Read(root, prefix + "WorkTypeDef/MFSF_Lookout.xml").Contains("<MFSF_LookoutWorkType.verb>") &&
                 Read(root, prefix + "WorkGiverDef/MFSF_Patrol.xml").Contains("<WorkGiver_MFSFPatrol.label>") &&
                 Read(root, prefix + "WorkGiverDef/MFSF_Patrol.xml").Contains("<WorkGiver_MFSFPatrol.verb>") &&
                 Read(root, prefix + "WorkGiverDef/MFSF_Patrol.xml").Contains("<WorkGiver_MFSFPatrol.gerund>"),

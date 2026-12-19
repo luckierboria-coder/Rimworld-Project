@@ -754,9 +754,22 @@ namespace MedievalStealth
 
         private static int FacingSector(Pawn pawn)
         {
-            // Quantize the vanilla body orientation. Avoid frame-dependent
-            // idle sweep and keep source cache invalidation deterministic.
-            return Mathf.RoundToInt(pawn.Rotation.AsAngle / 22.5f) & 15;
+            // Eight-way heading (45-degree directions) from the actual aim/movement
+            // direction so diagonal facing turns the view cone; otherwise fall back
+            // to the vanilla body orientation. No idle sweep: deterministic per state.
+            if (pawn.stances?.curStance is Stance_Busy busy && busy.focusTarg.IsValid)
+            {
+                IntVec3 focus = busy.focusTarg.Cell;
+                if (focus != pawn.Position)
+                    return SightDirectionPolicy.SectorFromOffset(focus.x - pawn.Position.x, focus.z - pawn.Position.z);
+            }
+            if (pawn.pather != null && pawn.pather.MovingNow)
+            {
+                IntVec3 next = pawn.pather.nextCell;
+                if (next.IsValid && next != pawn.Position)
+                    return SightDirectionPolicy.SectorFromOffset(next.x - pawn.Position.x, next.z - pawn.Position.z);
+            }
+            return SightDirectionPolicy.SectorFromAngle(pawn.Rotation.AsAngle);
         }
 
         private void RemoveContacts(int id)

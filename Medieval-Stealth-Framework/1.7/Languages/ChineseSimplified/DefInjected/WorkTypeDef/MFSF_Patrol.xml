@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LanguageData>
   <MFSF_PatrolWorkType.label>巡逻</MFSF_PatrolWorkType.label>
+  <MFSF_PatrolWorkType.labelShort>巡逻</MFSF_PatrolWorkType.labelShort>
+  <MFSF_PatrolWorkType.pawnLabel>巡逻员</MFSF_PatrolWorkType.pawnLabel>
   <MFSF_PatrolWorkType.gerundLabel>巡逻</MFSF_PatrolWorkType.gerundLabel>
+  <MFSF_PatrolWorkType.verb>巡逻</MFSF_PatrolWorkType.verb>
   <MFSF_PatrolWorkType.description>沿分配的坐标路线执行常规巡逻。</MFSF_PatrolWorkType.description>
 </LanguageData>

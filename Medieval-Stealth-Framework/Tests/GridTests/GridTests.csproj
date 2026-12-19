@@ -37,5 +37,6 @@
       <Compile Include="../../Source/Core/FogMapScopePolicy.cs" Link="FogMapScopePolicy.cs" />
       <Compile Include="../../Source/Core/FactionSharingPolicy.cs" Link="FactionSharingPolicy.cs" />
     <Compile Include="../../Source/Core/PatrolRouteSelectionPolicy.cs" Link="PatrolRouteSelectionPolicy.cs" />
+    <Compile Include="../../Source/Core/SightDirectionPolicy.cs" Link="SightDirectionPolicy.cs" />
   </ItemGroup>
 </Project>

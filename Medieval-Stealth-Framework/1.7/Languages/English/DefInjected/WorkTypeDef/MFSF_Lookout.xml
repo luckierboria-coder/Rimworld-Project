@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LanguageData>
   <MFSF_LookoutWorkType.label>Watch</MFSF_LookoutWorkType.label>
-  <MFSF_LookoutWorkType.gerundLabel>Watch</MFSF_LookoutWorkType.gerundLabel>
+  <MFSF_LookoutWorkType.labelShort>Watch</MFSF_LookoutWorkType.labelShort>
+  <MFSF_LookoutWorkType.pawnLabel>Watchman</MFSF_LookoutWorkType.pawnLabel>
+  <MFSF_LookoutWorkType.gerundLabel>watching</MFSF_LookoutWorkType.gerundLabel>
+  <MFSF_LookoutWorkType.verb>Watch</MFSF_LookoutWorkType.verb>
   <MFSF_LookoutWorkType.description>Staff enabled lookout posts using normal work priorities.</MFSF_LookoutWorkType.description>
 </LanguageData>

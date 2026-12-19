@@ -3,7 +3,10 @@
   <WorkTypeDef>
     <defName>MFSF_PatrolWorkType</defName>
     <label>Patrol</label>
+    <labelShort>Patrol</labelShort>
+    <pawnLabel>Patroller</pawnLabel>
     <gerundLabel>patrolling</gerundLabel>
+    <verb>Patrol</verb>
     <description>Perform routine patrols along assigned coordinate routes.</description>
     <naturalPriority>0</naturalPriority>
     <relevantSkills>
@@ -17,7 +20,10 @@
   <WorkTypeDef>
     <defName>MFSF_LookoutWorkType</defName>
     <label>Watch</label>
-    <gerundLabel>Watch</gerundLabel>
+    <labelShort>Watch</labelShort>
+    <pawnLabel>Watchman</pawnLabel>
+    <gerundLabel>watching</gerundLabel>
+    <verb>Watch</verb>
     <description>Staff enabled lookout posts using normal work priorities.</description>
     <naturalPriority>0</naturalPriority>
     <relevantSkills>

@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LanguageData>
   <MFSF_LookoutWorkType.label>驻守</MFSF_LookoutWorkType.label>
+  <MFSF_LookoutWorkType.labelShort>驻守</MFSF_LookoutWorkType.labelShort>
+  <MFSF_LookoutWorkType.pawnLabel>驻守员</MFSF_LookoutWorkType.pawnLabel>
   <MFSF_LookoutWorkType.gerundLabel>驻守</MFSF_LookoutWorkType.gerundLabel>
+  <MFSF_LookoutWorkType.verb>驻守</MFSF_LookoutWorkType.verb>
   <MFSF_LookoutWorkType.description>根据正常工作优先级驻守已启用自动驻守的瞭望哨。</MFSF_LookoutWorkType.description>
 </LanguageData>

@@ -183,3 +183,5 @@ PendingOpacityTests.Run();
 SharedTerrainTests.Run();
 
 SettingsWarningTests.Run();
+
+SightDirectionTests.Run();
