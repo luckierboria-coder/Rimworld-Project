@@ -23,7 +23,7 @@
 | A10 | 设施侦察及报警 | 普通墙和屋顶穿透，天然岩石/厚岩顶阻挡，确认进度，敌群合并、冷却；不会穿墙射击 |
 | A11 | 全部预期功能 | 参考 docs/M7-performance-test.md 同档 A/B，观察 P95/P99/最大、TPS、GC、攻击任务取消与 idle |
 | A12 | 安全移除 | 仅备份测试档：按 SAFE-REMOVAL.md 清理、另存、退出移除再读档；直接卸载独立测试，失败恢复备份 |
-| A14 | 望远镜（MFSF_Telescope，需 MO 配方或调试生成） | 物品栏携带后 Gizmo 出现/停止；地图选格含迷雾区与半径 5 轮廓；300 ticks 瞄准进度条与原地面向；持续观测视野、LOS 遮挡/临时障碍恢复、瞭望塔高架、盟友共享/私用网格、重叠并集；取消/移动/攻击/击倒/失能/死亡/丢物/离图/丢望远镜中断撤销；存读档恢复；NPC 携带与自动使用/战斗中断/设置关闭；无 CE 武器参数改动 |
+| A14 | 望远镜（MFSF_Telescope，需 MO 配方或调试生成） | 物品栏携带后 Gizmo 出现/停止；地图选格含迷雾区与直径 15 格轮廓；180 ticks 瞄准进度条与原地面向；持续观测视野、LOS 遮挡/临时障碍恢复、瞭望塔高架、瞭望中同时使用望远镜并自动恢复瞭望、盟友共享/私用网格、重叠并集；取消/移动/攻击/击倒/失能/死亡/丢物/离图/丢望远镜中断撤销；存读档恢复；NPC 携带与自动使用/战斗中断/设置关闭；无 CE 武器参数改动 |
 
 ## 反馈 / Report
 记录游戏准确版本、MFSF BUILD-MANIFEST.json 的 source_commit、完整 ModsConfig.xml、Player.log、发生步骤及截图（如有）。若使用后续集成审计候选，在 Mod Settings 常规区点击“输出运行时接口诊断”，将 [MFSF] runtime integration audit 一并提供；not observed 仅表示未观察到绑定，不代表所有可选接口必然出错。优先报告启动或读档红字、Pawn idle、持续任务中断、不可见敌方被攻击或仍能看到信息、严重性能尖峰；性能报告在设置“渲染及性能预算”中手动输出。若发现任何无法恢复的存档异常，停止使用该测试档并恢复备份。真实游戏中的可用性由以上测试证明，不能仅以 CI 编译成功替代。
@@ -36,7 +36,8 @@
 
 ### A14 — 望远镜
 - 获得方式：MO 环境在 `DankPyon_Workbench` 用秘银 15 + 铁 15 制作（需 `DankPyon_Engineering`、Crafting 6、3000 ticks）；无 MO 时可调试生成 `MFSF_Telescope` 放入物品栏（右键地面物品“拾取到物品栏”）。确认物品不是武器/服装：不占槽位、不卸原武器、CE 下计入携带重量。
-- 观测：选中携带望远镜的殖民者（征召/非征召均可，地面/瞭望塔均可），点击“望远观测”，悬停任意有效格（含迷雾区）只显示半径 5 轮廓与方向线，不泄露迷雾内敌人/建筑；点击后原地站立、面向目标、原版进度条 300 ticks，随后持续观测并点亮半径 5 内 LOS 通过的所有格子。切换目标应重新瞄准 300 ticks；取消/停止立即撤销视野。
+- 观测：选中携带望远镜的殖民者（征召/非征召均可，地面/瞭望塔均可），点击“望远观测”，悬停任意有效格（含迷雾区）只显示直径 15 格（半径 7 格）轮廓与方向线，不泄露迷雾内敌人/建筑；点击后原地站立、面向目标、原版进度条 180 ticks，随后持续观测并点亮直径 15 格内 LOS 通过的所有格子。切换目标应重新瞄准 180 ticks；取消/停止立即撤销视野。
+- 瞭望同时使用：让一名守卫在瞭望塔上执行瞭望工作，在观测状态下点击“用望远镜观测”并选格，确认瞭望塔视野/高架仍有效、岗位未释放；停止观测后守卫自动恢复瞭望；征召或禁用/摧毁瞭望塔时按原规则处理。
 - LOS 与遮挡：墙、关闭的门、山体阻挡；部分遮挡只亮未遮挡格；在观测路径上放置/移除临时障碍（门开关、建筑）应自动撤销/恢复，无需重瞄且不中断；天然岩石/厚岩顶在高架规则下仍阻挡。
 - 共享与重叠：开启盟友共享时同阵营/盟友按现有规则共享；关闭时只照亮己方网格与迷雾记忆；两台望远镜重叠视野取并集，停止其中一台不影响另一台。
 - 中断与存读档：分别测试移动、攻击、征召攻击、击倒、失能、死亡、丢弃望远镜、离开地图、Job 被替换，均应立即撤销视野且无残留；瞄准中/观测中存读档后恢复目标、进度与视野来源，无幽灵视野或重复注册。
@@ -77,7 +78,7 @@ Version: 0.1.0-alpha.1. Intended runtime: RimWorld 1.7.9790 + Medieval Overhaul;
 | A10 | Facility reconnaissance and alarms | Penetrates ordinary walls/roofs, natural rock/thick roofs block; confirmation progress, group coalescing, cooldown; no shooting through walls |
 | A11 | Intended features | Same-save A/B per docs/M7-performance-test.md; P95/P99/max, TPS, GC, job cancellation and idle |
 | A12 | Safe removal | Backed-up test save only: follow SAFE-REMOVAL.md, clean up, save separately, exit, remove, reload; independent direct removal test, restore backup on failure |
-| A14 | Telescope (`MFSF_Telescope`, MO recipe or dev spawn) | Gizmo appears/stops when carried; cell targeting incl. fog and radius-5 outline; 300-tick aim bar and facing; continuous reveal, LOS occlusion/temporary obstacle recovery, lookout elevation, ally sharing/private grid, overlap union; cancel/move/attack/down/incapacitated/death/drop/leave-map/telescope-loss interruption withdraws sight; save/load restore; NPC carrying and auto-use/combat interruption/setting off; no CE weapon parameter changes |
+| A14 | Telescope (`MFSF_Telescope`, MO recipe or dev spawn) | Gizmo appears/stops when carried; cell targeting incl. fog and diameter-15 outline; 180-tick aim bar and facing; continuous reveal, LOS occlusion/temporary obstacle recovery, lookout elevation, simultaneous lookout + telescope use with automatic watch resume, ally sharing/private grid, overlap union; cancel/move/attack/down/incapacitated/death/drop/leave-map/telescope-loss interruption withdraws sight; save/load restore; NPC carrying and auto-use/combat interruption/setting off; no CE weapon parameter changes |
 
 ## Report
 Record exact game version, source_commit in MFSF BUILD-MANIFEST.json, complete ModsConfig.xml, Player.log, reproduction steps and screenshots if relevant. In later integration-audit candidates, use the General settings runtime integration report button and include [MFSF] runtime integration audit. "not observed" means a binding was not observed, not necessarily that every optional interface failed. Prioritize startup/load errors, Pawn idle, repeated job interruption, attacks against invisible enemies, leaked information and severe performance spikes. Output the performance report manually in Rendering and Performance Budget settings. Stop using a test save and restore its backup if an unrecoverable save problem appears. Runtime usability must be demonstrated by these tests, not CI compilation alone.
@@ -90,7 +91,8 @@ Enable fog and Pawn concealment, then damage text and target marker filters sepa
 
 ### A14 — Telescope
 - Acquisition: with MO, craft at `DankPyon_Workbench` from 15 mithril (`Plasteel`) + 15 iron (`DankPyon_IronIngot`) with `DankPyon_Engineering`, Crafting 6, 3000 ticks; without MO, dev-spawn `MFSF_Telescope` into inventory (or right-click a ground item and pick it up). Confirm it is not a weapon/apparel: no slot, original weapon stays equipped, CE counts its carried weight.
-- Observation: select a colonist carrying a telescope (drafted or not, ground or lookout), click "Observe through telescope". Hovering any valid cell (including fog) shows only the radius-5 outline and direction line, leaking no fogged enemies/buildings. Clicking stands still, faces the target, shows the native 300-tick progress bar, then continuously reveals all radius-5 cells passing LOS. Switching targets restarts the 300-tick aim; cancel/stop withdraws vision immediately.
+- Observation: select a colonist carrying a telescope (drafted or not, ground or lookout), click "Observe through telescope". Hovering any valid cell (including fog) shows only the diameter-15 (radius-7) outline and direction line, leaking no fogged enemies/buildings. Clicking stands still, faces the target, shows the native 180-tick progress bar, then continuously reveals all cells within diameter 15 passing LOS. Switching targets restarts the 180-tick aim; cancel/stop withdraws vision immediately.
+- Lookout + telescope: have a guard working the watch on a lookout tower start observing through a telescope; confirm the tower sight/elevated rule stays active and the post is not released, and that the guard automatically resumes watching after stopping; draft or disable/destroy the tower to check existing rules.
 - LOS and occlusion: walls, closed doors and rock block; partial occlusion reveals only unoccluded cells; placing/removing temporary obstacles on the ray path (doors, buildings) withdraws/restores automatically without re-aiming or interrupting; natural rock/thick roof still blocks under elevated rules.
 - Sharing and overlap: with ally sharing on, same faction/allies share per existing rules; with telescope sharing off, only the owner's grid and fog memory are lit; two overlapping telescopes union and stopping one does not withdraw the other.
 - Interruption and save/load: test move, attack, drafted attack, downing, incapacitation, death, dropping the telescope, leaving the map and job replacement — each withdraws vision with no residue; save/load mid-aim and mid-observation restores target, progress and source with no ghost vision or duplicate registration.

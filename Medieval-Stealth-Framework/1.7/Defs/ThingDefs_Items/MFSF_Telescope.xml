@@ -42,9 +42,9 @@
     <drawOffscreen>true</drawOffscreen>
     <altitudeLayer>MoteOverhead</altitudeLayer>
     <mote>
-      <fadeIn>0</fadeIn>
+      <fadeInTime>0</fadeInTime>
       <solidTime>999999</solidTime>
-      <fadeOut>0.1</fadeOut>
+      <fadeOutTime>0.1</fadeOutTime>
     </mote>
     <graphicData>
       <texPath>Things/Mote/MFSF/Telescope/Spyglass</texPath>

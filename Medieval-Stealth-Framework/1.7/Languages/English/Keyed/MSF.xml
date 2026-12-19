@@ -269,7 +269,7 @@
   <MFSF_WarnCrowConsumption>Watchcrow daily nutrition consumption is zero; stored nutrition will not be consumed normally.</MFSF_WarnCrowConsumption>
   <MFSF_GroupTelescope>Telescope</MFSF_GroupTelescope>
   <MFSF_TelescopeObserve>Observe through telescope</MFSF_TelescopeObserve>
-  <MFSF_TelescopeObserveDesc>Choose any valid map cell. After the aim time the pawn observes that cell and reveals line-of-sight cells within the observation radius, sharing vision through the existing MFSF sight system. Walls, mountains and closed doors still block; fog and darkness rules still apply.</MFSF_TelescopeObserveDesc>
+  <MFSF_TelescopeObserveDesc>Choose any valid map cell. After the 180-tick aim the pawn observes that cell and reveals line-of-sight cells within a 15-cell-diameter observation area, sharing vision through the existing MFSF sight system. Walls, mountains and closed doors still block; fog and darkness rules still apply. A pawn working at a lookout tower can use the telescope without abandoning the lookout post and resumes watching when observation ends.</MFSF_TelescopeObserveDesc>
   <MFSF_TelescopeStop>Stop observing</MFSF_TelescopeStop>
   <MFSF_TelescopeStopDesc>Stop using the telescope and withdraw its vision immediately.</MFSF_TelescopeStopDesc>
   <MFSF_TelescopeCooldown>Telescope is cooling down.</MFSF_TelescopeCooldown>
@@ -278,7 +278,7 @@
   <MFSF_TelescopePickUpFailed>Cannot pick up the telescope.</MFSF_TelescopePickUpFailed>
   <MFSF_TelescopeToolHint>Tool: use the Observe gizmo when carried in a pawn's inventory.</MFSF_TelescopeToolHint>
   <MFSF_TelescopeAimTicks>Telescope aim time (ticks): {0}</MFSF_TelescopeAimTicks>
-  <MFSF_TelescopeRadius>Telescope observation radius: {0}</MFSF_TelescopeRadius>
+  <MFSF_TelescopeRadius>Telescope observation diameter (cells): {0}</MFSF_TelescopeRadius>
   <MFSF_TelescopeMaxRange>Telescope maximum range (0 = unlimited): {0}</MFSF_TelescopeMaxRange>
   <MFSF_TelescopeCooldownTicks>Telescope cooldown (ticks): {0}</MFSF_TelescopeCooldownTicks>
   <MFSF_TelescopeMinSight>Telescope minimum sight capacity: {0}</MFSF_TelescopeMinSight>

@@ -137,8 +137,8 @@ namespace MedievalStealth
         public int FacilityCandidatesPerCheck = 256;
         public int PawnCandidatesPerCheck = 256;
         // Telescope tool settings (defaults follow the MFSF telescope spec).
-        public int TelescopeAimTicks = 300;
-        public int TelescopeRadius = 5;
+        public int TelescopeAimTicks = 180;
+        public int TelescopeRadius = 7;
         public int TelescopeMaxRange = 0;
         public int TelescopeCooldownTicks = 0;
         public float TelescopeMinSight = 0.01f;
@@ -583,8 +583,8 @@ namespace MedievalStealth
             Scribe_Values.Look(ref FacilityChecksPerTick, "facilityChecksPerTick", 2);
             Scribe_Values.Look(ref FacilityCandidatesPerCheck, "facilityCandidatesPerCheck", 256);
             Scribe_Values.Look(ref PawnCandidatesPerCheck, "pawnCandidatesPerCheck", 256);
-            Scribe_Values.Look(ref TelescopeAimTicks, "telescopeAimTicks", 300);
-            Scribe_Values.Look(ref TelescopeRadius, "telescopeRadius", 5);
+            Scribe_Values.Look(ref TelescopeAimTicks, "telescopeAimTicks", 180);
+            Scribe_Values.Look(ref TelescopeRadius, "telescopeRadius", 7);
             Scribe_Values.Look(ref TelescopeMaxRange, "telescopeMaxRange", 0);
             Scribe_Values.Look(ref TelescopeCooldownTicks, "telescopeCooldownTicks", 0);
             Scribe_Values.Look(ref TelescopeMinSight, "telescopeMinSight", 0.01f);

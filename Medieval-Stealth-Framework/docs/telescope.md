@@ -7,7 +7,7 @@ standalone logic tests are **not** in-game runtime verification.
 ## 中文
 
 ### 功能概述
-望远镜（`MFSF_Telescope`）是放在 Pawn 物品栏中的工具，不是武器或服装：不占用武器/服装槽，没有近战/远程/武器属性、verb、tool 或 weaponClass，使用时不卸下原武器。Pawn 物品栏里有望远镜时会自动获得“望远观测 / Observe through telescope” Gizmo；单击后进入地图目标选择（可选择任意有效格，包括战争迷雾区域），确认后 Pawn 原地站立、面向目标并瞄准（默认 300 ticks，原版进度条），随后持续观测直到主动停止或中断。取消/停止/中断会立即撤销该望远镜的视野来源；无冷却、无次数/耐久/营养消耗，观测时长无限。切换目标会重新开始 300 ticks 瞄准。
+望远镜（`MFSF_Telescope`）是放在 Pawn 物品栏中的工具，不是武器或服装：不占用武器/服装槽，没有近战/远程/武器属性、verb、tool 或 weaponClass，使用时不卸下原武器。Pawn 物品栏里有望远镜时会自动获得“望远观测 / Observe through telescope” Gizmo；单击后进入地图目标选择（可选择任意有效格，包括战争迷雾区域），确认后 Pawn 原地站立、面向目标并瞄准（默认 180 ticks，原版进度条），随后持续观测直到主动停止或中断。取消/停止/中断会立即撤销该望远镜的视野来源；无冷却、无次数/耐久/营养消耗，观测时长无限。切换目标会重新开始 180 ticks 瞄准。
 
 ### 物品与配方
 - 物品 Def：`1.7/Defs/ThingDefs_Items/MFSF_Telescope.xml`，`techLevel Medieval`、`stackLimit 1`、`Mass 0.8`、`MaxHitPoints 100`、无品质、无装备/服装/武器字段。`thingClass` 仍为默认 `ThingWithComps`，通过 `CompProperties_MSFTelescope` 提供右键“拾取到物品栏”选项与玩家物品提示。
@@ -16,8 +16,8 @@ standalone logic tests are **not** in-game runtime verification.
 - 非 MO 环境下望远镜物品仍可由其他来源生成/调试获得，但 MO 配方不加载。
 
 ### 观测规则
-- 目标选择：`TelescopeTargetingSource` 只请求格子目标，不查询、不绘制迷雾中的 Pawn/建筑/物品；悬停时只按几何半径（默认 5 格）绘制轮廓和方向线，不泄露迷雾信息。选中正在观测的 Pawn 时，也会显示其观测区域轮廓与方向线。
-- 视线基准：半径 5 格区域内每一格是否可见，都以观测 Pawn 自身的有效视线起点做 LOS 判定，绝不以目标格中心作为虚拟起点。
+- 目标选择：`TelescopeTargetingSource` 只请求格子目标，不查询、不绘制迷雾中的 Pawn/建筑/物品；悬停时只按几何范围（默认观测直径 15 格，即半径 7 格）绘制轮廓和方向线，不泄露迷雾信息。选中正在观测的 Pawn 时，也会显示其观测区域轮廓与方向线。
+- 视线基准：直径 15 格（半径 7 格）观测区域内每一格是否可见，都以观测 Pawn 自身的有效视线起点做 LOS 判定，绝不以目标格中心作为虚拟起点。
 - 遮挡：普通墙、关闭的门、山体/岩石按 MFSF 普通不透明度阻挡；部分遮挡只点亮未被遮挡且 LOS 通过的格子。临时障碍出现时 Pawn 保持观测并自动撤销被遮挡格的视野，障碍消失后自动恢复，无需重新瞄准。临时遮挡不视为中断。
 - 高架：当观测者位于已启用且开启穿墙规则的 MFSF 瞭望塔上（`ExperimentalLookout` 与 `LookoutPenetrateWalls` 同时开启）时，继承最新版瞭望塔 LOS 特性，只受硬不透明度（天然岩石/厚岩顶等）阻挡，并排除硬不透明格。其余情况使用普通不透明度。
 - 视野来源：每个观测者通过 `MapSightRegistry.UpsertCells` 注册为显式来源（负 sourceId，与 Pawn/建筑正 sourceId 分离），不占用阴影投射 dirty FIFO 预算。停止/中断/失效/离开地图/丢物/失能/死亡时移除来源并撤销其全部格子；重叠来源取并集，单个停止不会撤销其他来源。
@@ -29,6 +29,7 @@ standalone logic tests are **not** in-game runtime verification.
 - 独立 `JobDriver_UseTelescope`（JobDef `MFSF_UseTelescope`）：原地站立、自动持续面向目标、瞄准与观测期间显示手持望远镜叠加层（见素材说明）、不可同时移动或攻击。
 - 可开始条件：物品栏有望远镜、未死亡、未击倒、非精神失常、视力与操作能力均大于 0% 且不低于设置阈值；征召/非征召均可，地面/瞭望塔均可。
 - 中断条件：主动取消/停止、移动或攻击导致 Job 被替换、击倒、失能、死亡、丢弃望远镜、视力/操作能力低于阈值、离开地图、Job 被替换；中断立即撤销视野来源。临时 LOS 遮挡不触发中断。
+- 瞭望与望远镜同时使用：正在瞭望塔执行 `MFSF_ManLookout` 瞭望工作且位于塔中心的守卫可以直接点击“用望远镜观测”。望远镜 Job 接管期间瞭望塔视为仍在工作（塔的视野设施与高架规则保持有效），不会释放守卫岗位；观测因停止、取消或被其他 Job 中断结束后，若守卫仍满足条件（未征召、塔仍启用、仍在塔中心、自动配置仍允许）且当前为空闲 Job，则在下一 Tick 自动重新接取瞭望 Job，否则按原规则释放岗位。若守卫在观测期间被征召或塔被禁用/摧毁，则按原有规则处理。
 - 存读档：依赖 RimWorld 原生的 Job/JobDriver 序列化保存当前 Job、目标格和 Toil 进度；读档后观测 Toil 的 tick 动作会以 O(1) 重新通知视野组件并重建手持叠加层，不会产生幽灵视野或重复注册。
 
 ### NPC 携带与自动使用
@@ -39,8 +40,8 @@ standalone logic tests are **not** in-game runtime verification.
 ### 设置（复用 MFSF 设置窗口）
 | 设置 | 默认 | 说明 |
 |---|---|---|
-| 瞄准时间 `TelescopeAimTicks` | 300 ticks | 1–6000 |
-| 观测半径 `TelescopeRadius` | 5 格 | 1–32 |
+| 瞄准时间 `TelescopeAimTicks` | 180 ticks | 1–6000 |
+| 观测直径（设置内部为半径 `TelescopeRadius`=7） | 15 格（3–65 格） | 半径 1–32 |
 | 最大观测距离 `TelescopeMaxRange` | 0（无限） | 0–512，0 表示无限 |
 | 冷却 `TelescopeCooldownTicks` | 0 | 0–60000，0 表示无冷却 |
 | 最低视力 `TelescopeMinSight` | 0.001（>0%） | 0.001–1 |
@@ -68,7 +69,7 @@ standalone logic tests are **not** in-game runtime verification.
 ## English
 
 ### Overview
-The Telescope (`MFSF_Telescope`) is an inventory tool, not a weapon or apparel: it occupies no weapon/apparel slot, has no melee/ranged/weapon stats, verbs, tools or weapon classes, and does not unequip the Pawn's weapon. When a Pawn carries a telescope, it automatically unlocks the "Observe through telescope" Gizmo. Clicking it enters map cell targeting (any valid cell, including fogged cells); on confirmation the Pawn stands still, faces the target and aims (default 300 ticks with a native progress bar), then observes indefinitely until stopped or interrupted. Cancelling/stopping/interrupting immediately withdraws that telescope's sight source. There is no cooldown, ammo, durability or nutrition cost, and observation lasts indefinitely. Switching targets restarts the 300-tick aim.
+The Telescope (`MFSF_Telescope`) is an inventory tool, not a weapon or apparel: it occupies no weapon/apparel slot, has no melee/ranged/weapon stats, verbs, tools or weapon classes, and does not unequip the Pawn's weapon. When a Pawn carries a telescope, it automatically unlocks the "Observe through telescope" Gizmo. Clicking it enters map cell targeting (any valid cell, including fogged cells); on confirmation the Pawn stands still, faces the target and aims (default 180 ticks with a native progress bar), then observes indefinitely until stopped or interrupted. Cancelling/stopping/interrupting immediately withdraws that telescope's sight source. There is no cooldown, ammo, durability or nutrition cost, and observation lasts indefinitely. Switching targets restarts the 180-tick aim.
 
 ### Item and recipe
 - Item Def: `1.7/Defs/ThingDefs_Items/MFSF_Telescope.xml`, `techLevel Medieval`, `stackLimit 1`, `Mass 0.8`, `MaxHitPoints 100`, no quality, no equipment/apparel/weapon fields. `thingClass` remains the default `ThingWithComps`; `CompProperties_MSFTelescope` adds the "pick up into inventory" float menu option and player tool hint.
@@ -77,8 +78,8 @@ The Telescope (`MFSF_Telescope`) is an inventory tool, not a weapon or apparel: 
 - Outside MO the item can still be spawned by other sources, but the MO recipe does not load.
 
 ### Observation rules
-- Targeting: `TelescopeTargetingSource` requests cell targets only and never queries or draws Pawns/buildings/items in fog. Hovering draws only the geometric radius outline (default 5) and a direction line, leaking no fogged information. Selecting an observing Pawn also draws its observed region outline and direction line.
-- LOS origin: every cell in the radius-5 region is tested for LOS from the observing Pawn's own effective sight origin, never from a virtual origin at the target cell centre.
+- Targeting: `TelescopeTargetingSource` requests cell targets only and never queries or draws Pawns/buildings/items in fog. Hovering draws only the geometric area outline (default observation diameter 15, i.e. radius 7) and a direction line, leaking no fogged information. Selecting an observing Pawn also draws its observed region outline and direction line.
+- LOS origin: every cell in the diameter-15 (radius-7) region is tested for LOS from the observing Pawn's own effective sight origin, never from a virtual origin at the target cell centre.
 - Occlusion: ordinary walls, closed doors and rock block per MFSF ordinary opacity; partial occlusion reveals only unoccluded cells with clear LOS. When a temporary obstacle appears the Pawn keeps observing and occluded cells are withdrawn automatically; when it disappears vision is restored without re-aiming. Temporary occlusion is not an interruption.
 - Elevated posts: when the observer stands on an enabled MFSF lookout with wall-penetrating rules enabled (`ExperimentalLookout` and `LookoutPenetrateWalls`), the lookout's LOS rule is inherited: only hard opacity (natural rock/thick roof, etc.) blocks, and hard-opaque cells are excluded. Otherwise ordinary opacity is used.
 - Sight source: each observer registers as an explicit source via `MapSightRegistry.UpsertCells` (negative sourceId, separate from positive Pawn/building IDs) and never enters the shadowcasting dirty FIFO budget. Stop/interruption/invalidity/map exit/item loss/incapacity/death removes the source and all its cells. Overlapping sources union; stopping one never withdraws another.
@@ -90,6 +91,7 @@ The Telescope (`MFSF_Telescope`) is an inventory tool, not a weapon or apparel: 
 - Standalone `JobDriver_UseTelescope` (JobDef `MFSF_UseTelescope`): stands still, continuously faces the target, shows the handheld overlay while aiming/observing (see asset note), and cannot move or attack simultaneously.
 - Start conditions: telescope in inventory, not dead, not downed, not in a mental state, sight and manipulation > 0% and at or above configured thresholds; drafted or undrafted; ground or lookout tower.
 - Interruptions: manual cancel/stop, job replacement by move/attack, downing, incapacitation, death, dropping the telescope, sight/manipulation below threshold, leaving the map, or job replacement. Interruption immediately withdraws the sight source. Temporary LOS occlusion does not interrupt.
+- Lookout and telescope at the same time: a guard currently working the `MFSF_ManLookout` watch job at the centre of a lookout tower can click "Observe through telescope" directly. While the telescope job owns the Pawn, the lookout tower stays operational (its sight facility and elevated rule remain active) and the guard post is not released. When observation ends (stop, cancel or interruption by another job), the guard automatically retakes the lookout watch job on the next tick if still eligible (not drafted, tower enabled, still at the tower centre, auto-staffing still allows it) and currently idle; otherwise the post is released per the existing rules. If the guard is drafted or the tower is disabled/destroyed during observation, existing rules apply.
 - Save/load: relies on native RimWorld Job/JobDriver serialization for the current job, target cell and toil progress. After loading, the observe toil's tick action re-notifies the sight component and rebuilds the overlay in O(1), with no ghost vision or duplicate registration.
 
 ### NPC carrying and automatic use
@@ -100,8 +102,8 @@ The Telescope (`MFSF_Telescope`) is an inventory tool, not a weapon or apparel: 
 ### Settings (reuse the existing MFSF settings window)
 | Setting | Default | Range / note |
 |---|---|---|
-| Aim ticks `TelescopeAimTicks` | 300 ticks | 1–6000 |
-| Observation radius `TelescopeRadius` | 5 cells | 1–32 |
+| Aim ticks `TelescopeAimTicks` | 180 ticks | 1–6000 |
+| Observation diameter (stored as radius `TelescopeRadius`=7) | 15 cells (3–65) | radius 1–32 |
 | Max range `TelescopeMaxRange` | 0 (unlimited) | 0–512, 0 = unlimited |
 | Cooldown `TelescopeCooldownTicks` | 0 | 0–60000, 0 = none |
 | Min sight `TelescopeMinSight` | 0.001 (>0%) | 0.001–1 |

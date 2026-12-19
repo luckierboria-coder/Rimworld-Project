@@ -412,8 +412,15 @@ namespace MedievalStealth
             AddGroup("MFSF_GroupTelescope");
             AddIntegerSlider("MFSF_TelescopeAimTicks", () => s.TelescopeAimTicks,
                 v => s.TelescopeAimTicks = v, 1, 6000);
-            AddIntegerSlider("MFSF_TelescopeRadius", () => s.TelescopeRadius,
-                v => s.TelescopeRadius = v, TelescopePolicy.MinRadius, TelescopePolicy.MaxRadius);
+            // The setting stores the radius; the UI shows the observation diameter
+            // (diameter = 2 * radius + 1, so radius 7 = diameter 15 cells).
+            AddSliderRow("MFSF_TelescopeRadius".Translate(s.TelescopeRadius * 2 + 1),
+                () => Mathf.Clamp(s.TelescopeRadius, TelescopePolicy.MinRadius, TelescopePolicy.MaxRadius),
+                v =>
+                {
+                    int rounded = Mathf.Clamp(Mathf.RoundToInt(v), TelescopePolicy.MinRadius, TelescopePolicy.MaxRadius);
+                    if (rounded != s.TelescopeRadius) s.TelescopeRadius = rounded;
+                }, TelescopePolicy.MinRadius, TelescopePolicy.MaxRadius, true);
             AddIntegerSlider("MFSF_TelescopeMaxRange", () => s.TelescopeMaxRange,
                 v => s.TelescopeMaxRange = v, 0, 512);
             AddIntegerSlider("MFSF_TelescopeCooldownTicks", () => s.TelescopeCooldownTicks,

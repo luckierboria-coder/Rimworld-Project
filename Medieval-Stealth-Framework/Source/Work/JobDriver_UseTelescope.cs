@@ -33,6 +33,11 @@ namespace MedievalStealth
             {
                 TelescopeHandheldRenderer.Destroy(ref telescopeMote);
                 if (map != null) MSFSightMapComponent.Get(map)?.WithdrawTelescope(pawn);
+                // If the Pawn was working a lookout post, tell the lookout
+                // component so it can resume the watch on its next tick.
+                if (map != null && pawn != null && pawn.Spawned && pawn.Map == map &&
+                    pawn.Position.GetEdifice(map) is Building_MSFLookout tower)
+                    tower.TryGetComp<CompMSFLookout>()?.NotifyTelescopeFinished(pawn);
             });
 
             var aim = ToilMaker.MakeToil("MFSF_TelescopeAim");

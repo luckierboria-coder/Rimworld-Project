@@ -269,7 +269,7 @@
   <MFSF_WarnCrowConsumption>乌鸦塔每日营养消耗为0，储存营养不会正常消耗。</MFSF_WarnCrowConsumption>
   <MFSF_GroupTelescope>望远镜</MFSF_GroupTelescope>
   <MFSF_TelescopeObserve>用望远镜观测</MFSF_TelescopeObserve>
-  <MFSF_TelescopeObserveDesc>选择地图上的任意有效格。瞄准结束后，该角色持续观测目标格，并点亮目标格周围观测半径内、从角色自身视线起点可见的格子，通过现有 MFSF 视野体系共享。墙壁、山体和关闭的门仍会阻挡，天气、光照与昼夜规则保持不变。</MFSF_TelescopeObserveDesc>
+  <MFSF_TelescopeObserveDesc>选择地图上的任意有效格。180 tick 瞄准结束后，该角色持续观测目标格，并点亮目标格周围直径 15 格观测区域内、从角色自身视线起点可见的格子，通过现有 MFSF 视野体系共享。墙壁、山体和关闭的门仍会阻挡，天气、光照与昼夜规则保持不变。正在瞭望塔执行瞭望工作的角色可以同时使用望远镜，不会放弃瞭望岗位，观测结束后自动恢复瞭望。</MFSF_TelescopeObserveDesc>
   <MFSF_TelescopeStop>停止观测</MFSF_TelescopeStop>
   <MFSF_TelescopeStopDesc>停止使用望远镜，并立即撤销其提供的视野。</MFSF_TelescopeStopDesc>
   <MFSF_TelescopeCooldown>望远镜冷却中。</MFSF_TelescopeCooldown>
@@ -278,7 +278,7 @@
   <MFSF_TelescopePickUpFailed>无法拾取望远镜。</MFSF_TelescopePickUpFailed>
   <MFSF_TelescopeToolHint>工具：装入角色物品栏后可通过“用望远镜观测”按钮使用。</MFSF_TelescopeToolHint>
   <MFSF_TelescopeAimTicks>望远镜瞄准时间（tick）：{0}</MFSF_TelescopeAimTicks>
-  <MFSF_TelescopeRadius>望远镜观测半径：{0}</MFSF_TelescopeRadius>
+  <MFSF_TelescopeRadius>望远镜观测直径（格）：{0}</MFSF_TelescopeRadius>
   <MFSF_TelescopeMaxRange>望远镜最大观测距离（0 = 无限）：{0}</MFSF_TelescopeMaxRange>
   <MFSF_TelescopeCooldownTicks>望远镜冷却时间（tick）：{0}</MFSF_TelescopeCooldownTicks>
   <MFSF_TelescopeMinSight>望远镜最低视力要求：{0}</MFSF_TelescopeMinSight>

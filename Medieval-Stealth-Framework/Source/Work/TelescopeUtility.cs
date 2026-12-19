@@ -74,9 +74,18 @@ namespace MedievalStealth
                 !IsValidTarget(pawn, target, config)) return false;
             var component = MSFSightMapComponent.Get(pawn.Map);
             if (component != null && component.TelescopeOnCooldown(pawn, out _)) return false;
+            // A guard currently working a lookout post may observe through a
+            // telescope without giving up the post; the lookout component
+            // keeps the post and resumes the watch when observation ends.
+            CompMSFLookout lookout = null;
+            if (pawn.CurJob != null && pawn.CurJob.def == MSFDefOf.MFSF_ManLookout)
+                lookout = pawn.CurJob.targetA.Thing?.TryGetComp<CompMSFLookout>();
+            bool lookoutTelescope = lookout != null && lookout.NotifyTelescopeStarted(pawn);
             Job job = JobMaker.MakeJob(MSFDefOf.MFSF_UseTelescope, target);
             job.playerForced = true;
-            return pawn.jobs != null && pawn.jobs.TryTakeOrderedJob(job, JobTag.Misc);
+            bool started = pawn.jobs != null && pawn.jobs.TryTakeOrderedJob(job, JobTag.Misc);
+            if (!started && lookoutTelescope) lookout.NotifyTelescopeStartFailed(pawn);
+            return started;
         }
 
         internal static void TryStopObserving(Pawn pawn)

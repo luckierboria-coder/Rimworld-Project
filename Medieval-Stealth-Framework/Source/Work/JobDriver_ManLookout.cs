@@ -36,7 +36,13 @@ namespace MedievalStealth
             yield return watch.FailOn(() => Lookout?.AssignedTo(pawn) != true);
             var finish = ToilMaker.MakeToil("MFSF_ReleaseLookout");
             finish.defaultCompleteMode = ToilCompleteMode.Instant;
-            finish.initAction = () => Lookout?.Release(pawn);
+            finish.initAction = () =>
+            {
+                // Never release the post when the driver is being torn down
+                // because a telescope job took over the Pawn.
+                if (Lookout != null && pawn.CurJob?.def != MSFDefOf.MFSF_UseTelescope)
+                    Lookout.Release(pawn);
+            };
             yield return finish;
         }
     }
