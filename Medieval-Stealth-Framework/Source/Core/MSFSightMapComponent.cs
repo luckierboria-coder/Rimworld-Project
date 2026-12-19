@@ -568,7 +568,6 @@ namespace MedievalStealth
                 state.LastSample = now;
                 int maxAge = Mathf.Clamp(config.ContactMaxGapTicks, 1, 3600);
                 int maxContacts = Mathf.Clamp(config.MaxContactsPerObserver, 1, 1024);
-                int maxExposureTicks = MaxDetectionExposureTicks(config);
                 state.Book.Prune(now, Mathf.Clamp(config.KnowledgeMemoryTicks, 0, 60000), maxAge);
                 var origin = source.Position;
                 int examined = pawnIndex.QueryRotating(origin.x, origin.z, state.Radius,
@@ -591,6 +590,7 @@ namespace MedievalStealth
                         rate = DetectionRate(target, origin, config, now, geometry, state.Efficiency);
                     }
                     bool wasConfirmed = state.Book.HasRecentConfirmation(target.thingIDNumber, now, maxAge);
+                    int maxExposureTicks = MaxDetectionExposureTicks(config, target.Position);
                     state.Book.Sample(target.thingIDNumber, Index(origin), Index(target.Position), now,
                         float.IsFinite(rate) ? Mathf.Max(0f, rate) : 0f,
                         float.IsFinite(config.DetectionDecayPerSecond) ? Mathf.Max(0f, config.DetectionDecayPerSecond) : 0f,
@@ -1157,15 +1157,14 @@ namespace MedievalStealth
         }
 
         // Guarantee a maximum detection latency while continuously visible.
-        // Subtract one sampling interval because the first positive sample only
-        // starts the exposure timer; the total from entering view stays bounded.
-        private static int MaxDetectionExposureTicks(MedievalStealthSettings config)
+        // Normal light uses MaxDetectionSeconds; darkness scales the window by
+        // the light factor, so darker targets take longer up to the cap.
+        private int MaxDetectionExposureTicks(MedievalStealthSettings config, IntVec3 targetCell)
         {
-            float seconds = float.IsFinite(config.MaxDetectionSeconds)
-                ? Mathf.Clamp(config.MaxDetectionSeconds, 0.5f, 30f) : 3f;
-            int maxTicks = Mathf.Max(1, Mathf.RoundToInt(seconds * 60f));
-            int interval = Mathf.Clamp(config.UpdateIntervalTicks, 1, 600);
-            return Mathf.Max(1, maxTicks - interval);
+            float glow = map.glowGrid.GroundGlowAt(targetCell);
+            float light = DetectionLatencyPolicy.LightFactor(glow, config.DarknessVisibilityFloor);
+            return DetectionLatencyPolicy.MaxExposureTicks(config.MaxDetectionSeconds, light,
+                config.UpdateIntervalTicks);
         }
 
         private float DetectionRate(Pawn target, IntVec3 origin, MedievalStealthSettings config,
@@ -1214,7 +1213,6 @@ namespace MedievalStealth
             state.LastSample = now;
             int memory = Mathf.Clamp(config.KnowledgeMemoryTicks, 0, 60000);
             int maxAge = Mathf.Clamp(config.ContactMaxGapTicks, 1, 3600);
-            int maxExposureTicks = MaxDetectionExposureTicks(config);
             state.Book.Prune(now, memory, maxAge);
 
             var origin = observer.Position;
@@ -1250,6 +1248,7 @@ namespace MedievalStealth
                         distance <= Mathf.Clamp(config.CloseSightRadius, 0, radius) && sight > 0.01f;
                     rate = DetectionRate(target, origin, config, now, geometry, sight);
                 }
+                int maxExposureTicks = MaxDetectionExposureTicks(config, target.Position);
                 state.Book.Sample(target.thingIDNumber, originIndex, cell, now,
                     float.IsFinite(rate) ? Mathf.Max(0f, rate) : 0f,
                     float.IsFinite(config.DetectionDecayPerSecond) ? Mathf.Max(0f, config.DetectionDecayPerSecond) : 0f,

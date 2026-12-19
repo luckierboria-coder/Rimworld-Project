@@ -202,7 +202,7 @@
   <MFSF_GroupPatrol>Patrol</MFSF_GroupPatrol>
   <MFSF_GroupPerformance>Rendering and performance budgets</MFSF_GroupPerformance>
   <MFSF_BaseDetectionRate>Base detection rate: {0}</MFSF_BaseDetectionRate>
-  <MFSF_MaxDetectionSeconds>Maximum detection time: {0} s (always confirmed while continuously visible)</MFSF_MaxDetectionSeconds>
+  <MFSF_MaxDetectionSeconds>Maximum detection time: {0} s (confirmed while visible in normal light; extended by darkness)</MFSF_MaxDetectionSeconds>
   <MFSF_DetectionDecay>Detection decay per second: {0}</MFSF_DetectionDecay>
   <MFSF_ViewHalfAngle>View half-angle: {0}°</MFSF_ViewHalfAngle>
   <MFSF_UpdateInterval>Contact sampling interval (ticks): {0}</MFSF_UpdateInterval>

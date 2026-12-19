@@ -589,7 +589,9 @@ internal static class PatrolSourceIntegrityTests
         Require(settings.Contains("public float MaxDetectionSeconds = 3f;") &&
             settings.Contains(@"Scribe_Values.Look(ref MaxDetectionSeconds, ""maxDetectionSeconds"", 3f);") &&
             settingsView.Contains("MFSF_MaxDetectionSeconds") &&
-            sightComponent.Contains("MaxDetectionExposureTicks(config)") &&
+            sightComponent.Contains("MaxDetectionExposureTicks(config, target.Position)") &&
+            sightComponent.Contains("DetectionLatencyPolicy.LightFactor") &&
+            sightComponent.Contains("DetectionLatencyPolicy.MaxExposureTicks") &&
             sightComponent.Contains("maxExposureTicks") &&
             contactBook.Contains("int maxExposureTicks = 0") &&
             contactBook.Contains("PositiveTicks") &&

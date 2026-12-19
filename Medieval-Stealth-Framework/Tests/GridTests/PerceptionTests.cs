@@ -71,6 +71,15 @@ internal static class PerceptionTests
             capped.Sample(42, 1, 2, t, 0.001f, 0.12f, 180, 10, 150);
         Require(capped.HasRecentConfirmation(42, 460, 180),
             "Restarted continuous exposure still confirms within the max window");
+        Require(DetectionLatencyPolicy.MaxExposureTicks(3f, 1f, 30) == 150,
+            "Daylight 3 s window must leave one sampling interval of margin");
+        Require(DetectionLatencyPolicy.MaxExposureTicks(3f, 0.25f, 30) == 690,
+            "Pitch darkness must scale the max window by the light factor");
+        Require(DetectionLatencyPolicy.MaxExposureTicks(3f, 0.5f, 30) == 330,
+            "Partial darkness must scale the max window proportionally");
+        Require(DetectionLatencyPolicy.MaxExposureTicks(float.NaN, 0f, 0) >= 1 &&
+            DetectionLatencyPolicy.MaxExposureTicks(0.5f, 1f, 600) >= 1,
+            "Latency bounds must stay safe for invalid or extreme inputs");
 
         var rng=new Random(20261212);
         var index=new LocalPawnIndex<object>(101,73,12);

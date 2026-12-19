@@ -202,7 +202,7 @@
   <MFSF_GroupPatrol>巡逻</MFSF_GroupPatrol>
   <MFSF_GroupPerformance>渲染及性能预算</MFSF_GroupPerformance>
   <MFSF_BaseDetectionRate>基础发现速率：{0}</MFSF_BaseDetectionRate>
-  <MFSF_MaxDetectionSeconds>最长发现时间：{0} 秒（连续可见必确认）</MFSF_MaxDetectionSeconds>
+  <MFSF_MaxDetectionSeconds>最长发现时间：{0} 秒（正常光照连续可见必确认，黑暗按亮度延长）</MFSF_MaxDetectionSeconds>
   <MFSF_DetectionDecay>每秒发现进度衰减：{0}</MFSF_DetectionDecay>
   <MFSF_ViewHalfAngle>视野半角：{0}°</MFSF_ViewHalfAngle>
   <MFSF_UpdateInterval>接触采样间隔（tick）：{0}</MFSF_UpdateInterval>
