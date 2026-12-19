@@ -71,13 +71,10 @@ namespace MedievalStealth
         private static class DrawTrackerPatch
         {
             [HarmonyPostfix]
-            private static void Postfix(Pawn_DrawTracker __instance, ref Vector3 __result)
+            private static void Postfix(Pawn ___pawn, ref Vector3 __result)
             {
-                if (drawingDepth <= 0)
-                    return;
-                var pawn = Traverse.Create(__instance).Field("pawn").GetValue<Pawn>();
-                if (pawn != null)
-                    __result += OffsetFor(pawn);
+                if (drawingDepth > 0 && ___pawn != null)
+                    __result += OffsetFor(___pawn);
             }
         }
     }
