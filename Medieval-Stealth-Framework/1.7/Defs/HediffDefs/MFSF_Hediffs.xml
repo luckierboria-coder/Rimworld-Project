@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <!-- Purely informational hediff shown in the Health tab while a player
+       colonist is sneaking. It has no stages, no stat offsets and no comps;
+       MSFGameComponent adds it on sneak enter and removes it on sneak exit or
+       whenever the sneak state becomes invalid (undrafted, downed, dead,
+       mental break, settings disabled, save removal). -->
+  <HediffDef>
+    <defName>MFSF_Sneaking</defName>
+    <label>sneaking</label>
+    <description>This colonist is moving in stealth mode: reduced movement speed and lower visual exposure.</description>
+    <hediffClass>Hediff</hediffClass>
+    <defaultLabelColor>(0.55, 0.78, 1.0)</defaultLabelColor>
+    <isBad>false</isBad>
+    <makesAlert>false</makesAlert>
+    <everCurableByItem>false</everCurableByItem>
+    <tendable>false</tendable>
+    <priceImpact>false</priceImpact>
+    <recordDownedTale>false</recordDownedTale>
+    <duplicationAllowed>false</duplicationAllowed>
+    <initialSeverity>1</initialSeverity>
+    <maxSeverity>1</maxSeverity>
+  </HediffDef>
+</Defs>

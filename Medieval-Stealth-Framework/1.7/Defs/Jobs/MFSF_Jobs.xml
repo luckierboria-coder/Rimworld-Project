@@ -24,4 +24,10 @@
     <reportString>refilling a watchcrow tower.</reportString>
     <casualInterruptible>true</casualInterruptible>
   </JobDef>
+  <JobDef>
+    <defName>MFSF_UseTelescope</defName>
+    <driverClass>MedievalStealth.JobDriver_UseTelescope</driverClass>
+    <reportString>Observing through a telescope.</reportString>
+    <casualInterruptible>false</casualInterruptible>
+  </JobDef>
 </Defs>

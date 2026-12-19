@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <MFSF_Telescope.label>telescope</MFSF_Telescope.label>
+  <MFSF_Telescope.description>A handheld spyglass for observing distant terrain from an inventory. It is a tool, not a weapon: it occupies no weapon or apparel slot, and using it never changes weapon range, accuracy or line of sight.</MFSF_Telescope.description>
+  <MFSF_Mote_Telescope.label>telescope overlay</MFSF_Mote_Telescope.label>
+</LanguageData>

@@ -19,7 +19,7 @@
 | A06 | 袭击发现通知及原版信件回退 | 未测试 | — |
 | A07 | 无实体巡逻点、路线、工作/征召、存读档 | 未测试 | — |
 | A08 | 3×3瞭望塔中心驻守、轮班、原版LOS | 未测试 | — |
-| A09 | 乌鸦塔MO食物、营养、补给与读档 | 未测试 | — |
+| A09 | 乌鸦塔MO食物、营养、补给与读档；逐塔原版“存储”页签食物筛选（ThingFilter 分类树/搜索/允许禁止/复制粘贴） | 未测试 | — |
 | A10 | 设施穿透规则、报警、岩石/厚岩顶 | 未测试 | — |
 | A11 | 同档A/B性能、TPS、P95/P99、最大值、GC | 未测试 | — |
 | A12 | 备份档加入、清理卸载、重载及重新加入 | 未测试 | — |
@@ -66,7 +66,7 @@ See [ALPHA-TEST.md](../ALPHA-TEST.md) for details. Record each ID independently;
 | A06 | Discovery-gated raid notice and native fallback | Not tested | — |
 | A07 | Nonphysical patrol markers, routes, work/draft, save/load | Not tested | — |
 | A08 | 3×3 lookout center staffing, shifts, native LOS | Not tested | — |
-| A09 | Watchcrow MO foods, nutrition, refill and reload | Not tested | — |
+| A09 | Watchcrow MO foods, nutrition, refill and reload; per-tower vanilla Storage tab food filter (ThingFilter tree/search/allow-forbid/copy-paste) | Not tested | — |
 | A10 | Facility penetration, alarms, natural rock/thick roofs | Not tested | — |
 | A11 | Same-save A/B, TPS, P95/P99, max, GC | Not tested | — |
 | A12 | Backed-up save addition, cleanup/removal, reload and re-add | Not tested | — |

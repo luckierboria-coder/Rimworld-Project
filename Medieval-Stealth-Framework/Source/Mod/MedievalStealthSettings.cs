@@ -9,6 +9,7 @@ namespace MedievalStealth
         public float SneakSpeedFactor = 0.65f;
         public float ViewRange = 24f;
         public float BaseDetectionRate = 0.22f;
+        public float MaxDetectionSeconds = 3f;
         public float DetectionDecayPerSecond = 0.12f;
         public float DarknessVisibilityFloor = 0.25f;
         public float SneakVisibilityFactor = 0.30f;
@@ -39,7 +40,6 @@ namespace MedievalStealth
         public int SightCleanupPerTick = 4;
         public int ViewHalfAngle = 100;
         public int CloseSightRadius = 2;
-        public bool ForceCloseDetection = true;
         public bool WorkPatrolEnabled = true;
         public int PatrolDwellTicks = 120;
         public int ContactMaxGapTicks = 180;
@@ -136,6 +136,20 @@ namespace MedievalStealth
         public int FacilityChecksPerTick = 2;
         public int FacilityCandidatesPerCheck = 256;
         public int PawnCandidatesPerCheck = 256;
+        // Telescope tool settings (defaults follow the MFSF telescope spec).
+        public int TelescopeAimTicks = 180;
+        public int TelescopeRadius = 7;
+        public int TelescopeMaxRange = 0;
+        public int TelescopeCooldownTicks = 0;
+        public float TelescopeMinSight = 0.01f;
+        public float TelescopeMinManipulation = 0.01f;
+        public bool TelescopeNpcAutoUse = true;
+        public bool TelescopeShareWithAllies = true;
+        public bool TelescopeHandheldRender = true;
+        public float TelescopeNpcCarryChance = 0.35f;
+        public int TelescopeNpcObserveTicks = 900;
+        public int TelescopeNpcCooldownTicks = 1200;
+        public int TelescopeChecksPerTick = 4;
 
         // Keep the ModSettings instance alive: Scribe and existing consumers
         // reference it. Defaults have one authoritative source: field initializers.
@@ -147,6 +161,7 @@ namespace MedievalStealth
             SneakSpeedFactor = defaults.SneakSpeedFactor;
             ViewRange = defaults.ViewRange;
             BaseDetectionRate = defaults.BaseDetectionRate;
+            MaxDetectionSeconds = defaults.MaxDetectionSeconds;
             DetectionDecayPerSecond = defaults.DetectionDecayPerSecond;
             DarknessVisibilityFloor = defaults.DarknessVisibilityFloor;
             SneakVisibilityFactor = defaults.SneakVisibilityFactor;
@@ -175,7 +190,6 @@ namespace MedievalStealth
             SightCleanupPerTick = defaults.SightCleanupPerTick;
             ViewHalfAngle = defaults.ViewHalfAngle;
             CloseSightRadius = defaults.CloseSightRadius;
-            ForceCloseDetection = defaults.ForceCloseDetection;
             WorkPatrolEnabled = defaults.WorkPatrolEnabled;
             PatrolDwellTicks = defaults.PatrolDwellTicks;
             ContactMaxGapTicks = defaults.ContactMaxGapTicks;
@@ -270,6 +284,19 @@ namespace MedievalStealth
             FacilityChecksPerTick = defaults.FacilityChecksPerTick;
             FacilityCandidatesPerCheck = defaults.FacilityCandidatesPerCheck;
             PawnCandidatesPerCheck = defaults.PawnCandidatesPerCheck;
+            TelescopeAimTicks = defaults.TelescopeAimTicks;
+            TelescopeRadius = defaults.TelescopeRadius;
+            TelescopeMaxRange = defaults.TelescopeMaxRange;
+            TelescopeCooldownTicks = defaults.TelescopeCooldownTicks;
+            TelescopeMinSight = defaults.TelescopeMinSight;
+            TelescopeMinManipulation = defaults.TelescopeMinManipulation;
+            TelescopeNpcAutoUse = defaults.TelescopeNpcAutoUse;
+            TelescopeShareWithAllies = defaults.TelescopeShareWithAllies;
+            TelescopeHandheldRender = defaults.TelescopeHandheldRender;
+            TelescopeNpcCarryChance = defaults.TelescopeNpcCarryChance;
+            TelescopeNpcObserveTicks = defaults.TelescopeNpcObserveTicks;
+            TelescopeNpcCooldownTicks = defaults.TelescopeNpcCooldownTicks;
+            TelescopeChecksPerTick = defaults.TelescopeChecksPerTick;
             Normalize();
         }
 
@@ -278,6 +305,7 @@ namespace MedievalStealth
             SneakSpeedFactor = SettingsValuePolicy.Clamp(SneakSpeedFactor, 0.05f, 1f, 0.65f);
             ViewRange = SettingsValuePolicy.Clamp(ViewRange, 1f, 128f, 24f);
             BaseDetectionRate = SettingsValuePolicy.Clamp(BaseDetectionRate, 0f, 10f, 0.22f);
+            MaxDetectionSeconds = SettingsValuePolicy.Clamp(MaxDetectionSeconds, 0.5f, 30f, 3f);
             DetectionDecayPerSecond = SettingsValuePolicy.Clamp(DetectionDecayPerSecond, 0f, 10f, 0.12f);
             DarknessVisibilityFloor = SettingsValuePolicy.Clamp(DarknessVisibilityFloor, 0f, 1f, 0.25f);
             SneakVisibilityFactor = SettingsValuePolicy.Clamp(SneakVisibilityFactor, 0f, 1f, 0.30f);
@@ -359,6 +387,16 @@ namespace MedievalStealth
             FacilityChecksPerTick = System.Math.Clamp(FacilityChecksPerTick, 1, 32);
             FacilityCandidatesPerCheck = System.Math.Clamp(FacilityCandidatesPerCheck, 1, 1024);
             PawnCandidatesPerCheck = System.Math.Clamp(PawnCandidatesPerCheck, 1, 1024);
+            TelescopeAimTicks = System.Math.Clamp(TelescopeAimTicks, 1, 6000);
+            TelescopeRadius = System.Math.Clamp(TelescopeRadius, TelescopePolicy.MinRadius, TelescopePolicy.MaxRadius);
+            TelescopeMaxRange = System.Math.Clamp(TelescopeMaxRange, 0, 512);
+            TelescopeCooldownTicks = System.Math.Clamp(TelescopeCooldownTicks, 0, 60000);
+            TelescopeMinSight = SettingsValuePolicy.Clamp(TelescopeMinSight, 0.001f, 1f, 0.01f);
+            TelescopeMinManipulation = SettingsValuePolicy.Clamp(TelescopeMinManipulation, 0.001f, 1f, 0.01f);
+            TelescopeNpcCarryChance = SettingsValuePolicy.Clamp(TelescopeNpcCarryChance, 0f, 1f, 0.35f);
+            TelescopeNpcObserveTicks = System.Math.Clamp(TelescopeNpcObserveTicks, 120, 6000);
+            TelescopeNpcCooldownTicks = System.Math.Clamp(TelescopeNpcCooldownTicks, 0, 60000);
+            TelescopeChecksPerTick = System.Math.Clamp(TelescopeChecksPerTick, 1, 32);
             BodySizeVisibilityMax = System.Math.Max(BodySizeVisibilityMin, BodySizeVisibilityMax);
             WatchcrowRefillThreshold = System.Math.Min(WatchcrowCapacity, WatchcrowRefillThreshold);
             NoiseBowOverrides ??= "";
@@ -374,6 +412,7 @@ namespace MedievalStealth
             Enabled == other.Enabled &&
             ViewRange == other.ViewRange &&
             BaseDetectionRate == other.BaseDetectionRate &&
+            MaxDetectionSeconds == other.MaxDetectionSeconds &&
             DetectionDecayPerSecond == other.DetectionDecayPerSecond &&
             DarknessVisibilityFloor == other.DarknessVisibilityFloor &&
             NormalMovingVisibility == other.NormalMovingVisibility &&
@@ -389,7 +428,6 @@ namespace MedievalStealth
             PreserveVanillaExploration == other.PreserveVanillaExploration &&
             ViewHalfAngle == other.ViewHalfAngle &&
             CloseSightRadius == other.CloseSightRadius &&
-            ForceCloseDetection == other.ForceCloseDetection &&
             ContactMaxGapTicks == other.ContactMaxGapTicks &&
             ExperimentalCombatTargeting == other.ExperimentalCombatTargeting &&
             ExperimentalExistingAttackGuard == other.ExperimentalExistingAttackGuard &&
@@ -423,6 +461,7 @@ namespace MedievalStealth
             Scribe_Values.Look(ref SneakSpeedFactor, "sneakSpeedFactor", 0.65f);
             Scribe_Values.Look(ref ViewRange, "viewRange", 24f);
             Scribe_Values.Look(ref BaseDetectionRate, "baseDetectionRate", 0.22f);
+            Scribe_Values.Look(ref MaxDetectionSeconds, "maxDetectionSeconds", 3f);
             Scribe_Values.Look(ref DetectionDecayPerSecond, "detectionDecayPerSecond", 0.12f);
             Scribe_Values.Look(ref DarknessVisibilityFloor, "darknessVisibilityFloor", 0.25f);
             Scribe_Values.Look(ref SneakVisibilityFactor, "sneakVisibilityFactor", 0.30f);
@@ -451,7 +490,6 @@ namespace MedievalStealth
             Scribe_Values.Look(ref SightCleanupPerTick, "sightCleanupPerTick", 4);
             Scribe_Values.Look(ref ViewHalfAngle, "viewHalfAngle", 100);
             Scribe_Values.Look(ref CloseSightRadius, "closeSightRadius", 2);
-            Scribe_Values.Look(ref ForceCloseDetection, "forceCloseDetection", true);
             Scribe_Values.Look(ref WorkPatrolEnabled, "workPatrolEnabled", true);
             Scribe_Values.Look(ref PatrolDwellTicks, "patrolDwellTicks", 120);
             Scribe_Values.Look(ref ContactMaxGapTicks, "contactMaxGapTicks", 180);
@@ -546,6 +584,19 @@ namespace MedievalStealth
             Scribe_Values.Look(ref FacilityChecksPerTick, "facilityChecksPerTick", 2);
             Scribe_Values.Look(ref FacilityCandidatesPerCheck, "facilityCandidatesPerCheck", 256);
             Scribe_Values.Look(ref PawnCandidatesPerCheck, "pawnCandidatesPerCheck", 256);
+            Scribe_Values.Look(ref TelescopeAimTicks, "telescopeAimTicks", 180);
+            Scribe_Values.Look(ref TelescopeRadius, "telescopeRadius", 7);
+            Scribe_Values.Look(ref TelescopeMaxRange, "telescopeMaxRange", 0);
+            Scribe_Values.Look(ref TelescopeCooldownTicks, "telescopeCooldownTicks", 0);
+            Scribe_Values.Look(ref TelescopeMinSight, "telescopeMinSight", 0.01f);
+            Scribe_Values.Look(ref TelescopeMinManipulation, "telescopeMinManipulation", 0.01f);
+            Scribe_Values.Look(ref TelescopeNpcAutoUse, "telescopeNpcAutoUse", true);
+            Scribe_Values.Look(ref TelescopeShareWithAllies, "telescopeShareWithAllies", true);
+            Scribe_Values.Look(ref TelescopeHandheldRender, "telescopeHandheldRender", true);
+            Scribe_Values.Look(ref TelescopeNpcCarryChance, "telescopeNpcCarryChance", 0.35f);
+            Scribe_Values.Look(ref TelescopeNpcObserveTicks, "telescopeNpcObserveTicks", 900);
+            Scribe_Values.Look(ref TelescopeNpcCooldownTicks, "telescopeNpcCooldownTicks", 1200);
+            Scribe_Values.Look(ref TelescopeChecksPerTick, "telescopeChecksPerTick", 4);
             if (Scribe.mode == LoadSaveMode.PostLoadInit) Normalize();
         }
     }

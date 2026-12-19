@@ -268,6 +268,8 @@ namespace MedievalStealth
             AddVisibilitySlider("MSF_Settings_ViewRange", () => s.ViewRange, v => s.ViewRange = v, 1f, 128f);
             AddVisibilitySlider("MFSF_BaseDetectionRate", () => s.BaseDetectionRate,
                 v => s.BaseDetectionRate = v, 0f, 10f);
+            AddVisibilitySlider("MFSF_MaxDetectionSeconds", () => s.MaxDetectionSeconds,
+                v => s.MaxDetectionSeconds = v, 0.5f, 30f);
             AddVisibilitySlider("MFSF_DetectionDecay", () => s.DetectionDecayPerSecond,
                 v => s.DetectionDecayPerSecond = v, 0f, 10f);
             AddIntegerSlider("MFSF_ViewHalfAngle", () => s.ViewHalfAngle, v => s.ViewHalfAngle = v, 0, 180);
@@ -275,8 +277,6 @@ namespace MedievalStealth
             AddIntegerSlider("MFSF_KnowledgeMemory", () => s.KnowledgeMemoryTicks,
                 v => s.KnowledgeMemoryTicks = v, 0, 60000);
             AddIntegerSlider("MFSF_ContactMaxGap", () => s.ContactMaxGapTicks, v => s.ContactMaxGapTicks = v, 1, 3600);
-            AddCheckbox("MFSF_ForceCloseDetection".Translate(), "MFSF_ForceCloseDetectionDesc".Translate(),
-                () => s.ForceCloseDetection, v => s.ForceCloseDetection = v);
             AddIntegerSlider("MFSF_CloseSightRadius", () => s.CloseSightRadius, v => s.CloseSightRadius = v, 0, 8);
             AddCheckbox("MFSF_PreserveVanillaExploration".Translate(), null,
                 () => s.PreserveVanillaExploration, v => s.PreserveVanillaExploration = v);
@@ -408,6 +408,41 @@ namespace MedievalStealth
             AddCheckbox("MFSF_WorkPatrolEnabled".Translate(), "MFSF_WorkPatrolEnabledDesc".Translate(),
                 () => s.WorkPatrolEnabled, v => s.WorkPatrolEnabled = v);
             AddIntegerSlider("MFSF_PatrolDwellTicks", () => s.PatrolDwellTicks, v => s.PatrolDwellTicks = v, 0, 600);
+
+            AddGroup("MFSF_GroupTelescope");
+            AddIntegerSlider("MFSF_TelescopeAimTicks", () => s.TelescopeAimTicks,
+                v => s.TelescopeAimTicks = v, 1, 6000);
+            // The setting stores the radius; the UI shows the observation diameter
+            // (diameter = 2 * radius + 1, so radius 7 = diameter 15 cells).
+            AddSliderRow("MFSF_TelescopeRadius".Translate(s.TelescopeRadius * 2 + 1),
+                () => Mathf.Clamp(s.TelescopeRadius, TelescopePolicy.MinRadius, TelescopePolicy.MaxRadius),
+                v =>
+                {
+                    int rounded = Mathf.Clamp(Mathf.RoundToInt(v), TelescopePolicy.MinRadius, TelescopePolicy.MaxRadius);
+                    if (rounded != s.TelescopeRadius) s.TelescopeRadius = rounded;
+                }, TelescopePolicy.MinRadius, TelescopePolicy.MaxRadius, true);
+            AddIntegerSlider("MFSF_TelescopeMaxRange", () => s.TelescopeMaxRange,
+                v => s.TelescopeMaxRange = v, 0, 512);
+            AddIntegerSlider("MFSF_TelescopeCooldownTicks", () => s.TelescopeCooldownTicks,
+                v => s.TelescopeCooldownTicks = v, 0, 60000);
+            AddVisibilitySlider("MFSF_TelescopeMinSight", () => s.TelescopeMinSight,
+                v => s.TelescopeMinSight = v, 0.001f, 1f);
+            AddVisibilitySlider("MFSF_TelescopeMinManipulation", () => s.TelescopeMinManipulation,
+                v => s.TelescopeMinManipulation = v, 0.001f, 1f);
+            AddCheckbox("MFSF_TelescopeNpcAutoUse".Translate(), "MFSF_TelescopeNpcAutoUseDesc".Translate(),
+                () => s.TelescopeNpcAutoUse, v => s.TelescopeNpcAutoUse = v);
+            AddCheckbox("MFSF_TelescopeShareWithAllies".Translate(), null,
+                () => s.TelescopeShareWithAllies, v => s.TelescopeShareWithAllies = v);
+            AddCheckbox("MFSF_TelescopeHandheldRender".Translate(), "MFSF_TelescopeHandheldRenderDesc".Translate(),
+                () => s.TelescopeHandheldRender, v => s.TelescopeHandheldRender = v);
+            AddPercentSlider("MFSF_TelescopeNpcCarryChance", () => s.TelescopeNpcCarryChance,
+                v => s.TelescopeNpcCarryChance = v, 0f, 1f);
+            AddIntegerSlider("MFSF_TelescopeNpcObserveTicks", () => s.TelescopeNpcObserveTicks,
+                v => s.TelescopeNpcObserveTicks = v, 120, 6000);
+            AddIntegerSlider("MFSF_TelescopeNpcCooldownTicks", () => s.TelescopeNpcCooldownTicks,
+                v => s.TelescopeNpcCooldownTicks = v, 0, 60000);
+            AddIntegerSlider("MFSF_TelescopeChecksPerTick", () => s.TelescopeChecksPerTick,
+                v => s.TelescopeChecksPerTick = v, 1, 32);
 
             AddGroup("MFSF_GroupPerformance");
             AddCheckbox("MFSF_PerfEnabled".Translate(), "MFSF_PerfEnabledDesc".Translate(),

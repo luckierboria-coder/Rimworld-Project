@@ -16,6 +16,7 @@
     <Compile Include="../../Source/Core/ContactBook.cs" Link="ContactBook.cs" />
     <Compile Include="../../Source/Core/StealthVisibilityPolicy.cs" Link="StealthVisibilityPolicy.cs" />
     <Compile Include="../../Source/Core/SneakMovementPolicy.cs" Link="SneakMovementPolicy.cs" />
+    <Compile Include="../../Source/Core/DetectionLatencyPolicy.cs" Link="DetectionLatencyPolicy.cs" />
     <Compile Include="../../Source/Core/NpcSneakPolicy.cs" Link="NpcSneakPolicy.cs" />
     <Compile Include="../../Source/Core/NoisePolicy.cs" Link="NoisePolicy.cs" />
     <Compile Include="../../Source/Core/LostContactSearchPolicy.cs" Link="LostContactSearchPolicy.cs" />
@@ -38,5 +39,7 @@
       <Compile Include="../../Source/Core/FactionSharingPolicy.cs" Link="FactionSharingPolicy.cs" />
     <Compile Include="../../Source/Core/PatrolRouteSelectionPolicy.cs" Link="PatrolRouteSelectionPolicy.cs" />
     <Compile Include="../../Source/Core/SightDirectionPolicy.cs" Link="SightDirectionPolicy.cs" />
+    <Compile Include="../../Source/Core/TelescopePolicy.cs" Link="TelescopePolicy.cs" />
+    <Compile Include="../../Source/Core/TelescopeNpcPolicy.cs" Link="TelescopeNpcPolicy.cs" />
   </ItemGroup>
 </Project>

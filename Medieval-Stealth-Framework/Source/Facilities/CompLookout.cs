@@ -18,6 +18,11 @@ namespace MedievalStealth
         private bool arrived, registered, autoStaff;
         private int lastGuardId = -1, restUntil;
         private int arrivalDeadline;
+        // A guard may leave the lookout job temporarily to use a telescope.
+        // While the telescope job runs the guard keeps the post (WorkJob stays
+        // true) and resumes the lookout watch when observation ends.
+        private int telescopeGuardId = -1;
+        private bool resumeAfterTelescope, telescopeAuto;
         private Func<bool> operationalCallback;
         private MedievalStealthSettings Config => MedievalStealthMod.Config;
         internal bool Enabled => Config.Enabled && Config.ExperimentalLookout && parent.Spawned && parent.Faction != null;
@@ -27,10 +32,41 @@ namespace MedievalStealth
             !guard.IsPrisoner && RestUtility.Awake(guard) &&
             (guard.health?.capacities?.GetLevel(PawnCapacityDefOf.Sight) ?? 0f) > 0.01f;
         private bool AtPost => guard != null && guard.Position == parent.Position;
-        private bool WorkJob => guard?.CurJob != null && guard.CurJob.def == MSFDefOf.MFSF_ManLookout &&
-            guard.CurJob.targetA.Thing == parent;
+        private bool ManLookoutJob => guard?.CurJob != null &&
+            guard.CurJob.def == MSFDefOf.MFSF_ManLookout && guard.CurJob.targetA.Thing == parent;
+        private bool TelescopeJob => guard != null && MSFDefOf.MFSF_UseTelescope != null &&
+            telescopeGuardId == guard.thingIDNumber && guard.CurJob != null &&
+            guard.CurJob.def == MSFDefOf.MFSF_UseTelescope;
+        private bool WorkJob => ManLookoutJob || TelescopeJob;
 
         internal bool AssignedTo(Pawn pawn) => guard == pawn && Enabled;
+
+        // Called before the telescope job replaces the lookout job. Only a guard
+        // standing at the post and currently working the lookout job qualifies.
+        internal bool NotifyTelescopeStarted(Pawn pawn)
+        {
+            if (pawn == null || guard != pawn || !Enabled || !AtPost || !ManLookoutJob) return false;
+            telescopeGuardId = pawn.thingIDNumber;
+            resumeAfterTelescope = false;
+            telescopeAuto = guard.CurJob.count == 1;
+            return true;
+        }
+
+        internal void NotifyTelescopeStartFailed(Pawn pawn)
+        {
+            if (pawn != null && telescopeGuardId == pawn.thingIDNumber)
+            {
+                telescopeGuardId = -1;
+                telescopeAuto = false;
+            }
+        }
+
+        // Called from the telescope job's finish action (any end condition).
+        internal void NotifyTelescopeFinished(Pawn pawn)
+        {
+            if (pawn == null || guard != pawn || telescopeGuardId != pawn.thingIDNumber) return;
+            resumeAfterTelescope = true;
+        }
 
         // Presentation-only occupancy: the pawn remains on the native center cell
         // for pathing, reservations, jobs and combat simulation.
@@ -89,6 +125,9 @@ namespace MedievalStealth
             guard = null;
             arrived = false;
             arrivalDeadline = 0;
+            telescopeGuardId = -1;
+            resumeAfterTelescope = false;
+            telescopeAuto = false;
         }
 
         private bool CanAssign(Pawn pawn) => Enabled && pawn != null && pawn.Spawned &&
@@ -124,7 +163,24 @@ namespace MedievalStealth
             base.CompTick();
             if (guard == null) { Withdraw(); return; }
             int now = Find.TickManager.TicksGame;
-            if ((WorkJob && guard.CurJob.count == 1 && !AutoStaffingAllowed) ||
+            if (telescopeGuardId == guard.thingIDNumber && !TelescopeJob)
+            {
+                bool resume = resumeAfterTelescope;
+                bool wasAuto = telescopeAuto;
+                telescopeGuardId = -1;
+                resumeAfterTelescope = false;
+                telescopeAuto = false;
+                if (resume && !guard.Drafted && Enabled && Capable && SameMap && AtPost &&
+                    (!wasAuto || AutoStaffingAllowed) &&
+                    (guard.CurJob == null || TelescopeNpcPolicy.IsIdleJobName(guard.CurJobDef?.defName)))
+                {
+                    Job resumeJob = MakeWatchJob(false);
+                    if (resumeJob != null && guard.jobs != null &&
+                        guard.jobs.TryTakeOrderedJob(resumeJob, JobTag.Misc))
+                        return;
+                }
+            }
+            if ((ManLookoutJob && guard.CurJob.count == 1 && !AutoStaffingAllowed) ||
                 LookoutStaffingPolicy.Release(Enabled, Capable, SameMap, AtPost, arrived,
                 guard.Drafted, WorkJob, now >= arrivalDeadline))
             {
@@ -152,6 +208,9 @@ namespace MedievalStealth
             guard = null;
             arrived = false;
             arrivalDeadline = 0;
+            telescopeGuardId = -1;
+            resumeAfterTelescope = false;
+            telescopeAuto = false;
             base.PostDeSpawn(map, mode);
         }
 
@@ -164,6 +223,9 @@ namespace MedievalStealth
             Scribe_Values.Look(ref autoStaff, "MFSF_lookoutAutoStaff", false);
             Scribe_Values.Look(ref lastGuardId, "MFSF_lookoutLastGuard", -1);
             Scribe_Values.Look(ref restUntil, "MFSF_lookoutRestUntil", 0);
+            Scribe_Values.Look(ref telescopeGuardId, "MFSF_lookoutTelescopeGuard", -1);
+            Scribe_Values.Look(ref resumeAfterTelescope, "MFSF_lookoutResumeAfterTelescope", false);
+            Scribe_Values.Look(ref telescopeAuto, "MFSF_lookoutTelescopeAuto", false);
             if (Scribe.mode == LoadSaveMode.PostLoadInit) registered = false;
         }
 
@@ -193,7 +255,8 @@ namespace MedievalStealth
                     toggleAction = () =>
                     {
                         autoStaff = !autoStaff;
-                        if (!autoStaff && WorkJob && guard.CurJob.count == 1) Release(guard);
+                        if (!autoStaff && ((ManLookoutJob && guard.CurJob.count == 1) ||
+                            (TelescopeJob && telescopeAuto))) Release(guard);
                     }
                 };
             }

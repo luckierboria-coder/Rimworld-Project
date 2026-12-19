@@ -149,7 +149,8 @@ internal static class PatrolSourceIntegrityTests
         Require(sightRegistry.Contains("penetrateWalls ? hardOpaque : opaque") &&
             sightRegistry.Contains("SetHardOpaque") && sightComponent.Contains("roof.isThickRoof") &&
             sightComponent.Contains("isNaturalRock") && sightComponent.Contains("RegisterSensingFacility") &&
-            sightComponent.Contains("DetectionRate(target, origin, config, now, geometry, state.Efficiency)") &&
+            sightComponent.Contains("DetectionRate(target, origin, config, now, state.Efficiency)") &&
+            !sightComponent.Contains("1f - distance") && !sightComponent.Contains("forceCloseDetection") &&
             sightComponent.Contains("FacilitySees(facility, target)") &&
             sightComponent.Contains("Mathf.Clamp(config.FacilityCandidatesPerCheck, 1, 1024)"),
             "Facilities must use hard opacity, shared detection rates, bounded local candidates and live contact checks.");
@@ -170,6 +171,14 @@ internal static class PatrolSourceIntegrityTests
             crowWork.Contains("GenClosest.ClosestThingReachable") &&
             crowJob.Contains("pawn.Reserve(") && crowJob.Contains("Toils_Haul.StartCarryThing"),
             "Crow tower must consume actual nutrition, use shared sight and vanilla hauling, not generate animal pawns.");
+        Require(crow.Contains("IStoreSettingsParent") && crow.Contains("StorageSettings") &&
+            crow.Contains("Scribe_Deep.Look(ref settings") && crow.Contains("settings.AllowedToAccept(def)") &&
+            crow.Contains("SetDisallowAll") && crow.Contains("ThingFilter") &&
+            crow.Contains("PostPostMake") && crow.Contains("PostSpawnSetup") &&
+            !crow.Contains("Dialog_MSFCrowFoodSettings") && !crow.Contains("CrowFoodPolicy") &&
+            !File.Exists(Path.Combine(modRoot, "Source", "Work", "Dialog_MSFCrowFoodSettings.cs")) &&
+            !File.Exists(Path.Combine(modRoot, "Source", "Core", "CrowFoodPolicy.cs")),
+            "Watchcrow food selection must use vanilla IStoreSettingsParent/StorageSettings/ThingFilter with the vanilla Storage tab.");
         Require(sightComponent.Contains("confirmed && !wasConfirmed") &&
             sightComponent.Contains("FacilityAlarmPolicy.GroupKey(target.Faction.loadID, lord)") &&
             sightComponent.Contains("Scribe_Collections.Look(ref facilityAlarmGroups") &&
@@ -187,47 +196,88 @@ internal static class PatrolSourceIntegrityTests
         var lookoutDef = XDocument.Load(Path.Combine(defsRoot, "ThingDefs_Buildings", "MFSF_Lookout.xml")).Root.Element("ThingDef");
         var crowDef = XDocument.Load(Path.Combine(defsRoot, "ThingDefs_Buildings", "MFSF_Watchcrow.xml")).Root.Element("ThingDef");
         Require((string)lookoutDef.Element("size") == "(3,3)" &&
-            (string)lookoutDef.Element("graphicData").Element("drawSize") == "(3,3)" &&
+            (string)lookoutDef.Element("graphicData").Element("drawSize") == "(3, 6)" &&
+            (string)lookoutDef.Element("graphicData").Element("drawOffset") == "(0, 0, 1.5)" &&
+            (string)lookoutDef.Element("graphicData").Element("drawRotated") == "false" &&
+            (string)lookoutDef.Element("graphicData").Element("graphicClass") == "Graphic_Single" &&
+            (string)lookoutDef.Element("altitudeLayer") == "BuildingOnTop" &&
+            (string)lookoutDef.Element("rotatable") == "false" &&
+            (string)lookoutDef.Element("defaultPlacingRot") == "South" &&
             (string)lookoutDef.Element("passability") == "Standable" &&
             (string)crowDef.Element("size") == "(1,1)" &&
-            (string)crowDef.Element("graphicData").Element("drawSize") == "(1,1)" &&
+            (string)crowDef.Element("graphicData").Element("drawSize") == "(1, 3)" &&
+            (string)crowDef.Element("graphicData").Element("drawOffset") == "(0, 0, 1)" &&
+            (string)crowDef.Element("graphicData").Element("drawRotated") == "false" &&
+            crowDef.Element("inspectorTabs") != null &&
+            crowDef.Element("inspectorTabs").Elements("li").Select(x => (string)x).SequenceEqual(new[] { "ITab_Storage" }) &&
             lookout.Contains("guard.Position == parent.Position") &&
             lookout.Contains("pawn.CanReach(parent.Position, PathEndMode.OnCell, Danger.Some)") &&
             lookoutWork.Contains("pawn.CanReach(t.Position, PathEndMode.OnCell, Danger.Some)"),
             "3x3 lookout must use the center cell, with unchanged 1x1 crow tower.");
         Require((string)lookoutDef.Element("costStuffCount") == "90" &&
             lookoutDef.Element("costList") == null &&
-            lookoutDef.Element("stuffCategories").Elements("li").Any(x => (string)x == "Woody") &&
-            lookoutDef.Element("stuffCategories").Elements("li").Any(x => (string)x == "Stony") &&
-            lookoutDef.Element("stuffCategories").Elements("li").Any(x => (string)x == "Metallic") &&
+            lookoutDef.Element("stuffCategories").Elements("li").Select(x => (string)x).SequenceEqual(new[] { "Stony" }) &&
             (string)crowDef.Element("costList").Element("WoodLog") == "150" &&
             settings.Contains("public int LookoutMaterialCount = 90;") &&
             settings.Contains("public int WatchcrowMaterialCount = 150;") &&
             settings.Contains(@"Scribe_Values.Look(ref LookoutMaterialCount, ""lookoutMaterialCount"", 90);") &&
             settings.Contains(@"Scribe_Values.Look(ref WatchcrowMaterialCount, ""watchcrowMaterialCount"", 150);"),
-            "Lookout Stuff costs and watchcrow fixed costs must match settings and deserialization defaults.");
-        string lookoutIconPath = (string)lookoutDef.Element("graphicData").Element("texPath");
-        Require(lookoutIconPath == "UI/Watchtower/Build" &&
-            File.Exists(Path.Combine(modRoot, "1.7", "Textures", "UI", "Watchtower", "Build.png")),
-            "Lookout must use the unchanged Total Fog construction icon.");
+            "Lookout is stone-only with Stuff cost 90; watchcrow fixed cost must match settings and deserialization defaults.");
+        string lookoutTexturePath = (string)lookoutDef.Element("graphicData").Element("texPath");
+        Require(lookoutTexturePath == "Things/Building/MFSF/LookoutPost" &&
+            (string)lookoutDef.Element("uiIconPath") == "Things/Building/MFSF/LookoutPost" &&
+            File.Exists(Path.Combine(modRoot, "1.7", "Textures", "Things", "Building", "MFSF", "LookoutPost.png")),
+            "Lookout must draw its own static tower sprite and use it as the UI icon.");
         string crowTexturePath = (string)crowDef.Element("graphicData").Element("texPath");
         Require(crowTexturePath.StartsWith("Things/Building/MFSF/") &&
             File.Exists(Path.Combine(modRoot, "1.7", "Textures", crowTexturePath.Replace('/', Path.DirectorySeparatorChar) + ".png")),
             "Watchcrow must reference its own shipped PNG.");
         string lookoutRenderer = Read(root, "Medieval-Stealth-Framework/Source/Facilities/Building_MSFLookout.cs");
         string lookoutPawnPresentation = Read(root, "Medieval-Stealth-Framework/Source/Facilities/LookoutPawnPresentation.cs");
-        Require(lookoutRenderer.Contains("case 0: p = new Vector3(-x, 0f, -z)") &&
-            lookoutRenderer.Contains("case 1: p = new Vector3(-z, 0f, x)") &&
-            lookoutRenderer.Contains("case 2: p = new Vector3(x, 0f, z)") &&
-            lookoutRenderer.Contains("default: p = new Vector3(z, 0f, -x)") &&
-            lookoutRenderer.Contains("p.z += height * PlatformHeight") &&
-            lookoutRenderer.Contains("drawLoc.y = AltitudeLayer.BuildingOnTop.AltitudeFor()") &&
-            lookoutRenderer.Contains("drawLoc.y = AltitudeLayer.PawnState.AltitudeFor()") &&
+        Require(lookoutRenderer.Contains("class Building_MSFLookout : Building") &&
+            !lookoutRenderer.Contains("Graphics.DrawMesh") &&
+            !lookoutRenderer.Contains("TowerDrawing") &&
             lookoutPawnPresentation.Contains("Pawn.DynamicDrawPhaseAt") &&
-            lookoutPawnPresentation.Contains("PawnProjection = 1.65f") &&
+            lookoutPawnPresentation.Contains("PawnProjection = 2.99f") &&
+            lookoutPawnPresentation.Contains("PawnOffsetX = -0.05f") &&
             lookoutPawnPresentation.Contains("HasElevatedGuard") &&
-            lookout.Contains("internal bool HasElevatedGuard(Pawn pawn)"),
-            "Lookout presentation must transform all Rot4 facings and raise only the stationed Pawn's draw position.");
+            lookout.Contains("internal bool HasElevatedGuard(Pawn pawn)") &&
+            lookoutRenderer.Contains("SpawnSetup") &&
+            lookoutRenderer.Contains("Rotation.IsHorizontal") &&
+            lookoutRenderer.Contains("Rotation = Rot4.South"),
+            "Lookout must use the static stuff-tinted sprite and raise only the stationed Pawn's draw position onto the top platform.");
+        var hediffDef = XDocument.Load(Path.Combine(defsRoot, "HediffDefs", "MFSF_Hediffs.xml")).Root.Element("HediffDef");
+        string gameComponent = Read(root, "Medieval-Stealth-Framework/Source/Core/MSFGameComponent.cs");
+        string draftPatch = Read(root, "Medieval-Stealth-Framework/Source/Patches/Patch_Pawn_DraftController.cs");
+        string hediffEnglish = Read(root, "Medieval-Stealth-Framework/1.7/Languages/English/DefInjected/HediffDef/MFSF_Hediffs.xml");
+        string hediffChinese = Read(root, "Medieval-Stealth-Framework/1.7/Languages/ChineseSimplified/DefInjected/HediffDef/MFSF_Hediffs.xml");
+        Require((string)hediffDef.Element("defName") == "MFSF_Sneaking" &&
+            (string)hediffDef.Element("hediffClass") == "Hediff" &&
+            (string)hediffDef.Element("isBad") == "false" &&
+            (string)hediffDef.Element("makesAlert") == "false" &&
+            (string)hediffDef.Element("everCurableByItem") == "false" &&
+            (string)hediffDef.Element("tendable") == "false" &&
+            (string)hediffDef.Element("priceImpact") == "false" &&
+            (string)hediffDef.Element("initialSeverity") == "1" &&
+            (string)hediffDef.Element("maxSeverity") == "1" &&
+            hediffDef.Element("stages") == null && hediffDef.Element("comps") == null,
+            "Sneak indicator must be a cosmetic, non-bad, non-tendable HediffDef without stages or comps.");
+        Require(defOf.Contains("public static HediffDef MFSF_Sneaking;") &&
+            gameComponent.Contains("SyncSneakHediff") &&
+            gameComponent.Contains("MSFDefOf.MFSF_Sneaking") &&
+            gameComponent.Contains("health.AddHediff(def)") &&
+            gameComponent.Contains("health.RemoveHediff(hediff)") &&
+            gameComponent.Contains("GetFirstHediffOfDef(def)") &&
+            gameComponent.Contains("ReconcileSneakHediffs") &&
+            gameComponent.Contains("SneakHediffReconcileInterval") &&
+            gameComponent.Contains("SyncSneakHediff(pawn, false)") &&
+            gameComponent.Contains("ClearForRemoval") &&
+            draftPatch.Contains("SetSneaking(__instance.pawn, false)") &&
+            hediffEnglish.Contains("<MFSF_Sneaking.label>sneaking</MFSF_Sneaking.label>") &&
+            hediffChinese.Contains("<MFSF_Sneaking.label>潜行</MFSF_Sneaking.label>") &&
+            hediffEnglish.Contains("<MFSF_Sneaking.description>") &&
+            hediffChinese.Contains("<MFSF_Sneaking.description>"),
+            "Player sneak must add/remove the MFSF_Sneaking health-tab hediff and clean it up on exit, invalidation and safe removal.");
         string settingsUi = Read(root, "Medieval-Stealth-Framework/Source/Mod/MedievalStealthMod.cs");
         string settingsView = Read(root, "Medieval-Stealth-Framework/Source/Mod/MSFSettingsView.cs");
         string facilityCosts = Read(root, "Medieval-Stealth-Framework/Source/Mod/FacilityConstructionSettings.cs");
@@ -479,7 +529,7 @@ internal static class PatrolSourceIntegrityTests
             "MFSF_RouteDefaultName", "MFSF_PatrolManage", "MFSF_PatrolRouteAddNode",
             "MFSF_PatrolSplitAfter", "MFSF_DraftedPatrol", "MFSF_PatrolRouteNeedTwoNodes", "MFSF_PatrolNeedSecondNode", "MFSF_CombatTargeting", "MFSF_CombatTargetingDesc"
         };
-        requiredKeys = requiredKeys.Concat(new[] { "MFSF_SneakEnter", "MFSF_SneakExit", "MFSF_SneakEnterDesc", "MFSF_SneakExitDesc", "MFSF_SneakEnabled", "MFSF_SneakEnabledDesc", "MFSF_VisibilityNormalMoving", "MFSF_VisibilityNormalStationary", "MFSF_VisibilitySneakMoving", "MFSF_VisibilitySneakStationary", "MFSF_VisibilityDarkness", "MFSF_VisibilityPlants", "MFSF_VisibilityCover", "MFSF_VisibilityMinimum", "MFSF_VisibilityBodyMin", "MFSF_VisibilityBodyMax" }).ToArray();
+        requiredKeys = requiredKeys.Concat(new[] { "MFSF_SneakEnter", "MFSF_SneakExit", "MFSF_SneakEnterDesc", "MFSF_SneakExitDesc", "MFSF_SneakEnabled", "MFSF_SneakEnabledDesc", "MFSF_MaxDetectionSeconds", "MFSF_VisibilityNormalMoving", "MFSF_VisibilityNormalStationary", "MFSF_VisibilitySneakMoving", "MFSF_VisibilitySneakStationary", "MFSF_VisibilityDarkness", "MFSF_VisibilityPlants", "MFSF_VisibilityCover", "MFSF_VisibilityMinimum", "MFSF_VisibilityBodyMin", "MFSF_VisibilityBodyMax" }).ToArray();
         requiredKeys = requiredKeys.Concat(new[] { "MFSF_NpcSneakEnabled", "MFSF_NpcSneakEnabledDesc", "MFSF_NpcSneakRaidProbability", "MFSF_NpcSneakDecisionTicks" }).ToArray();
         requiredKeys = requiredKeys.Concat(new[] { "MFSF_ExperimentalAttackExposure", "MFSF_ExperimentalHearing", "MFSF_ExperimentalHearingDesc", "MFSF_AttackExposureMultiplier", "MFSF_AttackExposureTicks", "MFSF_NoiseMeleeRadius", "MFSF_NoiseBowRadius", "MFSF_NoiseCrossbowRadius", "MFSF_NoiseFirearmRadius", "MFSF_NoiseUnknownRangedRadius", "MFSF_NoiseFootstepRadius", "MFSF_NoiseSneakFootstepRadius", "MFSF_NoiseFootstepInterval", "MFSF_NoiseMemoryTicks", "MFSF_NoiseUncertaintyCells", "MFSF_NoiseQueueCapacity", "MFSF_NoiseEventsPerTick", "MFSF_NoiseListenersPerEvent", "MFSF_NoiseBowOverrides", "MFSF_NoiseCrossbowOverrides", "MFSF_NoiseFirearmOverrides" }).ToArray();
         requiredKeys = requiredKeys.Concat(new[] { "MFSF_ExperimentalMeleeContact", "MFSF_ExperimentalMeleeContactDesc", "MFSF_MeleeContactRadius", "MFSF_MeleeContactTicks", "MFSF_NoiseExplosionRadius", "MFSF_NoiseDoorRadius" }).ToArray();
@@ -536,6 +586,20 @@ internal static class PatrolSourceIntegrityTests
         Require(english.Contains("vanilla drafted right-click attack menu") &&
             chinese.Contains("原版征召右键攻击菜单"),
             "Combat targeting description must accurately list the opt-in manual targeting coverage.");
+        string contactBook = Read(root, "Medieval-Stealth-Framework/Source/Core/ContactBook.cs");
+        Require(settings.Contains("public float MaxDetectionSeconds = 3f;") &&
+            settings.Contains(@"Scribe_Values.Look(ref MaxDetectionSeconds, ""maxDetectionSeconds"", 3f);") &&
+            settingsView.Contains("MFSF_MaxDetectionSeconds") &&
+            sightComponent.Contains("MaxDetectionExposureTicks(config, target.Position)") &&
+            sightComponent.Contains("DetectionLatencyPolicy.LightFactor") &&
+            sightComponent.Contains("DetectionLatencyPolicy.MaxExposureTicks") &&
+            sightComponent.Contains("maxExposureTicks") &&
+            contactBook.Contains("int maxExposureTicks = 0") &&
+            contactBook.Contains("PositiveTicks") &&
+            contactBook.Contains("c.PositiveTicks >= maxExposureTicks") &&
+            english.Contains("<MFSF_MaxDetectionSeconds>") &&
+            chinese.Contains("<MFSF_MaxDetectionSeconds>"),
+            "Continuously visible targets must be confirmed within the configurable maximum detection time (default 3 s).");
 
         Console.WriteLine("MFSF patrol source integrity: coordinate-only nodes, non-scan WorkGiver, cell-target JobDriver, no legacy marker references, Def wiring and bilingual XML passed.");
     }

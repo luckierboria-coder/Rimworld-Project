@@ -39,6 +39,40 @@ namespace MedievalStealth.Patches
                 };
             }
 
+            if (MSFDefOf.MFSF_Telescope != null && TelescopeUtility.HasTelescope(pawn))
+            {
+                if (TelescopeUtility.IsObserving(pawn))
+                {
+                    yield return new Command_Action
+                    {
+                        defaultLabel = "MFSF_TelescopeStop".Translate(),
+                        defaultDesc = "MFSF_TelescopeStopDesc".Translate(),
+                        icon = TexCommand.CannotShoot,
+                        action = () => TelescopeUtility.TryStopObserving(pawn)
+                    };
+                }
+                else if (TelescopeUtility.CanUseTelescope(pawn, MedievalStealthMod.Config))
+                {
+                    var sight = MSFSightMapComponent.Get(pawn.Map);
+                    bool onCooldown = sight != null && sight.TelescopeOnCooldown(pawn, out _);
+                    yield return new Command_Action
+                    {
+                        defaultLabel = "MFSF_TelescopeObserve".Translate(),
+                        defaultDesc = "MFSF_TelescopeObserveDesc".Translate(),
+                        icon = TexCommand.GatherSpotActive,
+                        Disabled = onCooldown,
+                        disabledReason = onCooldown ? (string)"MFSF_TelescopeCooldown".Translate() : null,
+                        action = () =>
+                        {
+                            if (Find.Targeter == null) return;
+                            Find.Targeter.BeginTargeting(
+                                new TelescopeTargetingSource(pawn, MedievalStealthMod.Config),
+                                actionWhenFinished: null, requiresAvailableVerb: false);
+                        }
+                    };
+                }
+            }
+
             if (!MedievalStealthMod.Config.WorkPatrolEnabled) yield break;
 
             yield return new Command_Action

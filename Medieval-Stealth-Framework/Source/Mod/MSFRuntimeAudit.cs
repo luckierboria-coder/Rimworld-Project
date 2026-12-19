@@ -45,8 +45,9 @@ namespace MedievalStealth
                 foreach (Type type in assembly.GetTypes().Where(t =>
                     t.GetCustomAttributes(typeof(HarmonyPatch), false).Length != 0).OrderBy(t => t.FullName))
                     output.AppendLine((installed.Contains(type) ? "bound " : "not observed (optional/unsupported/failed) ") + type.FullName);
-                Check<JobDef>(output, "MFSF_Patrol", "MFSF_LostContactSearch", "MFSF_ManLookout", "MFSF_RefillWatchcrow");
-                Check<ThingDef>(output, "MFSF_LookoutPost", "MFSF_WatchcrowTower");
+                Check<JobDef>(output, "MFSF_Patrol", "MFSF_LostContactSearch", "MFSF_ManLookout", "MFSF_RefillWatchcrow",
+                    "MFSF_UseTelescope");
+                Check<ThingDef>(output, "MFSF_LookoutPost", "MFSF_WatchcrowTower", "MFSF_Telescope", "MFSF_Mote_Telescope");
                 Check<WorkTypeDef>(output, "MFSF_PatrolWorkType", "MFSF_LookoutWorkType");
                 Check<WorkGiverDef>(output, "WorkGiver_MFSFPatrol", "WorkGiver_MFSFManLookout", "WorkGiver_MFSFRefillWatchcrow");
                 output.AppendLine("Binding/Def presence is not proof of correct runtime behavior.");

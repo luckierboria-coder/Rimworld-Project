@@ -27,9 +27,6 @@
   <MFSF_ShareVisionWithAllies>Share vision with allied factions</MFSF_ShareVisionWithAllies>
   <MFSF_ShareVisionWithAlliesDesc>Allied observers share currently confirmed contacts. Neutral factions do not share.</MFSF_ShareVisionWithAlliesDesc>
   <MFSF_FactionSharingRefresh>Alliance relation refresh interval: {0} ticks</MFSF_FactionSharingRefresh>
-  <MFSF_ForceCloseDetection>Guaranteed detection at close range</MFSF_ForceCloseDetection>
-  <MFSF_ForceCloseDetectionDesc>Valid line of sight inside the close radius immediately confirms a target when the observer can see.</MFSF_ForceCloseDetectionDesc>
-  <MFSF_CloseSightRadius>Guaranteed close-detection radius: {0} cells</MFSF_CloseSightRadius>
   <MFSF_WorkPatrol>Patrol</MFSF_WorkPatrol>
   <MFSF_WorkPatrolEnabled>Enable Work-based patrol</MFSF_WorkPatrolEnabled>
   <MFSF_WorkPatrolEnabledDesc>Colonists assigned to Patrol work follow their assigned coordinate routes. Patrol yields to higher-priority work.</MFSF_WorkPatrolEnabledDesc>
@@ -163,9 +160,9 @@
   <MFSF_WatchcrowCapacity>Nutrition reservoir capacity: {0}</MFSF_WatchcrowCapacity>
   <MFSF_WatchcrowDailyNutrition>Nutrition consumed per day: {0}</MFSF_WatchcrowDailyNutrition>
   <MFSF_WatchcrowRefillThreshold>Refill nutrition threshold: {0}</MFSF_WatchcrowRefillThreshold>
-  <MFSF_WatchcrowAllowPlants>Accept plant food and edible seeds</MFSF_WatchcrowAllowPlants>
-  <MFSF_WatchcrowAllowMeat>Accept meat</MFSF_WatchcrowAllowMeat>
-  <MFSF_WatchcrowAllowMeals>Accept prepared meals</MFSF_WatchcrowAllowMeals>
+  <MFSF_WatchcrowAllowPlants>New watchcrow towers accept plant food and edible seeds by default</MFSF_WatchcrowAllowPlants>
+  <MFSF_WatchcrowAllowMeat>New watchcrow towers accept meat by default</MFSF_WatchcrowAllowMeat>
+  <MFSF_WatchcrowAllowMeals>New watchcrow towers accept prepared meals by default</MFSF_WatchcrowAllowMeals>
   <MFSF_CrowDisabled>Watchcrow reconnaissance disabled</MFSF_CrowDisabled>
   <MFSF_CrowActive>Watchcrow reconnaissance supplied</MFSF_CrowActive>
   <MFSF_CrowEmpty>Watchcrow awaiting food</MFSF_CrowEmpty>
@@ -202,7 +199,9 @@
   <MFSF_GroupPatrol>Patrol</MFSF_GroupPatrol>
   <MFSF_GroupPerformance>Rendering and performance budgets</MFSF_GroupPerformance>
   <MFSF_BaseDetectionRate>Base detection rate: {0}</MFSF_BaseDetectionRate>
+  <MFSF_MaxDetectionSeconds>Maximum detection time: {0} s (confirmed while visible in normal light; extended by darkness)</MFSF_MaxDetectionSeconds>
   <MFSF_DetectionDecay>Detection decay per second: {0}</MFSF_DetectionDecay>
+  <MFSF_CloseSightRadius>Close all-around awareness radius: {0} cells</MFSF_CloseSightRadius>
   <MFSF_ViewHalfAngle>View half-angle: {0}°</MFSF_ViewHalfAngle>
   <MFSF_UpdateInterval>Contact sampling interval (ticks): {0}</MFSF_UpdateInterval>
   <MFSF_KnowledgeMemory>Contact memory (ticks): {0}</MFSF_KnowledgeMemory>
@@ -264,7 +263,32 @@
   <MFSF_WarnCombatRequired>Existing-attack contact guards and lost-contact search require combat targeting.</MFSF_WarnCombatRequired>
   <MFSF_WarnNoMapScope>All map scopes are disabled; the perception and fog core will not run on any map.</MFSF_WarnNoMapScope>
   <MFSF_WarnSampleGap>Sample interval {0} is not less than contact max gap {1} ticks. Rotation or deferral may reset progress; review parameters. Leases are not extended automatically.</MFSF_WarnSampleGap>
-  <MFSF_WarnZeroDetection>Base detection rate is zero: ordinary accumulated discovery cannot complete; independent mechanisms such as close or direct contact may still confirm.</MFSF_WarnZeroDetection>
-  <MFSF_WarnCrowFood>Watchcrow towers are enabled but all food categories are disabled; replenishment may be unavailable.</MFSF_WarnCrowFood>
+  <MFSF_WarnZeroDetection>Base detection rate is zero: targets inside sight are confirmed only by the maximum detection time, not earlier by rate.</MFSF_WarnZeroDetection>
+  <MFSF_WarnCrowFood>Watchcrow towers are enabled but all default food categories are disabled; new towers accept no food unless configured per tower.</MFSF_WarnCrowFood>
   <MFSF_WarnCrowConsumption>Watchcrow daily nutrition consumption is zero; stored nutrition will not be consumed normally.</MFSF_WarnCrowConsumption>
+  <MFSF_GroupTelescope>Telescope</MFSF_GroupTelescope>
+  <MFSF_TelescopeObserve>Observe through telescope</MFSF_TelescopeObserve>
+  <MFSF_TelescopeObserveDesc>Choose any valid map cell. After the 180-tick aim the pawn observes that cell and reveals line-of-sight cells within a 15-cell-diameter observation area, sharing vision through the existing MFSF sight system. Walls, mountains and closed doors still block; fog and darkness rules still apply. A pawn working at a lookout tower can use the telescope without abandoning the lookout post and resumes watching when observation ends.</MFSF_TelescopeObserveDesc>
+  <MFSF_TelescopeStop>Stop observing</MFSF_TelescopeStop>
+  <MFSF_TelescopeStopDesc>Stop using the telescope and withdraw its vision immediately.</MFSF_TelescopeStopDesc>
+  <MFSF_TelescopeCooldown>Telescope is cooling down.</MFSF_TelescopeCooldown>
+  <MFSF_TelescopeStartFailed>Cannot start observing with the telescope.</MFSF_TelescopeStartFailed>
+  <MFSF_TelescopePickUp>Pick up telescope into inventory</MFSF_TelescopePickUp>
+  <MFSF_TelescopePickUpFailed>Cannot pick up the telescope.</MFSF_TelescopePickUpFailed>
+  <MFSF_TelescopeToolHint>Tool: use the Observe gizmo when carried in a pawn's inventory.</MFSF_TelescopeToolHint>
+  <MFSF_TelescopeAimTicks>Telescope aim time (ticks): {0}</MFSF_TelescopeAimTicks>
+  <MFSF_TelescopeRadius>Telescope observation diameter (cells): {0}</MFSF_TelescopeRadius>
+  <MFSF_TelescopeMaxRange>Telescope maximum range (0 = unlimited): {0}</MFSF_TelescopeMaxRange>
+  <MFSF_TelescopeCooldownTicks>Telescope cooldown (ticks): {0}</MFSF_TelescopeCooldownTicks>
+  <MFSF_TelescopeMinSight>Telescope minimum sight capacity: {0}</MFSF_TelescopeMinSight>
+  <MFSF_TelescopeMinManipulation>Telescope minimum manipulation capacity: {0}</MFSF_TelescopeMinManipulation>
+  <MFSF_TelescopeNpcAutoUse>NPCs use telescopes automatically</MFSF_TelescopeNpcAutoUse>
+  <MFSF_TelescopeNpcAutoUseDesc>When enabled, idle eligible NPC fighters carrying a telescope observe a static cell in short bounded cycles and yield immediately to combat.</MFSF_TelescopeNpcAutoUseDesc>
+  <MFSF_TelescopeShareWithAllies>Share telescope vision with allies</MFSF_TelescopeShareWithAllies>
+  <MFSF_TelescopeHandheldRender>Show handheld telescope overlay</MFSF_TelescopeHandheldRender>
+  <MFSF_TelescopeHandheldRenderDesc>Draws the attached four-direction handheld overlay only while aiming or observing. Requires authorized telescope textures; with the bundled empty placeholder nothing is drawn.</MFSF_TelescopeHandheldRenderDesc>
+  <MFSF_TelescopeNpcCarryChance>NPC telescope carry chance: {0}%</MFSF_TelescopeNpcCarryChance>
+  <MFSF_TelescopeNpcObserveTicks>NPC observation duration (ticks): {0}</MFSF_TelescopeNpcObserveTicks>
+  <MFSF_TelescopeNpcCooldownTicks>NPC observation cooldown (ticks): {0}</MFSF_TelescopeNpcCooldownTicks>
+  <MFSF_TelescopeChecksPerTick>Telescope updates per tick: {0}</MFSF_TelescopeChecksPerTick>
 </LanguageData>

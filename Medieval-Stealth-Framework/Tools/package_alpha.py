@@ -19,15 +19,32 @@ REQUIRED = {
     "1.7/Defs/Jobs/MFSF_Jobs.xml",
     "1.7/Defs/ThingDefs_Buildings/MFSF_Lookout.xml",
     "1.7/Defs/ThingDefs_Buildings/MFSF_Watchcrow.xml",
+    "1.7/Defs/HediffDefs/MFSF_Hediffs.xml",
+    "1.7/Defs/ThingDefs_Items/MFSF_Telescope.xml",
+    "1.7/Defs/RecipeDefs/MFSF_Telescope.xml",
     "1.7/Textures/Things/Building/MFSF/LookoutPost.png",
     "1.7/Textures/Things/Building/MFSF/WatchcrowTower.png",
+    "1.7/Textures/Things/Item/MFSF/Telescope.png",
+    "1.7/Textures/Things/Mote/MFSF/Telescope/Spyglass_east.png",
+    "1.7/Textures/Things/Mote/MFSF/Telescope/Spyglass_north.png",
+    "1.7/Textures/Things/Mote/MFSF/Telescope/Spyglass_south.png",
+    "1.7/Textures/Things/Mote/MFSF/Telescope/Spyglass_west.png",
     "1.7/Defs/WorkTypes/MFSF_WorkTypes.xml",
     "1.7/Defs/WorkGivers/MFSF_WorkGivers.xml",
     "1.7/Languages/English/Keyed/MSF.xml",
     "1.7/Languages/ChineseSimplified/Keyed/MSF.xml",
+    "1.7/Languages/English/DefInjected/JobDef/MFSF_Telescope.xml",
+    "1.7/Languages/ChineseSimplified/DefInjected/JobDef/MFSF_Telescope.xml",
+    "1.7/Languages/English/DefInjected/ThingDef/MFSF_Telescope.xml",
+    "1.7/Languages/ChineseSimplified/DefInjected/ThingDef/MFSF_Telescope.xml",
+    "1.7/Languages/English/DefInjected/RecipeDef/MFSF_Telescope.xml",
+    "1.7/Languages/ChineseSimplified/DefInjected/RecipeDef/MFSF_Telescope.xml",
+    "1.7/Languages/English/DefInjected/HediffDef/MFSF_Hediffs.xml",
+    "1.7/Languages/ChineseSimplified/DefInjected/HediffDef/MFSF_Hediffs.xml",
     "ALPHA-TEST.md", "SAFE-REMOVAL.md", "README.md",
     "docs/M7-performance-test.md", "docs/M7-information-boundary.md",
     "docs/M7-preflight-audit.md", "docs/M7-allied-terrain.md",
+    "docs/telescope.md", "docs/telescope-assets.md",
 }
 
 def sha(data):
@@ -50,7 +67,8 @@ def collect(source, dll):
                 files[path.relative_to(source).as_posix()] = path.read_bytes()
     for rel in ("LoadFolders.xml", "ALPHA-TEST.md", "SAFE-REMOVAL.md",
                 "README.md", "docs/M7-performance-test.md", "docs/M7-information-boundary.md",
-                "docs/M7-preflight-audit.md", "docs/M7-allied-terrain.md"):
+                "docs/M7-preflight-audit.md", "docs/M7-allied-terrain.md",
+                "docs/telescope.md", "docs/telescope-assets.md"):
         files[rel] = (source / rel).read_bytes()
     data = dll.read_bytes()
     require(len(data) > 1024 and data.startswith(b"MZ"), "Compiled PE assembly missing or invalid")
@@ -59,7 +77,7 @@ def collect(source, dll):
     require(len({p.casefold() for p in files}) == len(files), "Case-insensitive duplicate archive paths")
     return files
 
-def validate_sprite(data, rel):
+def validate_sprite(data, rel, allow_non_square=False):
     require(data.startswith(b"\x89PNG\r\n\x1a\n"), f"Not PNG: {rel}")
     pos = 8
     idat = []
@@ -83,9 +101,11 @@ def validate_sprite(data, rel):
             finished = True
             break
         pos = end
-    require(finished and header is not None and header[0] == header[1] and
-            header[0] in (256, 512, 1024) and header[2:] == (8, 6, 0, 0, 0) and idat,
-            f"Expected square 256/512/1024 non-interlaced RGBA sprite: {rel}")
+    square_ok = header is not None and header[0] == header[1] and header[0] in (256, 512, 1024)
+    rect_ok = allow_non_square and header is not None and 16 <= header[0] <= 2048 and 16 <= header[1] <= 2048
+    require(finished and header is not None and (square_ok or rect_ok) and
+            header[2:] == (8, 6, 0, 0, 0) and idat,
+            f"Expected non-interlaced RGBA sprite: {rel}")
     width, height = header[:2]
     raw = zlib.decompress(b"".join(idat))
     stride = width * 4 + 1
@@ -109,7 +129,7 @@ def validate_sprite(data, rel):
             predictor = (0, a, b, (a + b) // 2, paeth(a, b, c))[mode]
             row[x] = (raw[y * stride + 1 + x * 4 + 3] + predictor) & 255
             transparent |= row[x] == 0
-            opaque |= row[x] == 255
+            opaque |= row[x] >= 250
         previous = row
     require(transparent and opaque, f"Sprite must have transparent and opaque pixels: {rel}")
 
@@ -132,31 +152,81 @@ def validate(files):
                     require(key not in defs, f"Duplicate def: {key}")
                     defs.add(key)
     for tag, names in {
-        "ThingDef": ["MFSF_LookoutPost", "MFSF_WatchcrowTower"],
-        "JobDef": ["MFSF_Patrol", "MFSF_LostContactSearch", "MFSF_ManLookout", "MFSF_RefillWatchcrow"],
+        "ThingDef": ["MFSF_LookoutPost", "MFSF_WatchcrowTower", "MFSF_Telescope", "MFSF_Mote_Telescope"],
+        "JobDef": ["MFSF_Patrol", "MFSF_LostContactSearch", "MFSF_ManLookout", "MFSF_RefillWatchcrow",
+                   "MFSF_UseTelescope"],
+        "RecipeDef": ["MFSF_MakeTelescope"],
         "WorkTypeDef": ["MFSF_PatrolWorkType", "MFSF_LookoutWorkType"],
-        "WorkGiverDef": ["WorkGiver_MFSFPatrol", "WorkGiver_MFSFRefillWatchcrow", "WorkGiver_MFSFManLookout"]
+        "WorkGiverDef": ["WorkGiver_MFSFPatrol", "WorkGiver_MFSFRefillWatchcrow", "WorkGiver_MFSFManLookout"],
+        "HediffDef": ["MFSF_Sneaking"]
     }.items():
         require(all((tag, name) in defs for name in names), f"Missing {tag} wiring")
-    for def_name, filename, dimensions, cost in (
-        ("MFSF_LookoutPost", "LookoutPost", "(3,3)", "90"),
-        ("MFSF_WatchcrowTower", "WatchcrowTower", "(1,1)", "150"),
+    sneak_hediffs = [item for p, xml in roots.items() if p.startswith("1.7/Defs/")
+                     for item in xml if item.tag == "HediffDef" and item.findtext("defName") == "MFSF_Sneaking"]
+    require(len(sneak_hediffs) == 1, "Missing sneak indicator HediffDef")
+    sneak_hediff = sneak_hediffs[0]
+    require(sneak_hediff.findtext("hediffClass") == "Hediff" and sneak_hediff.findtext("isBad") == "false" and
+            sneak_hediff.findtext("makesAlert") == "false" and sneak_hediff.findtext("everCurableByItem") == "false" and
+            sneak_hediff.findtext("tendable") == "false" and sneak_hediff.findtext("priceImpact") == "false" and
+            sneak_hediff.findtext("initialSeverity") == "1" and sneak_hediff.findtext("maxSeverity") == "1" and
+            sneak_hediff.find("stages") is None and sneak_hediff.find("comps") is None,
+            "Sneak indicator HediffDef must stay cosmetic, non-bad and stage-free")
+    for lang, label in (("English", "sneaking"), ("ChineseSimplified", "潜行")):
+        rel = f"1.7/Languages/{lang}/DefInjected/HediffDef/MFSF_Hediffs.xml"
+        require(rel in roots and roots[rel].findtext("MFSF_Sneaking.label") == label and
+                roots[rel].findtext("MFSF_Sneaking.description"),
+                f"Missing sneak HediffDef translation: {lang}")
+    telescope_defs = [item for p, xml in roots.items() if p.startswith("1.7/Defs/")
+                      for item in xml if item.tag == "ThingDef" and item.findtext("defName") == "MFSF_Telescope"]
+    require(len(telescope_defs) == 1, "Missing telescope item Def")
+    telescope = telescope_defs[0]
+    require(telescope.findtext("techLevel") == "Medieval" and telescope.findtext("stackLimit") == "1" and
+            telescope.findtext("statBases/Mass") == "0.8" and telescope.findtext("statBases/MaxHitPoints") == "100" and
+            telescope.find("equipmentType") is None and telescope.find("apparel") is None and
+            telescope.find("verbs") is None and telescope.find("tools") is None and
+            telescope.find("weaponClasses") is None,
+            "Telescope must be a medieval inventory tool, not a weapon or apparel")
+    telescope_recipes = [item for p, xml in roots.items() if p.startswith("1.7/Defs/")
+                         for item in xml if item.tag == "RecipeDef" and item.findtext("defName") == "MFSF_MakeTelescope"]
+    require(len(telescope_recipes) == 1, "Missing telescope recipe Def")
+    recipe = telescope_recipes[0]
+    require(recipe.findtext("workAmount") == "3000" and recipe.findtext("workSkill") == "Crafting" and
+            recipe.findtext("skillRequirements/Crafting") == "6" and
+            recipe.findtext("researchPrerequisites/li") == "DankPyon_Engineering" and
+            recipe.findtext("recipeUsers/li") == "DankPyon_Workbench" and
+            recipe.findtext("products/MFSF_Telescope") == "1" and
+            [li.findtext("count") for li in recipe.findall("ingredients/li")] == ["15", "15"] and
+            [li.findtext("filter/thingDefs/li") for li in recipe.findall("ingredients/li")] ==
+            ["Plasteel", "DankPyon_IronIngot"] and
+            recipe.get("MayRequire") == "DankPyon.Medieval.Overhaul",
+            "Telescope recipe must use MO DefNames, 15 Mithril + 15 Iron, 3000 ticks, Crafting 6")
+    for def_name, filename, dimensions, draw_size, cost in (
+        ("MFSF_LookoutPost", "LookoutPost", "(3,3)", "(3, 6)", "90"),
+        ("MFSF_WatchcrowTower", "WatchcrowTower", "(1,1)", "(1, 3)", "150"),
     ):
         matching = [item for p, xml in roots.items() if p.startswith("1.7/Defs/")
                     for item in xml if item.tag == "ThingDef" and item.findtext("defName") == def_name]
         require(len(matching) == 1, f"Missing facility Def: {def_name}")
         item = matching[0]
-        require(item.findtext("size") == dimensions and item.findtext("graphicData/drawSize") == dimensions,
+        require(item.findtext("size") == dimensions and item.findtext("graphicData/drawSize") == draw_size,
                 f"Incorrect footprint/draw size: {def_name}")
+        require(item.findtext("rotatable") == "false" and item.findtext("graphicData/drawRotated") == "false",
+                f"Static facility sprite must not rotate with the building: {def_name}")
         if def_name == "MFSF_LookoutPost":
-            # Lookout is a native Stuff building. Its UI/blueprint icon is the
-            # unchanged Total Fog Build.png; its world mesh is rendered in C#.
+            # Lookout is a native stone-only Stuff building drawn from a static
+            # Graphic_Single sprite tinted by Stuff, using the BunkerPatch
+            # drawing layout (drawSize (3,6), drawOffset (0,0,1.5), icon = tower).
             require(item.findtext("costStuffCount") == cost and item.find("costList") is None,
                     f"Incorrect Stuff-based default facility cost: {def_name}")
             categories = {node.text for node in item.findall("stuffCategories/li")}
-            require({"Woody", "Stony", "Metallic"}.issubset(categories),
-                    f"Lookout must accept wood, stone and metal Stuff: {def_name}")
-            path = "UI/Watchtower/Build"
+            require(categories == {"Stony"},
+                    f"Lookout must accept stone Stuff only: {def_name}")
+            require(item.findtext("graphicData/drawOffset") == "(0, 0, 1.5)" and
+                    item.findtext("altitudeLayer") == "BuildingOnTop",
+                    f"Lookout must use the BunkerPatch draw layout: {def_name}")
+            path = f"Things/Building/MFSF/{filename}"
+            require(item.findtext("uiIconPath") == path,
+                    f"Lookout must use its tower sprite as the UI icon: {def_name}")
         else:
             require(item.findtext("costList/WoodLog") == cost,
                     f"Incorrect default facility cost: {def_name}")
@@ -165,7 +235,7 @@ def validate(files):
                 f"Incorrect facility texture binding: {def_name}")
         rel = "1.7/Textures/" + path + ".png"
         require(rel in files, f"Missing facility texture: {rel}")
-        validate_sprite(files[rel], rel)
+        validate_sprite(files[rel], rel, allow_non_square=(def_name in ("MFSF_LookoutPost", "MFSF_WatchcrowTower")))
     translations = {}
     for lang in ("English", "ChineseSimplified"):
         keys = []

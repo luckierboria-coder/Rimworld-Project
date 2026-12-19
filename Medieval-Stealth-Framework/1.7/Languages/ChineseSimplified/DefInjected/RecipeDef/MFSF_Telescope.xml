@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <MFSF_MakeTelescope.label>制作望远镜</MFSF_MakeTelescope.label>
+  <MFSF_MakeTelescope.description>在工匠工作台用秘银与铁锭组装望远镜。</MFSF_MakeTelescope.description>
+  <MFSF_MakeTelescope.jobString>正在制作望远镜。</MFSF_MakeTelescope.jobString>
+</LanguageData>
