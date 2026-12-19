@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <!-- Inventory tool, not a weapon or apparel: no equipmentType, apparel,
+       verbs, tools or weapon classes. The handheld overlay texture slot is
+       intentionally an empty transparent placeholder until authorized art is
+       supplied (see docs/telescope-assets.md). -->
+  <ThingDef ParentName="ResourceBase">
+    <defName>MFSF_Telescope</defName>
+    <label>telescope</label>
+    <description>A handheld spyglass for observing distant terrain from an inventory. It is a tool, not a weapon: it occupies no weapon or apparel slot, and using it never changes weapon range, accuracy or line of sight.</description>
+    <graphicData>
+      <texPath>Things/Item/MFSF/Telescope</texPath>
+      <graphicClass>Graphic_Single</graphicClass>
+      <drawSize>(1,1)</drawSize>
+    </graphicData>
+    <uiIconPath>Things/Item/MFSF/Telescope</uiIconPath>
+    <techLevel>Medieval</techLevel>
+    <stackLimit>1</stackLimit>
+    <statBases>
+      <Mass>0.8</Mass>
+      <MaxHitPoints>100</MaxHitPoints>
+      <WorkToMake>3000</WorkToMake>
+      <MarketValue>250</MarketValue>
+      <Flammability>0.5</Flammability>
+    </statBases>
+    <thingCategories>
+      <li>Manufactured</li>
+    </thingCategories>
+    <tradeability>Sellable</tradeability>
+    <soundInteract>Metal_Drop</soundInteract>
+    <soundDrop>Standard_Drop</soundDrop>
+    <comps>
+      <li Class="MedievalStealth.CompProperties_MSFTelescope" />
+    </comps>
+  </ThingDef>
+
+  <!-- Handheld overlay spawned only while aiming or observing. -->
+  <ThingDef ParentName="MoteBase">
+    <defName>MFSF_Mote_Telescope</defName>
+    <label>telescope overlay</label>
+    <thingClass>MedievalStealth.Mote_Telescope</thingClass>
+    <drawOffscreen>true</drawOffscreen>
+    <altitudeLayer>MoteOverhead</altitudeLayer>
+    <mote>
+      <fadeIn>0</fadeIn>
+      <solidTime>999999</solidTime>
+      <fadeOut>0.1</fadeOut>
+    </mote>
+    <graphicData>
+      <texPath>Things/Mote/MFSF/Telescope/Spyglass</texPath>
+      <graphicClass>Graphic_Multi</graphicClass>
+      <drawSize>(0.8,0.8)</drawSize>
+    </graphicData>
+  </ThingDef>
+</Defs>

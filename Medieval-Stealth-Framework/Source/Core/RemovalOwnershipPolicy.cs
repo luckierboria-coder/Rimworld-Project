@@ -8,7 +8,8 @@ namespace MedievalStealth
 
         internal static bool IsJob(string defName) =>
             defName == "MFSF_Patrol" || defName == "MFSF_LostContactSearch" ||
-            defName == "MFSF_ManLookout" || defName == "MFSF_RefillWatchcrow";
+            defName == "MFSF_ManLookout" || defName == "MFSF_RefillWatchcrow" ||
+            defName == "MFSF_UseTelescope";
 
         internal static bool IsWorkType(string defName) =>
             defName == "MFSF_PatrolWorkType" || defName == "MFSF_LookoutWorkType";

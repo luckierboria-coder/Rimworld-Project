@@ -267,4 +267,29 @@
   <MFSF_WarnZeroDetection>Base detection rate is zero: ordinary accumulated discovery cannot complete; independent mechanisms such as close or direct contact may still confirm.</MFSF_WarnZeroDetection>
   <MFSF_WarnCrowFood>Watchcrow towers are enabled but all food categories are disabled; replenishment may be unavailable.</MFSF_WarnCrowFood>
   <MFSF_WarnCrowConsumption>Watchcrow daily nutrition consumption is zero; stored nutrition will not be consumed normally.</MFSF_WarnCrowConsumption>
+  <MFSF_GroupTelescope>Telescope</MFSF_GroupTelescope>
+  <MFSF_TelescopeObserve>Observe through telescope</MFSF_TelescopeObserve>
+  <MFSF_TelescopeObserveDesc>Choose any valid map cell. After the aim time the pawn observes that cell and reveals line-of-sight cells within the observation radius, sharing vision through the existing MFSF sight system. Walls, mountains and closed doors still block; fog and darkness rules still apply.</MFSF_TelescopeObserveDesc>
+  <MFSF_TelescopeStop>Stop observing</MFSF_TelescopeStop>
+  <MFSF_TelescopeStopDesc>Stop using the telescope and withdraw its vision immediately.</MFSF_TelescopeStopDesc>
+  <MFSF_TelescopeCooldown>Telescope is cooling down.</MFSF_TelescopeCooldown>
+  <MFSF_TelescopeStartFailed>Cannot start observing with the telescope.</MFSF_TelescopeStartFailed>
+  <MFSF_TelescopePickUp>Pick up telescope into inventory</MFSF_TelescopePickUp>
+  <MFSF_TelescopePickUpFailed>Cannot pick up the telescope.</MFSF_TelescopePickUpFailed>
+  <MFSF_TelescopeToolHint>Tool: use the Observe gizmo when carried in a pawn's inventory.</MFSF_TelescopeToolHint>
+  <MFSF_TelescopeAimTicks>Telescope aim time (ticks): {0}</MFSF_TelescopeAimTicks>
+  <MFSF_TelescopeRadius>Telescope observation radius: {0}</MFSF_TelescopeRadius>
+  <MFSF_TelescopeMaxRange>Telescope maximum range (0 = unlimited): {0}</MFSF_TelescopeMaxRange>
+  <MFSF_TelescopeCooldownTicks>Telescope cooldown (ticks): {0}</MFSF_TelescopeCooldownTicks>
+  <MFSF_TelescopeMinSight>Telescope minimum sight capacity: {0}</MFSF_TelescopeMinSight>
+  <MFSF_TelescopeMinManipulation>Telescope minimum manipulation capacity: {0}</MFSF_TelescopeMinManipulation>
+  <MFSF_TelescopeNpcAutoUse>NPCs use telescopes automatically</MFSF_TelescopeNpcAutoUse>
+  <MFSF_TelescopeNpcAutoUseDesc>When enabled, idle eligible NPC fighters carrying a telescope observe a static cell in short bounded cycles and yield immediately to combat.</MFSF_TelescopeNpcAutoUseDesc>
+  <MFSF_TelescopeShareWithAllies>Share telescope vision with allies</MFSF_TelescopeShareWithAllies>
+  <MFSF_TelescopeHandheldRender>Show handheld telescope overlay</MFSF_TelescopeHandheldRender>
+  <MFSF_TelescopeHandheldRenderDesc>Draws the attached four-direction handheld overlay only while aiming or observing. Requires authorized telescope textures; with the bundled empty placeholder nothing is drawn.</MFSF_TelescopeHandheldRenderDesc>
+  <MFSF_TelescopeNpcCarryChance>NPC telescope carry chance: {0}%</MFSF_TelescopeNpcCarryChance>
+  <MFSF_TelescopeNpcObserveTicks>NPC observation duration (ticks): {0}</MFSF_TelescopeNpcObserveTicks>
+  <MFSF_TelescopeNpcCooldownTicks>NPC observation cooldown (ticks): {0}</MFSF_TelescopeNpcCooldownTicks>
+  <MFSF_TelescopeChecksPerTick>Telescope updates per tick: {0}</MFSF_TelescopeChecksPerTick>
 </LanguageData>

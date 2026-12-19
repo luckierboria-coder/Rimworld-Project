@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <!-- Crafted at the Medieval Overhaul artisan workbench after Engineering.
+       15 Mithril (MO renames vanilla Plasteel) + 15 Iron ingots, 3000 ticks,
+       Crafting 6. Guarded by MayRequire so the mod loads without MO. -->
+  <RecipeDef MayRequire="DankPyon.Medieval.Overhaul">
+    <defName>MFSF_MakeTelescope</defName>
+    <label>make telescope</label>
+    <description>Assemble a brass and mithril spyglass at the artisan workbench.</description>
+    <jobString>Making a telescope.</jobString>
+    <workAmount>3000</workAmount>
+    <workSpeedStat>GeneralLaborSpeed</workSpeedStat>
+    <workSkill>Crafting</workSkill>
+    <workSkillLearnFactor>0.25</workSkillLearnFactor>
+    <effectWorking>Smith</effectWorking>
+    <soundWorking>Recipe_Smith</soundWorking>
+    <allowMixingIngredients>false</allowMixingIngredients>
+    <recipeUsers>
+      <li>DankPyon_Workbench</li>
+    </recipeUsers>
+    <researchPrerequisites>
+      <li>DankPyon_Engineering</li>
+    </researchPrerequisites>
+    <ingredients>
+      <li>
+        <filter>
+          <thingDefs>
+            <li>Plasteel</li>
+          </thingDefs>
+        </filter>
+        <count>15</count>
+      </li>
+      <li>
+        <filter>
+          <thingDefs>
+            <li>DankPyon_IronIngot</li>
+          </thingDefs>
+        </filter>
+        <count>15</count>
+      </li>
+    </ingredients>
+    <fixedIngredientFilter>
+      <thingDefs>
+        <li>Plasteel</li>
+        <li>DankPyon_IronIngot</li>
+      </thingDefs>
+    </fixedIngredientFilter>
+    <defaultIngredientFilter>
+      <thingDefs>
+        <li>Plasteel</li>
+        <li>DankPyon_IronIngot</li>
+      </thingDefs>
+    </defaultIngredientFilter>
+    <skillRequirements>
+      <Crafting>6</Crafting>
+    </skillRequirements>
+    <products>
+      <MFSF_Telescope>1</MFSF_Telescope>
+    </products>
+  </RecipeDef>
+</Defs>

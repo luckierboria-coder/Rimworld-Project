@@ -19,15 +19,29 @@ REQUIRED = {
     "1.7/Defs/Jobs/MFSF_Jobs.xml",
     "1.7/Defs/ThingDefs_Buildings/MFSF_Lookout.xml",
     "1.7/Defs/ThingDefs_Buildings/MFSF_Watchcrow.xml",
+    "1.7/Defs/ThingDefs_Items/MFSF_Telescope.xml",
+    "1.7/Defs/RecipeDefs/MFSF_Telescope.xml",
     "1.7/Textures/Things/Building/MFSF/LookoutPost.png",
     "1.7/Textures/Things/Building/MFSF/WatchcrowTower.png",
+    "1.7/Textures/Things/Item/MFSF/Telescope.png",
+    "1.7/Textures/Things/Mote/MFSF/Telescope/Spyglass_east.png",
+    "1.7/Textures/Things/Mote/MFSF/Telescope/Spyglass_north.png",
+    "1.7/Textures/Things/Mote/MFSF/Telescope/Spyglass_south.png",
+    "1.7/Textures/Things/Mote/MFSF/Telescope/Spyglass_west.png",
     "1.7/Defs/WorkTypes/MFSF_WorkTypes.xml",
     "1.7/Defs/WorkGivers/MFSF_WorkGivers.xml",
     "1.7/Languages/English/Keyed/MSF.xml",
     "1.7/Languages/ChineseSimplified/Keyed/MSF.xml",
+    "1.7/Languages/English/DefInjected/JobDef/MFSF_Telescope.xml",
+    "1.7/Languages/ChineseSimplified/DefInjected/JobDef/MFSF_Telescope.xml",
+    "1.7/Languages/English/DefInjected/ThingDef/MFSF_Telescope.xml",
+    "1.7/Languages/ChineseSimplified/DefInjected/ThingDef/MFSF_Telescope.xml",
+    "1.7/Languages/English/DefInjected/RecipeDef/MFSF_Telescope.xml",
+    "1.7/Languages/ChineseSimplified/DefInjected/RecipeDef/MFSF_Telescope.xml",
     "ALPHA-TEST.md", "SAFE-REMOVAL.md", "README.md",
     "docs/M7-performance-test.md", "docs/M7-information-boundary.md",
     "docs/M7-preflight-audit.md", "docs/M7-allied-terrain.md",
+    "docs/telescope.md", "docs/telescope-assets.md",
 }
 
 def sha(data):
@@ -50,7 +64,8 @@ def collect(source, dll):
                 files[path.relative_to(source).as_posix()] = path.read_bytes()
     for rel in ("LoadFolders.xml", "ALPHA-TEST.md", "SAFE-REMOVAL.md",
                 "README.md", "docs/M7-performance-test.md", "docs/M7-information-boundary.md",
-                "docs/M7-preflight-audit.md", "docs/M7-allied-terrain.md"):
+                "docs/M7-preflight-audit.md", "docs/M7-allied-terrain.md",
+                "docs/telescope.md", "docs/telescope-assets.md"):
         files[rel] = (source / rel).read_bytes()
     data = dll.read_bytes()
     require(len(data) > 1024 and data.startswith(b"MZ"), "Compiled PE assembly missing or invalid")
@@ -132,12 +147,38 @@ def validate(files):
                     require(key not in defs, f"Duplicate def: {key}")
                     defs.add(key)
     for tag, names in {
-        "ThingDef": ["MFSF_LookoutPost", "MFSF_WatchcrowTower"],
-        "JobDef": ["MFSF_Patrol", "MFSF_LostContactSearch", "MFSF_ManLookout", "MFSF_RefillWatchcrow"],
+        "ThingDef": ["MFSF_LookoutPost", "MFSF_WatchcrowTower", "MFSF_Telescope", "MFSF_Mote_Telescope"],
+        "JobDef": ["MFSF_Patrol", "MFSF_LostContactSearch", "MFSF_ManLookout", "MFSF_RefillWatchcrow",
+                   "MFSF_UseTelescope"],
+        "RecipeDef": ["MFSF_MakeTelescope"],
         "WorkTypeDef": ["MFSF_PatrolWorkType", "MFSF_LookoutWorkType"],
         "WorkGiverDef": ["WorkGiver_MFSFPatrol", "WorkGiver_MFSFRefillWatchcrow", "WorkGiver_MFSFManLookout"]
     }.items():
         require(all((tag, name) in defs for name in names), f"Missing {tag} wiring")
+    telescope_defs = [item for p, xml in roots.items() if p.startswith("1.7/Defs/")
+                      for item in xml if item.tag == "ThingDef" and item.findtext("defName") == "MFSF_Telescope"]
+    require(len(telescope_defs) == 1, "Missing telescope item Def")
+    telescope = telescope_defs[0]
+    require(telescope.findtext("techLevel") == "Medieval" and telescope.findtext("stackLimit") == "1" and
+            telescope.findtext("statBases/Mass") == "0.8" and telescope.findtext("statBases/MaxHitPoints") == "100" and
+            telescope.find("equipmentType") is None and telescope.find("apparel") is None and
+            telescope.find("verbs") is None and telescope.find("tools") is None and
+            telescope.find("weaponClasses") is None,
+            "Telescope must be a medieval inventory tool, not a weapon or apparel")
+    telescope_recipes = [item for p, xml in roots.items() if p.startswith("1.7/Defs/")
+                         for item in xml if item.tag == "RecipeDef" and item.findtext("defName") == "MFSF_MakeTelescope"]
+    require(len(telescope_recipes) == 1, "Missing telescope recipe Def")
+    recipe = telescope_recipes[0]
+    require(recipe.findtext("workAmount") == "3000" and recipe.findtext("workSkill") == "Crafting" and
+            recipe.findtext("skillRequirements/Crafting") == "6" and
+            recipe.findtext("researchPrerequisites/li") == "DankPyon_Engineering" and
+            recipe.findtext("recipeUsers/li") == "DankPyon_Workbench" and
+            recipe.findtext("products/MFSF_Telescope") == "1" and
+            [li.findtext("count") for li in recipe.findall("ingredients/li")] == ["15", "15"] and
+            [li.findtext("filter/thingDefs/li") for li in recipe.findall("ingredients/li")] ==
+            ["Plasteel", "DankPyon_IronIngot"] and
+            recipe.get("MayRequire") == "DankPyon.Medieval.Overhaul",
+            "Telescope recipe must use MO DefNames, 15 Mithril + 15 Iron, 3000 ticks, Crafting 6")
     for def_name, filename, dimensions, cost in (
         ("MFSF_LookoutPost", "LookoutPost", "(3,3)", "90"),
         ("MFSF_WatchcrowTower", "WatchcrowTower", "(1,1)", "150"),

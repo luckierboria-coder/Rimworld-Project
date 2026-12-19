@@ -1,0 +1,12 @@
+C:\Users\Admin\WorkBuddy AI\2026-12-19-13-05-30\_build_out\MedievalStealth.dll
+C:\Users\Admin\WorkBuddy AI\2026-12-19-13-05-30\_build_out\MedievalStealth.pdb
+C:\Users\Admin\WorkBuddy AI\2026-12-19-13-05-30\repo\Medieval-Stealth-Framework\Source\obj\Release\MedievalStealth.csproj.AssemblyReference.cache
+C:\Users\Admin\WorkBuddy AI\2026-12-19-13-05-30\repo\Medieval-Stealth-Framework\Source\obj\Release\MedievalStealth.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\Admin\WorkBuddy AI\2026-12-19-13-05-30\repo\Medieval-Stealth-Framework\Source\obj\Release\MedievalStealth.AssemblyInfoInputs.cache
+C:\Users\Admin\WorkBuddy AI\2026-12-19-13-05-30\repo\Medieval-Stealth-Framework\Source\obj\Release\MedievalStealth.AssemblyInfo.cs
+C:\Users\Admin\WorkBuddy AI\2026-12-19-13-05-30\repo\Medieval-Stealth-Framework\Source\obj\Release\MedievalStealth.csproj.CoreCompileInputs.cache
+C:\Users\Admin\WorkBuddy AI\2026-12-19-13-05-30\repo\Medieval-Stealth-Framework\Source\obj\Release\MedievalStealth.sourcelink.json
+C:\Users\Admin\WorkBuddy AI\2026-12-19-13-05-30\repo\Medieval-Stealth-Framework\Source\obj\Release\MedievalStealth.dll
+C:\Users\Admin\WorkBuddy AI\2026-12-19-13-05-30\repo\Medieval-Stealth-Framework\Source\obj\Release\refint\MedievalStealth.dll
+C:\Users\Admin\WorkBuddy AI\2026-12-19-13-05-30\repo\Medieval-Stealth-Framework\Source\obj\Release\MedievalStealth.pdb
+C:\Users\Admin\WorkBuddy AI\2026-12-19-13-05-30\repo\Medieval-Stealth-Framework\Source\obj\Release\ref\MedievalStealth.dll

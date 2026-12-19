@@ -19,3 +19,13 @@
 - Art belongs to the separate RVTS Skill workflow, not this development chat. Follow default-branch art rules; unapproved sprites are placeholders only.
 - After user approval archive progress on both branches, report commits and actual validation, and include a Chinese handoff prompt of at most 500 characters each round. New/modified management documents are bilingual; progressively translate legacy monolingual files fully and explicitly record incomplete coverage without rewriting frozen requirements.
 - Public-reference builds and standalone tests are not in-game acceptance; do not upload restricted game/third-party binaries, source, logs or saves.
+
+---
+
+## Telescope workstream / 望远镜工作流
+- Branch `feature/mfsf-telescope` integrates the telescope into MFSF; do not split it into a standalone Mod, do not regress or overwrite other MFSF work, and do not modify CE weapon range/ballistics/hit chance/shooting LOS/penetration/damage.
+- Surveillance Shift has no LICENSE/license field; its art and code are **not** authorized for redistribution. Keep the transparent placeholders only, never copy SS assets or use AI-generated art, and keep the licensing blocker reported in `docs/telescope-assets.md` until written permission exists.
+- Compilation and `Tests/GridTests` are not in-game acceptance; runtime verification in real RimWorld 1.7 (+ MO, CE, Waylith) is still pending and must be reported as not done, without fabricated screenshots or runtime claims.
+- 分支 `feature/mfsf-telescope` 将望远镜集成进 MFSF；不得拆成独立 Mod，不得回退或覆盖其他 MFSF 成果，不得改动 CE 武器射程/弹道/命中/射击 LOS/穿透/伤害。
+- Surveillance Shift 没有 LICENSE 或许可字段，其素材与代码**未**获再分发授权；只能保留透明占位，不得复制 SS 素材或使用 AI 生图；在获得书面许可前必须在 `docs/telescope-assets.md` 持续报告该许可阻塞。
+- 编译与 `Tests/GridTests` 不是游戏内验收；真实 RimWorld 1.7（含 MO、CE、Waylith）运行时验证仍未完成，必须如实标注，不得伪造截图或运行结论。

@@ -136,6 +136,20 @@ namespace MedievalStealth
         public int FacilityChecksPerTick = 2;
         public int FacilityCandidatesPerCheck = 256;
         public int PawnCandidatesPerCheck = 256;
+        // Telescope tool settings (defaults follow the MFSF telescope spec).
+        public int TelescopeAimTicks = 300;
+        public int TelescopeRadius = 5;
+        public int TelescopeMaxRange = 0;
+        public int TelescopeCooldownTicks = 0;
+        public float TelescopeMinSight = 0.01f;
+        public float TelescopeMinManipulation = 0.01f;
+        public bool TelescopeNpcAutoUse = true;
+        public bool TelescopeShareWithAllies = true;
+        public bool TelescopeHandheldRender = true;
+        public float TelescopeNpcCarryChance = 0.35f;
+        public int TelescopeNpcObserveTicks = 900;
+        public int TelescopeNpcCooldownTicks = 1200;
+        public int TelescopeChecksPerTick = 4;
 
         // Keep the ModSettings instance alive: Scribe and existing consumers
         // reference it. Defaults have one authoritative source: field initializers.
@@ -270,6 +284,19 @@ namespace MedievalStealth
             FacilityChecksPerTick = defaults.FacilityChecksPerTick;
             FacilityCandidatesPerCheck = defaults.FacilityCandidatesPerCheck;
             PawnCandidatesPerCheck = defaults.PawnCandidatesPerCheck;
+            TelescopeAimTicks = defaults.TelescopeAimTicks;
+            TelescopeRadius = defaults.TelescopeRadius;
+            TelescopeMaxRange = defaults.TelescopeMaxRange;
+            TelescopeCooldownTicks = defaults.TelescopeCooldownTicks;
+            TelescopeMinSight = defaults.TelescopeMinSight;
+            TelescopeMinManipulation = defaults.TelescopeMinManipulation;
+            TelescopeNpcAutoUse = defaults.TelescopeNpcAutoUse;
+            TelescopeShareWithAllies = defaults.TelescopeShareWithAllies;
+            TelescopeHandheldRender = defaults.TelescopeHandheldRender;
+            TelescopeNpcCarryChance = defaults.TelescopeNpcCarryChance;
+            TelescopeNpcObserveTicks = defaults.TelescopeNpcObserveTicks;
+            TelescopeNpcCooldownTicks = defaults.TelescopeNpcCooldownTicks;
+            TelescopeChecksPerTick = defaults.TelescopeChecksPerTick;
             Normalize();
         }
 
@@ -359,6 +386,16 @@ namespace MedievalStealth
             FacilityChecksPerTick = System.Math.Clamp(FacilityChecksPerTick, 1, 32);
             FacilityCandidatesPerCheck = System.Math.Clamp(FacilityCandidatesPerCheck, 1, 1024);
             PawnCandidatesPerCheck = System.Math.Clamp(PawnCandidatesPerCheck, 1, 1024);
+            TelescopeAimTicks = System.Math.Clamp(TelescopeAimTicks, 1, 6000);
+            TelescopeRadius = System.Math.Clamp(TelescopeRadius, TelescopePolicy.MinRadius, TelescopePolicy.MaxRadius);
+            TelescopeMaxRange = System.Math.Clamp(TelescopeMaxRange, 0, 512);
+            TelescopeCooldownTicks = System.Math.Clamp(TelescopeCooldownTicks, 0, 60000);
+            TelescopeMinSight = SettingsValuePolicy.Clamp(TelescopeMinSight, 0.001f, 1f, 0.01f);
+            TelescopeMinManipulation = SettingsValuePolicy.Clamp(TelescopeMinManipulation, 0.001f, 1f, 0.01f);
+            TelescopeNpcCarryChance = SettingsValuePolicy.Clamp(TelescopeNpcCarryChance, 0f, 1f, 0.35f);
+            TelescopeNpcObserveTicks = System.Math.Clamp(TelescopeNpcObserveTicks, 120, 6000);
+            TelescopeNpcCooldownTicks = System.Math.Clamp(TelescopeNpcCooldownTicks, 0, 60000);
+            TelescopeChecksPerTick = System.Math.Clamp(TelescopeChecksPerTick, 1, 32);
             BodySizeVisibilityMax = System.Math.Max(BodySizeVisibilityMin, BodySizeVisibilityMax);
             WatchcrowRefillThreshold = System.Math.Min(WatchcrowCapacity, WatchcrowRefillThreshold);
             NoiseBowOverrides ??= "";
@@ -546,6 +583,19 @@ namespace MedievalStealth
             Scribe_Values.Look(ref FacilityChecksPerTick, "facilityChecksPerTick", 2);
             Scribe_Values.Look(ref FacilityCandidatesPerCheck, "facilityCandidatesPerCheck", 256);
             Scribe_Values.Look(ref PawnCandidatesPerCheck, "pawnCandidatesPerCheck", 256);
+            Scribe_Values.Look(ref TelescopeAimTicks, "telescopeAimTicks", 300);
+            Scribe_Values.Look(ref TelescopeRadius, "telescopeRadius", 5);
+            Scribe_Values.Look(ref TelescopeMaxRange, "telescopeMaxRange", 0);
+            Scribe_Values.Look(ref TelescopeCooldownTicks, "telescopeCooldownTicks", 0);
+            Scribe_Values.Look(ref TelescopeMinSight, "telescopeMinSight", 0.01f);
+            Scribe_Values.Look(ref TelescopeMinManipulation, "telescopeMinManipulation", 0.01f);
+            Scribe_Values.Look(ref TelescopeNpcAutoUse, "telescopeNpcAutoUse", true);
+            Scribe_Values.Look(ref TelescopeShareWithAllies, "telescopeShareWithAllies", true);
+            Scribe_Values.Look(ref TelescopeHandheldRender, "telescopeHandheldRender", true);
+            Scribe_Values.Look(ref TelescopeNpcCarryChance, "telescopeNpcCarryChance", 0.35f);
+            Scribe_Values.Look(ref TelescopeNpcObserveTicks, "telescopeNpcObserveTicks", 900);
+            Scribe_Values.Look(ref TelescopeNpcCooldownTicks, "telescopeNpcCooldownTicks", 1200);
+            Scribe_Values.Look(ref TelescopeChecksPerTick, "telescopeChecksPerTick", 4);
             if (Scribe.mode == LoadSaveMode.PostLoadInit) Normalize();
         }
     }

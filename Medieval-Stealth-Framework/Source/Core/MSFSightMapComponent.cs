@@ -24,7 +24,8 @@ namespace MedievalStealth
 
         internal string PerformanceReport(int now) => "map=" + map.uniqueID + " size=" + map.Size.x + "x" + map.Size.z +
             " sources=" + (registry?.SourceCount ?? 0) + " dirtyMasks=" + (registry?.PendingOpacityRefreshes ?? 0) +
-            " pendingCells=" + (pendingCells?.Count ?? 0) + " observers=" + contactBooks.Count + " facilities=" + facilities.Count + "\n" + diagnostics.Report(now);
+            " pendingCells=" + (pendingCells?.Count ?? 0) + " observers=" + contactBooks.Count + " facilities=" + facilities.Count +
+            " telescopes=" + telescopes.Count + "\n" + diagnostics.Report(now);
         internal void ResetPerformance(int now) => diagnostics.Reset(now);
         internal void SetPerformanceEnabled(bool enabled, int now) => diagnostics.SetEnabled(enabled, now);
         private MSFTacticalFogRenderer fogRenderer;
@@ -54,11 +55,39 @@ namespace MedievalStealth
         private readonly NpcSneakController npcSneak;
         private readonly MSFNoiseController noise;
         private readonly MSFRaidNoticeController raidNotices;
+        private readonly TelescopeNpcController telescopeNpc;
+
+        // Telescope observers are explicit registry sources. Their geometry is
+        // recomputed only on registration, target/origin/config change or when
+        // opacity invalidation notifies them; no per-tick full-map scan.
+        private sealed class TelescopeState
+        {
+            internal Pawn Pawn;
+            internal int SourceId;
+            internal IntVec3 Target;
+            internal int GridFactionId;
+            internal int BoundsX, BoundsZ, BoundsRadius;
+            internal int OriginX, OriginZ, Radius;
+            internal bool Penetrates;
+            internal bool Registered, DirtyQueued;
+            internal readonly List<int> Cells = new List<int>();
+            internal readonly List<int> Region = new List<int>();
+        }
+        private readonly Dictionary<int, TelescopeState> telescopes = new Dictionary<int, TelescopeState>();
+        private readonly Dictionary<int, int> telescopeSources = new Dictionary<int, int>();
+        private readonly List<int> telescopeIds = new List<int>();
+        private readonly Queue<int> telescopeDirty = new Queue<int>();
+        private readonly Dictionary<int, int> telescopeCooldownUntil = new Dictionary<int, int>();
+        private readonly List<int> telescopeOverlayRegion = new List<int>();
+        private readonly List<IntVec3> telescopeOverlayCells = new List<IntVec3>();
+        private int telescopeCursor;
+
         public MSFSightMapComponent(Map map) : base(map)
         {
             npcSneak = new NpcSneakController(map);
             noise = new MSFNoiseController(map);
             raidNotices = new MSFRaidNoticeController(map);
+            telescopeNpc = new TelescopeNpcController(map, diagnostics);
         }
 
         internal bool TryQueueRaidNotice(List<int> members, string label, string text)
@@ -158,6 +187,10 @@ namespace MedievalStealth
                 if (registry.TryGetGrid(sourceId, out var ally) && ally.IsVisible(index))
                     visible = true;
             }
+            // Private telescope grid is always readable by its owning faction.
+            if (!visible && registry.TryGetGrid(TelescopePolicy.TelescopeFactionId(faction.loadID), out var ownTelescope) &&
+                ownTelescope.IsVisible(index))
+                visible = true;
             if (visible && faction == Faction.OfPlayer)
             {
                 registry.GridFor(faction.loadID).MarkExplored(index);
@@ -182,9 +215,231 @@ namespace MedievalStealth
             npcSneak.RemovePawn(pawn);
             noise.Remove(pawn);
             registry?.Remove(id);
+            WithdrawTelescope(pawn);
             pawnIndex?.Remove(id);
             RemoveContacts(id);
             if (slots.TryGetValue(id, out int index)) RemoveSlot(index);
+        }
+
+        internal void NotifyTelescopeObserving(Pawn pawn, IntVec3 target)
+        {
+            if (!Ready || pawn == null || pawn.Map != map || !InBounds(target)) return;
+            int id = pawn.thingIDNumber;
+            if (!telescopes.TryGetValue(id, out var state))
+            {
+                state = new TelescopeState { Pawn = pawn, SourceId = TelescopePolicy.SourceIdForPawn(id), Target = target };
+                telescopes.Add(id, state);
+                telescopeIds.Add(id);
+                telescopeSources[state.SourceId] = id;
+                MarkTelescopeDirty(id);
+            }
+            else if (state.Pawn != pawn || state.Target != target)
+            {
+                state.Pawn = pawn;
+                state.Target = target;
+                MarkTelescopeDirty(id);
+            }
+        }
+
+        internal void WithdrawTelescope(Pawn pawn)
+        {
+            if (pawn == null) return;
+            int id = pawn.thingIDNumber;
+            if (!telescopes.TryGetValue(id, out var state)) return;
+            if (state.Registered) registry?.Remove(state.SourceId);
+            telescopeSources.Remove(state.SourceId);
+            telescopes.Remove(id);
+            int index = telescopeIds.IndexOf(id);
+            if (index >= 0)
+            {
+                telescopeIds.RemoveAt(index);
+                if (index < telescopeCursor) telescopeCursor--;
+            }
+            int cooldown = Mathf.Clamp(MedievalStealthMod.Config.TelescopeCooldownTicks, 0, 60000);
+            if (cooldown > 0)
+            {
+                if (telescopeCooldownUntil.Count > 512) telescopeCooldownUntil.Clear();
+                telescopeCooldownUntil[id] = TelescopePolicy.CooldownUntil(Find.TickManager.TicksGame, cooldown);
+            }
+        }
+
+        internal bool TelescopeOnCooldown(Pawn pawn, out int ticksLeft)
+        {
+            ticksLeft = 0;
+            if (pawn == null || telescopeCooldownUntil.Count == 0) return false;
+            if (!telescopeCooldownUntil.TryGetValue(pawn.thingIDNumber, out int until)) return false;
+            int now = Find.TickManager.TicksGame;
+            if (now >= until)
+            {
+                telescopeCooldownUntil.Remove(pawn.thingIDNumber);
+                return false;
+            }
+            ticksLeft = until - now;
+            return true;
+        }
+
+        internal bool IsTelescopeObserving(Pawn pawn) =>
+            pawn != null && telescopes.ContainsKey(pawn.thingIDNumber);
+
+        internal bool TryGetTelescopeTarget(Pawn pawn, out IntVec3 target)
+        {
+            target = IntVec3.Invalid;
+            if (pawn == null || pawn.Map != map) return false;
+            if (telescopes.TryGetValue(pawn.thingIDNumber, out var state))
+            {
+                target = state.Target;
+                return true;
+            }
+            Job job = pawn.CurJob;
+            if (job != null && job.def == MSFDefOf.MFSF_UseTelescope && job.targetA.IsValid && job.targetA.Cell.IsValid &&
+                InBounds(job.targetA.Cell))
+            {
+                target = job.targetA.Cell;
+                return true;
+            }
+            return false;
+        }
+
+        private void MarkTelescopeDirty(int id)
+        {
+            if (!telescopes.TryGetValue(id, out var state) || state.DirtyQueued) return;
+            state.DirtyQueued = true;
+            telescopeDirty.Enqueue(id);
+        }
+
+        // Called by MapSightRegistry when an opacity cell inside a telescope
+        // source's bounds changes. Only flags the observer; recomputation runs
+        // in the bounded map-tick lane (same tick when budget allows).
+        private void NotifyTelescopeSourceInvalidated(int sourceId)
+        {
+            if (telescopeSources.TryGetValue(sourceId, out int pawnId))
+                MarkTelescopeDirty(pawnId);
+        }
+
+        private bool TelescopeShared(MedievalStealthSettings config) =>
+            config.ShareVisionWithAllies && config.TelescopeShareWithAllies;
+
+        private bool TelescopeValid(TelescopeState state, MedievalStealthSettings config)
+        {
+            var pawn = state.Pawn;
+            return Ready && pawn != null && pawn.Spawned && pawn.Map == map && !pawn.Dead &&
+                !pawn.Downed && pawn.Faction != null && InBounds(pawn.Position) &&
+                InBounds(state.Target) && CanObserve(pawn) &&
+                TelescopeUtility.CanUseTelescope(pawn, config) &&
+                pawn.CurJob != null && pawn.CurJob.def == MSFDefOf.MFSF_UseTelescope;
+        }
+
+        private bool TelescopeNeedsEvaluation(TelescopeState state, MedievalStealthSettings config)
+        {
+            var pawn = state.Pawn;
+            int radius = TelescopePolicy.ClampRadius(config.TelescopeRadius);
+            bool penetrating = TelescopeUtility.IsElevatedLookout(pawn, config);
+            int gridFaction = TelescopeShared(config) ? pawn.Faction.loadID : TelescopePolicy.TelescopeFactionId(pawn.Faction.loadID);
+            return !state.Registered || state.Radius != radius || state.Penetrates != penetrating ||
+                state.GridFactionId != gridFaction || state.OriginX != pawn.Position.x ||
+                state.OriginZ != pawn.Position.z;
+        }
+
+        private void EvaluateTelescope(TelescopeState state, MedievalStealthSettings config)
+        {
+            var pawn = state.Pawn;
+            var origin = pawn.Position;
+            var target = state.Target;
+            int radius = TelescopePolicy.ClampRadius(config.TelescopeRadius);
+            bool penetrating = TelescopeUtility.IsElevatedLookout(pawn, config);
+            int gridFaction = TelescopeShared(config) ? pawn.Faction.loadID : TelescopePolicy.TelescopeFactionId(pawn.Faction.loadID);
+            bool[] blocked = penetrating ? registry.HardOpacity : registry.OrdinaryOpacity;
+            TelescopePolicy.ComputeVisibleCells(map.Size.x, map.Size.z, origin.x, origin.z,
+                target.x, target.z, radius, blocked, penetrating, state.Cells, state.Region);
+            // Bounds square covering both observer origin and observed region.
+            int minX = Math.Min(origin.x, target.x - radius), maxX = Math.Max(origin.x, target.x + radius);
+            int minZ = Math.Min(origin.z, target.z - radius), maxZ = Math.Max(origin.z, target.z + radius);
+            int bx = (minX + maxX) / 2, bz = (minZ + maxZ) / 2;
+            int bRadius = Math.Min(SightMaskBuilder.MaxRadius, Math.Max((maxX - minX + 1) / 2 + 1, (maxZ - minZ + 1) / 2 + 1));
+            registry.UpsertCells(state.SourceId, gridFaction, bx, bz, bRadius, penetrating, state.Cells);
+            state.Registered = true;
+            state.GridFactionId = gridFaction;
+            state.BoundsX = bx; state.BoundsZ = bz; state.BoundsRadius = bRadius;
+            state.OriginX = origin.x; state.OriginZ = origin.z;
+            state.Radius = radius;
+            state.Penetrates = penetrating;
+            diagnostics.Add(PerfCounter.TelescopeMaskBuilds);
+        }
+
+        private void UpdateTelescopes(MedievalStealthSettings config)
+        {
+            if (telescopes.Count == 0 && telescopeDirty.Count == 0) return;
+            using var timing = diagnostics.Measure(PerfPhase.TelescopeUpdate);
+            int budget = Mathf.Clamp(config.TelescopeChecksPerTick, 1, 32);
+            int processed = 0;
+            while (processed < budget && telescopeDirty.Count > 0)
+            {
+                int id = telescopeDirty.Dequeue();
+                if (!telescopes.TryGetValue(id, out var state)) continue;
+                state.DirtyQueued = false;
+                diagnostics.Add(PerfCounter.TelescopeUpdates);
+                if (!TelescopeValid(state, config))
+                {
+                    RemoveTelescopeState(id);
+                    continue;
+                }
+                EvaluateTelescope(state, config);
+                processed++;
+            }
+            int checks = Math.Min(telescopeIds.Count, Mathf.Max(1, budget - processed));
+            for (int i = 0; i < checks && telescopeIds.Count > 0; i++)
+            {
+                if (telescopeCursor >= telescopeIds.Count) telescopeCursor = 0;
+                int id = telescopeIds[telescopeCursor++];
+                diagnostics.Add(PerfCounter.TelescopeChecks);
+                var state = telescopes[id];
+                if (!TelescopeValid(state, config))
+                {
+                    RemoveTelescopeState(id);
+                    continue;
+                }
+                if (TelescopeNeedsEvaluation(state, config))
+                {
+                    diagnostics.Add(PerfCounter.TelescopeUpdates);
+                    EvaluateTelescope(state, config);
+                }
+            }
+        }
+
+        private void RemoveTelescopeState(int id)
+        {
+            if (!telescopes.TryGetValue(id, out var state)) return;
+            if (state.Registered) registry?.Remove(state.SourceId);
+            telescopeSources.Remove(state.SourceId);
+            telescopes.Remove(id);
+            int index = telescopeIds.IndexOf(id);
+            if (index >= 0)
+            {
+                telescopeIds.RemoveAt(index);
+                if (index < telescopeCursor) telescopeCursor--;
+            }
+        }
+
+        private void DrawTelescopeSelection(MedievalStealthSettings config)
+        {
+            var selected = Find.Selector?.SelectedObjectsListForReading;
+            if (selected == null) return;
+            for (int i = 0; i < selected.Count; i++)
+            {
+                if (selected[i] is not Pawn pawn || pawn.Map != map || !InBounds(pawn.Position)) continue;
+                if (!TryGetTelescopeTarget(pawn, out var target) || !InBounds(target)) continue;
+                int radius = TelescopePolicy.ClampRadius(config.TelescopeRadius);
+                TelescopePolicy.CollectRegionCells(map.Size.x, map.Size.z, target.x, target.z, radius,
+                    telescopeOverlayRegion);
+                telescopeOverlayCells.Clear();
+                for (int c = 0; c < telescopeOverlayRegion.Count; c++)
+                    telescopeOverlayCells.Add(map.cellIndices.IndexToCell(telescopeOverlayRegion[c]));
+                GenDraw.DrawFieldEdges(telescopeOverlayCells, new Color(0.45f, 0.85f, 1f, 0.85f));
+                GenDraw.DrawLineBetween(
+                    pawn.Position.ToVector3ShiftedWithAltitude(AltitudeLayer.MetaOverlays),
+                    target.ToVector3ShiftedWithAltitude(AltitudeLayer.MetaOverlays),
+                    SimpleColor.Cyan, 0.18f);
+            }
         }
 
         // Shared facility adapter. The building supplies operating eligibility
@@ -388,6 +643,8 @@ namespace MedievalStealth
             using var timing = diagnostics.Measure(PerfPhase.MapFrame);
             PawnPresentationPolicy.ReconcileSelection(map);
             var config = MedievalStealthMod.Config;
+            if (config.Enabled && Find.CurrentMap == map && (config.TelescopeRadius > 0))
+                DrawTelescopeSelection(config);
             if (!Ready || !config.ExperimentalFogOverlay)
             {
                 ReleaseFogRenderer();
@@ -420,6 +677,12 @@ namespace MedievalStealth
                     registry.TryGetGrid(sourceId, out var ally))
                     alliedTerrainGrids.Add(ally);
             }
+            // Private telescope masks (ally sharing disabled for telescopes)
+            // still contribute to the owner's fog and remembered exploration.
+            if (!TelescopeShared(config) &&
+                registry.TryGetGrid(TelescopePolicy.TelescopeFactionId(player.loadID), out var ownTelescope) &&
+                !alliedTerrainGrids.Contains(ownTelescope))
+                alliedTerrainGrids.Add(ownTelescope);
             playerTerrain.SetAllies(alliedTerrainGrids);
         }
 
@@ -427,8 +690,14 @@ namespace MedievalStealth
         {
             var player = Faction.OfPlayer;
             var config = MedievalStealthMod.Config;
-            if (player == null || playerTerrain == null || sourceId == player.loadID ||
-                !CanShareFrom(player, sourceId, config)) return;
+            if (player == null || playerTerrain == null || sourceId == player.loadID) return;
+            if (sourceId == TelescopePolicy.TelescopeFactionId(player.loadID))
+            {
+                if (!alliedTerrainGrids.Contains(grid)) RefreshPlayerTerrain(config);
+                playerTerrain.RememberMask(grid, cells);
+                return;
+            }
+            if (!CanShareFrom(player, sourceId, config)) return;
             // A new allied faction grid may have been created during this tick.
             // Refresh membership before remembering its first visible mask.
             if (!alliedTerrainGrids.Contains(grid)) RefreshPlayerTerrain(config);
@@ -628,11 +897,13 @@ namespace MedievalStealth
                 }
                 UpdateContacts(pawn, radius, sector, config);
                 CheckExistingAttack(pawn, config, Find.TickManager.TicksGame);
+                telescopeNpc.UpdatePawn(pawn, config, Find.TickManager.TicksGame);
             }
 
             using (diagnostics.Measure(PerfPhase.NoiseDrain))
                 noise.Drain(pawnIndex, config, Find.TickManager.TicksGame);
             UpdateFacilities(config, Find.TickManager.TicksGame);
+            UpdateTelescopes(config);
 
             // A bounded reconciliation catches despawns and invalid references
             // even if a third-party lifecycle hook was missed.
@@ -693,7 +964,11 @@ namespace MedievalStealth
             if (initCursor == initialOpacity.Length)
             {
                 registry = new MapSightRegistry(map.Size.x, map.Size.z, initialOpacity, initialHardOpacity)
-                { Diagnostics = diagnostics, MaskBuilt = RememberAlliedMask };
+                {
+                    Diagnostics = diagnostics,
+                    MaskBuilt = RememberAlliedMask,
+                    ExplicitSourceInvalidated = NotifyTelescopeSourceInvalidated
+                };
                 pawnIndex = new LocalPawnIndex<Pawn>(map.Size.x, map.Size.z, 12);
                 initialOpacity = null;
                 initialHardOpacity = null;
@@ -1267,6 +1542,13 @@ namespace MedievalStealth
             facilityIds.Clear();
             facilityNearby.Clear();
             facilityCursor = 0;
+            telescopes.Clear();
+            telescopeSources.Clear();
+            telescopeIds.Clear();
+            telescopeDirty.Clear();
+            telescopeCooldownUntil.Clear();
+            telescopeCursor = 0;
+            telescopeNpc.ClearRuntime();
             factionShareCaches.Clear();
             initialOpacity = null;
             initialHardOpacity = null;

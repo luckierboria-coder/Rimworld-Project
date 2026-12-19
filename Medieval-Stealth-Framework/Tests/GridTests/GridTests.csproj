@@ -38,5 +38,7 @@
       <Compile Include="../../Source/Core/FactionSharingPolicy.cs" Link="FactionSharingPolicy.cs" />
     <Compile Include="../../Source/Core/PatrolRouteSelectionPolicy.cs" Link="PatrolRouteSelectionPolicy.cs" />
     <Compile Include="../../Source/Core/SightDirectionPolicy.cs" Link="SightDirectionPolicy.cs" />
+    <Compile Include="../../Source/Core/TelescopePolicy.cs" Link="TelescopePolicy.cs" />
+    <Compile Include="../../Source/Core/TelescopeNpcPolicy.cs" Link="TelescopeNpcPolicy.cs" />
   </ItemGroup>
 </Project>

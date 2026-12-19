@@ -185,3 +185,5 @@ SharedTerrainTests.Run();
 SettingsWarningTests.Run();
 
 SightDirectionTests.Run();
+
+TelescopeTests.Run();

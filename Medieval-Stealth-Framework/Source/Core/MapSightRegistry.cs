@@ -47,6 +47,14 @@ namespace MedievalStealth
         internal PerformanceDiagnostics Diagnostics { get; set; }
         // Borrowed scratch list; synchronous observers must not retain or mutate it.
         internal Action<int, FactionVisibilityGrid, List<int>> MaskBuilt { get; set; }
+        // Explicit (non-disk) sources such as telescopes are recomputed by their
+        // owner. Opacity changes only notify the owner; they never enter the
+        // shadowcasting dirty queue.
+        internal Action<int> ExplicitSourceInvalidated { get; set; }
+        // Read-only opacity views for external geometry policies. Callers must
+        // not mutate the returned arrays.
+        internal bool[] OrdinaryOpacity => opaque;
+        internal bool[] HardOpacity => hardOpaque;
 
         internal FactionVisibilityGrid GridFor(int factionId)
         {
@@ -65,7 +73,7 @@ namespace MedievalStealth
         internal bool HasCurrentMask(int sourceId, int factionId, int x, int z, int radius,
             bool penetrateWalls, int facingSector = -1, int halfAngle = 180, int nearRadius = 0) =>
             sources.TryGetValue(sourceId, out var old) &&
-            old.FactionId == factionId && old.X == x && old.Z == z &&
+            !old.Explicit && old.FactionId == factionId && old.X == x && old.Z == z &&
             old.Radius == radius && old.Penetrates == penetrateWalls &&
             old.Facing == facingSector && old.HalfAngle == halfAngle &&
             old.NearRadius == nearRadius && old.DirtyNode == null;
@@ -107,7 +115,7 @@ namespace MedievalStealth
                 throw new ArgumentOutOfRangeException("Sight direction");
 
             if (sources.TryGetValue(sourceId, out var old) &&
-                old.FactionId == factionId && old.X == x && old.Z == z &&
+                !old.Explicit && old.FactionId == factionId && old.X == x && old.Z == z &&
                 old.Radius == radius && old.Penetrates == penetrateWalls && old.Facing == facingSector && old.HalfAngle == halfAngle && old.NearRadius == nearRadius && old.DirtyNode == null)
                 return;
 
@@ -149,6 +157,7 @@ namespace MedievalStealth
                 old.FactionId = factionId;
                 old.X = x; old.Z = z; old.Radius = radius; old.Penetrates = penetrateWalls;
                 old.Facing = facingSector; old.HalfAngle = halfAngle; old.NearRadius = nearRadius;
+                old.Explicit = false;
                 if (boundsChanged) IndexBounds(sourceId, old, true);
             }
             else
@@ -158,6 +167,56 @@ namespace MedievalStealth
                 sources.Add(sourceId, source);
                 IndexBounds(sourceId, source, true);
             }
+        }
+
+        // Explicit source registration for non-disk masks (telescope regions).
+        // Cells must be sorted and unique; unchanged cells incur no coverage
+        // writes. Bounds (x, z, radius) describe a square covering both the
+        // observer origin and the observed region for local invalidation only.
+        internal void UpsertCells(int sourceId, int factionId, int x, int z, int radius,
+            bool penetrateWalls, List<int> cells)
+        {
+            if (cells == null) throw new ArgumentNullException(nameof(cells));
+            if ((uint)x >= (uint)width || (uint)z >= (uint)height)
+                throw new ArgumentOutOfRangeException("Origin");
+            if (radius < 0 || radius > SightMaskBuilder.MaxRadius)
+                throw new ArgumentOutOfRangeException(nameof(radius));
+            using var timing = Diagnostics?.Measure(PerfPhase.MaskBuild) ?? default;
+            Diagnostics?.Add(PerfCounter.MaskBuilds);
+            MaskBuildCount++;
+            var grid = GridFor(factionId);
+            grid.ReplaceSource(sourceId, System.Runtime.InteropServices.CollectionsMarshal.AsSpan(cells));
+            if (sources.TryGetValue(sourceId, out var old))
+            {
+                if (old.FactionId != factionId)
+                {
+                    GridFor(old.FactionId).RemoveSource(sourceId);
+                    Unqueue(old);
+                    IndexBounds(sourceId, old, false);
+                    old.FactionId = factionId;
+                    old.X = x; old.Z = z; old.Radius = radius; old.Penetrates = penetrateWalls;
+                    old.Facing = -1; old.HalfAngle = 180; old.NearRadius = 0; old.Explicit = true;
+                    IndexBounds(sourceId, old, true);
+                }
+                else
+                {
+                    bool boundsChanged = old.X != x || old.Z != z ||
+                        old.Radius != radius || old.Penetrates != penetrateWalls;
+                    Unqueue(old);
+                    if (boundsChanged) IndexBounds(sourceId, old, false);
+                    old.X = x; old.Z = z; old.Radius = radius; old.Penetrates = penetrateWalls;
+                    old.Facing = -1; old.HalfAngle = 180; old.NearRadius = 0; old.Explicit = true;
+                    if (boundsChanged) IndexBounds(sourceId, old, true);
+                }
+            }
+            else
+            {
+                var source = new Source(factionId, x, z, radius, penetrateWalls)
+                { Facing = -1, HalfAngle = 180, NearRadius = 0, Explicit = true };
+                sources.Add(sourceId, source);
+                IndexBounds(sourceId, source, true);
+            }
+            MaskBuilt?.Invoke(factionId, grid, cells);
         }
 
         // Reject stale origin/facing or opacity-invalidated masks for detection.
@@ -252,6 +311,13 @@ namespace MedievalStealth
             foreach (int id in candidates)
             {
                 var source = sources[id];
+                if (source.Explicit)
+                {
+                    long ex = x - (long)source.X, ez = z - (long)source.Z;
+                    if (Math.Abs(ex) <= source.Radius && Math.Abs(ez) <= source.Radius)
+                        ExplicitSourceInvalidated?.Invoke(id);
+                    continue;
+                }
                 if (source.DirtyNode != null) continue;
                 long dx = x - (long)source.X, dz = z - (long)source.Z;
                 if (Math.Abs(dx) <= source.Radius && Math.Abs(dz) <= source.Radius)
@@ -294,6 +360,7 @@ namespace MedievalStealth
         {
             internal int FactionId, X, Z, Radius, Facing, HalfAngle, NearRadius;
             internal bool Penetrates;
+            internal bool Explicit;
             internal LinkedListNode<int> DirtyNode;
             internal Source(int factionId, int x, int z, int radius, bool penetrates)
             {

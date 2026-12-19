@@ -13,6 +13,9 @@ namespace MedievalStealth
         public static ThingDef MFSF_LookoutPost;
         public static JobDef MFSF_RefillWatchcrow;
         public static ThingDef MFSF_WatchcrowTower;
+        public static JobDef MFSF_UseTelescope;
+        public static ThingDef MFSF_Telescope;
+        public static ThingDef MFSF_Mote_Telescope;
         public static WorkTypeDef MFSF_PatrolWorkType;
 
 #pragma warning restore CS0649

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <MFSF_Telescope.label>望远镜</MFSF_Telescope.label>
+  <MFSF_Telescope.description>放在物品栏中的手持观测工具，可远距离观察地形。它是工具而非武器：不占用武器或服装槽位，使用它不会改变武器射程、精度或视线判定。</MFSF_Telescope.description>
+  <MFSF_Mote_Telescope.label>望远镜手持叠加</MFSF_Mote_Telescope.label>
+</LanguageData>

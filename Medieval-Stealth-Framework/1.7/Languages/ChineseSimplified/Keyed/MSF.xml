@@ -267,4 +267,29 @@
   <MFSF_WarnZeroDetection>基础发现速率为0，常规累积发现无法完成；近距或直接接触等独立机制仍可能确认。</MFSF_WarnZeroDetection>
   <MFSF_WarnCrowFood>乌鸦塔已启用，但所有食物类别均关闭；可能无法补给。</MFSF_WarnCrowFood>
   <MFSF_WarnCrowConsumption>乌鸦塔每日营养消耗为0，储存营养不会正常消耗。</MFSF_WarnCrowConsumption>
+  <MFSF_GroupTelescope>望远镜</MFSF_GroupTelescope>
+  <MFSF_TelescopeObserve>用望远镜观测</MFSF_TelescopeObserve>
+  <MFSF_TelescopeObserveDesc>选择地图上的任意有效格。瞄准结束后，该角色持续观测目标格，并点亮目标格周围观测半径内、从角色自身视线起点可见的格子，通过现有 MFSF 视野体系共享。墙壁、山体和关闭的门仍会阻挡，天气、光照与昼夜规则保持不变。</MFSF_TelescopeObserveDesc>
+  <MFSF_TelescopeStop>停止观测</MFSF_TelescopeStop>
+  <MFSF_TelescopeStopDesc>停止使用望远镜，并立即撤销其提供的视野。</MFSF_TelescopeStopDesc>
+  <MFSF_TelescopeCooldown>望远镜冷却中。</MFSF_TelescopeCooldown>
+  <MFSF_TelescopeStartFailed>无法开始望远镜观测。</MFSF_TelescopeStartFailed>
+  <MFSF_TelescopePickUp>将望远镜装入物品栏</MFSF_TelescopePickUp>
+  <MFSF_TelescopePickUpFailed>无法拾取望远镜。</MFSF_TelescopePickUpFailed>
+  <MFSF_TelescopeToolHint>工具：装入角色物品栏后可通过“用望远镜观测”按钮使用。</MFSF_TelescopeToolHint>
+  <MFSF_TelescopeAimTicks>望远镜瞄准时间（tick）：{0}</MFSF_TelescopeAimTicks>
+  <MFSF_TelescopeRadius>望远镜观测半径：{0}</MFSF_TelescopeRadius>
+  <MFSF_TelescopeMaxRange>望远镜最大观测距离（0 = 无限）：{0}</MFSF_TelescopeMaxRange>
+  <MFSF_TelescopeCooldownTicks>望远镜冷却时间（tick）：{0}</MFSF_TelescopeCooldownTicks>
+  <MFSF_TelescopeMinSight>望远镜最低视力要求：{0}</MFSF_TelescopeMinSight>
+  <MFSF_TelescopeMinManipulation>望远镜最低操作能力要求：{0}</MFSF_TelescopeMinManipulation>
+  <MFSF_TelescopeNpcAutoUse>NPC 自动使用望远镜</MFSF_TelescopeNpcAutoUse>
+  <MFSF_TelescopeNpcAutoUseDesc>开启后，空闲且符合条件的 NPC 战斗人员会用望远镜进行有时长上限的静态观测，遇到战斗立即中断。</MFSF_TelescopeNpcAutoUseDesc>
+  <MFSF_TelescopeShareWithAllies>与盟友共享望远镜视野</MFSF_TelescopeShareWithAllies>
+  <MFSF_TelescopeHandheldRender>显示望远镜手持渲染</MFSF_TelescopeHandheldRender>
+  <MFSF_TelescopeHandheldRenderDesc>仅在瞄准和持续观测期间显示四方向手持叠加。需要已授权的望远镜贴图；当前随包为空占位，因此不会绘制可见图像。</MFSF_TelescopeHandheldRenderDesc>
+  <MFSF_TelescopeNpcCarryChance>NPC 携带望远镜概率：{0}%</MFSF_TelescopeNpcCarryChance>
+  <MFSF_TelescopeNpcObserveTicks>NPC 单次观测时长（tick）：{0}</MFSF_TelescopeNpcObserveTicks>
+  <MFSF_TelescopeNpcCooldownTicks>NPC 观测冷却（tick）：{0}</MFSF_TelescopeNpcCooldownTicks>
+  <MFSF_TelescopeChecksPerTick>每 tick 望远镜更新数：{0}</MFSF_TelescopeChecksPerTick>
 </LanguageData>
