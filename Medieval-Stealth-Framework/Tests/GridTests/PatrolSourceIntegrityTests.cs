@@ -202,8 +202,8 @@ internal static class PatrolSourceIntegrityTests
             (string)crowDef.Element("costList").Element("WoodLog") == "150" &&
             settings.Contains("public int LookoutMaterialCount = 90;") &&
             settings.Contains("public int WatchcrowMaterialCount = 150;") &&
-            settings.Contains("Scribe_Values.Look(ref LookoutMaterialCount, \\"lookoutMaterialCount\\", 90);") &&
-            settings.Contains("Scribe_Values.Look(ref WatchcrowMaterialCount, \\"watchcrowMaterialCount\\", 150);"),
+            settings.Contains(@"Scribe_Values.Look(ref LookoutMaterialCount, ""lookoutMaterialCount"", 90);") &&
+            settings.Contains(@"Scribe_Values.Look(ref WatchcrowMaterialCount, ""watchcrowMaterialCount"", 150);"),
             "Lookout Stuff costs and watchcrow fixed costs must match settings and deserialization defaults.");
         string lookoutIconPath = (string)lookoutDef.Element("graphicData").Element("texPath");
         Require(lookoutIconPath == "UI/Watchtower/Build" &&
