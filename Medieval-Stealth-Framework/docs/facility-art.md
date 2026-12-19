@@ -1,9 +1,32 @@
 # MFSF facility art / 设施美术
 
-**Current shipped sprites are rejected placeholders, not final artwork.** User requires a separate texture Skill; no further generation in this development chat. New lookout: stone body, wooden upper level, 3x3. New crow tower: ground-level crow house, vertical post and horizontal perch, 1x1. Exact vanilla/MO sprite projection and line treatment. The package validator accepts standard RGBA PNG row filters at 256/512/1024 square, non-interlaced. Cost balance unchanged pending separate material decision.
-- Original procedural vector artwork, 256x256 RGBA PNG with transparent padding; no borrowed game or MO texture.
-- LookoutPost: open timber platform, parapets and central south stair opening. User explicitly requested 3x3; size and drawSize are both (3,3), standable, nonrotatable, single guard on center cell. Vanilla combat LOS unchanged. Same DefName; 90 WoodLog (doubled from 45), HP120, work800, radius40 and efficiency1.5 defaults unchanged pending balance and runtime tests.
-- WatchcrowTower: 1x1 covered timber perch with food trough and decorative crow silhouette; no actual animal Pawn. Existing nutrition/hauling unchanged; 150 WoodLog default (doubled from 75). Existing explicit custom costs are preserved.
-- Reproduce: node Tools/generate_facility_art.mjs from mod directory. The package validator checks path, footprint, 256x256 RGBA, chunk CRC, decompressed scanlines and presence of transparent and opaque pixels.
-- Visual assets are a first candidate, not verified against in-game rendering or exact MO style. No assumption of actual elevated terrain or weapon LOS. Test guard draw order, center-cell pathing, cover effects across nine cells, building placement and map edge.
-- Upgrade warning: remove old 1x1 lookout buildings, blueprints and frames while using the previous version before upgrading a test save; no automatic footprint migration is implemented. Retain the original Alpha 1 baseline and save backup.
+## Lookout tower — Total Fog reference integration
+
+The user selected Total Fog's `1.7/Textures/UI/Watchtower/Build.png` as the visual reference and construction icon. The original PNG is copied unchanged to `1.7/Textures/UI/Watchtower/Build.png` and used by the lookout Def's `uiIconPath` and blueprint ghost.
+
+Important asset distinction:
+- `Build.png` is a top-down construction/UI icon, not the in-world tower texture. Total Fog uses it through `WatchtowerIcons.Build` / `uiIconPath`.
+- Total Fog's actual in-world tower is procedurally drawn with cached meshes and a white cutout material tinted from the selected Stuff. MFSF follows this architecture rather than stretching the flat UI icon across the map.
+- MFSF's custom `Building_MSFLookout` creates separate body and foreground meshes and transforms local tower geometry for all four `Rot4` directions. The ladder opening remains on local south and therefore follows rotation correctly. The map's visual gravity/projection remains fixed; the sprite is not rotated as a flat image.
+- Material categories are accepted from Woody, Stony and Metallic. Stone uses masonry course treatment; wood/metal use structural beam treatment and the actual Stuff tint. The selected construction Stuff controls the rendered colour.
+- The custom building suppresses the placeholder map-mesh print and draws cached meshes at building/pawn altitude layers. Rotation or Stuff changes invalidate and rebuild the cached meshes.
+
+### Files
+- `1.7/Textures/UI/Watchtower/Build.png` — unchanged upstream UI/build icon.
+- `1.7/Defs/ThingDefs_Buildings/MFSF_Lookout.xml` — rotatable 3x3 Stuff-based lookout, default facing South.
+- `Source/Facilities/Building_MSFLookout.cs` — four-direction, material-aware in-world mesh renderer.
+- `Source/Mod/FacilityConstructionSettings.cs` — custom construction override preserves Stuff categories when the selected override is itself a Stuff; non-Stuff overrides remain cost-only and cannot provide native Stuff tinting.
+
+### Directional acceptance requirements
+- North, East, South, West must each produce their own transformed geometry.
+- Do not rotate a finished flat sprite; map-space elevation must remain vertically consistent.
+- Ladder and entry gap must remain on the tower's local south face after rotation.
+- Body/foreground ordering must prevent front supports and ladder from being drawn behind the Pawn.
+- Confirm all four rotations in-game, including blueprint ghost, placement, deconstruction, guard destination and save/load.
+- Confirm at least one Woody, one Stony and one Metallic Stuff. The current mesh renderer has been added but is not yet runtime-verified in RimWorld.
+
+### Other facility
+The 1x1 watchcrow tower remains unchanged and its previous placeholder is still rejected. It requires a separate approved art pass.
+
+### Licensing
+The unchanged Total Fog Build icon is distributed under Apache-2.0. See `THIRD-PARTY-NOTICES.md` and `ThirdParty/Apache-2.0-TotalFog-LICENSE.md`.
