@@ -146,11 +146,23 @@ def validate(files):
                     for item in xml if item.tag == "ThingDef" and item.findtext("defName") == def_name]
         require(len(matching) == 1, f"Missing facility Def: {def_name}")
         item = matching[0]
-        path = f"Things/Building/MFSF/{filename}"
         require(item.findtext("size") == dimensions and item.findtext("graphicData/drawSize") == dimensions,
                 f"Incorrect footprint/draw size: {def_name}")
-        require(item.findtext("costList/WoodLog") == cost, f"Incorrect default facility cost: {def_name}")
-        require(item.findtext("graphicData/texPath") == path, f"Incorrect facility texture binding: {def_name}")
+        if def_name == "MFSF_LookoutPost":
+            # Lookout is a native Stuff building. Its UI/blueprint icon is the
+            # unchanged Total Fog Build.png; its world mesh is rendered in C#.
+            require(item.findtext("costStuffCount") == cost and item.find("costList") is None,
+                    f"Incorrect Stuff-based default facility cost: {def_name}")
+            categories = {node.text for node in item.findall("stuffCategories/li")}
+            require({"Woody", "Stony", "Metallic"}.issubset(categories),
+                    f"Lookout must accept wood, stone and metal Stuff: {def_name}")
+            path = "UI/Watchtower/Build"
+        else:
+            require(item.findtext("costList/WoodLog") == cost,
+                    f"Incorrect default facility cost: {def_name}")
+            path = f"Things/Building/MFSF/{filename}"
+        require(item.findtext("graphicData/texPath") == path,
+                f"Incorrect facility texture binding: {def_name}")
         rel = "1.7/Textures/" + path + ".png"
         require(rel in files, f"Missing facility texture: {rel}")
         validate_sprite(files[rel], rel)
