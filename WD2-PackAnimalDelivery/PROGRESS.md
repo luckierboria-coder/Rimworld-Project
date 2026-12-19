@@ -175,3 +175,11 @@
 - In game 1.7.4984 `Building_MultiTileDoor` does not declare `PawnCanOpen`; `AccessTools.Method` returns the inherited `Building_Door` `MethodInfo`, and Harmony 3 rejects patching non-declared methods. The exception made the outer catch reset `doorInstalled` to `false`, so `MarkCarrier` skipped the hidden marker and `AllowDeliveryCarrierDoorAccess` returned immediately; carriers could not open compound doors, the unload point was unreachable, and cargo fell back outside the wall.
 - 0.1.4 switches the optional wide-door probe to `AccessTools.DeclaredMethod` with a `DeclaringType == type` check inside its own try/catch; sets `doorInstalled = true` immediately after the core door hooks succeed; decouples `MarkCarrier` from `doorInstalled`; logs the full exception on carrier setup failure.
 - The fix was committed to branch `agent/gpt62/wd2-pack-animal-delivery-20261217-reachability` (PR #92) and is built by the repository's GitHub Actions workflow (.NET SDK 10.0.405 + RimWorld 1.7.5028 NuGet references + Harmony 3) as a 0.1.4-alpha package; in-game validation remains pending.
+
+### CI and packaged artifact evidence (0.1.4-alpha) / CI 与安装包证据
+
+- 2026-12-19: GitHub Actions run [50499342109](https://github.com/luckierboria-coder/Rimworld-Project/actions/runs/50499342109), job `155818975342`, `success`; 0 compiler warnings/errors. / 编译成功，0 警告、0 错误。
+- Source commit / 源码提交: `97d9eea51483d2d3274778f375bc9a9810213c11`, PR [#92](https://github.com/luckierboria-coder/Rimworld-Project/pull/92).
+- Artifact: `WD2-PackAnimalDelivery-1.7-v0.1.4-alpha` (ID `17313709614`); inner ZIP `WD2-PackAnimalDelivery-1.7-v0.1.4-alpha.zip`; DLL SHA-256 `ddf36ff1ae97e0f37cb853771aee728f0ec251aadaf7ea9f24e81817233d3bfa`; README SHA-256 `49ff5e846ef63cca5952ddecc7c9414a2d91bf567f8b4bcf7aac18ea2d99a14b`.
+- Verified the packaged ZIP contains only About, Defs, LoadFolders.xml, README.md and one runtime DLL; installed into the user's RimWorld 1.7.4984 mod folder. / 已校验 ZIP 仅包含 About、Defs、LoadFolders.xml、README.md 与唯一运行时 DLL，并安装到用户 RimWorld 1.7.4984 Mod 目录。
+- In-game validation on 1.7.4984 remains pending (requires a game restart). / 1.7.4984 实机验证仍待完成（需重启游戏）。
