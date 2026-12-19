@@ -163,13 +163,34 @@
   <MFSF_WatchcrowCapacity>Nutrition reservoir capacity: {0}</MFSF_WatchcrowCapacity>
   <MFSF_WatchcrowDailyNutrition>Nutrition consumed per day: {0}</MFSF_WatchcrowDailyNutrition>
   <MFSF_WatchcrowRefillThreshold>Refill nutrition threshold: {0}</MFSF_WatchcrowRefillThreshold>
-  <MFSF_WatchcrowAllowPlants>Accept plant food and edible seeds</MFSF_WatchcrowAllowPlants>
-  <MFSF_WatchcrowAllowMeat>Accept meat</MFSF_WatchcrowAllowMeat>
-  <MFSF_WatchcrowAllowMeals>Accept prepared meals</MFSF_WatchcrowAllowMeals>
+  <MFSF_WatchcrowAllowPlants>New watchcrow towers accept plant food and edible seeds by default</MFSF_WatchcrowAllowPlants>
+  <MFSF_WatchcrowAllowMeat>New watchcrow towers accept meat by default</MFSF_WatchcrowAllowMeat>
+  <MFSF_WatchcrowAllowMeals>New watchcrow towers accept prepared meals by default</MFSF_WatchcrowAllowMeals>
   <MFSF_CrowDisabled>Watchcrow reconnaissance disabled</MFSF_CrowDisabled>
   <MFSF_CrowActive>Watchcrow reconnaissance supplied</MFSF_CrowActive>
   <MFSF_CrowEmpty>Watchcrow awaiting food</MFSF_CrowEmpty>
   <MFSF_CrowNutritionStatus>Nutrition: {0} / {1}</MFSF_CrowNutritionStatus>
+  <MFSF_CrowFoodSettings>Food settings</MFSF_CrowFoodSettings>
+  <MFSF_CrowFoodSettingsDesc>Choose which food categories and individual foods this watchcrow tower accepts or forbids. Forbidden foods always win; allowed foods override the category switches.</MFSF_CrowFoodSettingsDesc>
+  <MFSF_CrowFoodSettingsTitle>Watchcrow food settings: {0}</MFSF_CrowFoodSettingsTitle>
+  <MFSF_CrowFoodSettingsHint>Category switches decide whether a food group is accepted by default. In the list below, click a food's state to cycle: Use category → Allowed → Forbidden. Forbidden always overrides Allowed.</MFSF_CrowFoodSettingsHint>
+  <MFSF_CrowCategoryPlants>Plants, fruit &amp; seeds</MFSF_CrowCategoryPlants>
+  <MFSF_CrowCategoryMeat>Meat</MFSF_CrowCategoryMeat>
+  <MFSF_CrowCategoryMeals>Meals</MFSF_CrowCategoryMeals>
+  <MFSF_CrowCategoryOther>Other</MFSF_CrowCategoryOther>
+  <MFSF_CrowCategoryNone>None</MFSF_CrowCategoryNone>
+  <MFSF_CrowFoodResetDefaults>Reset to global defaults</MFSF_CrowFoodResetDefaults>
+  <MFSF_CrowFoodClearOverrides>Clear custom foods</MFSF_CrowFoodClearOverrides>
+  <MFSF_CrowFoodSearch>Search foods:</MFSF_CrowFoodSearch>
+  <MFSF_CrowFoodAllowShown>Allow all shown</MFSF_CrowFoodAllowShown>
+  <MFSF_CrowFoodForbidShown>Forbid all shown</MFSF_CrowFoodForbidShown>
+  <MFSF_CrowFoodCount>Foods listed: {0}; custom allowed: {1}; custom forbidden: {2}</MFSF_CrowFoodCount>
+  <MFSF_CrowFoodRow>{0} ({1}, nutrition {2})</MFSF_CrowFoodRow>
+  <MFSF_CrowFoodDefault>Use category</MFSF_CrowFoodDefault>
+  <MFSF_CrowFoodAllowed>Allowed</MFSF_CrowFoodAllowed>
+  <MFSF_CrowFoodForbidden>Forbidden</MFSF_CrowFoodForbidden>
+  <MFSF_CrowFoodStateTip>Click to cycle: Use category → Allowed → Forbidden</MFSF_CrowFoodStateTip>
+  <MFSF_CrowFoodFilterStatus>Accepted categories: {0}; custom allowed: {1}; custom forbidden: {2}</MFSF_CrowFoodFilterStatus>
   <MFSF_LookoutAlarmEnabled>Lookout alarms</MFSF_LookoutAlarmEnabled>
   <MFSF_LookoutAlarmCooldownTicks>Lookout enemy-group alarm cooldown (ticks): {0}</MFSF_LookoutAlarmCooldownTicks>
   <MFSF_WatchcrowAlarmEnabled>Watchcrow alarms</MFSF_WatchcrowAlarmEnabled>
@@ -265,7 +286,7 @@
   <MFSF_WarnNoMapScope>All map scopes are disabled; the perception and fog core will not run on any map.</MFSF_WarnNoMapScope>
   <MFSF_WarnSampleGap>Sample interval {0} is not less than contact max gap {1} ticks. Rotation or deferral may reset progress; review parameters. Leases are not extended automatically.</MFSF_WarnSampleGap>
   <MFSF_WarnZeroDetection>Base detection rate is zero: ordinary accumulated discovery cannot complete; independent mechanisms such as close or direct contact may still confirm.</MFSF_WarnZeroDetection>
-  <MFSF_WarnCrowFood>Watchcrow towers are enabled but all food categories are disabled; replenishment may be unavailable.</MFSF_WarnCrowFood>
+  <MFSF_WarnCrowFood>Watchcrow towers are enabled but all default food categories are disabled; new towers accept no food unless configured per tower.</MFSF_WarnCrowFood>
   <MFSF_WarnCrowConsumption>Watchcrow daily nutrition consumption is zero; stored nutrition will not be consumed normally.</MFSF_WarnCrowConsumption>
   <MFSF_GroupTelescope>Telescope</MFSF_GroupTelescope>
   <MFSF_TelescopeObserve>Observe through telescope</MFSF_TelescopeObserve>
