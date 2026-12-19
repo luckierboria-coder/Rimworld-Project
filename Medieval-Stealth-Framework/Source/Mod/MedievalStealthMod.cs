@@ -29,8 +29,7 @@ namespace MedievalStealth
 
         public override string SettingsCategory() => "MSF_ModName".Translate();
 
-        private Vector2 settingsScroll;
-        private float settingsContentHeight = 1500f;
+        private readonly MSFScrollPane settingsScroll = new MSFScrollPane(1500f);
 
         public override void WriteSettings()
         {
@@ -51,11 +50,8 @@ namespace MedievalStealth
 
         public override void DoSettingsWindowContents(Rect inRect)
         {
-            var viewRect = new Rect(0f, 0f, Mathf.Max(1f, inRect.width - 20f),
-                Mathf.Max(inRect.height, settingsContentHeight));
-            Widgets.BeginScrollView(inRect, ref settingsScroll, viewRect);
             var listing = new Listing_Standard();
-            listing.Begin(viewRect);
+            listing.Begin(settingsScroll.Begin(inRect));
             if (listing.ButtonText("MFSF_ResetDefaults".Translate()))
             {
                 Settings.ResetDefaults();
@@ -277,9 +273,9 @@ namespace MedievalStealth
             IntegerSlider(listing, "MFSF_FacilityChecks", ref Settings.FacilityChecksPerTick, 1, 32);
             IntegerSlider(listing, "MFSF_FacilityCandidates", ref Settings.FacilityCandidatesPerCheck, 1, 1024);
             DrawSettingsWarnings(listing);
-            settingsContentHeight = listing.CurHeight + 10f;
+            settingsScroll.SetContentHeight(listing.CurHeight + 10f);
             listing.End();
-            Widgets.EndScrollView();
+            settingsScroll.End(inRect);
         }
 
         private void DrawSettingsWarnings(Listing_Standard listing)

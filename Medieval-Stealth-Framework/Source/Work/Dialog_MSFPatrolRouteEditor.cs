@@ -9,7 +9,7 @@ namespace MedievalStealth
     {
         private readonly MSFPatrolMapComponent component;
         private readonly int routeId;
-        private Vector2 scrollPosition;
+        private readonly MSFScrollPane scrollPane = new MSFScrollPane();
         private string nameBuffer;
 
         private static readonly int[] DwellOptions = { -1, 0, 60, 180, 300, 600 };
@@ -98,12 +98,11 @@ namespace MedievalStealth
 
             Rect outRect = new Rect(0f, y, inRect.width, inRect.height - y - 8f);
             float rowHeight = 38f;
-            Rect viewRect = new Rect(0f, 0f, outRect.width - 18f,
-                Mathf.Max(outRect.height, route.NodeCount * rowHeight));
-            Widgets.BeginScrollView(outRect, ref scrollPosition, viewRect);
+            scrollPane.SetContentHeight(route.NodeCount * rowHeight);
+            scrollPane.Begin(outRect);
             for (int i = 0; i < route.NodeCount; i++)
             {
-                float rowY = i * rowHeight;
+                float rowY = i * rowHeight - scrollPane.ScrollY;
                 IntVec3 cell = route.nodes[i];
                 Widgets.Label(new Rect(0f, rowY, 190f, 30f),
                     "MFSF_PatrolNodeRow".Translate(i + 1, cell.x, cell.z));
@@ -117,8 +116,8 @@ namespace MedievalStealth
                     "MFSF_PatrolInsertAfter".Translate()))
                 {
                     Find.DesignatorManager.Select(new Designator_MSFPatrolNode(routeId, nodeIndex + 1));
+                    scrollPane.End(outRect);
                     Close();
-                    Widgets.EndScrollView();
                     return;
                 }
                 if (nodeIndex >= 1 && nodeIndex <= route.NodeCount - 3 &&
@@ -126,7 +125,7 @@ namespace MedievalStealth
                         "MFSF_PatrolSplitAfter".Translate()))
                 {
                     var split = component.SplitRouteAt(routeId, nodeIndex);
-                    Widgets.EndScrollView();
+                    scrollPane.End(outRect);
                     Close();
                     if (split != null)
                         Find.WindowStack.Add(new Dialog_MSFPatrolRouteEditor(component, split.id));
@@ -145,11 +144,11 @@ namespace MedievalStealth
                     "MFSF_PatrolRemoveNode".Translate()))
                 {
                     component.RemoveNode(routeId, nodeIndex);
-                    Widgets.EndScrollView();
+                    scrollPane.End(outRect);
                     return;
                 }
             }
-            Widgets.EndScrollView();
+            scrollPane.End(outRect);
         }
     }
 }
