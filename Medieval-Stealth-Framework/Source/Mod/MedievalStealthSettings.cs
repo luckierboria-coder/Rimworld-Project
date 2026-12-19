@@ -40,7 +40,6 @@ namespace MedievalStealth
         public int SightCleanupPerTick = 4;
         public int ViewHalfAngle = 100;
         public int CloseSightRadius = 2;
-        public bool ForceCloseDetection = true;
         public bool WorkPatrolEnabled = true;
         public int PatrolDwellTicks = 120;
         public int ContactMaxGapTicks = 180;
@@ -191,7 +190,6 @@ namespace MedievalStealth
             SightCleanupPerTick = defaults.SightCleanupPerTick;
             ViewHalfAngle = defaults.ViewHalfAngle;
             CloseSightRadius = defaults.CloseSightRadius;
-            ForceCloseDetection = defaults.ForceCloseDetection;
             WorkPatrolEnabled = defaults.WorkPatrolEnabled;
             PatrolDwellTicks = defaults.PatrolDwellTicks;
             ContactMaxGapTicks = defaults.ContactMaxGapTicks;
@@ -430,7 +428,6 @@ namespace MedievalStealth
             PreserveVanillaExploration == other.PreserveVanillaExploration &&
             ViewHalfAngle == other.ViewHalfAngle &&
             CloseSightRadius == other.CloseSightRadius &&
-            ForceCloseDetection == other.ForceCloseDetection &&
             ContactMaxGapTicks == other.ContactMaxGapTicks &&
             ExperimentalCombatTargeting == other.ExperimentalCombatTargeting &&
             ExperimentalExistingAttackGuard == other.ExperimentalExistingAttackGuard &&
@@ -493,7 +490,6 @@ namespace MedievalStealth
             Scribe_Values.Look(ref SightCleanupPerTick, "sightCleanupPerTick", 4);
             Scribe_Values.Look(ref ViewHalfAngle, "viewHalfAngle", 100);
             Scribe_Values.Look(ref CloseSightRadius, "closeSightRadius", 2);
-            Scribe_Values.Look(ref ForceCloseDetection, "forceCloseDetection", true);
             Scribe_Values.Look(ref WorkPatrolEnabled, "workPatrolEnabled", true);
             Scribe_Values.Look(ref PatrolDwellTicks, "patrolDwellTicks", 120);
             Scribe_Values.Look(ref ContactMaxGapTicks, "contactMaxGapTicks", 180);

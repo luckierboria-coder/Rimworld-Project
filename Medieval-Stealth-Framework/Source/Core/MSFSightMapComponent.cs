@@ -585,9 +585,8 @@ namespace MedievalStealth
                     float rate = 0f;
                     if (FacilitySees(state, target))
                     {
-                        float distance = (target.Position - origin).LengthHorizontal;
-                        float geometry = Mathf.Max(0f, 1f - distance / Mathf.Max(1f, state.Radius));
-                        rate = DetectionRate(target, origin, config, now, geometry, state.Efficiency);
+                        // Detection time inside a live sight source does not depend on distance.
+                        rate = DetectionRate(target, origin, config, now, state.Efficiency);
                     }
                     bool wasConfirmed = state.Book.HasRecentConfirmation(target.thingIDNumber, now, maxAge);
                     int maxExposureTicks = MaxDetectionExposureTicks(config, target.Position);
@@ -1168,7 +1167,7 @@ namespace MedievalStealth
         }
 
         private float DetectionRate(Pawn target, IntVec3 origin, MedievalStealthSettings config,
-            int now, float geometry, float efficiency)
+            int now, float efficiency)
         {
             float coverChance = CoverUtility.CalculateOverallBlockChance(target, origin, map);
             Plant plant = target.Position.GetPlant(map);
@@ -1188,7 +1187,9 @@ namespace MedievalStealth
             // in blind spots outside the cone or behind blockers.
             float baseRate = float.IsFinite(config.BaseDetectionRate)
                 ? Mathf.Max(0f, config.BaseDetectionRate) : 0f;
-            return Mathf.Max(0.0001f, baseRate) * geometry * efficiency * visibility;
+            // Every target inside the live sight mask is exposed equally: distance
+            // to the observer is deliberately not part of the detection rate.
+            return Mathf.Max(0.0001f, baseRate) * efficiency * visibility;
         }
 
         private void UpdateContacts(Pawn observer, int radius, int sector, MedievalStealthSettings config)
@@ -1237,29 +1238,20 @@ namespace MedievalStealth
                 if (!CanBeDetected(target) || target == observer || target.Faction == observer.Faction) continue;
                 int cell = Index(target.Position);
                 float rate = 0f;
-                bool forceCloseDetection = false;
                 if (registry.SourceSees(id, origin.x, origin.z, sector, cell))
                 {
-                    float distance = (target.Position - origin).LengthHorizontal;
-                    float geometry = distance <= config.CloseSightRadius
-                        ? 0.9f : Mathf.Max(0f, 1f - distance / Mathf.Max(1f, radius));
                     float sight = Mathf.Clamp01(observer.health.capacities.GetLevel(PawnCapacityDefOf.Sight));
-                    forceCloseDetection = config.ForceCloseDetection &&
-                        distance <= Mathf.Clamp(config.CloseSightRadius, 0, radius) && sight > 0.01f;
-                    rate = DetectionRate(target, origin, config, now, geometry, sight);
+                    rate = DetectionRate(target, origin, config, now, sight);
                 }
                 int maxExposureTicks = MaxDetectionExposureTicks(config, target.Position);
                 state.Book.Sample(target.thingIDNumber, originIndex, cell, now,
                     float.IsFinite(rate) ? Mathf.Max(0f, rate) : 0f,
                     float.IsFinite(config.DetectionDecayPerSecond) ? Mathf.Max(0f, config.DetectionDecayPerSecond) : 0f,
                     maxAge, Mathf.Clamp(config.MaxContactsPerObserver, 1, 1024), maxExposureTicks);
-                if (forceCloseDetection)
-                    state.Book.ForceConfirm(target.thingIDNumber, originIndex, cell, now,
-                        Mathf.Clamp(config.MaxContactsPerObserver, 1, 1024));
-                if (rate > 0f || forceCloseDetection)
+                if (rate > 0f)
                     NotifyRaidContact(observer, target, now, config);
                 if ((watchNpcContact || config.ExperimentalLostContactSearch) &&
-                    (rate > 0f || forceCloseDetection) &&
+                    rate > 0f &&
                     observer.HostileTo(target) && IsContactConfirmed(observer, target))
                 {
                     if (config.ExperimentalLostContactSearch)

@@ -27,9 +27,6 @@
   <MFSF_ShareVisionWithAllies>与盟友共享视野</MFSF_ShareVisionWithAllies>
   <MFSF_ShareVisionWithAlliesDesc>盟友观察者共享当前已确认的目标；中立阵营不共享。</MFSF_ShareVisionWithAlliesDesc>
   <MFSF_FactionSharingRefresh>盟友关系刷新间隔：{0} tick</MFSF_FactionSharingRefresh>
-  <MFSF_ForceCloseDetection>近距离强制发现</MFSF_ForceCloseDetection>
-  <MFSF_ForceCloseDetectionDesc>观察者具备视觉能力且近距离视线有效时，立即确认目标。</MFSF_ForceCloseDetectionDesc>
-  <MFSF_CloseSightRadius>近距离强制发现半径：{0} 格</MFSF_CloseSightRadius>
   <MFSF_WorkPatrol>巡逻</MFSF_WorkPatrol>
   <MFSF_WorkPatrolEnabled>启用工作型巡逻</MFSF_WorkPatrolEnabled>
   <MFSF_WorkPatrolEnabledDesc>分配巡逻工作的殖民者会沿已分配的坐标路线巡逻；更高优先级工作可以中断巡逻。</MFSF_WorkPatrolEnabledDesc>
@@ -204,6 +201,7 @@
   <MFSF_BaseDetectionRate>基础发现速率：{0}</MFSF_BaseDetectionRate>
   <MFSF_MaxDetectionSeconds>最长发现时间：{0} 秒（正常光照连续可见必确认，黑暗按亮度延长）</MFSF_MaxDetectionSeconds>
   <MFSF_DetectionDecay>每秒发现进度衰减：{0}</MFSF_DetectionDecay>
+  <MFSF_CloseSightRadius>近距全向感知半径：{0} 格</MFSF_CloseSightRadius>
   <MFSF_ViewHalfAngle>视野半角：{0}°</MFSF_ViewHalfAngle>
   <MFSF_UpdateInterval>接触采样间隔（tick）：{0}</MFSF_UpdateInterval>
   <MFSF_KnowledgeMemory>历史情报保留（tick）：{0}</MFSF_KnowledgeMemory>

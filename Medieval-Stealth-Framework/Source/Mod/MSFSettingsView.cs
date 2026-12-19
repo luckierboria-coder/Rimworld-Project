@@ -277,8 +277,6 @@ namespace MedievalStealth
             AddIntegerSlider("MFSF_KnowledgeMemory", () => s.KnowledgeMemoryTicks,
                 v => s.KnowledgeMemoryTicks = v, 0, 60000);
             AddIntegerSlider("MFSF_ContactMaxGap", () => s.ContactMaxGapTicks, v => s.ContactMaxGapTicks = v, 1, 3600);
-            AddCheckbox("MFSF_ForceCloseDetection".Translate(), "MFSF_ForceCloseDetectionDesc".Translate(),
-                () => s.ForceCloseDetection, v => s.ForceCloseDetection = v);
             AddIntegerSlider("MFSF_CloseSightRadius", () => s.CloseSightRadius, v => s.CloseSightRadius = v, 0, 8);
             AddCheckbox("MFSF_PreserveVanillaExploration".Translate(), null,
                 () => s.PreserveVanillaExploration, v => s.PreserveVanillaExploration = v);

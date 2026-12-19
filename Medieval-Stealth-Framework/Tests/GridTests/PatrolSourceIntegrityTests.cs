@@ -149,7 +149,8 @@ internal static class PatrolSourceIntegrityTests
         Require(sightRegistry.Contains("penetrateWalls ? hardOpaque : opaque") &&
             sightRegistry.Contains("SetHardOpaque") && sightComponent.Contains("roof.isThickRoof") &&
             sightComponent.Contains("isNaturalRock") && sightComponent.Contains("RegisterSensingFacility") &&
-            sightComponent.Contains("DetectionRate(target, origin, config, now, geometry, state.Efficiency)") &&
+            sightComponent.Contains("DetectionRate(target, origin, config, now, state.Efficiency)") &&
+            !sightComponent.Contains("1f - distance") && !sightComponent.Contains("forceCloseDetection") &&
             sightComponent.Contains("FacilitySees(facility, target)") &&
             sightComponent.Contains("Mathf.Clamp(config.FacilityCandidatesPerCheck, 1, 1024)"),
             "Facilities must use hard opacity, shared detection rates, bounded local candidates and live contact checks.");
