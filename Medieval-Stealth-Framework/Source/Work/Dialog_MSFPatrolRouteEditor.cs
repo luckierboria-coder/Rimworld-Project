@@ -98,11 +98,13 @@ namespace MedievalStealth
 
             Rect outRect = new Rect(0f, y, inRect.width, inRect.height - y - 8f);
             float rowHeight = 38f;
-            scrollPane.SetContentHeight(route.NodeCount * rowHeight);
-            scrollPane.Begin(outRect);
+            float viewHeight = Mathf.Max(outRect.height, route.NodeCount * rowHeight);
+            Rect viewRect = new Rect(0f, 0f, outRect.width - MSFScrollPane.WidthReserve, viewHeight);
+            scrollPane.SetContentHeight(viewHeight);
+            scrollPane.Begin(outRect, viewRect);
             for (int i = 0; i < route.NodeCount; i++)
             {
-                float rowY = i * rowHeight - scrollPane.ScrollY;
+                float rowY = i * rowHeight;
                 IntVec3 cell = route.nodes[i];
                 Widgets.Label(new Rect(0f, rowY, 190f, 30f),
                     "MFSF_PatrolNodeRow".Translate(i + 1, cell.x, cell.z));

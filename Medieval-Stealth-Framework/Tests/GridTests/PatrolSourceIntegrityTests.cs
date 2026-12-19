@@ -240,19 +240,18 @@ internal static class PatrolSourceIntegrityTests
             "Settings must reset and normalize, refresh perception only on commit and apply construction overrides at startup.");
         string scrollPane = Read(root, "Medieval-Stealth-Framework/Source/Mod/MSFScrollPane.cs");
         string routeEditor = Read(root, "Medieval-Stealth-Framework/Source/Work/Dialog_MSFPatrolRouteEditor.cs");
-        Require(settingsUi.Contains("settingsScroll.Begin(inRect)") &&
+        Require(settingsUi.Contains("settingsScroll.Begin(inRect, viewRect)") &&
             settingsUi.Contains("settingsScroll.SetContentHeight(listing.CurHeight + 10f)") &&
             settingsUi.Contains("settingsScroll.End(inRect)") &&
-            !settingsUi.Contains("BeginScrollView") &&
-            routeEditor.Contains("scrollPane.Begin(outRect)") &&
+            routeEditor.Contains("scrollPane.Begin(outRect, viewRect)") &&
             routeEditor.Contains("scrollPane.End(outRect)") &&
-            !routeEditor.Contains("BeginScrollView") &&
+            scrollPane.Contains("Widgets.BeginScrollView") &&
+            scrollPane.Contains("Widgets.EndScrollView") &&
             scrollPane.Contains("EventType.ScrollWheel") &&
             scrollPane.Contains("EventType.MouseDown") &&
             scrollPane.Contains("EventType.MouseDrag") &&
-            scrollPane.Contains("Widgets.BeginGroup") &&
             scrollPane.Contains("Widgets.DrawBoxSolid"),
-            "Scrollable windows must use the self-drawn MSFScrollPane (wheel, track click, thumb drag and drawn scrollbar) because the 1.7 engine scroll view draws no scrollbar.");
+            "Scrollable windows must keep the engine scroll view for clipping/translation and use MSFScrollPane for the overlay scrollbar (wheel, track click, thumb drag) because the 1.7 engine scroll view draws no scrollbar.");
         string removal = Read(root, "Medieval-Stealth-Framework/Source/Mod/MSFSafeRemoval.cs");
         Require(removal.Contains("CreateConfirmation") && removal.Contains("if (plan.Blockers.Count != 0)") &&
             removal.Contains("Config.Enabled = false") && removal.Contains("if (OwnedJob(pawn.CurJob))") &&

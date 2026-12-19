@@ -4,10 +4,10 @@ using Verse;
 namespace MedievalStealth
 {
     /// <summary>
-    /// Self-drawn vertical scroll pane for RimWorld 1.7, where the engine IMGUI scrollbar
-    /// is not rendered and wheel scrolling cannot be relied on. Clipping and translation
-    /// use Widgets.BeginGroup; wheel, keyboard paging, track clicks and thumb dragging are
-    /// handled here so every settings row stays reachable.
+    /// Overlay scrollbar for the engine scroll view on RimWorld 1.7. The engine scroll view
+    /// still clips and translates the content, but its own scrollbar is not rendered by the
+    /// 1.7 UI backend. This class keeps Widgets.BeginScrollView/EndScrollView for clipping
+    /// and adds a visible track/thumb plus wheel, track-click and thumb-drag handling.
     /// </summary>
     public sealed class MSFScrollPane
     {
@@ -17,7 +17,7 @@ namespace MedievalStealth
         private const float WheelStep = 40f;
 
         /// <summary>Horizontal space reserved on the right for the scrollbar.</summary>
-        public const float WidthReserve = 18f;
+        public const float WidthReserve = 20f;
 
         private Vector2 scroll;
         private float contentHeight;
@@ -29,45 +29,44 @@ namespace MedievalStealth
             contentHeight = Mathf.Max(1f, initialContentHeight);
         }
 
-        public float ScrollY => scroll.y;
+        public float ContentHeight => contentHeight;
 
         public void SetContentHeight(float height)
         {
             contentHeight = Mathf.Max(1f, height);
         }
 
-        /// <summary>Handles input, opens the clipped content group and returns the content rect.</summary>
-        public Rect Begin(Rect outRect)
+        /// <summary>Handles wheel/track/thumb input, then opens the engine scroll view.</summary>
+        public void Begin(Rect outRect, Rect viewRect)
         {
-            float visibleHeight = Mathf.Max(1f, outRect.height);
-            float maxScroll = Mathf.Max(0f, contentHeight - visibleHeight);
-            HandleInput(outRect, visibleHeight, maxScroll);
+            HandleInput(outRect, viewRect.height);
             scroll.x = 0f;
-            scroll.y = Mathf.Clamp(scroll.y, 0f, maxScroll);
-            Widgets.BeginGroup(outRect);
-            return new Rect(0f, -scroll.y, Mathf.Max(1f, outRect.width - WidthReserve), contentHeight);
+            Widgets.BeginScrollView(outRect, ref scroll, viewRect);
         }
 
-        /// <summary>Closes the content group and draws the scrollbar on top of the pane.</summary>
+        /// <summary>Closes the engine scroll view and draws the overlay scrollbar.</summary>
         public void End(Rect outRect)
         {
-            Widgets.EndGroup();
+            Widgets.EndScrollView();
             DrawScrollbar(outRect);
         }
 
-        private void HandleInput(Rect outRect, float visibleHeight, float maxScroll)
+        private void HandleInput(Rect outRect, float viewHeight)
         {
             Event current = Event.current;
             if (current == null)
                 return;
 
+            float maxScroll = Mathf.Max(0f, viewHeight - outRect.height);
             if (maxScroll <= 0f)
             {
                 dragging = false;
+                scroll.y = 0f;
                 return;
             }
 
-            float thumbHeight = ThumbHeight(visibleHeight);
+            float visibleHeight = Mathf.Max(1f, outRect.height);
+            float thumbHeight = ThumbHeight(visibleHeight, viewHeight);
             float thumbY = ThumbY(outRect, maxScroll, thumbHeight);
             Rect track = TrackRect(outRect);
             Rect thumb = new Rect(track.x + ThumbInset, thumbY, TrackWidth - ThumbInset * 2f, thumbHeight);
@@ -131,12 +130,13 @@ namespace MedievalStealth
 
         private void DrawScrollbar(Rect outRect)
         {
-            float visibleHeight = Mathf.Max(1f, outRect.height);
-            float maxScroll = Mathf.Max(0f, contentHeight - visibleHeight);
+            float viewHeight = Mathf.Max(contentHeight, outRect.height);
+            float maxScroll = Mathf.Max(0f, viewHeight - outRect.height);
             if (maxScroll <= 0f)
                 return;
 
-            float thumbHeight = ThumbHeight(visibleHeight);
+            float visibleHeight = Mathf.Max(1f, outRect.height);
+            float thumbHeight = ThumbHeight(visibleHeight, viewHeight);
             float thumbY = ThumbY(outRect, maxScroll, thumbHeight);
             Rect track = TrackRect(outRect);
             Rect thumb = new Rect(track.x + ThumbInset, thumbY, TrackWidth - ThumbInset * 2f, thumbHeight);
@@ -146,16 +146,14 @@ namespace MedievalStealth
                 : new Color(0.62f, 0.62f, 0.64f, 0.95f));
         }
 
-        private float ThumbHeight(float visibleHeight)
+        private static float ThumbHeight(float visibleHeight, float viewHeight)
         {
-            float ratio = Mathf.Clamp01(visibleHeight / Mathf.Max(1f, contentHeight));
+            float ratio = Mathf.Clamp01(visibleHeight / Mathf.Max(1f, viewHeight));
             return Mathf.Clamp(visibleHeight * ratio, MinThumbHeight, visibleHeight);
         }
 
         private float ThumbY(Rect outRect, float maxScroll, float thumbHeight)
         {
-            if (maxScroll <= 0f)
-                return outRect.y;
             float travel = Mathf.Max(1f, outRect.height - thumbHeight);
             return outRect.y + Mathf.Clamp01(scroll.y / maxScroll) * travel;
         }

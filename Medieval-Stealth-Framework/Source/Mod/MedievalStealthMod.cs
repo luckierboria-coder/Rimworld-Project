@@ -50,8 +50,11 @@ namespace MedievalStealth
 
         public override void DoSettingsWindowContents(Rect inRect)
         {
+            var viewRect = new Rect(0f, 0f, Mathf.Max(1f, inRect.width - MSFScrollPane.WidthReserve),
+                Mathf.Max(inRect.height, settingsScroll.ContentHeight));
+            settingsScroll.Begin(inRect, viewRect);
             var listing = new Listing_Standard();
-            listing.Begin(settingsScroll.Begin(inRect));
+            listing.Begin(viewRect);
             if (listing.ButtonText("MFSF_ResetDefaults".Translate()))
             {
                 Settings.ResetDefaults();
