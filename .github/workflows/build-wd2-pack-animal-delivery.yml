@@ -73,13 +73,13 @@ jobs:
           Copy-Item $dll "$stage/Assemblies/WD2.PackAnimalDelivery.dll"
           Copy-Item "$root/README.md" "$stage/README.md"
           New-Item -ItemType Directory -Force -Path 'build' | Out-Null
-          Compress-Archive -Path $stage -DestinationPath 'build/WD2-PackAnimalDelivery-1.7-v0.1.3-alpha.zip' -Force
+          Compress-Archive -Path $stage -DestinationPath 'build/WD2-PackAnimalDelivery-1.7-v0.1.4-alpha.zip' -Force
           Get-FileHash $dll -Algorithm SHA256
-          Get-Item 'build/WD2-PackAnimalDelivery-1.7-v0.1.3-alpha.zip' | Format-List FullName,Length
+          Get-Item 'build/WD2-PackAnimalDelivery-1.7-v0.1.4-alpha.zip' | Format-List FullName,Length
 
       - uses: actions/upload-artifact@v4
         with:
-          name: WD2-PackAnimalDelivery-1.7-v0.1.3-alpha
-          path: build/WD2-PackAnimalDelivery-1.7-v0.1.3-alpha.zip
+          name: WD2-PackAnimalDelivery-1.7-v0.1.4-alpha
+          path: build/WD2-PackAnimalDelivery-1.7-v0.1.4-alpha.zip
           if-no-files-found: error
           retention-days: 30

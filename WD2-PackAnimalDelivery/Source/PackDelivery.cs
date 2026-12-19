@@ -16,7 +16,7 @@ public sealed class PackDeliveryMod : Mod
 {
     public PackDeliveryMod(ModContentPack content) : base(content)
     {
-        Log.Message("[WD2 Pack Delivery] 0.1.3: Mod assembly loaded; delivery initialization scheduled.");
+        Log.Message("[WD2 Pack Delivery] 0.1.4: Mod assembly loaded; delivery initialization scheduled.");
         LongEventHandler.ExecuteWhenFinished(() => PackDelivery.Install());
     }
 }
@@ -72,7 +72,7 @@ internal static class PackDelivery
             harmony.Patch(place, prefix: Hook(nameof(RouteCargo)));
             harmony.Patch(ground, prefix: Hook(nameof(BeginArrival)), finalizer: Hook(nameof(EndArrival)));
             installed = true;
-            Log.Warning(Tag + "0.1.3: ground delivery hooks installed; VEF LordJob_Deliver available (diagnostic build).");
+            Log.Warning(Tag + "0.1.4: ground delivery hooks installed; VEF LordJob_Deliver available (diagnostic build).");
         }
         catch (Exception ex)
         {
@@ -100,17 +100,33 @@ internal static class PackDelivery
             var harmony = new Harmony(Id + ".doors");
             harmony.Patch(despawn, postfix: Hook(nameof(RemoveCarrierMarkerOnDespawn)));
             harmony.Patch(door, postfix: Hook(nameof(AllowDeliveryCarrierDoorAccess)));
-            // The engine also exposes native multi-tile doors. Patch a distinct
-            // vanilla permission override if present; inherited calls need no duplicate.
-            var wideDoorType = AccessTools.TypeByName("RimWorld.Building_MultiTileDoor") ?? AccessTools.TypeByName("Verse.Building_MultiTileDoor");
-            if (wideDoorType != null && typeof(Building_Door).IsAssignableFrom(wideDoorType))
-            {
-                var wideDoor = AccessTools.Method(wideDoorType, "PawnCanOpen", new[] { typeof(Pawn) });
-                if (wideDoor != null && wideDoor != door && wideDoor.DeclaringType?.Assembly == typeof(Building_Door).Assembly)
-                    harmony.Patch(wideDoor, postfix: Hook(nameof(AllowDeliveryCarrierDoorAccess)));
-            }
+            // Core door access is now live. Anything below is an optional
+            // engine-specific extra and must never disable these two hooks.
             doorInstalled = true;
-            Log.Warning(Tag + "0.1.3: temporary carrier door hooks installed (diagnostic build).");
+            // The engine also exposes native multi-tile doors. Only patch a
+            // method actually declared on that type: an inherited
+            // Building_Door.PawnCanOpen is already covered by the hook above,
+            // and Harmony 3 rejects patching non-declared members.
+            try
+            {
+                var wideDoorType = AccessTools.TypeByName("RimWorld.Building_MultiTileDoor") ?? AccessTools.TypeByName("Verse.Building_MultiTileDoor");
+                if (wideDoorType != null && wideDoorType != typeof(Building_Door) && typeof(Building_Door).IsAssignableFrom(wideDoorType))
+                {
+                    var wideDoor = AccessTools.DeclaredMethod(wideDoorType, "PawnCanOpen", new[] { typeof(Pawn) });
+                    if (wideDoor != null && wideDoor.DeclaringType == wideDoorType && wideDoor != door &&
+                        !wideDoor.IsStatic && wideDoor.ReturnType == typeof(bool) &&
+                        wideDoor.DeclaringType.Assembly == typeof(Building_Door).Assembly)
+                    {
+                        harmony.Patch(wideDoor, postfix: Hook(nameof(AllowDeliveryCarrierDoorAccess)));
+                        Log.Message(Tag + "0.1.4: patched declared PawnCanOpen override on " + wideDoorType.FullName + ".");
+                    }
+                }
+            }
+            catch (Exception wideEx)
+            {
+                Log.Warning(Tag + "Optional multi-tile door hook skipped; inherited Building_Door hook remains active. " + wideEx.Message);
+            }
+            Log.Warning(Tag + "0.1.4: temporary carrier door hooks installed (diagnostic build).");
         }
         catch (Exception ex)
         {
@@ -326,7 +342,7 @@ internal static class PackDelivery
             {
                 string probe = DiagnoseExactRoute(animal, targets);
                 target = FindFallbackUnloadCell(animal, targets);
-                Log.Warning(Tag + $"0.1.3: exact unloading route unavailable; kind={kind.defName}, entry={animal.Position}, marker={HasMarker(animal)}, doorHooks={doorInstalled}, doorGrants={scope.DoorGrants}, deniedDoor={scope.DeniedDoorType ?? "none"}, probe=[{probe}], fallback={target}, colonyDoorTypes=[{DoorTypeSummary(map)}].");
+                Log.Warning(Tag + $"0.1.4: exact unloading route unavailable; kind={kind.defName}, entry={animal.Position}, marker={HasMarker(animal)}, doorHooks={doorInstalled}, doorGrants={scope.DoorGrants}, deniedDoor={scope.DeniedDoorType ?? "none"}, probe=[{probe}], fallback={target}, colonyDoorTypes=[{DoorTypeSummary(map)}].");
                 if (!target.IsValid)
                     throw new InvalidOperationException("No genuinely reachable unloading cell, even after alternate edge and nearby-cell retries.");
             }
@@ -335,7 +351,7 @@ internal static class PackDelivery
             // in the save; no custom MapComponent or per-tick scan is required.
             var lordJob = (LordJob)lordConstructor.Invoke(new object[] { target });
             LordMaker.MakeNewLord(Faction.OfPlayer, lordJob, map, new[] { animal });
-            Log.Warning(Tag + $"0.1.3: spawned {kind.defName} delivery carrier at {animal.Position}; unloading at {target}; door grants during setup={scope.DoorGrants} (diagnostic build).");
+            Log.Warning(Tag + $"0.1.4: spawned {kind.defName} delivery carrier at {animal.Position}; unloading at {target}; door grants during setup={scope.DoorGrants} (diagnostic build).");
             return animal;
         }
         catch (Exception ex)
@@ -347,14 +363,14 @@ internal static class PackDelivery
                 try { animal.Destroy(DestroyMode.Vanish); }
                 catch (Exception cleanup) { Log.Warning(Tag + "Empty carrier cleanup failed: " + cleanup.Message); }
             }
-            WarnOnce(scope, "Carrier setup failed; keeping WD2 original delivery. " + ex.Message);
+            WarnOnce(scope, "Carrier setup failed; keeping WD2 original delivery. " + ex);
             return null;
         }
     }
 
     private static void MarkCarrier(Pawn animal)
     {
-        if (!doorInstalled || carrierMarkerDef == null || animal?.health?.hediffSet == null) return;
+        if (carrierMarkerDef == null || animal?.health?.hediffSet == null) return;
         if (animal.health.hediffSet.HasHediff(carrierMarkerDef)) return;
         try { animal.health.AddHediff(carrierMarkerDef); }
         catch (Exception ex) { Log.Warning(Tag + "Could not mark carrier; attempting ordinary delivery. " + ex); }

@@ -1,5 +1,17 @@
 # Changelog / 更新日志
 
+## 0.1.4-alpha — 2026-12-19
+
+### 中文
+- 修复用户实机日志确认的开门钩子初始化失败：`Building_MultiTileDoor` 未重写 `PawnCanOpen`，旧代码用 `AccessTools.Method` 取到继承自 `Building_Door` 的方法后再次补丁，被 Harmony 3 以 `ArgumentException` 拒绝，导致 `doorInstalled` 被置回 `false`，临时驮畜拿不到隐藏标记，无法打开围墙上的门。
+- 可选多格门探测改用 `AccessTools.DeclaredMethod`，仅补丁类型自身声明的方法，并隔离在独立 try/catch 中；核心 `Building_Door.PawnCanOpen` 与 `Pawn.DeSpawn` 钩子成功后立即设置 `doorInstalled = true`。
+- `MarkCarrier` 不再依赖 `doorInstalled`；驮畜创建失败日志输出完整异常。已推送至 GitHub 分支并通过 GitHub Actions 构建 0.1.4-alpha，实机验证待用户下载安装后确认。
+
+### English
+- Fix door-hook initialization failure confirmed by the user's runtime log: `Building_MultiTileDoor` does not override `PawnCanOpen`, and the old code resolved the inherited `Building_Door` method via `AccessTools.Method` and patched it again. Harmony 3 rejected it with `ArgumentException`, resetting `doorInstalled` to `false`, so temporary carriers never received the hidden marker and could not open compound doors.
+- The optional wide-door probe now uses `AccessTools.DeclaredMethod`, patches only methods declared on the type itself, and runs in its own try/catch. `doorInstalled = true` is set as soon as the core `Building_Door.PawnCanOpen` and `Pawn.DeSpawn` hooks succeed.
+- `MarkCarrier` no longer depends on `doorInstalled`; carrier setup failures log the full exception. Pushed to the GitHub branch and built via GitHub Actions as 0.1.4-alpha; runtime confirmation awaits installation and a game restart by the user.
+
 ## 0.1.3-alpha — 2026-12-17
 
 ### 中文

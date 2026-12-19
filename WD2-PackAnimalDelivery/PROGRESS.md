@@ -161,3 +161,17 @@
 - Artifact ID `17131054560`; inner ZIP SHA-256 `6b32fb6ff1d9c5cbedeedf39eb13fc9fc9ab8b3ff88c919ab5685a3f74531f3e`; DLL SHA-256 `6bb70b7dc47e56f7aedcdc7bc8750a0d2fda87e7725b5f64487041e1b48cea20`.
 - Verified ZIP CRC, three XML files, root load folder and exactly one runtime assembly. / ZIP 完整性、三份 XML、根目录加载及唯一运行时程序集检查通过。
 - Compile reference 1.7.5028; 1.7.4985 and the user's actual gate mod are not yet runtime validated. / 编译参考 1.7.5028；尚未通过 1.7.4985 和用户实际门 Mod 实机验证。
+
+## 2026-12-19 — 0.1.4-alpha door-hook fix / 开门钩子修复
+
+### 中文
+- 用户日志（2026-12-19 20:28:21）确认 `0.1.3: ground delivery hooks installed`，但随后 `Door access disabled ... System.ArgumentException: You can only patch implemented methods/constructors. Patch the declared method virtual System.Boolean RimWorld.Building_Door::PawnCanOpen(Verse.Pawn p) instead.`，异常位置为 `InstallDoorHooks` 第 110 行，即对 `Building_MultiTileDoor` 的重复补丁。
+- 游戏 1.7.4984 的 `Building_MultiTileDoor` 未声明 `PawnCanOpen`；`AccessTools.Method` 返回继承自 `Building_Door` 的 `MethodInfo`，Harmony 3 拒绝补丁非声明方法。该异常使外层 catch 把 `doorInstalled` 置回 `false`，于是 `MarkCarrier` 跳过隐藏标记，`AllowDeliveryCarrierDoorAccess` 也直接返回，驮畜无法通过围墙上的门，卸货点不可达后回退到墙外投放。
+- 0.1.4 将可选多格门探测改为 `AccessTools.DeclaredMethod` 并校验 `DeclaringType == type`，放入独立 try/catch；核心门钩子成功后立即置 `doorInstalled = true`；`MarkCarrier` 不再依赖 `doorInstalled`；创建驮畜失败时记录完整异常。
+- 修复提交至 `agent/gpt62/wd2-pack-animal-delivery-20261217-reachability` 分支（PR #92），由仓库既有 GitHub Actions 工作流（.NET SDK 10.0.405 + RimWorld 1.7.5028 NuGet 参考 + Harmony 3）构建 0.1.4-alpha 安装包；实机验证待完成。
+
+### English
+- The user's log (2026-12-19 20:28:21) confirms `0.1.3: ground delivery hooks installed`, followed by `Door access disabled ... System.ArgumentException: You can only patch implemented methods/constructors. Patch the declared method virtual System.Boolean RimWorld.Building_Door::PawnCanOpen(Verse.Pawn p) instead.` at `InstallDoorHooks` line 110 — the duplicate patch of `Building_MultiTileDoor`.
+- In game 1.7.4984 `Building_MultiTileDoor` does not declare `PawnCanOpen`; `AccessTools.Method` returns the inherited `Building_Door` `MethodInfo`, and Harmony 3 rejects patching non-declared methods. The exception made the outer catch reset `doorInstalled` to `false`, so `MarkCarrier` skipped the hidden marker and `AllowDeliveryCarrierDoorAccess` returned immediately; carriers could not open compound doors, the unload point was unreachable, and cargo fell back outside the wall.
+- 0.1.4 switches the optional wide-door probe to `AccessTools.DeclaredMethod` with a `DeclaringType == type` check inside its own try/catch; sets `doorInstalled = true` immediately after the core door hooks succeed; decouples `MarkCarrier` from `doorInstalled`; logs the full exception on carrier setup failure.
+- The fix was committed to branch `agent/gpt62/wd2-pack-animal-delivery-20261217-reachability` (PR #92) and is built by the repository's GitHub Actions workflow (.NET SDK 10.0.405 + RimWorld 1.7.5028 NuGet references + Harmony 3) as a 0.1.4-alpha package; in-game validation remains pending.
