@@ -1,34 +1,33 @@
 # MFSF facility art / 设施美术
 
-## Lookout tower — Total Fog reference integration
+## Lookout tower — static stone tower sprite
 
-The user selected Total Fog's `1.7/Textures/UI/Watchtower/Build.png` as the visual reference and construction icon. The original PNG is copied unchanged to `1.7/Textures/UI/Watchtower/Build.png` and used by the lookout Def's `uiIconPath` and blueprint ghost.
+The in-world lookout tower now uses one static sprite, `1.7/Textures/Things/Building/MFSF/LookoutPost.png` (392×574 RGBA), taken from the local "Medieval Tower" texture set by Okagrim (`Mods/3554443016/Textures/MedievalTower.png`). The earlier procedural four-direction mesh renderer has been removed.
 
-Important asset distinction:
-- `Build.png` is a top-down construction/UI icon, not the in-world tower texture. Total Fog uses it through `WatchtowerIcons.Build` / `uiIconPath`.
-- Total Fog's actual in-world tower is procedurally drawn with cached meshes and a white cutout material tinted from the selected Stuff. MFSF follows this architecture rather than stretching the flat UI icon across the map.
-- MFSF's custom `Building_MSFLookout` creates separate body and foreground meshes and transforms local tower geometry for all four `Rot4` directions. The ladder opening remains on local south and therefore follows rotation correctly. The map's visual gravity/projection remains fixed; the sprite is not rotated as a flat image.
-- Straightened geometry pass: every upright part is drawn on a fixed vertical face (`WallHalf 1.08`), the platform is a square deck (`DeckHalf 1.28`) raised by `PlatformHeight 1.65`, matching the guard's `PawnProjection = 1.65f`. There is no tapering base, no leaning struts and no bent ladder: the ladder is two straight rails with six level rungs, the deck is not flattened toward the viewer, the front fascia overlaps the deck lip so no background gap shows, and rails are drawn after posts so the top bar stays continuous. Stone uses symmetric staggered masonry joints; wood/metal use symmetric crossed braces with vertical corner posts, sill and top band. Faces seen edge-on collapse to one clean vertical rail bar instead of a split, blobby outline.
-- Pawn presentation: the stationed guard remains at the building's native center cell for simulation, jobs, pathing, reservations and combat. A Harmony presentation scope applies a draw-only map-Z projection of 1.65 cells while the pawn is assigned and holding the post. This follows Total Fog's `TowerPresentation` / `PawnProjection` approach; it does not change `Pawn.Position` or teleport the pawn. Drafted guards at the post are also rendered on the platform.
-- Material categories are accepted from Woody, Stony and Metallic. Stone uses masonry course treatment; wood/metal use structural beam treatment and the actual Stuff tint. The selected construction Stuff controls the rendered colour.
-- The custom building suppresses the placeholder map-mesh print and draws cached meshes at building/pawn altitude layers. Rotation or Stuff changes invalidate and rebuild the cached meshes.
+- **One sprite for all directions**: `graphicClass` is `Graphic_Single` with `drawRotated` left off, so North, East, South and West all draw the identical image. The building can still be rotated for placement, but its appearance never changes.
+- **Colour comes from the building material**: the Def keeps `costStuffCount 90` and accepts only the `Stony` stuff category (`stuffCategories` = `Stony`). The texture is drawn through RimWorld's normal `GraphicColoredFor(Thing)` path, so `DrawColor` = `GetColorForStuff(Stuff)` tints the whole sprite from the chosen stone (marble, limestone, sandstone, granite, slate, etc.). No custom colour code is involved.
+- **Footprint vs. tall sprite**: `size` stays `(3,3)`. `graphicData.drawSize` is `(3, 4.39)` to preserve the 392×574 aspect ratio, and `graphicData.drawOffset` is `(0, 0, 0.7)` so the tower base sits on the footprint's south edge while the tower rises northward over the cells behind it. `altitudeLayer` remains `BuildingOnTop` and `drawerType` is `MapMeshOnly`, so the sprite is printed into the map mesh below Pawn altitude; the guard therefore draws on top of the tower.
+- **Guard on the top wooden platform**: the stationed guard still occupies the center cell for simulation, jobs, pathing, reservations and combat. `LookoutPawnPresentation` only offsets the draw origin to the centre of the wooden platform in the sprite: with the drawSize/drawOffset above, the platform centre sits at `PawnOffsetX = -0.05`, `PawnProjection = 1.79` cells relative to the building centre. The offset is the same for every rotation because the sprite is identical in every rotation.
+- **Blueprint / UI icon**: `uiIconPath` remains Total Fog's unchanged `1.7/Textures/UI/Watchtower/Build.png` for the architect menu. `useBlueprintGraphicAsGhost` is true, so the blueprint ghost uses the new tower sprite.
+- `Building_MSFLookout.cs` is now a marker subclass of `Building` with no custom `DrawAt`, `Print` or mesh code.
 
 ### Files
-- `1.7/Textures/UI/Watchtower/Build.png` — unchanged upstream UI/build icon.
-- `1.7/Defs/ThingDefs_Buildings/MFSF_Lookout.xml` — rotatable 3x3 Stuff-based lookout, default facing South.
-- `Source/Facilities/Building_MSFLookout.cs` — four-direction, material-aware in-world mesh renderer.
+- `1.7/Textures/Things/Building/MFSF/LookoutPost.png` — static 392×574 tower sprite (Medieval Tower by Okagrim).
+- `1.7/Textures/UI/Watchtower/Build.png` — unchanged Total Fog UI icon.
+- `1.7/Defs/ThingDefs_Buildings/MFSF_Lookout.xml` — rotatable 3x3 stone-only Stuff building, `Graphic_Single`, `drawSize (3, 4.39)`, `drawOffset (0, 0, 0.7)`.
+- `Source/Facilities/Building_MSFLookout.cs` — marker building class.
+- `Source/Facilities/LookoutPawnPresentation.cs` — draw-only guard offset onto the top wooden platform (`PawnOffsetX -0.05`, `PawnProjection 1.79`).
 - `Source/Mod/FacilityConstructionSettings.cs` — custom construction override preserves Stuff categories when the selected override is itself a Stuff; non-Stuff overrides remain cost-only and cannot provide native Stuff tinting.
 
-### Directional acceptance requirements
-- North, East, South, West must each produce their own transformed geometry.
-- Do not rotate a finished flat sprite; map-space elevation must remain vertically consistent.
-- Ladder and entry gap must remain on the tower's local south face after rotation.
-- Body/foreground ordering must prevent front supports and ladder from being drawn behind the Pawn.
-- Confirm all four rotations in-game, including blueprint ghost, placement, deconstruction, guard destination and save/load.
-- Confirm at least one Woody, one Stony and one Metallic Stuff. The current mesh renderer has been added but is not yet runtime-verified in RimWorld.
+### Acceptance requirements
+- Confirm in-game that the tower appears once, upright, with the base sitting on the 3x3 footprint and the guard standing on the top wooden platform.
+- Confirm all four rotations look identical and the guard offset stays on the platform in every rotation.
+- Confirm at least two stone Stuffs (e.g., sandstone vs. granite/marble) visibly tint the sprite; wood and metal must no longer be selectable as building materials.
+- Confirm blueprint ghost, placement, deconstruction, guard destination and save/load. The static-sprite switch has been compiled and checked by GridTests but is not yet runtime-verified in RimWorld.
 
 ### Other facility
 The 1x1 watchcrow tower remains unchanged and its previous placeholder is still rejected. It requires a separate approved art pass.
 
 ### Licensing
-The unchanged Total Fog Build icon is distributed under Apache-2.0. See `THIRD-PARTY-NOTICES.md` and `ThirdParty/Apache-2.0-TotalFog-LICENSE.md`.
+- `Build.png` is distributed under Apache-2.0 by Total Fog. See `THIRD-PARTY-NOTICES.md` and `ThirdParty/Apache-2.0-TotalFog-LICENSE.md`.
+- `LookoutPost.png` is taken from the Steam Workshop mod "Medieval Tower" by Okagrim (local folder `Mods/3554443016`). Its About.xml has no license field and no permission document has been recorded; see `THIRD-PARTY-NOTICES.md`.

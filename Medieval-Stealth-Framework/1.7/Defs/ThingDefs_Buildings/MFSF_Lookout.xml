@@ -1,7 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Defs>
-  <!-- Total Fog Build.png is used as the construction/UI icon and blueprint ghost.
-       The in-world tower is drawn by Building_MSFLookout from stuff-aware meshes. -->
+  <!-- Static stone tower sprite (Things/Building/MFSF/LookoutPost.png, from
+       the local "Medieval Tower" texture set by Okagrim). Graphic_Single is
+       tinted automatically by the building's Stuff, so the colour comes from
+       the chosen stone; all four rotations draw the same image.
+       The sprite is taller than the 3x3 footprint, so drawOffset lifts it
+       north until the tower base sits on the footprint's south edge.
+       Total Fog Build.png remains the architect-menu UI icon. -->
   <ThingDef ParentName="BuildingBase">
     <defName>MFSF_LookoutPost</defName>
     <label>lookout post</label>
@@ -11,7 +16,7 @@
     <size>(3,3)</size>
     <rotatable>true</rotatable>
     <defaultPlacingRot>South</defaultPlacingRot>
-    <drawerType>MapMeshAndRealTime</drawerType>
+    <drawerType>MapMeshOnly</drawerType>
     <tickerType>Normal</tickerType>
     <altitudeLayer>BuildingOnTop</altitudeLayer>
     <passability>Standable</passability>
@@ -19,10 +24,11 @@
     <designationCategory>Security</designationCategory>
     <useBlueprintGraphicAsGhost>true</useBlueprintGraphicAsGhost>
     <graphicData>
-      <texPath>UI/Watchtower/Build</texPath>
+      <texPath>Things/Building/MFSF/LookoutPost</texPath>
       <graphicClass>Graphic_Single</graphicClass>
       <shaderType>Cutout</shaderType>
-      <drawSize>(3,3)</drawSize>
+      <drawSize>(3, 4.39)</drawSize>
+      <drawOffset>(0, 0, 0.7)</drawOffset>
     </graphicData>
     <statBases>
       <MaxHitPoints>120</MaxHitPoints>
@@ -32,9 +38,7 @@
     </statBases>
     <costStuffCount>90</costStuffCount>
     <stuffCategories>
-      <li>Woody</li>
       <li>Stony</li>
-      <li>Metallic</li>
     </stuffCategories>
     <comps>
       <li Class="MedievalStealth.CompProperties_MSFLookout" />

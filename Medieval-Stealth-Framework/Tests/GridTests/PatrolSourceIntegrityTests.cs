@@ -194,7 +194,8 @@ internal static class PatrolSourceIntegrityTests
         var lookoutDef = XDocument.Load(Path.Combine(defsRoot, "ThingDefs_Buildings", "MFSF_Lookout.xml")).Root.Element("ThingDef");
         var crowDef = XDocument.Load(Path.Combine(defsRoot, "ThingDefs_Buildings", "MFSF_Watchcrow.xml")).Root.Element("ThingDef");
         Require((string)lookoutDef.Element("size") == "(3,3)" &&
-            (string)lookoutDef.Element("graphicData").Element("drawSize") == "(3,3)" &&
+            (string)lookoutDef.Element("graphicData").Element("drawSize") == "(3, 4.39)" &&
+            (string)lookoutDef.Element("graphicData").Element("graphicClass") == "Graphic_Single" &&
             (string)lookoutDef.Element("passability") == "Standable" &&
             (string)crowDef.Element("size") == "(1,1)" &&
             (string)crowDef.Element("graphicData").Element("drawSize") == "(1,1)" &&
@@ -204,37 +205,34 @@ internal static class PatrolSourceIntegrityTests
             "3x3 lookout must use the center cell, with unchanged 1x1 crow tower.");
         Require((string)lookoutDef.Element("costStuffCount") == "90" &&
             lookoutDef.Element("costList") == null &&
-            lookoutDef.Element("stuffCategories").Elements("li").Any(x => (string)x == "Woody") &&
-            lookoutDef.Element("stuffCategories").Elements("li").Any(x => (string)x == "Stony") &&
-            lookoutDef.Element("stuffCategories").Elements("li").Any(x => (string)x == "Metallic") &&
+            lookoutDef.Element("stuffCategories").Elements("li").Select(x => (string)x).SequenceEqual(new[] { "Stony" }) &&
             (string)crowDef.Element("costList").Element("WoodLog") == "150" &&
             settings.Contains("public int LookoutMaterialCount = 90;") &&
             settings.Contains("public int WatchcrowMaterialCount = 150;") &&
             settings.Contains(@"Scribe_Values.Look(ref LookoutMaterialCount, ""lookoutMaterialCount"", 90);") &&
             settings.Contains(@"Scribe_Values.Look(ref WatchcrowMaterialCount, ""watchcrowMaterialCount"", 150);"),
-            "Lookout Stuff costs and watchcrow fixed costs must match settings and deserialization defaults.");
-        string lookoutIconPath = (string)lookoutDef.Element("graphicData").Element("texPath");
-        Require(lookoutIconPath == "UI/Watchtower/Build" &&
+            "Lookout is stone-only with Stuff cost 90; watchcrow fixed cost must match settings and deserialization defaults.");
+        string lookoutTexturePath = (string)lookoutDef.Element("graphicData").Element("texPath");
+        Require(lookoutTexturePath == "Things/Building/MFSF/LookoutPost" &&
+            (string)lookoutDef.Element("uiIconPath") == "UI/Watchtower/Build" &&
+            File.Exists(Path.Combine(modRoot, "1.7", "Textures", "Things", "Building", "MFSF", "LookoutPost.png")) &&
             File.Exists(Path.Combine(modRoot, "1.7", "Textures", "UI", "Watchtower", "Build.png")),
-            "Lookout must use the unchanged Total Fog construction icon.");
+            "Lookout must draw its own static tower sprite while keeping the Total Fog construction icon.");
         string crowTexturePath = (string)crowDef.Element("graphicData").Element("texPath");
         Require(crowTexturePath.StartsWith("Things/Building/MFSF/") &&
             File.Exists(Path.Combine(modRoot, "1.7", "Textures", crowTexturePath.Replace('/', Path.DirectorySeparatorChar) + ".png")),
             "Watchcrow must reference its own shipped PNG.");
         string lookoutRenderer = Read(root, "Medieval-Stealth-Framework/Source/Facilities/Building_MSFLookout.cs");
         string lookoutPawnPresentation = Read(root, "Medieval-Stealth-Framework/Source/Facilities/LookoutPawnPresentation.cs");
-        Require(lookoutRenderer.Contains("case 0: p = new Vector3(-x, 0f, -z)") &&
-            lookoutRenderer.Contains("case 1: p = new Vector3(-z, 0f, x)") &&
-            lookoutRenderer.Contains("case 2: p = new Vector3(x, 0f, z)") &&
-            lookoutRenderer.Contains("default: p = new Vector3(z, 0f, -x)") &&
-            lookoutRenderer.Contains("p.z += height * PlatformHeight") &&
-            lookoutRenderer.Contains("drawLoc.y = AltitudeLayer.BuildingOnTop.AltitudeFor()") &&
-            lookoutRenderer.Contains("drawLoc.y = AltitudeLayer.PawnState.AltitudeFor()") &&
+        Require(lookoutRenderer.Contains("class Building_MSFLookout : Building") &&
+            !lookoutRenderer.Contains("Graphics.DrawMesh") &&
+            !lookoutRenderer.Contains("TowerDrawing") &&
             lookoutPawnPresentation.Contains("Pawn.DynamicDrawPhaseAt") &&
-            lookoutPawnPresentation.Contains("PawnProjection = 1.65f") &&
+            lookoutPawnPresentation.Contains("PawnProjection = 1.79f") &&
+            lookoutPawnPresentation.Contains("PawnOffsetX = -0.05f") &&
             lookoutPawnPresentation.Contains("HasElevatedGuard") &&
             lookout.Contains("internal bool HasElevatedGuard(Pawn pawn)"),
-            "Lookout presentation must transform all Rot4 facings and raise only the stationed Pawn's draw position.");
+            "Lookout must use the static stuff-tinted sprite and raise only the stationed Pawn's draw position onto the top platform.");
         string settingsUi = Read(root, "Medieval-Stealth-Framework/Source/Mod/MedievalStealthMod.cs");
         string settingsView = Read(root, "Medieval-Stealth-Framework/Source/Mod/MSFSettingsView.cs");
         string facilityCosts = Read(root, "Medieval-Stealth-Framework/Source/Mod/FacilityConstructionSettings.cs");

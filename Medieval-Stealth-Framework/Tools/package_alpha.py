@@ -74,7 +74,7 @@ def collect(source, dll):
     require(len({p.casefold() for p in files}) == len(files), "Case-insensitive duplicate archive paths")
     return files
 
-def validate_sprite(data, rel):
+def validate_sprite(data, rel, allow_non_square=False):
     require(data.startswith(b"\x89PNG\r\n\x1a\n"), f"Not PNG: {rel}")
     pos = 8
     idat = []
@@ -98,9 +98,11 @@ def validate_sprite(data, rel):
             finished = True
             break
         pos = end
-    require(finished and header is not None and header[0] == header[1] and
-            header[0] in (256, 512, 1024) and header[2:] == (8, 6, 0, 0, 0) and idat,
-            f"Expected square 256/512/1024 non-interlaced RGBA sprite: {rel}")
+    square_ok = header is not None and header[0] == header[1] and header[0] in (256, 512, 1024)
+    rect_ok = allow_non_square and header is not None and 16 <= header[0] <= 2048 and 16 <= header[1] <= 2048
+    require(finished and header is not None and (square_ok or rect_ok) and
+            header[2:] == (8, 6, 0, 0, 0) and idat,
+            f"Expected non-interlaced RGBA sprite: {rel}")
     width, height = header[:2]
     raw = zlib.decompress(b"".join(idat))
     stride = width * 4 + 1
@@ -179,25 +181,30 @@ def validate(files):
             ["Plasteel", "DankPyon_IronIngot"] and
             recipe.get("MayRequire") == "DankPyon.Medieval.Overhaul",
             "Telescope recipe must use MO DefNames, 15 Mithril + 15 Iron, 3000 ticks, Crafting 6")
-    for def_name, filename, dimensions, cost in (
-        ("MFSF_LookoutPost", "LookoutPost", "(3,3)", "90"),
-        ("MFSF_WatchcrowTower", "WatchcrowTower", "(1,1)", "150"),
+    for def_name, filename, dimensions, draw_size, cost in (
+        ("MFSF_LookoutPost", "LookoutPost", "(3,3)", "(3, 4.39)", "90"),
+        ("MFSF_WatchcrowTower", "WatchcrowTower", "(1,1)", "(1,1)", "150"),
     ):
         matching = [item for p, xml in roots.items() if p.startswith("1.7/Defs/")
                     for item in xml if item.tag == "ThingDef" and item.findtext("defName") == def_name]
         require(len(matching) == 1, f"Missing facility Def: {def_name}")
         item = matching[0]
-        require(item.findtext("size") == dimensions and item.findtext("graphicData/drawSize") == dimensions,
+        require(item.findtext("size") == dimensions and item.findtext("graphicData/drawSize") == draw_size,
                 f"Incorrect footprint/draw size: {def_name}")
         if def_name == "MFSF_LookoutPost":
-            # Lookout is a native Stuff building. Its UI/blueprint icon is the
-            # unchanged Total Fog Build.png; its world mesh is rendered in C#.
+            # Lookout is a native stone-only Stuff building drawn from a static
+            # Graphic_Single sprite tinted by Stuff. Total Fog Build.png remains
+            # the architect-menu UI icon only.
             require(item.findtext("costStuffCount") == cost and item.find("costList") is None,
                     f"Incorrect Stuff-based default facility cost: {def_name}")
             categories = {node.text for node in item.findall("stuffCategories/li")}
-            require({"Woody", "Stony", "Metallic"}.issubset(categories),
-                    f"Lookout must accept wood, stone and metal Stuff: {def_name}")
-            path = "UI/Watchtower/Build"
+            require(categories == {"Stony"},
+                    f"Lookout must accept stone Stuff only: {def_name}")
+            require(item.findtext("uiIconPath") == "UI/Watchtower/Build",
+                    f"Lookout must keep the Total Fog UI icon: {def_name}")
+            path = f"Things/Building/MFSF/{filename}"
+            require("1.7/Textures/UI/Watchtower/Build.png" in files,
+                    "Missing Total Fog lookout UI icon")
         else:
             require(item.findtext("costList/WoodLog") == cost,
                     f"Incorrect default facility cost: {def_name}")
@@ -206,7 +213,7 @@ def validate(files):
                 f"Incorrect facility texture binding: {def_name}")
         rel = "1.7/Textures/" + path + ".png"
         require(rel in files, f"Missing facility texture: {rel}")
-        validate_sprite(files[rel], rel)
+        validate_sprite(files[rel], rel, allow_non_square=(def_name == "MFSF_LookoutPost"))
     translations = {}
     for lang in ("English", "ChineseSimplified"):
         keys = []

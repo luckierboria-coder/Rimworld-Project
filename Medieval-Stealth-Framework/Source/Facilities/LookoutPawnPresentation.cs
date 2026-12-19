@@ -13,7 +13,11 @@ namespace MedievalStealth
     [HarmonyPatch]
     internal static class LookoutPawnPresentation
     {
-        private const float PawnProjection = 1.65f;
+        // Measured from the static LookoutPost.png sprite: drawSize (3, 4.39)
+        // with drawOffset z 0.7 puts the top wooden platform centre at about
+        // (-0.05, 1.79) cells relative to the building centre.
+        private const float PawnProjection = 1.79f;
+        private const float PawnOffsetX = -0.05f;
 
         [System.ThreadStatic]
         private static int drawingDepth;
@@ -34,12 +38,10 @@ namespace MedievalStealth
             if (comp?.HasElevatedGuard(pawn) != true)
                 return Vector3.zero;
 
-            // Platform projection is deliberately along map Z, not Unity Y.
-            // RimWorld's top-down/isometric map renderer uses map-space Z to
-            // project elevated structures toward screen north, exactly as
-            // Total Fog's WatchtowerGraphic does. Keep native simulation cells.
+            // The static tower sprite is identical in all four rotations, so
+            // the guard is always lifted onto the same top wooden platform.
             return tower.Position.ToVector3Shifted()
-                + new Vector3(0f, 0f, PawnProjection)
+                + new Vector3(PawnOffsetX, 0f, PawnProjection)
                 - pawn.Position.ToVector3Shifted();
         }
 

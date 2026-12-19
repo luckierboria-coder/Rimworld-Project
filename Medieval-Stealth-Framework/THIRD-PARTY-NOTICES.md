@@ -7,9 +7,18 @@ MFSF includes the image `1.7/Textures/UI/Watchtower/Build.png`, sourced from:
 - Original path: `1.7/Textures/UI/Watchtower/Build.png`
 - Copyright: Total Fog contributors
 - License: Apache License 2.0
-- Original image is retained unchanged and is used as the MFSF lookout construction/UI icon and blueprint ghost.
+- Original image is retained unchanged and is used as the MFSF lookout construction/UI icon only.
 
-The MFSF in-world lookout renderer is a separate implementation. Its four-direction geometry and material-aware rendering are informed by the public Total Fog watchtower implementation. It is not a copy of Total Fog's gameplay code. See the included Apache-2.0 license text for the third-party asset terms.
+MFSF also includes the image `1.7/Textures/Things/Building/MFSF/LookoutPost.png`, sourced from:
+
+- Mod: Medieval Tower (Steam Workshop item 3554443016)
+- Author: Okagrim
+- Package ID: `Okagrim.watchtowertexture`
+- Original local path: `Mods/3554443016/Textures/MedievalTower.png`
+- License: not declared in the mod's `About.xml` and no permission document is recorded in this repository. The image is included at the user's request; confirm redistribution rights with the author before any public release.
+- Used unchanged as the static in-world lookout tower sprite (tinted in-game by the chosen stone Stuff).
+
+The MFSF in-world lookout is a static `Graphic_Single` sprite tinted by Stuff; the earlier procedural mesh renderer informed by Total Fog's public watchtower implementation has been removed. See the included Apache-2.0 license text for the Total Fog asset terms.
 
 ## Telescope / 望远镜
 
