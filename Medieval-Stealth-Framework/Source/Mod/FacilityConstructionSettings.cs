@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using RimWorld;
 using Verse;
 
@@ -25,9 +26,28 @@ namespace MedievalStealth
                     buildingName + " / " + materialName + "; keeping the loaded Def cost.");
                 return;
             }
-            building.costList = new System.Collections.Generic.List<ThingDefCountClass>
+            int safeCount = System.Math.Clamp(count, 1, 10000);
+            if (buildingName == "MFSF_LookoutPost" &&
+                material.stuffProps?.categories != null && material.stuffProps.categories.Count > 0)
             {
-                new ThingDefCountClass(material, System.Math.Clamp(count, 1, 10000))
+                // A Stuff-based lookout uses the actual chosen material for its
+                // dynamic mesh tint and stone/wood construction treatment.
+                building.costStuffCount = safeCount;
+                building.stuffCategories = new List<StuffCategoryDef>(material.stuffProps.categories);
+                building.costList = null;
+                return;
+            }
+
+            if (buildingName == "MFSF_LookoutPost")
+            {
+                // Non-Stuff custom costs remain supported, but cannot provide
+                // native Stuff tinting to the rendered structure.
+                building.costStuffCount = 0;
+                building.stuffCategories?.Clear();
+            }
+            building.costList = new List<ThingDefCountClass>
+            {
+                new ThingDefCountClass(material, safeCount)
             };
         }
     }
