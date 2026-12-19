@@ -18,6 +18,11 @@ MFSF also includes the image `1.7/Textures/Things/Building/MFSF/LookoutPost.png`
 - License: not declared in the mod's `About.xml` and no permission document is recorded in this repository. The image is included at the user's request; confirm redistribution rights with the author before any public release.
 - Used unchanged as the static in-world lookout tower sprite (tinted in-game by the chosen stone Stuff).
 
+MFSF also includes the image `1.7/Textures/Things/Building/MFSF/WatchcrowTower.png`, cropped (transparent margins only) from a user-supplied local image `像素风木屋乌鸦塔.png`:
+
+- Author / license: not recorded; the user supplied the file for use in this mod. Confirm redistribution rights before any public release.
+- Used unchanged apart from trimming fully transparent borders, as the static 1×1 watchcrow tower sprite drawn 1 cell wide by 3 cells tall.
+
 The MFSF in-world lookout is a static `Graphic_Single` sprite tinted by Stuff; the earlier procedural mesh renderer informed by Total Fog's public watchtower implementation has been removed. See the included Apache-2.0 license text for the Total Fog asset terms.
 
 ## Telescope / 望远镜

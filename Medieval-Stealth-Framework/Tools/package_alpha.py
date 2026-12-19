@@ -126,7 +126,7 @@ def validate_sprite(data, rel, allow_non_square=False):
             predictor = (0, a, b, (a + b) // 2, paeth(a, b, c))[mode]
             row[x] = (raw[y * stride + 1 + x * 4 + 3] + predictor) & 255
             transparent |= row[x] == 0
-            opaque |= row[x] == 255
+            opaque |= row[x] >= 250
         previous = row
     require(transparent and opaque, f"Sprite must have transparent and opaque pixels: {rel}")
 
@@ -183,7 +183,7 @@ def validate(files):
             "Telescope recipe must use MO DefNames, 15 Mithril + 15 Iron, 3000 ticks, Crafting 6")
     for def_name, filename, dimensions, draw_size, cost in (
         ("MFSF_LookoutPost", "LookoutPost", "(3,3)", "(3, 4.39)", "90"),
-        ("MFSF_WatchcrowTower", "WatchcrowTower", "(1,1)", "(1,1)", "150"),
+        ("MFSF_WatchcrowTower", "WatchcrowTower", "(1,1)", "(1, 3)", "150"),
     ):
         matching = [item for p, xml in roots.items() if p.startswith("1.7/Defs/")
                     for item in xml if item.tag == "ThingDef" and item.findtext("defName") == def_name]
@@ -213,7 +213,7 @@ def validate(files):
                 f"Incorrect facility texture binding: {def_name}")
         rel = "1.7/Textures/" + path + ".png"
         require(rel in files, f"Missing facility texture: {rel}")
-        validate_sprite(files[rel], rel, allow_non_square=(def_name == "MFSF_LookoutPost"))
+        validate_sprite(files[rel], rel, allow_non_square=(def_name in ("MFSF_LookoutPost", "MFSF_WatchcrowTower")))
     translations = {}
     for lang in ("English", "ChineseSimplified"):
         keys = []

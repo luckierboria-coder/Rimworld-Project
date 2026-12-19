@@ -198,7 +198,8 @@ internal static class PatrolSourceIntegrityTests
             (string)lookoutDef.Element("graphicData").Element("graphicClass") == "Graphic_Single" &&
             (string)lookoutDef.Element("passability") == "Standable" &&
             (string)crowDef.Element("size") == "(1,1)" &&
-            (string)crowDef.Element("graphicData").Element("drawSize") == "(1,1)" &&
+            (string)crowDef.Element("graphicData").Element("drawSize") == "(1, 3)" &&
+            (string)crowDef.Element("graphicData").Element("drawOffset") == "(0, 0, 1)" &&
             lookout.Contains("guard.Position == parent.Position") &&
             lookout.Contains("pawn.CanReach(parent.Position, PathEndMode.OnCell, Danger.Some)") &&
             lookoutWork.Contains("pawn.CanReach(t.Position, PathEndMode.OnCell, Danger.Some)"),

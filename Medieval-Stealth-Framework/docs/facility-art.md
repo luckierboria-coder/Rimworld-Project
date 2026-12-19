@@ -25,9 +25,16 @@ The in-world lookout tower now uses one static sprite, `1.7/Textures/Things/Buil
 - Confirm at least two stone Stuffs (e.g., sandstone vs. granite/marble) visibly tint the sprite; wood and metal must no longer be selectable as building materials.
 - Confirm blueprint ghost, placement, deconstruction, guard destination and save/load. The static-sprite switch has been compiled and checked by GridTests but is not yet runtime-verified in RimWorld.
 
-### Other facility
-The 1x1 watchcrow tower remains unchanged and its previous placeholder is still rejected. It requires a separate approved art pass.
+## Watchcrow tower — static pixel-art wooden crow tower
 
-### Licensing
+The 1x1 watchcrow tower uses one static sprite, `1.7/Textures/Things/Building/MFSF/WatchcrowTower.png` (448×1272 RGBA, cropped from the user-supplied `像素风木屋乌鸦塔.png` by trimming only fully transparent margins).
+
+- **Footprint stays 1x1**: `size` is `(1,1)`, `passability` remains `PassThroughOnly`.
+- **Drawn 1 cell wide × 3 cells tall**: `graphicData.drawSize` is `(1, 3)` with `graphicClass Graphic_Single` and `rotatable false`. `graphicData.drawOffset` is `(0, 0, 1)` so the birdhouse base sits on the south edge of the 1x1 footprint and the pole/crossbar/raven rise 3 cells northward.
+- No custom rendering code: the default `Building` draws the sprite at `Building` altitude (below Pawns). Nutrition/food settings and work logic are unchanged.
+
+## Licensing
 - `Build.png` is distributed under Apache-2.0 by Total Fog. See `THIRD-PARTY-NOTICES.md` and `ThirdParty/Apache-2.0-TotalFog-LICENSE.md`.
 - `LookoutPost.png` is taken from the Steam Workshop mod "Medieval Tower" by Okagrim (local folder `Mods/3554443016`). Its About.xml has no license field and no permission document has been recorded; see `THIRD-PARTY-NOTICES.md`.
+- `WatchcrowTower.png` is cropped from a user-supplied local image `像素风木屋乌鸦塔.png`; author and license are not recorded. See `THIRD-PARTY-NOTICES.md`.
+
