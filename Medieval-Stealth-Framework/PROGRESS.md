@@ -12,7 +12,7 @@ historical roadmap remain in repository-root `开发路径.md` and are not rewri
 - M1–M4 实现：望远镜物品/配方/拾取、Gizmo、目标选择、独立 JobDriver（瞄准+进度条+持续观测+取消中断）、显式视野来源与 5 格 LOS 揭示、临时遮挡重算、盟友共享/私有网格、瞭望塔高架 LOS、重叠并集、存读档依赖原生 Job 序列化并在 tick 中 O(1) 重注册、NPC 生成携带 Postfix 与低频自动使用、双语文案与设置、手持叠加层渲染（无授权素材时由 ≥64px 检查自动禁用）。
 - 验证：`Tests/GridTests` 全部通过（含 `TelescopeTests`）；`Source/MedievalStealth.csproj` 在公开 RimRef 1.7.5028 + Harmony 3.0.0-rc.2 下编译通过（0 警告 0 错误）；`Tools/package_alpha.py` 本地校验通过。
 - 阻塞与未完成：
-  - **素材许可阻塞**：Surveillance Shift 无 LICENSE 或许可字段，不得分发其贴图/代码；当前仅随包透明 32×32 占位，未使用 AI 生图，详见 `docs/telescope-assets.md`。
+  - **素材许可（有条件）**：2026-12-19 用户确认 SS 作者许可“只要不发布此 Mod 到互联网即可使用素材与绘制方式”。因公开仓库与 CI Artifact 属互联网渠道，公开分支/CI 继续仅含透明 32×32 占位；SS 四方向 Spyglass 贴图与 SS 式 `MoteAttached` 绘制仅用于仓库外的本地私有构建（禁止上传/分发），详见 `docs/telescope-assets.md`。
   - **游戏内运行时验证未完成**：本环境无法启动 RimWorld，Gizmo/Targeter/JobDriver/进度条/手持渲染/瞭望塔/迷雾/存读档/NPC/CE/性能均需在真实 RimWorld 1.7 + MO + CE/Waylith 中按 `ALPHA-TEST.md` A14 验证。
 - 下一步：提交并推送分支，开 PR 到基线分支触发 `mfsf-alpha-package.yml`，记录 Actions Artifact 与 SHA-256；获得授权贴图后再做美术接入与四方向运行时验收。
 
@@ -22,6 +22,6 @@ historical roadmap remain in repository-root `开发路径.md` and are not rewri
 - M1–M4 implementation: telescope item/recipe/pickup, Gizmo, cell targeting, standalone JobDriver (aim + progress bar + continuous observation + cancel/interruption), explicit sight source with radius-5 LOS reveal, temporary occlusion recompute, ally sharing/private grid, lookout elevated LOS, overlap union, save/load via native job serialization with O(1) re-registration on tick, NPC generation carrying Postfix and low-frequency auto-use, bilingual strings and settings, handheld overlay renderer (auto-disabled by the ≥64px check when no authorized art exists).
 - Verification: all `Tests/GridTests` pass (including `TelescopeTests`); `Source/MedievalStealth.csproj` compiles against public RimRef 1.7.5028 + Harmony 3.0.0-rc.2 with 0 warnings/0 errors; `Tools/package_alpha.py` local validation passes.
 - Blockers and pending work:
-  - **Asset licensing blocker**: Surveillance Shift has no LICENSE or license field; its textures/code must not be redistributed. Only transparent 32×32 placeholders are bundled; no AI-generated art was used. See `docs/telescope-assets.md`.
+  - **Asset licensing (conditional)**: on 2026-12-19 the user confirmed the SS author permits using the assets and drawing approach provided the mod is not published to the internet. Because the public repository and CI artifacts are internet channels, the public branch/CI keep transparent 32×32 placeholders only; the SS four-direction Spyglass textures and SS-style `MoteAttached` rendering exist only in a local private build outside the repository (must not be uploaded/distributed). See `docs/telescope-assets.md`.
   - **In-game runtime verification not done**: RimWorld cannot be launched in this environment; Gizmo/Targeter/JobDriver/progress bar/handheld rendering/lookout/fog/save-load/NPC/CE/performance all require verification in real RimWorld 1.7 + MO + CE/Waylith per `ALPHA-TEST.md` A14.
 - Next: commit and push the branch, open a PR to the baseline branch to trigger `mfsf-alpha-package.yml`, record the Actions Artifact and SHA-256; after authorized art is provided, integrate it and run four-direction runtime acceptance.

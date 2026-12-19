@@ -2,6 +2,13 @@
 
 ## 中文
 
+## 更新（2026-12-19）：已获作者有条件许可，但公开仓库仍不分发 SS 素材
+用户已确认获得 Surveillance Shift（SS）作者许可：**只要不将此 Mod 发布到互联网，即可使用其素材与绘制方式**。由于本 GitHub 仓库（`luckierboria-coder/Rimworld-Project`，public）及 Actions Artifact 都属于互联网发布渠道：
+- 本公开分支与 CI 产物**继续只包含 32×32 透明占位**，不提交、不推送任何 SS 贴图，也不包含基于 SS 素材的本地绘制变体；
+- 已按该许可在仓库之外生成本地私有构建（含 SS 四方向 `Spyglass_*.png` 原始 256×256 贴图与 SS `Mote_ObservationDevice` 式 `MoteAttached` 绘制方式），仅供用户本机安装，**不得上传或分发到任何公开渠道**；
+- 若未来计划公开发布此 Mod，必须先移除全部 SS 素材与 SS 衍生绘制实现，恢复透明占位版本，或另行取得可公开发布的书面许可。
+
+
 ### 结论：素材授权阻塞，未分发任何第三方素材
 望远镜的物品贴图、Gizmo 图标和四方向手持渲染原本计划直接复用 **Surveillance Shift**（下称 SS）的贴图与手持渲染实现。审计结果如下：
 
@@ -38,6 +45,13 @@
 配方仅引用 Medieval Overhaul 的 DefName（`Plasteel`、`DankPyon_IronIngot`、`DankPyon_Engineering`、`DankPyon_Workbench`），不复制 MO 素材。MO 的许可与分发遵循 MO 自身条款，本包不包含 MO 文件。
 
 ## English
+
+## Update (2026-12-19): conditional author permission obtained; public repository still excludes SS assets
+The user confirmed permission from the Surveillance Shift (SS) author: **the assets and drawing approach may be used as long as this mod is not published to the internet**. Because this public GitHub repository (`luckierboria-coder/Rimworld-Project`) and its Actions artifacts are internet publication channels:
+- this public branch and CI artifact **continue to contain only 32×32 transparent placeholders**; no SS textures and no local SS-based drawing variant are committed or pushed here;
+- a local private build was produced outside the repository under that permission (containing the original 256×256 SS `Spyglass_*.png` four-direction textures and an SS `Mote_ObservationDevice`-style `MoteAttached` renderer) for the user's own machine only; it **must not be uploaded or distributed to any public channel**;
+- if this mod is ever to be published publicly, all SS assets and SS-derived drawing implementation must first be removed (restoring the transparent-placeholder version) or separate written permission for public distribution must be obtained.
+
 
 ### Conclusion: asset licensing is blocked; no third-party assets are distributed
 The telescope item texture, Gizmo icon and four-direction handheld renderer were intended to reuse **Surveillance Shift** (SS) textures and handheld rendering directly. Audit result:
