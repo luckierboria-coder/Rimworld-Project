@@ -12,12 +12,19 @@ namespace MedievalStealth
     /// is built from cached meshes so material categories can change its finish
     /// and the four rotations can change the visible faces without rotating a
     /// flat top-down icon into a false elevation view.
+    /// All upright parts are drawn on vertical faces (no tapering, no leaning
+    /// struts, no bent ladder) so the silhouette stays square under the
+    /// top-down oblique projection used by RimWorld.
     /// </summary>
     public sealed class Building_MSFLookout : Building
     {
-        private const float PlatformHeight = 1.18f;
-        private const float BaseHalf = 1.48f;
-        private const float DeckHalf = 0.70f;
+        private const float PlatformHeight = 1.65f;
+        private const float WallHalf = 1.08f;
+        private const float DeckHalf = 1.28f;
+        private const float RailTop = 1.29f;
+        private const float RailMid = 1.14f;
+        private const float RailPostTop = 1.33f;
+        private const float LadderGap = 0.34f;
         private Mesh bodyMesh;
         private Mesh frontMesh;
         private Material material;
@@ -77,7 +84,6 @@ namespace MedievalStealth
         {
             base.DeSpawn(mode);
             DestroyMeshes();
-            
         }
 
         private void DestroyMeshes()
@@ -108,12 +114,41 @@ namespace MedievalStealth
 
             internal (Mesh, Mesh) Build()
             {
-                Supports();
-                bool ladderBehind = Point(0f, -1f, 0f).z > 0f;
-                if (ladderBehind) Ladder(body);
+                int frontSide = -1;
+                for (int side = 0; side < 4; side++)
+                {
+                    if (!IsVisibleFace(side)) continue;
+                    frontSide = side;
+                    Wall(body, side);
+                }
+                if (frontSide >= 0) WallDetails(body, frontSide);
+
+                // The ladder sits on local south (side 0). It is part of the
+                // foreground mesh when that face is visible; otherwise it is
+                // hidden behind the deck or shows as a clean edge-on strip.
+                Ladder(frontSide == 0 ? front : body);
+
                 Deck();
-                Rails();
-                if (!ladderBehind) Ladder(front);
+
+                for (int side = 0; side < 4; side++)
+                {
+                    float width, depth;
+                    SideInfo(side, out width, out depth);
+                    Geometry target = side == 0 ? front : body;
+                    if (width <= .1f)
+                    {
+                        EdgeRail(target, side);
+                    }
+                    else if (side == 0)
+                    {
+                        Rail(target, side, -1f, -LadderGap);
+                        Rail(target, side, LadderGap, 1f);
+                    }
+                    else
+                    {
+                        Rail(target, side, -1f, 1f);
+                    }
+                }
                 return (body.Build("MFSF lookout body"), front.Build("MFSF lookout foreground"));
             }
 
@@ -142,9 +177,10 @@ namespace MedievalStealth
                 return c;
             }
 
-            private Vector3 SidePoint(int side, float along, float height)
+            // Point on a vertical face. Unlike the old tapered side point the
+            // extent is fixed, so walls, rails and the ladder stay plumb.
+            private Vector3 FacePoint(int side, float along, float height, float extent)
             {
-                float extent = Mathf.Lerp(BaseHalf, DeckHalf, height);
                 switch (side)
                 {
                     case 0: return Point(along * extent, -extent, height);
@@ -154,169 +190,152 @@ namespace MedievalStealth
                 }
             }
 
-            private void Supports()
+            private Vector3 DeckEdge(int side, float along, float height)
             {
-                // Back faces are submitted first; front faces are drawn above pawns.
-                for (int pass = 0; pass < 3; pass++)
-                for (int side = 0; side < 4; side++)
+                return FacePoint(side, along, height, DeckHalf);
+            }
+
+            private void SideInfo(int side, out float width, out float depth)
+            {
+                Vector3 a = FacePoint(side, -1f, 0f, WallHalf);
+                Vector3 b = FacePoint(side, 1f, 0f, WallHalf);
+                width = Mathf.Abs(b.x - a.x);
+                depth = (a.z + b.z) * .5f;
+            }
+
+            private bool IsVisibleFace(int side)
+            {
+                float width, depth;
+                SideInfo(side, out width, out depth);
+                return width > .1f && depth < -.01f;
+            }
+
+            private void Wall(Geometry target, int side)
+            {
+                target.Polygon(outline,
+                    FacePoint(side, -1f, 0f, WallHalf), FacePoint(side, 1f, 0f, WallHalf),
+                    FacePoint(side, 1f, 1f, WallHalf), FacePoint(side, -1f, 1f, WallHalf));
+                target.Polygon(Shade(stone ? .84f : .80f),
+                    FacePoint(side, -.95f, .025f, WallHalf), FacePoint(side, .95f, .025f, WallHalf),
+                    FacePoint(side, .95f, .975f, WallHalf), FacePoint(side, -.95f, .975f, WallHalf));
+            }
+
+            private void WallDetails(Geometry target, int side)
+            {
+                if (stone)
                 {
-                    float depth = SidePoint(side, 0f, 0f).z;
-                    int facePass = depth > 0f ? 0 : depth < 0f ? 2 : 1;
-                    if (facePass != pass) continue;
-                    Geometry target = depth < 0f ? front : body;
-                    Vector3 a = SidePoint(side, -1f, 0f);
-                    Vector3 b = SidePoint(side, 1f, 0f);
-                    Vector3 c = SidePoint(side, 1f, 1f);
-                    Vector3 d = SidePoint(side, -1f, 1f);
-
-                    float light = depth < 0f ? 1.03f : depth > 0f ? .76f :
-                        (SidePoint(side, 0f, 0f).x < 0f ? .91f : .83f);
-                    target.Polygon(outline, a, b, c, d);
-                    target.Polygon(Shade(stone ? light * .86f : light * .74f),
-                        SidePoint(side, -.94f, .04f), SidePoint(side, .94f, .04f),
-                        SidePoint(side, .91f, .96f), SidePoint(side, -.91f, .96f));
-
-                    if (stone)
+                    // Clean masonry courses with symmetric staggered joints.
+                    foreach (float h in new[] { .30f, .58f })
+                        target.Line(FacePoint(side, -.95f, h, WallHalf), FacePoint(side, .95f, h, WallHalf),
+                            .035f, Shade(.62f));
+                    float[] rows = { .04f, .30f, .58f };
+                    for (int row = 0; row < 3; row++)
                     {
-                        // Two broad masonry courses and staggered vertical joints.
-                        for (int row = 1; row <= 2; row++)
-                        {
-                            float h = row / 3f;
-                            target.Line(SidePoint(side, -.94f, h), SidePoint(side, .94f, h),
-                                .028f, Shade(light * .60f));
-                        }
-                        for (int row = 0; row < 3; row++)
-                        {
-                            float x = row == 1 ? .22f : -.22f;
-                            target.Line(SidePoint(side, x, row / 3f + .04f),
-                                SidePoint(side, x, (row + 1) / 3f - .04f),
-                                .025f, Shade(light * .62f));
-                        }
-                    }
-                    else
-                    {
-                        Beam(target, SidePoint(side, -.84f, .08f), SidePoint(side, .84f, .90f),
-                            .105f, Shade(.78f));
-                        Beam(target, SidePoint(side, .84f, .08f), SidePoint(side, -.84f, .90f),
-                            .105f, Shade(.82f));
-                        foreach (float corner in new[] { -.88f, .88f })
-                            Beam(target, SidePoint(side, corner, .02f), SidePoint(side, corner, .98f),
-                                .13f, Shade(.82f));
+                        float h0 = rows[row];
+                        float h1 = row < 2 ? rows[row + 1] : .86f;
+                        float[] xs = row % 2 == 0 ? new[] { -.42f, .42f } : new[] { -.72f, 0f, .72f };
+                        foreach (float x in xs)
+                            target.Line(FacePoint(side, x, h0 + .025f, WallHalf),
+                                FacePoint(side, x, h1 - .025f, WallHalf),
+                                .03f, Shade(.64f));
                     }
                 }
+                else
+                {
+                    // Symmetric crossed braces.
+                    Beam(target, FacePoint(side, -.82f, .10f, WallHalf), FacePoint(side, .82f, .74f, WallHalf),
+                        .09f, Shade(.92f));
+                    Beam(target, FacePoint(side, .82f, .10f, WallHalf), FacePoint(side, -.82f, .74f, WallHalf),
+                        .09f, Shade(.92f));
+                }
+
+                // Straight corner posts, sill and top band.
+                foreach (float along in new[] { -.96f, .96f })
+                    Beam(target, FacePoint(side, along, .02f, WallHalf), FacePoint(side, along, .88f, WallHalf),
+                        .14f, Shade(.74f));
+                Beam(target, FacePoint(side, -.96f, .055f, WallHalf), FacePoint(side, .96f, .055f, WallHalf),
+                    .12f, Shade(.72f));
+                Beam(target, FacePoint(side, -.96f, .815f, WallHalf), FacePoint(side, .96f, .815f, WallHalf),
+                    .11f, Shade(.76f));
             }
 
             private void Deck()
             {
-                // Deck is lowered slightly toward the viewer, matching the
-                // Total Fog watchtower's map-space projection.
+                // Front fascia sits just under the deck lip and overlaps it, so
+                // no background gap can show between platform and wall.
+                for (int side = 0; side < 4; side++)
+                {
+                    float width, depth;
+                    SideInfo(side, out width, out depth);
+                    if (width <= .1f || depth >= -.01f) continue;
+                    Beam(body, DeckEdge(side, -1f, .975f), DeckEdge(side, 1f, .975f), .12f, Shade(.66f));
+                }
+
                 Vector3 p0 = Point(-DeckHalf, -DeckHalf, 1f);
                 Vector3 p1 = Point(-DeckHalf, DeckHalf, 1f);
                 Vector3 p2 = Point(DeckHalf, DeckHalf, 1f);
                 Vector3 p3 = Point(DeckHalf, -DeckHalf, 1f);
-                p0.z -= .16f; p1.z -= .16f; p2.z -= .16f; p3.z -= .16f;
                 body.Polygon(outline, p0, p1, p2, p3);
-                Vector3 q0 = Point(-DeckHalf + .07f, -DeckHalf + .07f, 1f);
-                Vector3 q1 = Point(-DeckHalf + .07f, DeckHalf - .07f, 1f);
-                Vector3 q2 = Point(DeckHalf - .07f, DeckHalf - .07f, 1f);
-                Vector3 q3 = Point(DeckHalf - .07f, -DeckHalf + .07f, 1f);
-                q0.z -= .16f; q1.z -= .16f; q2.z -= .16f; q3.z -= .16f;
-                body.Polygon(Shade(1.06f), q0, q1, q2, q3);
+                const float inset = .07f;
+                Vector3 q0 = Point(-DeckHalf + inset, -DeckHalf + inset, 1f);
+                Vector3 q1 = Point(-DeckHalf + inset, DeckHalf - inset, 1f);
+                Vector3 q2 = Point(DeckHalf - inset, DeckHalf - inset, 1f);
+                Vector3 q3 = Point(DeckHalf - inset, -DeckHalf + inset, 1f);
+                body.Polygon(Shade(1.07f), q0, q1, q2, q3);
 
-                // A pair of planks/joints, with orientation transformed with the tower.
-                for (int i = -1; i <= 1; i++)
+                // Even plank joints running along the local X axis.
+                const float step = .26f;
+                for (int i = -4; i <= 4; i++)
                 {
-                    float x = i * .22f;
-                    Vector3 a = Point(x, -DeckHalf + .08f, 1f);
-                    Vector3 b = Point(x, DeckHalf - .08f, 1f);
-                    a.z -= .16f; b.z -= .16f;
-                    body.Line(a, b, .022f, Shade(.68f));
-                }
-
-                // Thick fascia beams around the platform. The ladder opening is
-                // intentionally left on the local south side.
-                for (int side = 0; side < 4; side++)
-                {
-                    if (side == 0)
-                    {
-                        Fascia(side, -.98f, -.36f);
-                        Fascia(side, .36f, .98f);
-                    }
-                    else Fascia(side, -.98f, .98f);
+                    float z = i * step;
+                    if (Mathf.Abs(z) > DeckHalf - inset - .06f) continue;
+                    Vector3 a = Point(-DeckHalf + inset + .04f, z, 1f);
+                    Vector3 b = Point(DeckHalf - inset - .04f, z, 1f);
+                    body.Line(a, b, .028f, Shade(.78f));
                 }
             }
 
-
-            private void Fascia(int side, float from, float to)
+            private void EdgeRail(Geometry target, int side)
             {
-                Vector3 a = SidePoint(side, from, 1f); a.z -= .16f;
-                Vector3 b = SidePoint(side, to, 1f); b.z -= .16f;
-                Beam(body, a, b, .105f, Shade(.88f));
+                // Face seen edge-on: one continuous vertical bar, no ladder gap.
+                Beam(target, DeckEdge(side, -1f, RailTop), DeckEdge(side, 1f, RailTop),
+                    .07f, Shade(1.0f));
             }
 
-            private void Rails()
+            private void Rail(Geometry target, int side, float from, float to)
             {
-                // Low timber parapet on three sides, open at the ladder approach.
-                for (int side = 0; side < 4; side++)
-                {
-                    if (side == 0)
-                    {
-                        Rail(side, -.98f, -.36f);
-                        Rail(side, .36f, .98f);
-                    }
-                    else Rail(side, -.98f, .98f);
-                }
-            }
-
-            private void Rail(int side, float from, float to)
-            {
-                Geometry target = SidePoint(side, 0f, 0f).z < 0f ? front : body;
-                Beam(target, RailPoint(side, from, 1.28f), RailPoint(side, to, 1.28f),
-                    stone ? .11f : .09f, Shade(1.02f));
-                Beam(target, RailPoint(side, from, 1.12f), RailPoint(side, to, 1.12f),
-                    .06f, Shade(.86f));
-                foreach (float x in new[] { from, to })
-                    Beam(target, RailPoint(side, x, 1f), RailPoint(side, x, 1.30f),
-                        stone ? .10f : .085f, Shade(1.04f));
-            }
-
-            private Vector3 RailPoint(int side, float along, float height)
-            {
-                Vector3 p = SidePoint(side, along, height);
-                p.z -= .16f;
-                return p;
+                // Posts first so the rails read as one continuous bar.
+                var posts = new List<float> { from, to };
+                if (from <= -.99f && to >= .99f) posts.Add(0f);
+                foreach (float along in posts)
+                    Beam(target, DeckEdge(side, along, 1f), DeckEdge(side, along, RailPostTop),
+                        stone ? .10f : .085f, Shade(1.05f));
+                Beam(target, DeckEdge(side, from, RailMid), DeckEdge(side, to, RailMid),
+                    .055f, Shade(.88f));
+                Beam(target, DeckEdge(side, from, RailTop), DeckEdge(side, to, RailTop),
+                    stone ? .095f : .085f, Shade(1.03f));
             }
 
             private void Ladder(Geometry target)
             {
-                Color rope = Shade(.78f);
-                // Two rope strands curve slightly; rung positions and entry rotate with local south.
-                for (int strand = -1; strand <= 1; strand += 2)
-                {
-                    Vector3 top = Point(strand * .27f, -DeckHalf + .02f, 1.02f);
-                    Vector3 mid = Point(strand * .29f, -1.02f, .50f);
-                    Vector3 bottom = Point(strand * .31f, -1.48f, .02f);
-                    Beam(target, top, mid, .045f, rope);
-                    Beam(target, mid, bottom, .045f, rope);
-                }
+                // Straight ladder on the local south face; rungs stay level.
+                float z = -DeckHalf - .045f;
+                foreach (float x in new[] { -.24f, .24f })
+                    Beam(target, Point(x, z, .02f), Point(x, z, 1.02f), .055f, Shade(.90f));
                 for (int rung = 0; rung < 6; rung++)
                 {
-                    float t = (rung + .5f) / 6f;
-                    float z = Mathf.Lerp(-1.48f, -DeckHalf + .02f, t);
-                    float h = Mathf.Lerp(.02f, 1.02f, t);
-                    Beam(target, Point(-.31f, z, h), Point(.31f, z, h),
-                        .065f, Shade(1.10f));
+                    float h = .14f + rung * .155f;
+                    Beam(target, Point(-.24f, z, h), Point(.24f, z, h), .055f, Shade(1.04f));
                 }
             }
 
             private void Beam(Geometry target, Vector3 a, Vector3 b, float width, Color color)
             {
-                Color edge = outline;
-                target.Line(a, b, width + .055f, edge);
+                target.Line(a, b, width + .05f, outline);
                 target.Line(a, b, width, color);
                 Vector3 delta = b - a;
-                Vector3 light = new Vector3(-delta.z, 0f, delta.x).normalized * width * .20f;
-                target.Line(a + light, b + light, width * .18f, Color.Lerp(color, Color.white, .12f));
+                Vector3 light = new Vector3(-delta.z, 0f, delta.x).normalized * width * .18f;
+                target.Line(a + light, b + light, width * .16f, Color.Lerp(color, Color.white, .14f));
             }
         }
 
