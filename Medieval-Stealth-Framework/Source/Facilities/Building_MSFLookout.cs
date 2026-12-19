@@ -25,8 +25,8 @@ namespace MedievalStealth
         private ThingDef cachedStuff;
         private Color cachedColor;
 
-        private bool IsStone => Stuff != null && Stuff.stuffProps.categories.Contains(StuffCategoryDefOf.Stony);
-        private bool IsWood => Stuff != null && Stuff.stuffProps.categories.Contains(StuffCategoryDefOf.Woody);
+        private bool IsStone => Stuff?.stuffProps?.categories?.Any(category => category.defName == "Stony") == true;
+        private bool IsWood => Stuff?.stuffProps?.categories?.Any(category => category.defName == "Woody") == true;
         private Color StuffTint => Stuff != null ? DrawColor : Color.white;
 
         public override void SpawnSetup(Map map, bool respawningAfterLoad)
@@ -50,7 +50,7 @@ namespace MedievalStealth
             DestroyMeshes();
             var drawing = new TowerDrawing(Rotation, StuffTint, IsStone, IsWood);
             (bodyMesh, frontMesh) = drawing.Build();
-            material = MaterialPool.MatFrom(BaseContent.WhiteTex, ShaderDatabase.Cutout);
+            material = MaterialPool.MatFrom(new MaterialRequest(BaseContent.WhiteTex, ShaderDatabase.Cutout));
             cachedRotation = Rotation;
             cachedStuff = Stuff;
             cachedColor = StuffTint;
