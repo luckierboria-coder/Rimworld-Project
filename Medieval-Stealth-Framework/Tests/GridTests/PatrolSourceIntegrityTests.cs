@@ -193,20 +193,39 @@ internal static class PatrolSourceIntegrityTests
             lookout.Contains("pawn.CanReach(parent.Position, PathEndMode.OnCell, Danger.Some)") &&
             lookoutWork.Contains("pawn.CanReach(t.Position, PathEndMode.OnCell, Danger.Some)"),
             "3x3 lookout must use the center cell, with unchanged 1x1 crow tower.");
-        Require((string)lookoutDef.Element("costList").Element("WoodLog") == "90" &&
+        Require((string)lookoutDef.Element("costStuffCount") == "90" &&
+            lookoutDef.Element("costList") == null &&
+            lookoutDef.Element("stuffCategories").Elements("li").Any(x => (string)x == "Woody") &&
+            lookoutDef.Element("stuffCategories").Elements("li").Any(x => (string)x == "Stony") &&
+            lookoutDef.Element("stuffCategories").Elements("li").Any(x => (string)x == "Metallic") &&
             (string)crowDef.Element("costList").Element("WoodLog") == "150" &&
             settings.Contains("public int LookoutMaterialCount = 90;") &&
             settings.Contains("public int WatchcrowMaterialCount = 150;") &&
-            settings.Contains("Scribe_Values.Look(ref LookoutMaterialCount, \"lookoutMaterialCount\", 90);") &&
-            settings.Contains("Scribe_Values.Look(ref WatchcrowMaterialCount, \"watchcrowMaterialCount\", 150);"),
-            "Doubled facility defaults must match Defs, settings and deserialization defaults.");
-        foreach (var def in new[] { lookoutDef, crowDef })
-        {
-            string path = (string)def.Element("graphicData").Element("texPath");
-            Require(path.StartsWith("Things/Building/MFSF/") &&
-                File.Exists(Path.Combine(modRoot, "1.7", "Textures", path.Replace('/', Path.DirectorySeparatorChar) + ".png")),
-                "Facility must reference its own shipped PNG.");
-        }
+            settings.Contains("Scribe_Values.Look(ref LookoutMaterialCount, \\"lookoutMaterialCount\\", 90);") &&
+            settings.Contains("Scribe_Values.Look(ref WatchcrowMaterialCount, \\"watchcrowMaterialCount\\", 150);"),
+            "Lookout Stuff costs and watchcrow fixed costs must match settings and deserialization defaults.");
+        string lookoutIconPath = (string)lookoutDef.Element("graphicData").Element("texPath");
+        Require(lookoutIconPath == "UI/Watchtower/Build" &&
+            File.Exists(Path.Combine(modRoot, "1.7", "Textures", "UI", "Watchtower", "Build.png")),
+            "Lookout must use the unchanged Total Fog construction icon.");
+        string crowTexturePath = (string)crowDef.Element("graphicData").Element("texPath");
+        Require(crowTexturePath.StartsWith("Things/Building/MFSF/") &&
+            File.Exists(Path.Combine(modRoot, "1.7", "Textures", crowTexturePath.Replace('/', Path.DirectorySeparatorChar) + ".png")),
+            "Watchcrow must reference its own shipped PNG.");
+        string lookoutRenderer = Read(root, "Medieval-Stealth-Framework/Source/Facilities/Building_MSFLookout.cs");
+        string lookoutPawnPresentation = Read(root, "Medieval-Stealth-Framework/Source/Facilities/LookoutPawnPresentation.cs");
+        Require(lookoutRenderer.Contains("case 0: p = new Vector3(-x, 0f, -z)") &&
+            lookoutRenderer.Contains("case 1: p = new Vector3(-z, 0f, x)") &&
+            lookoutRenderer.Contains("case 2: p = new Vector3(x, 0f, z)") &&
+            lookoutRenderer.Contains("default: p = new Vector3(z, 0f, -x)") &&
+            lookoutRenderer.Contains("p.z += height * PlatformHeight") &&
+            lookoutRenderer.Contains("drawLoc.y = AltitudeLayer.BuildingOnTop.AltitudeFor()") &&
+            lookoutRenderer.Contains("drawLoc.y = AltitudeLayer.PawnState.AltitudeFor()") &&
+            lookoutPawnPresentation.Contains("Pawn.DynamicDrawPhaseAt") &&
+            lookoutPawnPresentation.Contains("PawnProjection = 1.65f") &&
+            lookoutPawnPresentation.Contains("HasElevatedGuard") &&
+            lookout.Contains("internal bool HasElevatedGuard(Pawn pawn)"),
+            "Lookout presentation must transform all Rot4 facings and raise only the stationed Pawn's draw position.");
         string settingsUi = Read(root, "Medieval-Stealth-Framework/Source/Mod/MedievalStealthMod.cs");
         string facilityCosts = Read(root, "Medieval-Stealth-Framework/Source/Mod/FacilityConstructionSettings.cs");
         Require(settings.Contains("public void ResetDefaults()") &&
