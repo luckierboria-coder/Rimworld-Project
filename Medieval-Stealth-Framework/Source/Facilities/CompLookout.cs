@@ -31,6 +31,10 @@ namespace MedievalStealth
             guard.CurJob.targetA.Thing == parent;
 
         internal bool AssignedTo(Pawn pawn) => guard == pawn && Enabled;
+
+        // Presentation-only occupancy: the pawn remains on the native center cell
+        // for pathing, reservations, jobs and combat simulation.
+        internal bool HasElevatedGuard(Pawn pawn) => guard == pawn && Enabled && AtPost && WorkJob;
         internal bool AutoStaffingAllowed => Enabled && Config.LookoutAutoStaffing && autoStaff;
 
         // WorkGiver is a pure query. It does not reserve the post or set guard.
