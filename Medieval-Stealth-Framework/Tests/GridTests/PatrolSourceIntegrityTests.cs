@@ -52,6 +52,7 @@ internal static class PatrolSourceIntegrityTests
         string settings = Read(root, "Medieval-Stealth-Framework/Source/Mod/MedievalStealthSettings.cs");
         string targetPatch = Read(root, "Medieval-Stealth-Framework/Source/Patches/Patch_AttackTargetFinder_BestAttackTarget.cs");
         string manualTargetPatch = Read(root, "Medieval-Stealth-Framework/Source/Patches/Patch_TargetingParameters_CanTarget.cs");
+        string sightLifecyclePatch = Read(root, "Medieval-Stealth-Framework/Source/Patches/Patch_SightLifecycle.cs");
 
         Require(workGiver.Contains("class WorkGiver_Patrol : WorkGiver"),
             "Patrol WorkGiver must use the non-scanning WorkGiver base.");
@@ -409,6 +410,12 @@ internal static class PatrolSourceIntegrityTests
         string workTypeXml = Read(root, "Medieval-Stealth-Framework/1.7/Defs/WorkTypes/MFSF_WorkTypes.xml");
         Require(workGiverXml.Contains("MedievalStealth.WorkGiver_Patrol") &&
             workGiverXml.Contains("MFSF_PatrolWorkType"), "WorkGiverDef wiring is incomplete.");
+        Require(workGiverXml.Contains("<verb>patrol</verb>") &&
+            workGiverXml.Contains("<gerund>patrolling</gerund>"),
+            "WorkGiver_MFSFPatrol must declare verb and gerund for RimWorld DefDatabase config checks.");
+        Require(sightLifecyclePatch.Contains("CheckClearReachabilityCacheBecauseOpenedOrClosed") &&
+            !sightLifecyclePatch.Contains("\"ClearReachabilityCache\""),
+            "Door sight hook must bind Building_Door.CheckClearReachabilityCacheBecauseOpenedOrClosed (1.7.5028 state-change hook).");
         Require(jobXml.Contains("MFSF_Patrol") &&
             jobXml.Contains("MedievalStealth.JobDriver_Patrol"), "JobDef wiring is incomplete.");
         Require(workTypeXml.Contains("MFSF_PatrolWorkType") &&
@@ -441,7 +448,9 @@ internal static class PatrolSourceIntegrityTests
             Require(Read(root, prefix + "JobDef/MFSF_PatrolAndSearch.xml").Contains("<MFSF_Patrol.reportString>") &&
                 Read(root, prefix + "JobDef/MFSF_PatrolAndSearch.xml").Contains("<MFSF_LostContactSearch.reportString>") &&
                 Read(root, prefix + "WorkTypeDef/MFSF_Patrol.xml").Contains("<MFSF_PatrolWorkType.label>") &&
-                Read(root, prefix + "WorkGiverDef/MFSF_Patrol.xml").Contains("<WorkGiver_MFSFPatrol.label>"),
+                Read(root, prefix + "WorkGiverDef/MFSF_Patrol.xml").Contains("<WorkGiver_MFSFPatrol.label>") &&
+                Read(root, prefix + "WorkGiverDef/MFSF_Patrol.xml").Contains("<WorkGiver_MFSFPatrol.verb>") &&
+                Read(root, prefix + "WorkGiverDef/MFSF_Patrol.xml").Contains("<WorkGiver_MFSFPatrol.gerund>"),
                 "Patrol/search DefInjected translations must exist in both languages.");
         }
         Require(!workTypeXml.Contains("<label>MFSF_WorkPatrol</label>") &&

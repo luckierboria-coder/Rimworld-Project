@@ -68,8 +68,10 @@ namespace MedievalStealth.Patches
     [HarmonyPatch]
     internal static class Patch_Sight_Door
     {
+        // RimWorld 1.7.5028: ClearReachabilityCache(Map) only runs on DeSpawn; door open/close
+        // state changes call CheckClearReachabilityCacheBecauseOpenedOrClosed() from DoorOpen/DoorTryClose.
         private static MethodBase TargetMethod() =>
-            AccessTools.Method(typeof(Building_Door), "ClearReachabilityCache", Type.EmptyTypes);
+            AccessTools.Method(typeof(Building_Door), "CheckClearReachabilityCacheBecauseOpenedOrClosed", Type.EmptyTypes);
 
         private static bool Prepare()
         {
