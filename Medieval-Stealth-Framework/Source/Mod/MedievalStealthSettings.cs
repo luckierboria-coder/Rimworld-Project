@@ -9,6 +9,7 @@ namespace MedievalStealth
         public float SneakSpeedFactor = 0.65f;
         public float ViewRange = 24f;
         public float BaseDetectionRate = 0.22f;
+        public float MaxDetectionSeconds = 3f;
         public float DetectionDecayPerSecond = 0.12f;
         public float DarknessVisibilityFloor = 0.25f;
         public float SneakVisibilityFactor = 0.30f;
@@ -161,6 +162,7 @@ namespace MedievalStealth
             SneakSpeedFactor = defaults.SneakSpeedFactor;
             ViewRange = defaults.ViewRange;
             BaseDetectionRate = defaults.BaseDetectionRate;
+            MaxDetectionSeconds = defaults.MaxDetectionSeconds;
             DetectionDecayPerSecond = defaults.DetectionDecayPerSecond;
             DarknessVisibilityFloor = defaults.DarknessVisibilityFloor;
             SneakVisibilityFactor = defaults.SneakVisibilityFactor;
@@ -305,6 +307,7 @@ namespace MedievalStealth
             SneakSpeedFactor = SettingsValuePolicy.Clamp(SneakSpeedFactor, 0.05f, 1f, 0.65f);
             ViewRange = SettingsValuePolicy.Clamp(ViewRange, 1f, 128f, 24f);
             BaseDetectionRate = SettingsValuePolicy.Clamp(BaseDetectionRate, 0f, 10f, 0.22f);
+            MaxDetectionSeconds = SettingsValuePolicy.Clamp(MaxDetectionSeconds, 0.5f, 30f, 3f);
             DetectionDecayPerSecond = SettingsValuePolicy.Clamp(DetectionDecayPerSecond, 0f, 10f, 0.12f);
             DarknessVisibilityFloor = SettingsValuePolicy.Clamp(DarknessVisibilityFloor, 0f, 1f, 0.25f);
             SneakVisibilityFactor = SettingsValuePolicy.Clamp(SneakVisibilityFactor, 0f, 1f, 0.30f);
@@ -411,6 +414,7 @@ namespace MedievalStealth
             Enabled == other.Enabled &&
             ViewRange == other.ViewRange &&
             BaseDetectionRate == other.BaseDetectionRate &&
+            MaxDetectionSeconds == other.MaxDetectionSeconds &&
             DetectionDecayPerSecond == other.DetectionDecayPerSecond &&
             DarknessVisibilityFloor == other.DarknessVisibilityFloor &&
             NormalMovingVisibility == other.NormalMovingVisibility &&
@@ -460,6 +464,7 @@ namespace MedievalStealth
             Scribe_Values.Look(ref SneakSpeedFactor, "sneakSpeedFactor", 0.65f);
             Scribe_Values.Look(ref ViewRange, "viewRange", 24f);
             Scribe_Values.Look(ref BaseDetectionRate, "baseDetectionRate", 0.22f);
+            Scribe_Values.Look(ref MaxDetectionSeconds, "maxDetectionSeconds", 3f);
             Scribe_Values.Look(ref DetectionDecayPerSecond, "detectionDecayPerSecond", 0.12f);
             Scribe_Values.Look(ref DarknessVisibilityFloor, "darknessVisibilityFloor", 0.25f);
             Scribe_Values.Look(ref SneakVisibilityFactor, "sneakVisibilityFactor", 0.30f);

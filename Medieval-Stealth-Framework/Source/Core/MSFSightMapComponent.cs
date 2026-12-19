@@ -568,6 +568,7 @@ namespace MedievalStealth
                 state.LastSample = now;
                 int maxAge = Mathf.Clamp(config.ContactMaxGapTicks, 1, 3600);
                 int maxContacts = Mathf.Clamp(config.MaxContactsPerObserver, 1, 1024);
+                int maxExposureTicks = MaxDetectionExposureTicks(config);
                 state.Book.Prune(now, Mathf.Clamp(config.KnowledgeMemoryTicks, 0, 60000), maxAge);
                 var origin = source.Position;
                 int examined = pawnIndex.QueryRotating(origin.x, origin.z, state.Radius,
@@ -593,7 +594,7 @@ namespace MedievalStealth
                     state.Book.Sample(target.thingIDNumber, Index(origin), Index(target.Position), now,
                         float.IsFinite(rate) ? Mathf.Max(0f, rate) : 0f,
                         float.IsFinite(config.DetectionDecayPerSecond) ? Mathf.Max(0f, config.DetectionDecayPerSecond) : 0f,
-                        maxAge, maxContacts);
+                        maxAge, maxContacts, maxExposureTicks);
                     bool confirmed = rate > 0f && state.Book.HasRecentConfirmation(target.thingIDNumber, now, maxAge);
                     if (confirmed && !wasConfirmed) NotifyFacilityAlarm(state, target, now, config);
                     if (confirmed &&
@@ -1155,6 +1156,18 @@ namespace MedievalStealth
             }
         }
 
+        // Guarantee a maximum detection latency while continuously visible.
+        // Subtract one sampling interval because the first positive sample only
+        // starts the exposure timer; the total from entering view stays bounded.
+        private static int MaxDetectionExposureTicks(MedievalStealthSettings config)
+        {
+            float seconds = float.IsFinite(config.MaxDetectionSeconds)
+                ? Mathf.Clamp(config.MaxDetectionSeconds, 0.5f, 30f) : 3f;
+            int maxTicks = Mathf.Max(1, Mathf.RoundToInt(seconds * 60f));
+            int interval = Mathf.Clamp(config.UpdateIntervalTicks, 1, 600);
+            return Mathf.Max(1, maxTicks - interval);
+        }
+
         private float DetectionRate(Pawn target, IntVec3 origin, MedievalStealthSettings config,
             int now, float geometry, float efficiency)
         {
@@ -1170,7 +1183,13 @@ namespace MedievalStealth
                 target.BodySize, config.BodySizeVisibilityMin, config.BodySizeVisibilityMax,
                 config.MinimumTargetVisibility);
             visibility = noise.ApplyExposure(target, visibility, config, now);
-            return Mathf.Max(0f, config.BaseDetectionRate) * geometry * efficiency * visibility;
+            // Any target inside the live sight mask is exposed even when the
+            // accumulated rate is configured to zero: the max-exposure window
+            // still guarantees confirmation, while stealth only hides targets
+            // in blind spots outside the cone or behind blockers.
+            float baseRate = float.IsFinite(config.BaseDetectionRate)
+                ? Mathf.Max(0f, config.BaseDetectionRate) : 0f;
+            return Mathf.Max(0.0001f, baseRate) * geometry * efficiency * visibility;
         }
 
         private void UpdateContacts(Pawn observer, int radius, int sector, MedievalStealthSettings config)
@@ -1195,6 +1214,7 @@ namespace MedievalStealth
             state.LastSample = now;
             int memory = Mathf.Clamp(config.KnowledgeMemoryTicks, 0, 60000);
             int maxAge = Mathf.Clamp(config.ContactMaxGapTicks, 1, 3600);
+            int maxExposureTicks = MaxDetectionExposureTicks(config);
             state.Book.Prune(now, memory, maxAge);
 
             var origin = observer.Position;
@@ -1233,7 +1253,7 @@ namespace MedievalStealth
                 state.Book.Sample(target.thingIDNumber, originIndex, cell, now,
                     float.IsFinite(rate) ? Mathf.Max(0f, rate) : 0f,
                     float.IsFinite(config.DetectionDecayPerSecond) ? Mathf.Max(0f, config.DetectionDecayPerSecond) : 0f,
-                    maxAge, Mathf.Clamp(config.MaxContactsPerObserver, 1, 1024));
+                    maxAge, Mathf.Clamp(config.MaxContactsPerObserver, 1, 1024), maxExposureTicks);
                 if (forceCloseDetection)
                     state.Book.ForceConfirm(target.thingIDNumber, originIndex, cell, now,
                         Mathf.Clamp(config.MaxContactsPerObserver, 1, 1024));

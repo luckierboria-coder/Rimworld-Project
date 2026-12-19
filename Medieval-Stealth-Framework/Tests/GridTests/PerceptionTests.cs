@@ -51,6 +51,27 @@ internal static class PerceptionTests
         book.Forget(1);
         Require(book.Count==0,"Explicit removal");
 
+        var capped = new ContactBook();
+        for (int t = 100; t <= 250; t += 30)
+        {
+            capped.Sample(42, 1, 2, t, 0.001f, 0.12f, 180, 10, 150);
+            if (t < 250)
+                Require(!capped.HasRecentConfirmation(42, t, 180),
+                    "Max exposure window must not confirm early");
+        }
+        Require(capped.HasRecentConfirmation(42, 250, 180),
+            "Continuous positive exposure must confirm within the max exposure window");
+        capped.Sample(42, 1, 2, 280, 0f, 0.12f, 180, 10, 150);
+        Require(!capped.HasRecentConfirmation(42, 280, 180),
+            "Sight loss revokes a capped confirmation");
+        capped.Sample(42, 1, 2, 310, 0.001f, 0.12f, 180, 10, 150);
+        Require(!capped.HasRecentConfirmation(42, 310, 180),
+            "Exposure timer restarts after sight loss");
+        for (int t = 340; t <= 460; t += 30)
+            capped.Sample(42, 1, 2, t, 0.001f, 0.12f, 180, 10, 150);
+        Require(capped.HasRecentConfirmation(42, 460, 180),
+            "Restarted continuous exposure still confirms within the max window");
+
         var rng=new Random(20261212);
         var index=new LocalPawnIndex<object>(101,73,12);
         var reference=new Dictionary<int,(int x,int z,object item)>();

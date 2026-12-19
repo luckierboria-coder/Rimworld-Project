@@ -12,7 +12,8 @@ namespace MedievalStealth
         internal int Count => contacts.Count;
 
         internal void Sample(int targetId, int observerCell, int targetCell, int now,
-            float rate, float decayPerSecond, int maxGapTicks, int maxContacts)
+            float rate, float decayPerSecond, int maxGapTicks, int maxContacts,
+            int maxExposureTicks = 0)
         {
             if (!float.IsFinite(rate) || !float.IsFinite(decayPerSecond) ||
                 rate < 0 || decayPerSecond < 0 || maxGapTicks < 1 || maxContacts < 1)
@@ -27,11 +28,25 @@ namespace MedievalStealth
             {
                 c.Progress = 0;
                 c.Positive = false;
+                c.PositiveTicks = 0;
             }
             else if (rate > 0 && c.Positive)
+            {
                 c.Progress = Math.Min(1f, c.Progress + rate * (gap / 60f));
+                c.PositiveTicks = (int)Math.Min(int.MaxValue, (long)c.PositiveTicks + gap);
+            }
             else
+            {
                 c.Progress = Math.Max(0f, c.Progress - decayPerSecond * (gap / 60f));
+                c.PositiveTicks = 0;
+            }
+
+            // A continuously visible target cannot stay unconfirmed longer than
+            // the configured maximum exposure window, even in darkness, cover or
+            // at long range. Callers subtract one sampling interval so the total
+            // latency from entering view stays within the configured seconds.
+            if (rate > 0 && maxExposureTicks > 0 && c.PositiveTicks >= maxExposureTicks)
+                c.Progress = 1f;
 
             // First positive sample after a gap is not proof that the target
             // was exposed throughout that interval. Only subsequent samples accrue.
@@ -131,6 +146,7 @@ namespace MedievalStealth
             internal float Progress;
             internal bool Positive, HasHistory;
             internal int ObserverCell, TargetCell, SampleTick, LastKnownCell, LastSeenTick;
+            internal int PositiveTicks;
         }
     }
 }

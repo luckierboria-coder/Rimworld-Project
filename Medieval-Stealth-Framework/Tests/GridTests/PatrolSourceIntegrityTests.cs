@@ -528,7 +528,7 @@ internal static class PatrolSourceIntegrityTests
             "MFSF_RouteDefaultName", "MFSF_PatrolManage", "MFSF_PatrolRouteAddNode",
             "MFSF_PatrolSplitAfter", "MFSF_DraftedPatrol", "MFSF_PatrolRouteNeedTwoNodes", "MFSF_PatrolNeedSecondNode", "MFSF_CombatTargeting", "MFSF_CombatTargetingDesc"
         };
-        requiredKeys = requiredKeys.Concat(new[] { "MFSF_SneakEnter", "MFSF_SneakExit", "MFSF_SneakEnterDesc", "MFSF_SneakExitDesc", "MFSF_SneakEnabled", "MFSF_SneakEnabledDesc", "MFSF_VisibilityNormalMoving", "MFSF_VisibilityNormalStationary", "MFSF_VisibilitySneakMoving", "MFSF_VisibilitySneakStationary", "MFSF_VisibilityDarkness", "MFSF_VisibilityPlants", "MFSF_VisibilityCover", "MFSF_VisibilityMinimum", "MFSF_VisibilityBodyMin", "MFSF_VisibilityBodyMax" }).ToArray();
+        requiredKeys = requiredKeys.Concat(new[] { "MFSF_SneakEnter", "MFSF_SneakExit", "MFSF_SneakEnterDesc", "MFSF_SneakExitDesc", "MFSF_SneakEnabled", "MFSF_SneakEnabledDesc", "MFSF_MaxDetectionSeconds", "MFSF_VisibilityNormalMoving", "MFSF_VisibilityNormalStationary", "MFSF_VisibilitySneakMoving", "MFSF_VisibilitySneakStationary", "MFSF_VisibilityDarkness", "MFSF_VisibilityPlants", "MFSF_VisibilityCover", "MFSF_VisibilityMinimum", "MFSF_VisibilityBodyMin", "MFSF_VisibilityBodyMax" }).ToArray();
         requiredKeys = requiredKeys.Concat(new[] { "MFSF_NpcSneakEnabled", "MFSF_NpcSneakEnabledDesc", "MFSF_NpcSneakRaidProbability", "MFSF_NpcSneakDecisionTicks" }).ToArray();
         requiredKeys = requiredKeys.Concat(new[] { "MFSF_ExperimentalAttackExposure", "MFSF_ExperimentalHearing", "MFSF_ExperimentalHearingDesc", "MFSF_AttackExposureMultiplier", "MFSF_AttackExposureTicks", "MFSF_NoiseMeleeRadius", "MFSF_NoiseBowRadius", "MFSF_NoiseCrossbowRadius", "MFSF_NoiseFirearmRadius", "MFSF_NoiseUnknownRangedRadius", "MFSF_NoiseFootstepRadius", "MFSF_NoiseSneakFootstepRadius", "MFSF_NoiseFootstepInterval", "MFSF_NoiseMemoryTicks", "MFSF_NoiseUncertaintyCells", "MFSF_NoiseQueueCapacity", "MFSF_NoiseEventsPerTick", "MFSF_NoiseListenersPerEvent", "MFSF_NoiseBowOverrides", "MFSF_NoiseCrossbowOverrides", "MFSF_NoiseFirearmOverrides" }).ToArray();
         requiredKeys = requiredKeys.Concat(new[] { "MFSF_ExperimentalMeleeContact", "MFSF_ExperimentalMeleeContactDesc", "MFSF_MeleeContactRadius", "MFSF_MeleeContactTicks", "MFSF_NoiseExplosionRadius", "MFSF_NoiseDoorRadius" }).ToArray();
@@ -585,6 +585,18 @@ internal static class PatrolSourceIntegrityTests
         Require(english.Contains("vanilla drafted right-click attack menu") &&
             chinese.Contains("原版征召右键攻击菜单"),
             "Combat targeting description must accurately list the opt-in manual targeting coverage.");
+        string contactBook = Read(root, "Medieval-Stealth-Framework/Source/Core/ContactBook.cs");
+        Require(settings.Contains("public float MaxDetectionSeconds = 3f;") &&
+            settings.Contains(@"Scribe_Values.Look(ref MaxDetectionSeconds, ""maxDetectionSeconds"", 3f);") &&
+            settingsView.Contains("MFSF_MaxDetectionSeconds") &&
+            sightComponent.Contains("MaxDetectionExposureTicks(config)") &&
+            sightComponent.Contains("maxExposureTicks") &&
+            contactBook.Contains("int maxExposureTicks = 0") &&
+            contactBook.Contains("PositiveTicks") &&
+            contactBook.Contains("c.PositiveTicks >= maxExposureTicks") &&
+            english.Contains("<MFSF_MaxDetectionSeconds>") &&
+            chinese.Contains("<MFSF_MaxDetectionSeconds>"),
+            "Continuously visible targets must be confirmed within the configurable maximum detection time (default 3 s).");
 
         Console.WriteLine("MFSF patrol source integrity: coordinate-only nodes, non-scan WorkGiver, cell-target JobDriver, no legacy marker references, Def wiring and bilingual XML passed.");
     }

@@ -202,6 +202,7 @@
   <MFSF_GroupPatrol>Patrol</MFSF_GroupPatrol>
   <MFSF_GroupPerformance>Rendering and performance budgets</MFSF_GroupPerformance>
   <MFSF_BaseDetectionRate>Base detection rate: {0}</MFSF_BaseDetectionRate>
+  <MFSF_MaxDetectionSeconds>Maximum detection time: {0} s (always confirmed while continuously visible)</MFSF_MaxDetectionSeconds>
   <MFSF_DetectionDecay>Detection decay per second: {0}</MFSF_DetectionDecay>
   <MFSF_ViewHalfAngle>View half-angle: {0}°</MFSF_ViewHalfAngle>
   <MFSF_UpdateInterval>Contact sampling interval (ticks): {0}</MFSF_UpdateInterval>
@@ -264,7 +265,7 @@
   <MFSF_WarnCombatRequired>Existing-attack contact guards and lost-contact search require combat targeting.</MFSF_WarnCombatRequired>
   <MFSF_WarnNoMapScope>All map scopes are disabled; the perception and fog core will not run on any map.</MFSF_WarnNoMapScope>
   <MFSF_WarnSampleGap>Sample interval {0} is not less than contact max gap {1} ticks. Rotation or deferral may reset progress; review parameters. Leases are not extended automatically.</MFSF_WarnSampleGap>
-  <MFSF_WarnZeroDetection>Base detection rate is zero: ordinary accumulated discovery cannot complete; independent mechanisms such as close or direct contact may still confirm.</MFSF_WarnZeroDetection>
+  <MFSF_WarnZeroDetection>Base detection rate is zero: targets inside sight are confirmed only by the maximum detection time, not earlier by rate.</MFSF_WarnZeroDetection>
   <MFSF_WarnCrowFood>Watchcrow towers are enabled but all default food categories are disabled; new towers accept no food unless configured per tower.</MFSF_WarnCrowFood>
   <MFSF_WarnCrowConsumption>Watchcrow daily nutrition consumption is zero; stored nutrition will not be consumed normally.</MFSF_WarnCrowConsumption>
   <MFSF_GroupTelescope>Telescope</MFSF_GroupTelescope>

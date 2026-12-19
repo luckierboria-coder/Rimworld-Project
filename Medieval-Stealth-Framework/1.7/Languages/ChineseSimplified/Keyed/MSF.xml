@@ -202,6 +202,7 @@
   <MFSF_GroupPatrol>巡逻</MFSF_GroupPatrol>
   <MFSF_GroupPerformance>渲染及性能预算</MFSF_GroupPerformance>
   <MFSF_BaseDetectionRate>基础发现速率：{0}</MFSF_BaseDetectionRate>
+  <MFSF_MaxDetectionSeconds>最长发现时间：{0} 秒（连续可见必确认）</MFSF_MaxDetectionSeconds>
   <MFSF_DetectionDecay>每秒发现进度衰减：{0}</MFSF_DetectionDecay>
   <MFSF_ViewHalfAngle>视野半角：{0}°</MFSF_ViewHalfAngle>
   <MFSF_UpdateInterval>接触采样间隔（tick）：{0}</MFSF_UpdateInterval>
@@ -264,7 +265,7 @@
   <MFSF_WarnCombatRequired>既有攻击失联限制及失联搜索需要启用战斗目标过滤。</MFSF_WarnCombatRequired>
   <MFSF_WarnNoMapScope>全部地图范围已关闭，感知及迷雾内核不会在任何地图运行。</MFSF_WarnNoMapScope>
   <MFSF_WarnSampleGap>采样间隔 {0} 不小于确认有效间隔 {1} Tick。轮转或延期可能导致进度重置；请检查参数，系统不会自动延长确认。</MFSF_WarnSampleGap>
-  <MFSF_WarnZeroDetection>基础发现速率为0，常规累积发现无法完成；近距或直接接触等独立机制仍可能确认。</MFSF_WarnZeroDetection>
+  <MFSF_WarnZeroDetection>基础发现速率为0：视野内目标仅按“最长发现时间”确认，不再按速率提前发现。</MFSF_WarnZeroDetection>
   <MFSF_WarnCrowFood>乌鸦塔已启用，但默认食物类别全部关闭；新乌鸦塔需逐塔配置食物后才能补给。</MFSF_WarnCrowFood>
   <MFSF_WarnCrowConsumption>乌鸦塔每日营养消耗为0，储存营养不会正常消耗。</MFSF_WarnCrowConsumption>
   <MFSF_GroupTelescope>望远镜</MFSF_GroupTelescope>

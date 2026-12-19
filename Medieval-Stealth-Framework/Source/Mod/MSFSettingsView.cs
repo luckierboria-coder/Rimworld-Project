@@ -268,6 +268,8 @@ namespace MedievalStealth
             AddVisibilitySlider("MSF_Settings_ViewRange", () => s.ViewRange, v => s.ViewRange = v, 1f, 128f);
             AddVisibilitySlider("MFSF_BaseDetectionRate", () => s.BaseDetectionRate,
                 v => s.BaseDetectionRate = v, 0f, 10f);
+            AddVisibilitySlider("MFSF_MaxDetectionSeconds", () => s.MaxDetectionSeconds,
+                v => s.MaxDetectionSeconds = v, 0.5f, 30f);
             AddVisibilitySlider("MFSF_DetectionDecay", () => s.DetectionDecayPerSecond,
                 v => s.DetectionDecayPerSecond = v, 0f, 10f);
             AddIntegerSlider("MFSF_ViewHalfAngle", () => s.ViewHalfAngle, v => s.ViewHalfAngle = v, 0, 180);
