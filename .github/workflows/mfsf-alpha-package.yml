@@ -7,6 +7,13 @@ on:
       - 'Medieval-Stealth-Framework/**'
       - '.github/workflows/mfsf-alpha-package.yml'
       - 'ci/rw17/RimWorld17.props'
+  pull_request:
+    branches:
+      - feature/medieval-stealth-framework-1.7
+    paths:
+      - 'Medieval-Stealth-Framework/**'
+      - '.github/workflows/mfsf-alpha-package.yml'
+      - 'ci/rw17/RimWorld17.props'
   workflow_dispatch:
 permissions:
   contents: read
