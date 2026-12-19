@@ -216,11 +216,12 @@ namespace MedievalStealth
                 Vector3 p3 = Point(DeckHalf, -DeckHalf, 1f);
                 p0.z -= .16f; p1.z -= .16f; p2.z -= .16f; p3.z -= .16f;
                 body.Polygon(outline, p0, p1, p2, p3);
-                body.Polygon(Shade(1.06f),
-                    Inset(p0, p1, p2, p3, .07f, 0),
-                    Inset(p0, p1, p2, p3, 0, .07f),
-                    Inset(p0, p1, p2, p3, -.07f, 0),
-                    Inset(p0, p1, p2, p3, 0, -.07f));
+                Vector3 q0 = Point(-DeckHalf + .07f, -DeckHalf + .07f, 1f);
+                Vector3 q1 = Point(-DeckHalf + .07f, DeckHalf - .07f, 1f);
+                Vector3 q2 = Point(DeckHalf - .07f, DeckHalf - .07f, 1f);
+                Vector3 q3 = Point(DeckHalf - .07f, -DeckHalf + .07f, 1f);
+                q0.z -= .16f; q1.z -= .16f; q2.z -= .16f; q3.z -= .16f;
+                body.Polygon(Shade(1.06f), q0, q1, q2, q3);
 
                 // A pair of planks/joints, with orientation transformed with the tower.
                 for (int i = -1; i <= 1; i++)
@@ -245,11 +246,6 @@ namespace MedievalStealth
                 }
             }
 
-            private Vector3 Inset(Vector3 a, Vector3 b, Vector3 c, Vector3 d, float x, float z)
-            {
-                return new Vector3((a.x + b.x + c.x + d.x) * .25f + x,
-                    0f, (a.z + b.z + c.z + d.z) * .25f + z);
-            }
 
             private void Fascia(int side, float from, float to)
             {
