@@ -21,7 +21,7 @@ namespace MedievalStealth
         private Mesh bodyMesh;
         private Mesh frontMesh;
         private Material material;
-        private Rot4 cachedRotation = Rot4.Invalid;
+        private Rot4 cachedRotation;
         private ThingDef cachedStuff;
         private Color cachedColor;
 
@@ -77,7 +77,7 @@ namespace MedievalStealth
         {
             base.DeSpawn(mode);
             DestroyMeshes();
-            cachedRotation = Rot4.Invalid;
+            
         }
 
         private void DestroyMeshes()
