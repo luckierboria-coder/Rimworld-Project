@@ -14,7 +14,7 @@
 | A01 | Mod 已安装、总开关关闭 | 新档与备份档进入地图；无持续红字，普通工作/战斗和原版迷雾不受影响 |
 | A02 | 总开关开启，其他实验开关关闭 | 地图初始化、保存/读档；探索状态保留、普通工作正常 |
 | A03 | 迷雾预览、Pawn 隐藏 | 不同地图范围、盟友、敌对/中立/野生动物；失联、读档、设置刷新不闪现；墙和屋顶 |
-| A04 | 潜行、NPC 潜行、攻击暴露、听觉（逐项） | 征召切换、速度、光照植被掩体、声音与实际视觉分离；近距离强制发现开关独立 A/B；若造成问题优先关闭 |
+| A04 | 潜行、NPC 潜行、攻击暴露、听觉（逐项） | 征召切换、速度、光照植被掩体、声音与实际视觉分离；进入潜行后健康页出现“潜行”Hediff，退出/取消征召/倒地/关闭设置后消失；近距离强制发现开关独立 A/B；若造成问题优先关闭 |
 | A05 | 战斗目标过滤，既有攻击失联限制，有限搜索（逐项） | 有合法替代目标、原版任务正常、攻击失联不读实时目标位置、重获确认、无循环取消和 idle |
 | A06 | 延迟袭击通知 | 未发现不通知、发现后通知、不可识别信件原版处理；通知不追踪实体 |
 | A07 | 巡逻 | 无实物路标、创建/编辑/多路线/优先级/Loop/PingPong、手动征召及工作模式、编辑中断与存读档 |
@@ -74,7 +74,7 @@ Version: 0.1.0-alpha.1. Intended runtime: RimWorld 1.7.9790 + Medieval Overhaul;
 | A01 | Installed, master switch off | New and backed-up saves enter a map; no persistent errors; ordinary work/combat and native fog unaffected |
 | A02 | Master on, other experiments off | Map initialization, save/load; exploration persists, ordinary work continues |
 | A03 | Tactical fog, Pawn concealment | Map scopes, allies, hostile/neutral/wildlife; no flashes on lost contact, loading or settings refresh; walls and roofs |
-| A04 | Sneak, NPC sneak, attack exposure, hearing individually | Draft transitions, speed, lighting/plants/cover, sound separate from visual confirmation; independent close-force detection A/B, disable first if problematic |
+| A04 | Sneak, NPC sneak, attack exposure, hearing individually | Draft transitions, speed, lighting/plants/cover, sound separate from visual confirmation; Health tab shows a "sneaking" hediff while active and removes it on exit/undraft/downed/settings-off; independent close-force detection A/B, disable first if problematic |
 | A05 | Combat targeting, existing attack guard, limited search individually | Legal alternatives, native jobs continue, no live position tracking after lost contact, reacquisition, no repeated cancellation or idle |
 | A06 | Delayed raid notice | No notice before discovery, notice on discovery, unrecognized letters use native handling; no entity tracking |
 | A07 | Patrol | No physical markers; creation/edit/multiple routes/priority/Loop/PingPong; drafted and work modes, edit interruption, save/load |

@@ -19,6 +19,7 @@ REQUIRED = {
     "1.7/Defs/Jobs/MFSF_Jobs.xml",
     "1.7/Defs/ThingDefs_Buildings/MFSF_Lookout.xml",
     "1.7/Defs/ThingDefs_Buildings/MFSF_Watchcrow.xml",
+    "1.7/Defs/HediffDefs/MFSF_Hediffs.xml",
     "1.7/Defs/ThingDefs_Items/MFSF_Telescope.xml",
     "1.7/Defs/RecipeDefs/MFSF_Telescope.xml",
     "1.7/Textures/Things/Building/MFSF/LookoutPost.png",
@@ -38,6 +39,8 @@ REQUIRED = {
     "1.7/Languages/ChineseSimplified/DefInjected/ThingDef/MFSF_Telescope.xml",
     "1.7/Languages/English/DefInjected/RecipeDef/MFSF_Telescope.xml",
     "1.7/Languages/ChineseSimplified/DefInjected/RecipeDef/MFSF_Telescope.xml",
+    "1.7/Languages/English/DefInjected/HediffDef/MFSF_Hediffs.xml",
+    "1.7/Languages/ChineseSimplified/DefInjected/HediffDef/MFSF_Hediffs.xml",
     "ALPHA-TEST.md", "SAFE-REMOVAL.md", "README.md",
     "docs/M7-performance-test.md", "docs/M7-information-boundary.md",
     "docs/M7-preflight-audit.md", "docs/M7-allied-terrain.md",
@@ -154,9 +157,25 @@ def validate(files):
                    "MFSF_UseTelescope"],
         "RecipeDef": ["MFSF_MakeTelescope"],
         "WorkTypeDef": ["MFSF_PatrolWorkType", "MFSF_LookoutWorkType"],
-        "WorkGiverDef": ["WorkGiver_MFSFPatrol", "WorkGiver_MFSFRefillWatchcrow", "WorkGiver_MFSFManLookout"]
+        "WorkGiverDef": ["WorkGiver_MFSFPatrol", "WorkGiver_MFSFRefillWatchcrow", "WorkGiver_MFSFManLookout"],
+        "HediffDef": ["MFSF_Sneaking"]
     }.items():
         require(all((tag, name) in defs for name in names), f"Missing {tag} wiring")
+    sneak_hediffs = [item for p, xml in roots.items() if p.startswith("1.7/Defs/")
+                     for item in xml if item.tag == "HediffDef" and item.findtext("defName") == "MFSF_Sneaking"]
+    require(len(sneak_hediffs) == 1, "Missing sneak indicator HediffDef")
+    sneak_hediff = sneak_hediffs[0]
+    require(sneak_hediff.findtext("hediffClass") == "Hediff" and sneak_hediff.findtext("isBad") == "false" and
+            sneak_hediff.findtext("makesAlert") == "false" and sneak_hediff.findtext("everCurableByItem") == "false" and
+            sneak_hediff.findtext("tendable") == "false" and sneak_hediff.findtext("priceImpact") == "false" and
+            sneak_hediff.findtext("initialSeverity") == "1" and sneak_hediff.findtext("maxSeverity") == "1" and
+            sneak_hediff.find("stages") is None and sneak_hediff.find("comps") is None,
+            "Sneak indicator HediffDef must stay cosmetic, non-bad and stage-free")
+    for lang, label in (("English", "sneaking"), ("ChineseSimplified", "潜行")):
+        rel = f"1.7/Languages/{lang}/DefInjected/HediffDef/MFSF_Hediffs.xml"
+        require(rel in roots and roots[rel].findtext("MFSF_Sneaking.label") == label and
+                roots[rel].findtext("MFSF_Sneaking.description"),
+                f"Missing sneak HediffDef translation: {lang}")
     telescope_defs = [item for p, xml in roots.items() if p.startswith("1.7/Defs/")
                       for item in xml if item.tag == "ThingDef" and item.findtext("defName") == "MFSF_Telescope"]
     require(len(telescope_defs) == 1, "Missing telescope item Def")

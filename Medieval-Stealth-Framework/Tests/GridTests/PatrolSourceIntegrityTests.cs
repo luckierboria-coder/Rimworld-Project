@@ -245,6 +245,38 @@ internal static class PatrolSourceIntegrityTests
             lookoutRenderer.Contains("Rotation.IsHorizontal") &&
             lookoutRenderer.Contains("Rotation = Rot4.South"),
             "Lookout must use the static stuff-tinted sprite and raise only the stationed Pawn's draw position onto the top platform.");
+        var hediffDef = XDocument.Load(Path.Combine(defsRoot, "HediffDefs", "MFSF_Hediffs.xml")).Root.Element("HediffDef");
+        string gameComponent = Read(root, "Medieval-Stealth-Framework/Source/Core/MSFGameComponent.cs");
+        string draftPatch = Read(root, "Medieval-Stealth-Framework/Source/Patches/Patch_Pawn_DraftController.cs");
+        string hediffEnglish = Read(root, "Medieval-Stealth-Framework/1.7/Languages/English/DefInjected/HediffDef/MFSF_Hediffs.xml");
+        string hediffChinese = Read(root, "Medieval-Stealth-Framework/1.7/Languages/ChineseSimplified/DefInjected/HediffDef/MFSF_Hediffs.xml");
+        Require((string)hediffDef.Element("defName") == "MFSF_Sneaking" &&
+            (string)hediffDef.Element("hediffClass") == "Hediff" &&
+            (string)hediffDef.Element("isBad") == "false" &&
+            (string)hediffDef.Element("makesAlert") == "false" &&
+            (string)hediffDef.Element("everCurableByItem") == "false" &&
+            (string)hediffDef.Element("tendable") == "false" &&
+            (string)hediffDef.Element("priceImpact") == "false" &&
+            (string)hediffDef.Element("initialSeverity") == "1" &&
+            (string)hediffDef.Element("maxSeverity") == "1" &&
+            hediffDef.Element("stages") == null && hediffDef.Element("comps") == null,
+            "Sneak indicator must be a cosmetic, non-bad, non-tendable HediffDef without stages or comps.");
+        Require(defOf.Contains("public static HediffDef MFSF_Sneaking;") &&
+            gameComponent.Contains("SyncSneakHediff") &&
+            gameComponent.Contains("MSFDefOf.MFSF_Sneaking") &&
+            gameComponent.Contains("health.AddHediff(def)") &&
+            gameComponent.Contains("health.RemoveHediff(hediff)") &&
+            gameComponent.Contains("GetFirstHediffOfDef(def)") &&
+            gameComponent.Contains("ReconcileSneakHediffs") &&
+            gameComponent.Contains("SneakHediffReconcileInterval") &&
+            gameComponent.Contains("SyncSneakHediff(pawn, false)") &&
+            gameComponent.Contains("ClearForRemoval") &&
+            draftPatch.Contains("SetSneaking(__instance.pawn, false)") &&
+            hediffEnglish.Contains("<MFSF_Sneaking.label>sneaking</MFSF_Sneaking.label>") &&
+            hediffChinese.Contains("<MFSF_Sneaking.label>潜行</MFSF_Sneaking.label>") &&
+            hediffEnglish.Contains("<MFSF_Sneaking.description>") &&
+            hediffChinese.Contains("<MFSF_Sneaking.description>"),
+            "Player sneak must add/remove the MFSF_Sneaking health-tab hediff and clean it up on exit, invalidation and safe removal.");
         string settingsUi = Read(root, "Medieval-Stealth-Framework/Source/Mod/MedievalStealthMod.cs");
         string settingsView = Read(root, "Medieval-Stealth-Framework/Source/Mod/MSFSettingsView.cs");
         string facilityCosts = Read(root, "Medieval-Stealth-Framework/Source/Mod/FacilityConstructionSettings.cs");
