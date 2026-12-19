@@ -170,27 +170,6 @@
   <MFSF_CrowActive>Watchcrow reconnaissance supplied</MFSF_CrowActive>
   <MFSF_CrowEmpty>Watchcrow awaiting food</MFSF_CrowEmpty>
   <MFSF_CrowNutritionStatus>Nutrition: {0} / {1}</MFSF_CrowNutritionStatus>
-  <MFSF_CrowFoodSettings>Food settings</MFSF_CrowFoodSettings>
-  <MFSF_CrowFoodSettingsDesc>Choose which food categories and individual foods this watchcrow tower accepts or forbids. Forbidden foods always win; allowed foods override the category switches.</MFSF_CrowFoodSettingsDesc>
-  <MFSF_CrowFoodSettingsTitle>Watchcrow food settings: {0}</MFSF_CrowFoodSettingsTitle>
-  <MFSF_CrowFoodSettingsHint>Category switches decide whether a food group is accepted by default. In the list below, click a food's state to cycle: Use category → Allowed → Forbidden. Forbidden always overrides Allowed.</MFSF_CrowFoodSettingsHint>
-  <MFSF_CrowCategoryPlants>Plants, fruit &amp; seeds</MFSF_CrowCategoryPlants>
-  <MFSF_CrowCategoryMeat>Meat</MFSF_CrowCategoryMeat>
-  <MFSF_CrowCategoryMeals>Meals</MFSF_CrowCategoryMeals>
-  <MFSF_CrowCategoryOther>Other</MFSF_CrowCategoryOther>
-  <MFSF_CrowCategoryNone>None</MFSF_CrowCategoryNone>
-  <MFSF_CrowFoodResetDefaults>Reset to global defaults</MFSF_CrowFoodResetDefaults>
-  <MFSF_CrowFoodClearOverrides>Clear custom foods</MFSF_CrowFoodClearOverrides>
-  <MFSF_CrowFoodSearch>Search foods:</MFSF_CrowFoodSearch>
-  <MFSF_CrowFoodAllowShown>Allow all shown</MFSF_CrowFoodAllowShown>
-  <MFSF_CrowFoodForbidShown>Forbid all shown</MFSF_CrowFoodForbidShown>
-  <MFSF_CrowFoodCount>Foods listed: {0}; custom allowed: {1}; custom forbidden: {2}</MFSF_CrowFoodCount>
-  <MFSF_CrowFoodRow>{0} ({1}, nutrition {2})</MFSF_CrowFoodRow>
-  <MFSF_CrowFoodDefault>Use category</MFSF_CrowFoodDefault>
-  <MFSF_CrowFoodAllowed>Allowed</MFSF_CrowFoodAllowed>
-  <MFSF_CrowFoodForbidden>Forbidden</MFSF_CrowFoodForbidden>
-  <MFSF_CrowFoodStateTip>Click to cycle: Use category → Allowed → Forbidden</MFSF_CrowFoodStateTip>
-  <MFSF_CrowFoodFilterStatus>Accepted categories: {0}; custom allowed: {1}; custom forbidden: {2}</MFSF_CrowFoodFilterStatus>
   <MFSF_LookoutAlarmEnabled>Lookout alarms</MFSF_LookoutAlarmEnabled>
   <MFSF_LookoutAlarmCooldownTicks>Lookout enemy-group alarm cooldown (ticks): {0}</MFSF_LookoutAlarmCooldownTicks>
   <MFSF_WatchcrowAlarmEnabled>Watchcrow alarms</MFSF_WatchcrowAlarmEnabled>

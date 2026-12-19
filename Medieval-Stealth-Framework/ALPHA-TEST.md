@@ -19,7 +19,7 @@
 | A06 | 延迟袭击通知 | 未发现不通知、发现后通知、不可识别信件原版处理；通知不追踪实体 |
 | A07 | 巡逻 | 无实物路标、创建/编辑/多路线/优先级/Loop/PingPong、手动征召及工作模式、编辑中断与存读档 |
 | A08 | 瞭望塔 | 3×3 占地/绘制、中心格驻守、征召攻击仅原版 LOS、自动驻守单塔开关、换岗/中断、离岗/失能/拆除；检查九格寻路、遮挡与 Pawn 贴图层次 |
-| A09 | 乌鸦塔 | MO 食物、实际营养、搬运预约、补给中断、耗尽/恢复、拆除、读档；塔的“食物设置”Gizmo 允许/禁止分类与自定义食物清单（强制允许/强制禁止/跟随分类、搜索、批量允许/禁止、恢复默认、清除自定义），补给只搬允许的食物并随存档保存 |
+| A09 | 乌鸦塔 | MO 食物、实际营养、搬运预约、补给中断、耗尽/恢复、拆除、读档；原版“存储”页签的 ThingFilter 食物筛选（分类树、搜索、允许/禁止、复制粘贴），补给只搬被允许的食物并随存档保存 |
 | A10 | 设施侦察及报警 | 普通墙和屋顶穿透，天然岩石/厚岩顶阻挡，确认进度，敌群合并、冷却；不会穿墙射击 |
 | A11 | 全部预期功能 | 参考 docs/M7-performance-test.md 同档 A/B，观察 P95/P99/最大、TPS、GC、攻击任务取消与 idle |
 | A12 | 安全移除 | 仅备份测试档：按 SAFE-REMOVAL.md 清理、另存、退出移除再读档；直接卸载独立测试，失败恢复备份 |
@@ -34,10 +34,10 @@
 ### A03a — 地图指示与伤害飘字（可选实验开关）
 先开启迷雾和单位隐藏，再分别开启伤害飘字、地图指示过滤。比较已确认/未确认 Pawn、玩家殖民者、普通格子标记、世界地图提示及切换地图；检查实际战斗伤害、弹道、爆炸、声音、信件与任务导航不变。使用运行时接口诊断确认适配绑定；单独记录信件跳转/第三方提示仍可能泄漏的位置，不能视为全覆盖。
 
-### A09 — 乌鸦塔食物设置
-- 选中玩家乌鸦塔，点击“食物设置”打开清单：勾选/取消植物、肉类、餐食分类；搜索食物并在每行点击状态按钮在“跟随分类 → 允许 → 禁止”间切换；“筛选结果全部允许/全部禁止”只作用于当前筛选结果；“恢复全局默认”按当前 Mod 设置重置分类并清空自定义；“清除自定义食物”只清空清单覆盖。
-- 补给验证：只搬运被接受的食物（禁止优先于允许，强制允许可覆盖分类开关）；关闭某分类后该分类食物不再被搬运；把某食物设为强制禁止后搬运工不会拿取，即使其分类开启；设为强制允许后可搬运即使分类关闭（药物、尸体始终不接受）。
-- 存档验证：修改分类与自定义清单后保存读档，设置与清单保留；旧存档中的乌鸦塔读取时沿用当前全局默认分类且无自定义清单。
+### A09 — 乌鸦塔食物设置（原版存储页签）
+- 选中玩家乌鸦塔，打开原版“存储”页签：分类树、搜索、允许/禁止与复制/粘贴均为原版 ThingFilter 界面，筛选树只显示可接受的食物（药物、尸体、非食物不会出现）。新建塔按全局默认分类初始化（植物与肉类允许、餐食禁止）。
+- 补给验证：只搬运被允许的食物；在存储页签禁止某分类或具体食物后搬运工不会拿取；允许餐食后可搬运餐食；药物、尸体、非食物始终不接受。
+- 存档验证：修改筛选后保存读档，筛选保留；旧存档中的乌鸦塔读取时按当前全局默认分类重建筛选。
 
 ### A14 — 望远镜
 - 获得方式：MO 环境在 `DankPyon_Workbench` 用秘银 15 + 铁 15 制作（需 `DankPyon_Engineering`、Crafting 6、3000 ticks）；无 MO 时可调试生成 `MFSF_Telescope` 放入物品栏（右键地面物品“拾取到物品栏”）。确认物品不是武器/服装：不占槽位、不卸原武器、CE 下计入携带重量。
@@ -79,7 +79,7 @@ Version: 0.1.0-alpha.1. Intended runtime: RimWorld 1.7.9790 + Medieval Overhaul;
 | A06 | Delayed raid notice | No notice before discovery, notice on discovery, unrecognized letters use native handling; no entity tracking |
 | A07 | Patrol | No physical markers; creation/edit/multiple routes/priority/Loop/PingPong; drafted and work modes, edit interruption, save/load |
 | A08 | Lookout | 3×3 footprint/drawing, center-cell staffing, drafted attacks use native LOS, per-post automatic staffing, shifts/interruption/withdrawal/incapacity/demolition; nine-cell pathing, cover and Pawn draw layers |
-| A09 | Watchcrow | MO foods, actual nutrition, hauling reservations, refill interruption, depletion/recovery, demolition, save/load; per-tower "Food settings" Gizmo with allow/forbid categories and custom food list (use category / allowed / forbidden, search, bulk allow/forbid, reset defaults, clear custom), hauling only accepted foods, persisted in saves |
+| A09 | Watchcrow | MO foods, actual nutrition, hauling reservations, refill interruption, depletion/recovery, demolition, save/load; per-tower food filter through the vanilla Storage tab (ThingFilter tree, search, allow/forbid, copy/paste), hauling only accepted foods, persisted in saves |
 | A10 | Facility reconnaissance and alarms | Penetrates ordinary walls/roofs, natural rock/thick roofs block; confirmation progress, group coalescing, cooldown; no shooting through walls |
 | A11 | Intended features | Same-save A/B per docs/M7-performance-test.md; P95/P99/max, TPS, GC, job cancellation and idle |
 | A12 | Safe removal | Backed-up test save only: follow SAFE-REMOVAL.md, clean up, save separately, exit, remove, reload; independent direct removal test, restore backup on failure |
@@ -94,10 +94,10 @@ The facilities now use static sprites: the 3×3 lookout uses a stone tower sprit
 ### A03a — Target markers and floating damage text (optional experiments)
 Enable fog and Pawn concealment, then damage text and target marker filters separately. Compare confirmed/unconfirmed Pawns, player colonists, ordinary cell markers, world-map hints and map switching. Check that damage, projectiles, explosions, sounds, letters and quest navigation remain unchanged. Use the runtime integration audit to verify adapter binding; separately record letter jumps/third-party hints that can still expose positions. Do not treat these as complete coverage.
 
-### A09 — Watchcrow food settings
-- Select a player watchcrow tower and click "Food settings": toggle the plants, meat and meals categories; search foods and click each row's state button to cycle Use category → Allowed → Forbidden; "Allow all shown / Forbid all shown" applies only to the current filter; "Reset to global defaults" resets categories from current Mod settings and clears custom foods; "Clear custom foods" clears only the list overrides.
-- Hauling: only accepted foods are hauled (Forbidden overrides Allowed, Allowed overrides category switches); turning a category off stops hauling that category; forcing a food to Forbidden prevents hauling even when its category is on; forcing Allowed permits hauling even when its category is off (drugs and corpses are never accepted).
-- Save/load: category toggles and custom lists persist across saves; watchcrow towers in older saves load with the current global default categories and no custom list.
+### A09 — Watchcrow food settings (vanilla Storage tab)
+- Select a player watchcrow tower and open the vanilla Storage tab: the category tree, search, allow/forbid and copy/paste controls all come from the vanilla ThingFilter window, and the tree only shows acceptable foods (drugs, corpses and non-food never appear). New towers initialise from the global default categories (plants and meat allowed, meals forbidden).
+- Hauling: only allowed foods are hauled; forbidding a category or a specific food in the Storage tab stops hauling it; allowing meals permits meal hauling; drugs, corpses and non-food are never accepted.
+- Save/load: the filter persists across saves; watchcrow towers in older saves rebuild it from the current global default categories.
 
 ### A14 — Telescope
 - Acquisition: with MO, craft at `DankPyon_Workbench` from 15 mithril (`Plasteel`) + 15 iron (`DankPyon_IronIngot`) with `DankPyon_Engineering`, Crafting 6, 3000 ticks; without MO, dev-spawn `MFSF_Telescope` into inventory (or right-click a ground item and pick it up). Confirm it is not a weapon/apparel: no slot, original weapon stays equipped, CE counts its carried weight.
@@ -113,4 +113,4 @@ Enable fog and Pawn concealment, then damage text and target marker filters sepa
 ### A13 — Allied sharing and scheduling budgets
 - Test two overlapping allies and own coverage: direct allies share terrain and target intelligence, not neutral or indirect allies. Compare live authorization, chunked visuals and explored memory after alliance formation, revocation and disabling sharing. Verify exploration recording with rendering off and preservation on save/reload. Initial coverage import and chunk rendering can lag.
 - Test normal Pawn, facility and dirty-mask rebuild lanes separately; A/B budgets with the same save. Record discovery time, confirmation expiry, lost contact and P95/P99 with dense units, door changes, movement and large sight ranges. Do not automatically extend contact leases to pass the test.
-- Check Settings consistency checks at the end of the settings window. These are advisory only; they do not automatically enable dependencies or alter values. Warnings should appear when sample interval is not less than the contact max gap, base detection rate is zero, all map scopes are off, or watchcrow food categories are all disabled or consumption is zero.
+- Check Settings consistency checks at the end of the settings window. These are advisory only; they do not automatically enable dependencies or alter values. Warnings should appear when sample interval is not less than the contact max gap, base detection rate is zero, all map scopes are off, or all watchcrow default food categories are disabled or consumption is zero.

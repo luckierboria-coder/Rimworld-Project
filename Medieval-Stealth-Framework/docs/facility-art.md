@@ -6,17 +6,17 @@ The in-world lookout tower now uses one static sprite, `1.7/Textures/Things/Buil
 
 - **One sprite for all directions**: `graphicClass` is `Graphic_Single` with `drawRotated` left off, so North, East, South and West all draw the identical image. The building can still be rotated for placement, but its appearance never changes.
 - **Colour comes from the building material**: the Def keeps `costStuffCount 90` and accepts only the `Stony` stuff category (`stuffCategories` = `Stony`). The texture is drawn through RimWorld's normal `GraphicColoredFor(Thing)` path, so `DrawColor` = `GetColorForStuff(Stuff)` tints the whole sprite from the chosen stone (marble, limestone, sandstone, granite, slate, etc.). No custom colour code is involved.
-- **Footprint vs. tall sprite**: `size` stays `(3,3)`. `graphicData.drawSize` is `(3, 4.39)` to preserve the 392×574 aspect ratio, and `graphicData.drawOffset` is `(0, 0, 0.7)` so the tower base sits on the footprint's south edge while the tower rises northward over the cells behind it. `altitudeLayer` remains `BuildingOnTop` and `drawerType` is `MapMeshOnly`, so the sprite is printed into the map mesh below Pawn altitude; the guard therefore draws on top of the tower.
-- **Guard on the top wooden platform**: the stationed guard still occupies the center cell for simulation, jobs, pathing, reservations and combat. `LookoutPawnPresentation` only offsets the draw origin to the centre of the wooden platform in the sprite: with the drawSize/drawOffset above, the platform centre sits at `PawnOffsetX = -0.05`, `PawnProjection = 1.79` cells relative to the building centre. The offset is the same for every rotation because the sprite is identical in every rotation.
-- **Blueprint / UI icon**: `uiIconPath` remains Total Fog's unchanged `1.7/Textures/UI/Watchtower/Build.png` for the architect menu. `useBlueprintGraphicAsGhost` is true, so the blueprint ghost uses the new tower sprite.
+- **Footprint vs. tall sprite**: `size` stays `(3,3)`. Drawing follows the Medieval Tower `BunkerPatch.xml` layout: `graphicData.drawSize` is `(3, 6)` and `graphicData.drawOffset` is `(0, 0, 1.5)` so the tower base sits on the footprint's south edge while the tower rises 6 cells northward over the cells behind it. `altitudeLayer` is `BuildingOnTop` and `drawerType` is `MapMeshOnly`, so the sprite is printed into the map mesh below Pawn altitude; the guard therefore draws on top of the tower.
+- **Guard on the top wooden platform**: the stationed guard still occupies the center cell for simulation, jobs, pathing, reservations and combat. `LookoutPawnPresentation` only offsets the draw origin to the centre of the wooden platform in the sprite: with the drawSize/drawOffset above, the platform centre sits at `PawnOffsetX = -0.05`, `PawnProjection = 2.99` cells relative to the building centre. The offset is the same for every rotation because the sprite is identical in every rotation.
+- **Blueprint / UI icon**: like the BunkerPatch, `uiIconPath` now points at the tower sprite `Things/Building/MFSF/LookoutPost` so the architect-menu icon matches the building. `useBlueprintGraphicAsGhost` is true, so the blueprint ghost also uses the tower sprite. Total Fog's `1.7/Textures/UI/Watchtower/Build.png` is retained in the package but is no longer referenced by the Def.
 - `Building_MSFLookout.cs` is now a marker subclass of `Building` with no custom `DrawAt`, `Print` or mesh code.
 
 ### Files
 - `1.7/Textures/Things/Building/MFSF/LookoutPost.png` — static 392×574 tower sprite (Medieval Tower by Okagrim).
-- `1.7/Textures/UI/Watchtower/Build.png` — unchanged Total Fog UI icon.
-- `1.7/Defs/ThingDefs_Buildings/MFSF_Lookout.xml` — rotatable 3x3 stone-only Stuff building, `Graphic_Single`, `drawSize (3, 4.39)`, `drawOffset (0, 0, 0.7)`.
+- `1.7/Textures/UI/Watchtower/Build.png` — unchanged Total Fog asset retained in the package (no longer referenced by the Def).
+- `1.7/Defs/ThingDefs_Buildings/MFSF_Lookout.xml` — rotatable 3x3 stone-only Stuff building, `Graphic_Single`, `drawSize (3, 6)`, `drawOffset (0, 0, 1.5)`, `altitudeLayer BuildingOnTop`, `uiIconPath` = tower sprite.
 - `Source/Facilities/Building_MSFLookout.cs` — marker building class.
-- `Source/Facilities/LookoutPawnPresentation.cs` — draw-only guard offset onto the top wooden platform (`PawnOffsetX -0.05`, `PawnProjection 1.79`).
+- `Source/Facilities/LookoutPawnPresentation.cs` — draw-only guard offset onto the top wooden platform (`PawnOffsetX -0.05`, `PawnProjection 2.99`).
 - `Source/Mod/FacilityConstructionSettings.cs` — custom construction override preserves Stuff categories when the selected override is itself a Stuff; non-Stuff overrides remain cost-only and cannot provide native Stuff tinting.
 
 ### Acceptance requirements
@@ -31,7 +31,7 @@ The 1x1 watchcrow tower uses one static sprite, `1.7/Textures/Things/Building/MF
 
 - **Footprint stays 1x1**: `size` is `(1,1)`, `passability` remains `PassThroughOnly`.
 - **Drawn 1 cell wide × 3 cells tall**: `graphicData.drawSize` is `(1, 3)` with `graphicClass Graphic_Single` and `rotatable false`. `graphicData.drawOffset` is `(0, 0, 1)` so the birdhouse base sits on the south edge of the 1x1 footprint and the pole/crossbar/raven rise 3 cells northward.
-- No custom rendering code: the default `Building` draws the sprite at `Building` altitude (below Pawns). Nutrition/food settings and work logic are unchanged.
+- No custom rendering code: the default `Building` draws the sprite at `Building` altitude (below Pawns). Food selection uses the vanilla Storage tab (`IStoreSettingsParent`/`StorageSettings`/`ThingFilter`); nutrition and work logic are unchanged.
 
 ## Licensing
 - `Build.png` is distributed under Apache-2.0 by Total Fog. See `THIRD-PARTY-NOTICES.md` and `ThirdParty/Apache-2.0-TotalFog-LICENSE.md`.

@@ -1,8 +1,6 @@
 using System;
-using System.Collections.Generic;
 using RimWorld;
 using Verse;
-using Verse.AI;
 
 namespace MedievalStealth
 {
@@ -12,23 +10,18 @@ namespace MedievalStealth
     }
 
     // Food is converted into a small saved nutrition reservoir, not an
-    // animal Pawn or a secondary inventory/feeding simulation.
-    public sealed class CompMSFWatchcrow : ThingComp
+    // animal Pawn or a secondary inventory/feeding simulation. Food selection
+    // uses the vanilla storage settings/filter interfaces so the standard
+    // Storage inspector tab (categories, search, allow/forbid, copy/paste)
+    // drives each tower's accepted foods.
+    public sealed class CompMSFWatchcrow : ThingComp, IStoreSettingsParent
     {
         private float stored;
         private int lastTick = -1;
         private bool registered;
         private Func<bool> operationalCallback;
-
-        // Per-tower food filter. Category flags default from the global
-        // settings when a tower is created; explicit per-def overrides let the
-        // player allow or forbid individual foods in the tower's food list.
-        private bool allowPlants = true, allowMeat = true, allowMeals = false;
-        private bool foodFilterInitialized;
-        private List<string> allowedFoods = new List<string>();
-        private List<string> forbiddenFoods = new List<string>();
-        private HashSet<string> allowedFoodSet;
-        private HashSet<string> forbiddenFoodSet;
+        private StorageSettings settings;
+        private static StorageSettings foodParentSettings;
 
         private MedievalStealthSettings Config => MedievalStealthMod.Config;
         internal bool Enabled => Config.Enabled && Config.ExperimentalWatchcrow &&
@@ -38,157 +31,79 @@ namespace MedievalStealth
             CrowNutritionPolicy.NeedsSupply(stored, Config.WatchcrowCapacity, Config.WatchcrowRefillThreshold);
         private bool Operational() => Enabled && Stored > 0f;
 
-        internal CrowFoodCategories FoodCategories
+        // IStoreSettingsParent: lets the vanilla Storage tab discover this comp
+        // on the watchcrow tower through ThingWithComps.AllComps.
+        public bool StorageTabVisible => parent != null && parent.Spawned &&
+            parent.Faction == Faction.OfPlayer && Enabled;
+
+        public StorageSettings GetStoreSettings()
         {
-            get
-            {
-                InitializeFoodFilter();
-                return CrowFoodPolicy.FromFlags(allowPlants, allowMeat, allowMeals);
-            }
+            EnsureSettings();
+            return settings;
         }
 
-        internal int CustomAllowedCount
+        public StorageSettings GetParentStoreSettings() => FoodParentSettings();
+
+        public void Notify_SettingsChanged()
         {
-            get { EnsureFoodSets(); return allowedFoodSet.Count; }
+            // No slot group to notify; in-flight refill jobs re-check the filter
+            // in AcceptCarriedFood and the vanilla scanner re-evaluates supply.
         }
 
-        internal int CustomForbiddenCount
+        // Shared upper bound: only nutrition-giving, non-drug, non-corpse food
+        // can ever be accepted, which also roots the vanilla filter tree at Foods.
+        private static StorageSettings FoodParentSettings()
         {
-            get { EnsureFoodSets(); return forbiddenFoodSet.Count; }
+            if (foodParentSettings != null) return foodParentSettings;
+            var parentSettings = new StorageSettings();
+            parentSettings.filter.SetDisallowAll(null, null);
+            foreach (ThingDef def in DefDatabase<ThingDef>.AllDefs)
+                if (IsWatchcrowFood(def)) parentSettings.filter.SetAllow(def, true);
+            foodParentSettings = parentSettings;
+            return foodParentSettings;
         }
 
-        private void InitializeFoodFilter()
+        private void EnsureSettings()
         {
-            if (foodFilterInitialized) return;
+            if (settings != null) return;
+            settings = new StorageSettings(this);
+            ResetFilterToDefaults(settings.filter);
+        }
+
+        // New towers start with the global default categories (plants and meat
+        // on, meals off); the vanilla filter remains fully editable per tower.
+        private static void ResetFilterToDefaults(ThingFilter filter)
+        {
+            filter.SetDisallowAll(null, null);
             var config = MedievalStealthMod.Config;
-            allowPlants = config == null || config.WatchcrowAllowPlants;
-            allowMeat = config == null || config.WatchcrowAllowMeat;
-            allowMeals = config != null && config.WatchcrowAllowMeals;
-            foodFilterInitialized = true;
-        }
-
-        private void EnsureFoodSets()
-        {
-            if (allowedFoodSet == null)
+            bool allowPlants = config == null || config.WatchcrowAllowPlants;
+            bool allowMeat = config == null || config.WatchcrowAllowMeat;
+            bool allowMeals = config != null && config.WatchcrowAllowMeals;
+            foreach (ThingDef def in DefDatabase<ThingDef>.AllDefs)
             {
-                allowedFoodSet = new HashSet<string>(StringComparer.Ordinal);
-                if (allowedFoods != null)
-                    for (int i = 0; i < allowedFoods.Count; i++)
-                    {
-                        string name = allowedFoods[i];
-                        if (!string.IsNullOrEmpty(name)) allowedFoodSet.Add(name);
-                    }
-            }
-            if (forbiddenFoodSet == null)
-            {
-                forbiddenFoodSet = new HashSet<string>(StringComparer.Ordinal);
-                if (forbiddenFoods != null)
-                    for (int i = 0; i < forbiddenFoods.Count; i++)
-                    {
-                        string name = forbiddenFoods[i];
-                        if (!string.IsNullOrEmpty(name)) forbiddenFoodSet.Add(name);
-                    }
+                if (!IsWatchcrowFood(def)) continue;
+                FoodTypeFlags type = def.ingestible.foodType;
+                bool allowed =
+                    (allowPlants && (type & (FoodTypeFlags.VegetableOrFruit | FoodTypeFlags.Seed)) != 0) ||
+                    (allowMeat && (type & FoodTypeFlags.Meat) != 0) ||
+                    (allowMeals && (type & FoodTypeFlags.Meal) != 0);
+                if (allowed) filter.SetAllow(def, true);
             }
         }
 
-        private void SyncFoodLists()
+        internal static bool IsWatchcrowFood(ThingDef def)
         {
-            allowedFoods.Clear();
-            allowedFoods.AddRange(allowedFoodSet);
-            allowedFoods.Sort(StringComparer.Ordinal);
-            forbiddenFoods.Clear();
-            forbiddenFoods.AddRange(forbiddenFoodSet);
-            forbiddenFoods.Sort(StringComparer.Ordinal);
-        }
-
-        internal void SetFoodCategory(CrowFoodCategories flag, bool enabled)
-        {
-            InitializeFoodFilter();
-            if (CrowFoodPolicy.HasCategory(flag, CrowFoodCategories.Plants)) allowPlants = enabled;
-            if (CrowFoodPolicy.HasCategory(flag, CrowFoodCategories.Meat)) allowMeat = enabled;
-            if (CrowFoodPolicy.HasCategory(flag, CrowFoodCategories.Meals)) allowMeals = enabled;
-        }
-
-        internal CrowFoodOverride FoodOverrideOf(string defName)
-        {
-            InitializeFoodFilter();
-            EnsureFoodSets();
-            return CrowFoodPolicy.StateOf(defName, allowedFoodSet, forbiddenFoodSet);
-        }
-
-        internal void SetFoodOverride(string defName, CrowFoodOverride state)
-        {
-            if (string.IsNullOrEmpty(defName)) return;
-            InitializeFoodFilter();
-            EnsureFoodSets();
-            allowedFoodSet.Remove(defName);
-            forbiddenFoodSet.Remove(defName);
-            if (state == CrowFoodOverride.Allowed) allowedFoodSet.Add(defName);
-            else if (state == CrowFoodOverride.Forbidden) forbiddenFoodSet.Add(defName);
-            SyncFoodLists();
-        }
-
-        internal void CycleFoodOverride(string defName) =>
-            SetFoodOverride(defName, CrowFoodPolicy.Next(FoodOverrideOf(defName)));
-
-        internal void ApplyFoodOverrides(List<ThingDef> defs, CrowFoodOverride state)
-        {
-            if (defs == null) return;
-            InitializeFoodFilter();
-            EnsureFoodSets();
-            for (int i = 0; i < defs.Count; i++)
-            {
-                string defName = defs[i]?.defName;
-                if (string.IsNullOrEmpty(defName)) continue;
-                allowedFoodSet.Remove(defName);
-                forbiddenFoodSet.Remove(defName);
-                if (state == CrowFoodOverride.Allowed) allowedFoodSet.Add(defName);
-                else if (state == CrowFoodOverride.Forbidden) forbiddenFoodSet.Add(defName);
-            }
-            SyncFoodLists();
-        }
-
-        internal void ClearFoodOverrides()
-        {
-            InitializeFoodFilter();
-            EnsureFoodSets();
-            allowedFoodSet.Clear();
-            forbiddenFoodSet.Clear();
-            SyncFoodLists();
-        }
-
-        internal void ResetFoodFilterToDefaults()
-        {
-            var config = MedievalStealthMod.Config;
-            allowPlants = config == null || config.WatchcrowAllowPlants;
-            allowMeat = config == null || config.WatchcrowAllowMeat;
-            allowMeals = config != null && config.WatchcrowAllowMeals;
-            foodFilterInitialized = true;
-            EnsureFoodSets();
-            allowedFoodSet.Clear();
-            forbiddenFoodSet.Clear();
-            SyncFoodLists();
-        }
-
-        internal static CrowFoodCategories FoodCategoriesOf(FoodTypeFlags type)
-        {
-            CrowFoodCategories categories = CrowFoodCategories.None;
-            if ((type & (FoodTypeFlags.VegetableOrFruit | FoodTypeFlags.Seed)) != 0)
-                categories |= CrowFoodCategories.Plants;
-            if ((type & FoodTypeFlags.Meat) != 0) categories |= CrowFoodCategories.Meat;
-            if ((type & FoodTypeFlags.Meal) != 0) categories |= CrowFoodCategories.Meals;
-            return categories;
+            if (def?.ingestible == null || !def.IsNutritionGivingIngestible) return false;
+            if (def.ingestible.drugCategory != DrugCategory.None) return false;
+            if (def.thingClass != null && typeof(Corpse).IsAssignableFrom(def.thingClass)) return false;
+            return true;
         }
 
         internal bool AllowsFoodDef(ThingDef def)
         {
-            if (def?.ingestible == null || !def.IsNutritionGivingIngestible ||
-                def.ingestible.drugCategory != DrugCategory.None) return false;
-            if (def.thingClass != null && typeof(Corpse).IsAssignableFrom(def.thingClass)) return false;
-            InitializeFoodFilter();
-            EnsureFoodSets();
-            return CrowFoodPolicy.Allows(FoodCategories, allowedFoodSet, forbiddenFoodSet,
-                def.defName, FoodCategoriesOf(def.ingestible.foodType));
+            if (!IsWatchcrowFood(def)) return false;
+            EnsureSettings();
+            return settings.AllowedToAccept(def);
         }
 
         internal float NutritionOf(Thing food)
@@ -227,15 +142,13 @@ namespace MedievalStealth
         public override void PostPostMake()
         {
             base.PostPostMake();
-            InitializeFoodFilter();
-            EnsureFoodSets();
+            EnsureSettings();
         }
 
         public override void PostSpawnSetup(bool respawningAfterLoad)
         {
             base.PostSpawnSetup(respawningAfterLoad);
-            InitializeFoodFilter();
-            EnsureFoodSets();
+            EnsureSettings();
         }
 
         public override void CompTick()
@@ -267,41 +180,16 @@ namespace MedievalStealth
         public override void PostExposeData()
         {
             base.PostExposeData();
+            if (Scribe.mode == LoadSaveMode.Saving) EnsureSettings();
             Scribe_Values.Look(ref stored, "MFSF_crowNutrition", 0f);
-            var config = MedievalStealthMod.Config;
-            bool defaultPlants = config == null || config.WatchcrowAllowPlants;
-            bool defaultMeat = config == null || config.WatchcrowAllowMeat;
-            bool defaultMeals = config != null && config.WatchcrowAllowMeals;
-            Scribe_Values.Look(ref allowPlants, "MFSF_crowAllowPlants", defaultPlants);
-            Scribe_Values.Look(ref allowMeat, "MFSF_crowAllowMeat", defaultMeat);
-            Scribe_Values.Look(ref allowMeals, "MFSF_crowAllowMeals", defaultMeals);
-            Scribe_Collections.Look(ref allowedFoods, "MFSF_crowAllowedFoods", LookMode.Value);
-            Scribe_Collections.Look(ref forbiddenFoods, "MFSF_crowForbiddenFoods", LookMode.Value);
+            Scribe_Deep.Look(ref settings, "MFSF_crowStorageSettings", this);
             if (Scribe.mode == LoadSaveMode.PostLoadInit)
             {
-                allowedFoods ??= new List<string>();
-                forbiddenFoods ??= new List<string>();
-                CrowFoodPolicy.NormalizeLists(allowedFoods, forbiddenFoods);
-                allowedFoodSet = null;
-                forbiddenFoodSet = null;
-                foodFilterInitialized = true;
+                EnsureSettings();
                 stored = Stored;
                 lastTick = -1;
                 registered = false;
             }
-        }
-
-        public override IEnumerable<Gizmo> CompGetGizmosExtra()
-        {
-            foreach (Gizmo gizmo in base.CompGetGizmosExtra()) yield return gizmo;
-            if (!Enabled || parent.Faction != Faction.OfPlayer) yield break;
-            yield return new Command_Action
-            {
-                defaultLabel = "MFSF_CrowFoodSettings".Translate(),
-                defaultDesc = "MFSF_CrowFoodSettingsDesc".Translate(),
-                icon = TexCommand.GatherSpotActive,
-                action = () => Find.WindowStack.Add(new Dialog_MSFCrowFoodSettings(this))
-            };
         }
 
         public override string CompInspectStringExtra()
@@ -309,21 +197,7 @@ namespace MedievalStealth
             string status = (!Enabled ? "MFSF_CrowDisabled" : Operational() ?
                 "MFSF_CrowActive" : "MFSF_CrowEmpty").Translate();
             return status + "\n" + "MFSF_CrowNutritionStatus".Translate(Stored.ToString("0.00"),
-                CrowNutritionPolicy.Capacity(Config.WatchcrowCapacity).ToString("0.00")) + "\n" +
-                "MFSF_CrowFoodFilterStatus".Translate(FoodCategorySummary(), CustomAllowedCount, CustomForbiddenCount);
+                CrowNutritionPolicy.Capacity(Config.WatchcrowCapacity).ToString("0.00"));
         }
-
-        private string FoodCategorySummary()
-        {
-            InitializeFoodFilter();
-            string summary = string.Empty;
-            if (allowPlants) summary = AppendCategory(summary, "MFSF_CrowCategoryPlants".Translate());
-            if (allowMeat) summary = AppendCategory(summary, "MFSF_CrowCategoryMeat".Translate());
-            if (allowMeals) summary = AppendCategory(summary, "MFSF_CrowCategoryMeals".Translate());
-            return summary.Length == 0 ? "MFSF_CrowCategoryNone".Translate() : summary;
-        }
-
-        private static string AppendCategory(string current, string next) =>
-            current.Length == 0 ? next : current + " / " + next;
     }
 }

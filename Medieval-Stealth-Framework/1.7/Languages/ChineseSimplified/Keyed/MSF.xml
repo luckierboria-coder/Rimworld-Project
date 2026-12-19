@@ -170,27 +170,6 @@
   <MFSF_CrowActive>乌鸦塔侦察运行中</MFSF_CrowActive>
   <MFSF_CrowEmpty>乌鸦塔等待食物补给</MFSF_CrowEmpty>
   <MFSF_CrowNutritionStatus>营养储量：{0} / {1}</MFSF_CrowNutritionStatus>
-  <MFSF_CrowFoodSettings>食物设置</MFSF_CrowFoodSettings>
-  <MFSF_CrowFoodSettingsDesc>设置该乌鸦塔接受或禁止的食物分类与具体食物。禁止优先于允许；强制允许可覆盖分类开关。</MFSF_CrowFoodSettingsDesc>
-  <MFSF_CrowFoodSettingsTitle>乌鸦塔食物设置：{0}</MFSF_CrowFoodSettingsTitle>
-  <MFSF_CrowFoodSettingsHint>分类开关决定该类食物默认是否接受。下方清单中点击食物状态可循环切换：跟随分类 → 允许 → 禁止。禁止始终优先于允许。</MFSF_CrowFoodSettingsHint>
-  <MFSF_CrowCategoryPlants>植物/水果/种子</MFSF_CrowCategoryPlants>
-  <MFSF_CrowCategoryMeat>肉类</MFSF_CrowCategoryMeat>
-  <MFSF_CrowCategoryMeals>餐食</MFSF_CrowCategoryMeals>
-  <MFSF_CrowCategoryOther>其他</MFSF_CrowCategoryOther>
-  <MFSF_CrowCategoryNone>无</MFSF_CrowCategoryNone>
-  <MFSF_CrowFoodResetDefaults>恢复全局默认</MFSF_CrowFoodResetDefaults>
-  <MFSF_CrowFoodClearOverrides>清除自定义食物</MFSF_CrowFoodClearOverrides>
-  <MFSF_CrowFoodSearch>搜索食物：</MFSF_CrowFoodSearch>
-  <MFSF_CrowFoodAllowShown>筛选结果全部允许</MFSF_CrowFoodAllowShown>
-  <MFSF_CrowFoodForbidShown>筛选结果全部禁止</MFSF_CrowFoodForbidShown>
-  <MFSF_CrowFoodCount>清单食物 {0} 种；自定义允许 {1} 项；自定义禁止 {2} 项</MFSF_CrowFoodCount>
-  <MFSF_CrowFoodRow>{0}（{1}，营养 {2}）</MFSF_CrowFoodRow>
-  <MFSF_CrowFoodDefault>跟随分类</MFSF_CrowFoodDefault>
-  <MFSF_CrowFoodAllowed>允许</MFSF_CrowFoodAllowed>
-  <MFSF_CrowFoodForbidden>禁止</MFSF_CrowFoodForbidden>
-  <MFSF_CrowFoodStateTip>点击切换：跟随分类 → 允许 → 禁止</MFSF_CrowFoodStateTip>
-  <MFSF_CrowFoodFilterStatus>接受分类：{0}；自定义允许 {1} 项；禁止 {2} 项</MFSF_CrowFoodFilterStatus>
   <MFSF_LookoutAlarmEnabled>瞭望哨报警</MFSF_LookoutAlarmEnabled>
   <MFSF_LookoutAlarmCooldownTicks>瞭望哨敌群报警冷却（tick）：{0}</MFSF_LookoutAlarmCooldownTicks>
   <MFSF_WatchcrowAlarmEnabled>乌鸦塔报警</MFSF_WatchcrowAlarmEnabled>

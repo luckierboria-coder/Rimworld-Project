@@ -182,7 +182,7 @@ def validate(files):
             recipe.get("MayRequire") == "DankPyon.Medieval.Overhaul",
             "Telescope recipe must use MO DefNames, 15 Mithril + 15 Iron, 3000 ticks, Crafting 6")
     for def_name, filename, dimensions, draw_size, cost in (
-        ("MFSF_LookoutPost", "LookoutPost", "(3,3)", "(3, 4.39)", "90"),
+        ("MFSF_LookoutPost", "LookoutPost", "(3,3)", "(3, 6)", "90"),
         ("MFSF_WatchcrowTower", "WatchcrowTower", "(1,1)", "(1, 3)", "150"),
     ):
         matching = [item for p, xml in roots.items() if p.startswith("1.7/Defs/")
@@ -193,18 +193,19 @@ def validate(files):
                 f"Incorrect footprint/draw size: {def_name}")
         if def_name == "MFSF_LookoutPost":
             # Lookout is a native stone-only Stuff building drawn from a static
-            # Graphic_Single sprite tinted by Stuff. Total Fog Build.png remains
-            # the architect-menu UI icon only.
+            # Graphic_Single sprite tinted by Stuff, using the BunkerPatch
+            # drawing layout (drawSize (3,6), drawOffset (0,0,1.5), icon = tower).
             require(item.findtext("costStuffCount") == cost and item.find("costList") is None,
                     f"Incorrect Stuff-based default facility cost: {def_name}")
             categories = {node.text for node in item.findall("stuffCategories/li")}
             require(categories == {"Stony"},
                     f"Lookout must accept stone Stuff only: {def_name}")
-            require(item.findtext("uiIconPath") == "UI/Watchtower/Build",
-                    f"Lookout must keep the Total Fog UI icon: {def_name}")
+            require(item.findtext("graphicData/drawOffset") == "(0, 0, 1.5)" and
+                    item.findtext("altitudeLayer") == "BuildingOnTop",
+                    f"Lookout must use the BunkerPatch draw layout: {def_name}")
             path = f"Things/Building/MFSF/{filename}"
-            require("1.7/Textures/UI/Watchtower/Build.png" in files,
-                    "Missing Total Fog lookout UI icon")
+            require(item.findtext("uiIconPath") == path,
+                    f"Lookout must use its tower sprite as the UI icon: {def_name}")
         else:
             require(item.findtext("costList/WoodLog") == cost,
                     f"Incorrect default facility cost: {def_name}")

@@ -7,7 +7,7 @@ MFSF includes the image `1.7/Textures/UI/Watchtower/Build.png`, sourced from:
 - Original path: `1.7/Textures/UI/Watchtower/Build.png`
 - Copyright: Total Fog contributors
 - License: Apache License 2.0
-- Original image is retained unchanged and is used as the MFSF lookout construction/UI icon only.
+- Original image is retained unchanged in the package but is no longer referenced by the lookout Def (the lookout now uses its own tower sprite for both world art and UI icon).
 
 MFSF also includes the image `1.7/Textures/Things/Building/MFSF/LookoutPost.png`, sourced from:
 

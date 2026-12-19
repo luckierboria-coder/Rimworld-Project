@@ -13,10 +13,11 @@ namespace MedievalStealth
     [HarmonyPatch]
     internal static class LookoutPawnPresentation
     {
-        // Measured from the static LookoutPost.png sprite: drawSize (3, 4.39)
-        // with drawOffset z 0.7 puts the top wooden platform centre at about
-        // (-0.05, 1.79) cells relative to the building centre.
-        private const float PawnProjection = 1.79f;
+        // Measured from the static LookoutPost.png sprite with the
+        // BunkerPatch-style drawSize (3, 6) and drawOffset z 1.5: the top
+        // wooden platform centre sits at about (-0.05, 2.99) cells relative
+        // to the building centre.
+        private const float PawnProjection = 2.99f;
         private const float PawnOffsetX = -0.05f;
 
         [System.ThreadStatic]

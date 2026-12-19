@@ -154,8 +154,6 @@ LookoutStaffingTests.Run();
 
 CrowNutritionTests.Run();
 
-CrowFoodPolicyTests.Run();
-
 FacilityAlarmTests.Run();
 
 SettingsValueTests.Run();

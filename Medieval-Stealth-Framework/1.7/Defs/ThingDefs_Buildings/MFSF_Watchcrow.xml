@@ -29,6 +29,9 @@
     <costList>
       <WoodLog>150</WoodLog>
     </costList>
+    <inspectorTabs>
+      <li>ITab_Storage</li>
+    </inspectorTabs>
     <comps>
       <li Class="MedievalStealth.CompProperties_MSFWatchcrow" />
     </comps>

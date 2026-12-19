@@ -170,13 +170,14 @@ internal static class PatrolSourceIntegrityTests
             crowWork.Contains("GenClosest.ClosestThingReachable") &&
             crowJob.Contains("pawn.Reserve(") && crowJob.Contains("Toils_Haul.StartCarryThing"),
             "Crow tower must consume actual nutrition, use shared sight and vanilla hauling, not generate animal pawns.");
-        Require(crow.Contains("CompGetGizmosExtra") && crow.Contains("Dialog_MSFCrowFoodSettings") &&
-            crow.Contains("Scribe_Collections.Look(ref allowedFoods") &&
-            crow.Contains("Scribe_Collections.Look(ref forbiddenFoods") &&
-            crow.Contains("CrowFoodPolicy.Allows(") && crow.Contains("MFSF_crowAllowPlants") &&
-            crow.Contains("PostPostMake") && crow.Contains("SetFoodCategory") &&
-            File.Exists(Path.Combine(modRoot, "Source", "Work", "Dialog_MSFCrowFoodSettings.cs")),
-            "Watchcrow must expose per-tower allow/forbid food settings with a persisted food list.");
+        Require(crow.Contains("IStoreSettingsParent") && crow.Contains("StorageSettings") &&
+            crow.Contains("Scribe_Deep.Look(ref settings") && crow.Contains("settings.AllowedToAccept(def)") &&
+            crow.Contains("SetDisallowAll") && crow.Contains("ThingFilter") &&
+            crow.Contains("PostPostMake") && crow.Contains("PostSpawnSetup") &&
+            !crow.Contains("Dialog_MSFCrowFoodSettings") && !crow.Contains("CrowFoodPolicy") &&
+            !File.Exists(Path.Combine(modRoot, "Source", "Work", "Dialog_MSFCrowFoodSettings.cs")) &&
+            !File.Exists(Path.Combine(modRoot, "Source", "Core", "CrowFoodPolicy.cs")),
+            "Watchcrow food selection must use vanilla IStoreSettingsParent/StorageSettings/ThingFilter with the vanilla Storage tab.");
         Require(sightComponent.Contains("confirmed && !wasConfirmed") &&
             sightComponent.Contains("FacilityAlarmPolicy.GroupKey(target.Faction.loadID, lord)") &&
             sightComponent.Contains("Scribe_Collections.Look(ref facilityAlarmGroups") &&
@@ -194,12 +195,16 @@ internal static class PatrolSourceIntegrityTests
         var lookoutDef = XDocument.Load(Path.Combine(defsRoot, "ThingDefs_Buildings", "MFSF_Lookout.xml")).Root.Element("ThingDef");
         var crowDef = XDocument.Load(Path.Combine(defsRoot, "ThingDefs_Buildings", "MFSF_Watchcrow.xml")).Root.Element("ThingDef");
         Require((string)lookoutDef.Element("size") == "(3,3)" &&
-            (string)lookoutDef.Element("graphicData").Element("drawSize") == "(3, 4.39)" &&
+            (string)lookoutDef.Element("graphicData").Element("drawSize") == "(3, 6)" &&
+            (string)lookoutDef.Element("graphicData").Element("drawOffset") == "(0, 0, 1.5)" &&
             (string)lookoutDef.Element("graphicData").Element("graphicClass") == "Graphic_Single" &&
+            (string)lookoutDef.Element("altitudeLayer") == "BuildingOnTop" &&
             (string)lookoutDef.Element("passability") == "Standable" &&
             (string)crowDef.Element("size") == "(1,1)" &&
             (string)crowDef.Element("graphicData").Element("drawSize") == "(1, 3)" &&
             (string)crowDef.Element("graphicData").Element("drawOffset") == "(0, 0, 1)" &&
+            crowDef.Element("inspectorTabs") != null &&
+            crowDef.Element("inspectorTabs").Elements("li").Select(x => (string)x).SequenceEqual(new[] { "ITab_Storage" }) &&
             lookout.Contains("guard.Position == parent.Position") &&
             lookout.Contains("pawn.CanReach(parent.Position, PathEndMode.OnCell, Danger.Some)") &&
             lookoutWork.Contains("pawn.CanReach(t.Position, PathEndMode.OnCell, Danger.Some)"),
@@ -215,10 +220,9 @@ internal static class PatrolSourceIntegrityTests
             "Lookout is stone-only with Stuff cost 90; watchcrow fixed cost must match settings and deserialization defaults.");
         string lookoutTexturePath = (string)lookoutDef.Element("graphicData").Element("texPath");
         Require(lookoutTexturePath == "Things/Building/MFSF/LookoutPost" &&
-            (string)lookoutDef.Element("uiIconPath") == "UI/Watchtower/Build" &&
-            File.Exists(Path.Combine(modRoot, "1.7", "Textures", "Things", "Building", "MFSF", "LookoutPost.png")) &&
-            File.Exists(Path.Combine(modRoot, "1.7", "Textures", "UI", "Watchtower", "Build.png")),
-            "Lookout must draw its own static tower sprite while keeping the Total Fog construction icon.");
+            (string)lookoutDef.Element("uiIconPath") == "Things/Building/MFSF/LookoutPost" &&
+            File.Exists(Path.Combine(modRoot, "1.7", "Textures", "Things", "Building", "MFSF", "LookoutPost.png")),
+            "Lookout must draw its own static tower sprite and use it as the UI icon.");
         string crowTexturePath = (string)crowDef.Element("graphicData").Element("texPath");
         Require(crowTexturePath.StartsWith("Things/Building/MFSF/") &&
             File.Exists(Path.Combine(modRoot, "1.7", "Textures", crowTexturePath.Replace('/', Path.DirectorySeparatorChar) + ".png")),
@@ -229,7 +233,7 @@ internal static class PatrolSourceIntegrityTests
             !lookoutRenderer.Contains("Graphics.DrawMesh") &&
             !lookoutRenderer.Contains("TowerDrawing") &&
             lookoutPawnPresentation.Contains("Pawn.DynamicDrawPhaseAt") &&
-            lookoutPawnPresentation.Contains("PawnProjection = 1.79f") &&
+            lookoutPawnPresentation.Contains("PawnProjection = 2.99f") &&
             lookoutPawnPresentation.Contains("PawnOffsetX = -0.05f") &&
             lookoutPawnPresentation.Contains("HasElevatedGuard") &&
             lookout.Contains("internal bool HasElevatedGuard(Pawn pawn)"),
@@ -492,7 +496,7 @@ internal static class PatrolSourceIntegrityTests
         requiredKeys = requiredKeys.Concat(new[] { "MFSF_ExperimentalLostContactSearch", "MFSF_ExperimentalLostContactSearchDesc", "MFSF_LostContactSearchTicks", "MFSF_LostContactCooldownTicks", "MFSF_LostContactSearchRadius", "MFSF_LostContactDwellTicks", "MFSF_LostContactSearchReport" }).ToArray();
         requiredKeys = requiredKeys.Concat(new[] { "MFSF_ExperimentalDelayedRaidNotice", "MFSF_ExperimentalDelayedRaidNoticeDesc", "MFSF_RaidNoticePause", "MFSF_RaidNoticeShowFaction", "MFSF_RaidNoticeOriginalText", "MFSF_RaidNoticeOriginalTextDesc", "MFSF_RaidNoticeIntervalTicks", "MFSF_RaidNoticeRetentionTicks", "MFSF_RaidDiscoveredLabel", "MFSF_RaidDiscoveredText", "MFSF_RaidDiscoveredFaction" }).ToArray();
         requiredKeys = requiredKeys.Concat(new[] { "MFSF_ExperimentalLookout", "MFSF_ExperimentalLookoutDesc", "MFSF_LookoutRadius", "MFSF_LookoutEfficiency", "MFSF_LookoutPenetrateWalls", "MFSF_LookoutShiftTicks", "MFSF_ManLookout", "MFSF_ManLookoutDesc", "MFSF_LookoutAssignFailed", "MFSF_ReleaseLookout", "MFSF_ReleaseLookoutDesc", "MFSF_LookoutNoGuard", "MFSF_LookoutDisabled", "MFSF_LookoutActive", "MFSF_LookoutPending" }).ToArray();
-        requiredKeys = requiredKeys.Concat(new[] { "MFSF_ExperimentalWatchcrow", "MFSF_ExperimentalWatchcrowDesc", "MFSF_WatchcrowRadius", "MFSF_WatchcrowEfficiency", "MFSF_WatchcrowPenetrateWalls", "MFSF_WatchcrowCapacity", "MFSF_WatchcrowDailyNutrition", "MFSF_WatchcrowRefillThreshold", "MFSF_WatchcrowAllowPlants", "MFSF_WatchcrowAllowMeat", "MFSF_WatchcrowAllowMeals", "MFSF_CrowDisabled", "MFSF_CrowActive", "MFSF_CrowEmpty", "MFSF_CrowNutritionStatus", "MFSF_CrowFoodSettings", "MFSF_CrowFoodSettingsDesc", "MFSF_CrowFoodSettingsTitle", "MFSF_CrowFoodSettingsHint", "MFSF_CrowCategoryPlants", "MFSF_CrowCategoryMeat", "MFSF_CrowCategoryMeals", "MFSF_CrowCategoryOther", "MFSF_CrowCategoryNone", "MFSF_CrowFoodResetDefaults", "MFSF_CrowFoodClearOverrides", "MFSF_CrowFoodSearch", "MFSF_CrowFoodAllowShown", "MFSF_CrowFoodForbidShown", "MFSF_CrowFoodCount", "MFSF_CrowFoodRow", "MFSF_CrowFoodDefault", "MFSF_CrowFoodAllowed", "MFSF_CrowFoodForbidden", "MFSF_CrowFoodStateTip", "MFSF_CrowFoodFilterStatus" }).ToArray();
+        requiredKeys = requiredKeys.Concat(new[] { "MFSF_ExperimentalWatchcrow", "MFSF_ExperimentalWatchcrowDesc", "MFSF_WatchcrowRadius", "MFSF_WatchcrowEfficiency", "MFSF_WatchcrowPenetrateWalls", "MFSF_WatchcrowCapacity", "MFSF_WatchcrowDailyNutrition", "MFSF_WatchcrowRefillThreshold", "MFSF_WatchcrowAllowPlants", "MFSF_WatchcrowAllowMeat", "MFSF_WatchcrowAllowMeals", "MFSF_CrowDisabled", "MFSF_CrowActive", "MFSF_CrowEmpty", "MFSF_CrowNutritionStatus" }).ToArray();
         requiredKeys = requiredKeys.Concat(new[] { "MFSF_LookoutAlarmEnabled", "MFSF_LookoutAlarmCooldownTicks", "MFSF_WatchcrowAlarmEnabled", "MFSF_WatchcrowAlarmCooldownTicks", "MFSF_FacilityAlarmIntervalTicks", "MFSF_FacilityHostileAlarm" }).ToArray();
         requiredKeys = requiredKeys.Concat(new[] { "MFSF_LookoutAutoStaffing", "MFSF_LookoutAutoStaffingDesc", "MFSF_LookoutRestTicks", "MFSF_LookoutAutoStaff", "MFSF_LookoutAutoStaffDesc", "MFSF_LookoutAwaitingShift" }).ToArray();
         requiredKeys = requiredKeys.Concat(new[] { "MFSF_ScrollUp", "MFSF_ScrollDown", "MFSF_ScrollTop", "MFSF_ScrollPosition" }).ToArray();
