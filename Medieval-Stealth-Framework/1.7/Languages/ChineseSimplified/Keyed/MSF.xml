@@ -184,6 +184,10 @@
   <MFSF_LookoutAwaitingShift>等待驻守工作安排守卫</MFSF_LookoutAwaitingShift>
   <MFSF_ResetDefaults>恢复全部默认设置</MFSF_ResetDefaults>
   <MFSF_SettingsRestartHint>玩法设置保存后生效；建筑造价需重启游戏。实验功能仍需手动启用。</MFSF_SettingsRestartHint>
+  <MFSF_ScrollUp>上翻一页</MFSF_ScrollUp>
+  <MFSF_ScrollDown>下翻一页</MFSF_ScrollDown>
+  <MFSF_ScrollTop>回到顶部</MFSF_ScrollTop>
+  <MFSF_ScrollPosition>已滚动 {0}%</MFSF_ScrollPosition>
   <MFSF_GroupGeneral>常规</MFSF_GroupGeneral>
   <MFSF_GroupStealth>潜行与隐蔽</MFSF_GroupStealth>
   <MFSF_GroupNoise>攻击暴露与听觉</MFSF_GroupNoise>

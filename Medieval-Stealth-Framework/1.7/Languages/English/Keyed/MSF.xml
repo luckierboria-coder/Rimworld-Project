@@ -184,6 +184,10 @@
   <MFSF_LookoutAwaitingShift>Waiting for a guard from Watch work</MFSF_LookoutAwaitingShift>
   <MFSF_ResetDefaults>Restore all defaults</MFSF_ResetDefaults>
   <MFSF_SettingsRestartHint>Gameplay changes apply when settings are saved; construction cost changes require restarting the game. Experimental features remain opt-in.</MFSF_SettingsRestartHint>
+  <MFSF_ScrollUp>Page Up</MFSF_ScrollUp>
+  <MFSF_ScrollDown>Page Down</MFSF_ScrollDown>
+  <MFSF_ScrollTop>Back to top</MFSF_ScrollTop>
+  <MFSF_ScrollPosition>Scrolled {0}%</MFSF_ScrollPosition>
   <MFSF_GroupGeneral>General</MFSF_GroupGeneral>
   <MFSF_GroupStealth>Stealth and concealment</MFSF_GroupStealth>
   <MFSF_GroupNoise>Attack exposure and hearing</MFSF_GroupNoise>

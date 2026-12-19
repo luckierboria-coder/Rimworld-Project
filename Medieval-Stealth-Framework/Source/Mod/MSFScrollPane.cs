@@ -4,108 +4,108 @@ using Verse;
 namespace MedievalStealth
 {
     /// <summary>
-    /// Overlay scrollbar for the engine scroll view on RimWorld 1.7. The engine scroll view
-    /// still clips and translates the content, but its own scrollbar is not rendered by the
-    /// 1.7 UI backend. This class keeps Widgets.BeginScrollView/EndScrollView for clipping
-    /// and adds a visible track/thumb plus wheel, track-click and thumb-drag handling.
+    /// Self-contained vertical scroll controller for RimWorld 1.7.
+    /// The 1.7 UI backend neither paints the engine scroll view scrollbar nor reliably
+    /// applies wheel input, and nested GUI groups around Listing_Standard clipped the
+    /// panel. Callers therefore draw only the rows that fit inside the viewport and use
+    /// this class for the scroll offset, wheel/page keys, scrollbar track/thumb and
+    /// explicit page-step buttons.
     /// </summary>
     public sealed class MSFScrollPane
     {
-        private const float TrackWidth = 16f;
+        private const float TrackWidth = 14f;
         private const float ThumbInset = 2f;
         private const float MinThumbHeight = 24f;
-        private const float WheelStep = 40f;
+        private const float WheelStep = 48f;
 
         /// <summary>Horizontal space reserved on the right for the scrollbar.</summary>
         public const float WidthReserve = 20f;
 
-        private Vector2 scroll;
+        private float scrollY;
         private float contentHeight;
+        private float viewHeight = 1f;
         private bool dragging;
         private float dragOffset;
 
-        public MSFScrollPane(float initialContentHeight = 600f)
+        public float ScrollY => scrollY;
+        public float ViewHeight => viewHeight;
+        public float MaxScroll => Mathf.Max(0f, contentHeight - viewHeight);
+        public bool Dragging => dragging;
+
+        public void SetContent(float contentHeight, float viewHeight)
         {
-            contentHeight = Mathf.Max(1f, initialContentHeight);
+            this.contentHeight = Mathf.Max(0f, contentHeight);
+            this.viewHeight = Mathf.Max(1f, viewHeight);
+            scrollY = Mathf.Clamp(scrollY, 0f, MaxScroll);
         }
 
-        public float ContentHeight => contentHeight;
-
-        public void SetContentHeight(float height)
+        public void ScrollTo(float y)
         {
-            contentHeight = Mathf.Max(1f, height);
+            scrollY = Mathf.Clamp(y, 0f, MaxScroll);
         }
 
-        /// <summary>Handles wheel/track/thumb input, then opens the engine scroll view.</summary>
-        public void Begin(Rect outRect, Rect viewRect)
+        public void ScrollBy(float delta)
         {
-            HandleInput(outRect, viewRect.height);
-            scroll.x = 0f;
-            Widgets.BeginScrollView(outRect, ref scroll, viewRect);
+            scrollY = Mathf.Clamp(scrollY + delta, 0f, MaxScroll);
         }
 
-        /// <summary>Closes the engine scroll view and draws the overlay scrollbar.</summary>
-        public void End(Rect outRect)
-        {
-            Widgets.EndScrollView();
-            DrawScrollbar(outRect);
-        }
-
-        private void HandleInput(Rect outRect, float viewHeight)
+        /// <summary>
+        /// Processes wheel, page keys and scrollbar mouse input for the viewport rect.
+        /// Returns true when the scroll offset changed.
+        /// </summary>
+        public bool HandleInput(Rect viewport)
         {
             Event current = Event.current;
             if (current == null)
-                return;
+                return false;
 
-            float maxScroll = Mathf.Max(0f, viewHeight - outRect.height);
-            if (maxScroll <= 0f)
+            float max = MaxScroll;
+            if (max <= 0f)
             {
                 dragging = false;
-                scroll.y = 0f;
-                return;
+                scrollY = 0f;
+                return false;
             }
 
-            float visibleHeight = Mathf.Max(1f, outRect.height);
-            float thumbHeight = ThumbHeight(visibleHeight, viewHeight);
-            float thumbY = ThumbY(outRect, maxScroll, thumbHeight);
-            Rect track = TrackRect(outRect);
-            Rect thumb = new Rect(track.x + ThumbInset, thumbY, TrackWidth - ThumbInset * 2f, thumbHeight);
             Vector2 mouse = current.mousePosition;
-
+            float before = scrollY;
             switch (current.type)
             {
                 case EventType.ScrollWheel:
-                    if (outRect.Contains(mouse))
+                    if (viewport.Contains(mouse))
                     {
-                        scroll.y = Mathf.Clamp(scroll.y + current.delta.y * WheelStep, 0f, maxScroll);
+                        scrollY = Mathf.Clamp(scrollY + current.delta.y * WheelStep, 0f, max);
                         current.Use();
                     }
                     break;
                 case EventType.KeyDown:
-                    if (outRect.Contains(mouse))
+                    if (viewport.Contains(mouse))
                     {
                         if (current.keyCode == KeyCode.PageDown)
-                            scroll.y = Mathf.Clamp(scroll.y + visibleHeight * 0.9f, 0f, maxScroll);
+                            scrollY = Mathf.Clamp(scrollY + viewHeight * 0.85f, 0f, max);
                         else if (current.keyCode == KeyCode.PageUp)
-                            scroll.y = Mathf.Clamp(scroll.y - visibleHeight * 0.9f, 0f, maxScroll);
+                            scrollY = Mathf.Clamp(scrollY - viewHeight * 0.85f, 0f, max);
                         else if (current.keyCode == KeyCode.Home)
-                            scroll.y = 0f;
+                            scrollY = 0f;
                         else if (current.keyCode == KeyCode.End)
-                            scroll.y = maxScroll;
+                            scrollY = max;
                         else
                             break;
                         current.Use();
                     }
                     break;
                 case EventType.MouseDown:
-                    if (current.button == 0 && track.Contains(mouse))
+                    if (current.button == 0 && TrackRect(viewport).Contains(mouse))
                     {
+                        Rect thumb = ThumbRect(viewport);
                         if (thumb.Contains(mouse))
+                        {
                             dragOffset = mouse.y - thumb.y;
+                        }
                         else
                         {
-                            dragOffset = thumbHeight * 0.5f;
-                            scroll.y = ScrollForThumbTop(mouse.y - dragOffset, outRect, maxScroll, thumbHeight);
+                            dragOffset = thumb.height * 0.5f;
+                            scrollY = ScrollForThumbTop(mouse.y - dragOffset, viewport, max, thumb.height);
                         }
                         dragging = true;
                         current.Use();
@@ -114,7 +114,8 @@ namespace MedievalStealth
                 case EventType.MouseDrag:
                     if (dragging)
                     {
-                        scroll.y = ScrollForThumbTop(mouse.y - dragOffset, outRect, maxScroll, thumbHeight);
+                        float thumbHeight = ThumbHeight(viewHeight, contentHeight);
+                        scrollY = ScrollForThumbTop(mouse.y - dragOffset, viewport, max, thumbHeight);
                         current.Use();
                     }
                     break;
@@ -126,47 +127,51 @@ namespace MedievalStealth
                     }
                     break;
             }
+            return scrollY != before;
         }
 
-        private void DrawScrollbar(Rect outRect)
+        public void DrawScrollbar(Rect viewport)
         {
-            float viewHeight = Mathf.Max(contentHeight, outRect.height);
-            float maxScroll = Mathf.Max(0f, viewHeight - outRect.height);
-            if (maxScroll <= 0f)
+            if (MaxScroll <= 0f)
                 return;
-
-            float visibleHeight = Mathf.Max(1f, outRect.height);
-            float thumbHeight = ThumbHeight(visibleHeight, viewHeight);
-            float thumbY = ThumbY(outRect, maxScroll, thumbHeight);
-            Rect track = TrackRect(outRect);
-            Rect thumb = new Rect(track.x + ThumbInset, thumbY, TrackWidth - ThumbInset * 2f, thumbHeight);
-            Widgets.DrawBoxSolid(track, new Color(0.07f, 0.07f, 0.08f, 0.9f));
+            Rect track = TrackRect(viewport);
+            Rect thumb = ThumbRect(viewport);
+            Widgets.DrawBoxSolid(track, new Color(0.07f, 0.07f, 0.08f, 0.85f));
             Widgets.DrawBoxSolid(thumb, dragging
-                ? new Color(0.78f, 0.78f, 0.8f, 0.98f)
-                : new Color(0.62f, 0.62f, 0.64f, 0.95f));
+                ? new Color(0.80f, 0.80f, 0.82f, 1f)
+                : new Color(0.60f, 0.60f, 0.62f, 0.95f));
         }
 
-        private static float ThumbHeight(float visibleHeight, float viewHeight)
+        private Rect TrackRect(Rect viewport)
         {
-            float ratio = Mathf.Clamp01(visibleHeight / Mathf.Max(1f, viewHeight));
-            return Mathf.Clamp(visibleHeight * ratio, MinThumbHeight, visibleHeight);
+            return new Rect(viewport.xMax - TrackWidth, viewport.y, TrackWidth, viewport.height);
         }
 
-        private float ThumbY(Rect outRect, float maxScroll, float thumbHeight)
+        private Rect ThumbRect(Rect viewport)
         {
-            float travel = Mathf.Max(1f, outRect.height - thumbHeight);
-            return outRect.y + Mathf.Clamp01(scroll.y / maxScroll) * travel;
+            float max = MaxScroll;
+            float thumbHeight = ThumbHeight(viewHeight, contentHeight);
+            float thumbY = viewport.y;
+            if (max > 0f)
+            {
+                float travel = Mathf.Max(1f, viewport.height - thumbHeight);
+                thumbY = viewport.y + Mathf.Clamp01(scrollY / max) * travel;
+            }
+            return new Rect(viewport.xMax - TrackWidth + ThumbInset, thumbY,
+                TrackWidth - ThumbInset * 2f, thumbHeight);
         }
 
-        private static float ScrollForThumbTop(float thumbTop, Rect outRect, float maxScroll, float thumbHeight)
+        private static float ThumbHeight(float visibleHeight, float totalHeight)
         {
-            float travel = Mathf.Max(1f, outRect.height - thumbHeight);
-            return Mathf.Clamp01((thumbTop - outRect.y) / travel) * maxScroll;
+            float visible = Mathf.Max(1f, visibleHeight);
+            float ratio = Mathf.Clamp01(visible / Mathf.Max(1f, totalHeight));
+            return Mathf.Clamp(visible * ratio, MinThumbHeight, visible);
         }
 
-        private static Rect TrackRect(Rect outRect)
+        private static float ScrollForThumbTop(float thumbTop, Rect viewport, float maxScroll, float thumbHeight)
         {
-            return new Rect(outRect.xMax - TrackWidth, outRect.y, TrackWidth, outRect.height);
+            float travel = Mathf.Max(1f, viewport.height - thumbHeight);
+            return Mathf.Clamp01((thumbTop - viewport.y) / travel) * maxScroll;
         }
     }
 }

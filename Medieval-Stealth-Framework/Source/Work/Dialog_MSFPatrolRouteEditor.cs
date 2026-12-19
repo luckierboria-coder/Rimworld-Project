@@ -11,6 +11,7 @@ namespace MedievalStealth
         private readonly int routeId;
         private readonly MSFScrollPane scrollPane = new MSFScrollPane();
         private string nameBuffer;
+        private bool wasDragging;
 
         private static readonly int[] DwellOptions = { -1, 0, 60, 180, 300, 600 };
 
@@ -98,36 +99,46 @@ namespace MedievalStealth
 
             Rect outRect = new Rect(0f, y, inRect.width, inRect.height - y - 8f);
             float rowHeight = 38f;
-            float viewHeight = Mathf.Max(outRect.height, route.NodeCount * rowHeight);
-            Rect viewRect = new Rect(0f, 0f, outRect.width - MSFScrollPane.WidthReserve, viewHeight);
-            scrollPane.SetContentHeight(viewHeight);
-            scrollPane.Begin(outRect, viewRect);
+            float contentHeight = route.NodeCount * rowHeight;
+            scrollPane.SetContent(contentHeight, outRect.height);
+            bool scrolled = scrollPane.HandleInput(outRect);
+            if (!scrollPane.Dragging && (scrolled || wasDragging))
+                scrollPane.ScrollTo(Mathf.Round(scrollPane.ScrollY / rowHeight) * rowHeight);
+            wasDragging = scrollPane.Dragging;
+            float scrollY = scrollPane.ScrollY;
+            float visibleBottom = scrollY + outRect.height;
+            float rowX = outRect.x;
             for (int i = 0; i < route.NodeCount; i++)
             {
-                float rowY = i * rowHeight;
+                float rowTop = i * rowHeight;
+                if (rowTop + rowHeight <= scrollY + 0.01f)
+                    continue;
+                if (rowTop >= visibleBottom - 0.01f)
+                    break;
+                if (rowTop < scrollY - 0.01f || rowTop + rowHeight > visibleBottom + 0.01f)
+                    continue;
+                float rowY = outRect.y + rowTop - scrollY;
                 IntVec3 cell = route.nodes[i];
-                Widgets.Label(new Rect(0f, rowY, 190f, 30f),
+                Widgets.Label(new Rect(rowX, rowY, 190f, 30f),
                     "MFSF_PatrolNodeRow".Translate(i + 1, cell.x, cell.z));
 
                 int nodeIndex = i;
-                if (Widgets.ButtonText(new Rect(154f, rowY, 40f, 28f), "↑"))
+                if (Widgets.ButtonText(new Rect(rowX + 154f, rowY, 40f, 28f), "↑"))
                     component.MoveNode(routeId, nodeIndex, -1);
-                if (Widgets.ButtonText(new Rect(198f, rowY, 40f, 28f), "↓"))
+                if (Widgets.ButtonText(new Rect(rowX + 198f, rowY, 40f, 28f), "↓"))
                     component.MoveNode(routeId, nodeIndex, 1);
-                if (Widgets.ButtonText(new Rect(242f, rowY, 74f, 28f),
+                if (Widgets.ButtonText(new Rect(rowX + 242f, rowY, 74f, 28f),
                     "MFSF_PatrolInsertAfter".Translate()))
                 {
                     Find.DesignatorManager.Select(new Designator_MSFPatrolNode(routeId, nodeIndex + 1));
-                    scrollPane.End(outRect);
                     Close();
                     return;
                 }
                 if (nodeIndex >= 1 && nodeIndex <= route.NodeCount - 3 &&
-                    Widgets.ButtonText(new Rect(320f, rowY, 70f, 28f),
+                    Widgets.ButtonText(new Rect(rowX + 320f, rowY, 70f, 28f),
                         "MFSF_PatrolSplitAfter".Translate()))
                 {
                     var split = component.SplitRouteAt(routeId, nodeIndex);
-                    scrollPane.End(outRect);
                     Close();
                     if (split != null)
                         Find.WindowStack.Add(new Dialog_MSFPatrolRouteEditor(component, split.id));
@@ -138,19 +149,18 @@ namespace MedievalStealth
                 if (nodeDwellIndex < 0) nodeDwellIndex = 0;
                 string dwellLabel = overrideTicks < 0 ? "MFSF_PatrolInherit".Translate() :
                     overrideTicks.ToString();
-                if (Widgets.ButtonText(new Rect(394f, rowY, 108f, 28f),
+                if (Widgets.ButtonText(new Rect(rowX + 394f, rowY, 108f, 28f),
                     "MFSF_PatrolNodeDwell".Translate(dwellLabel)))
                     component.SetNodeDwell(routeId, nodeIndex,
                         DwellOptions[(nodeDwellIndex + 1) % DwellOptions.Length]);
-                if (Widgets.ButtonText(new Rect(506f, rowY, 78f, 28f),
+                if (Widgets.ButtonText(new Rect(rowX + 506f, rowY, 78f, 28f),
                     "MFSF_PatrolRemoveNode".Translate()))
                 {
                     component.RemoveNode(routeId, nodeIndex);
-                    scrollPane.End(outRect);
                     return;
                 }
             }
-            scrollPane.End(outRect);
+            scrollPane.DrawScrollbar(outRect);
         }
     }
 }

@@ -229,10 +229,11 @@ internal static class PatrolSourceIntegrityTests
             lookout.Contains("internal bool HasElevatedGuard(Pawn pawn)"),
             "Lookout presentation must transform all Rot4 facings and raise only the stationed Pawn's draw position.");
         string settingsUi = Read(root, "Medieval-Stealth-Framework/Source/Mod/MedievalStealthMod.cs");
+        string settingsView = Read(root, "Medieval-Stealth-Framework/Source/Mod/MSFSettingsView.cs");
         string facilityCosts = Read(root, "Medieval-Stealth-Framework/Source/Mod/FacilityConstructionSettings.cs");
         Require(settings.Contains("public void ResetDefaults()") &&
             settings.Contains("public void Normalize()") &&
-            settings.Contains("SamePerceptionAs") && settingsUi.Contains("Settings.ResetDefaults()") &&
+            settings.Contains("SamePerceptionAs") && settingsView.Contains("settings.ResetDefaults()") &&
             settingsUi.Contains("override void WriteSettings()") &&
             settingsUi.Contains("LongEventHandler.ExecuteWhenFinished(() => FacilityConstructionSettings.ApplyAtStartup(Settings))") &&
             facilityCosts.Contains("GetNamedSilentFail") &&
@@ -240,18 +241,38 @@ internal static class PatrolSourceIntegrityTests
             "Settings must reset and normalize, refresh perception only on commit and apply construction overrides at startup.");
         string scrollPane = Read(root, "Medieval-Stealth-Framework/Source/Mod/MSFScrollPane.cs");
         string routeEditor = Read(root, "Medieval-Stealth-Framework/Source/Work/Dialog_MSFPatrolRouteEditor.cs");
-        Require(settingsUi.Contains("settingsScroll.Begin(inRect, viewRect)") &&
-            settingsUi.Contains("settingsScroll.SetContentHeight(listing.CurHeight + 10f)") &&
-            settingsUi.Contains("settingsScroll.End(inRect)") &&
-            routeEditor.Contains("scrollPane.Begin(outRect, viewRect)") &&
-            routeEditor.Contains("scrollPane.End(outRect)") &&
-            scrollPane.Contains("Widgets.BeginScrollView") &&
-            scrollPane.Contains("Widgets.EndScrollView") &&
+        Require(settingsUi.Contains("settingsView.Draw(this, inRect)") &&
+            !settingsUi.Contains("Listing_Standard") && !settingsUi.Contains("BeginScrollView") &&
+            !settingsView.Contains("Listing_Standard") && !settingsView.Contains("BeginScrollView") &&
+            !settingsView.Contains("BeginGroup") &&
+            settingsView.Contains("scrollPane.HandleInput(viewport)") &&
+            settingsView.Contains("scrollPane.DrawScrollbar(viewport)") &&
+            settingsView.Contains("Widgets.CheckboxLabeled") &&
+            settingsView.Contains("Widgets.HorizontalSlider") &&
+            settingsView.Contains("Widgets.TextField") &&
+            settingsView.Contains("s.ExperimentalFogOverlay") &&
+            settingsView.Contains("s.ExperimentalPawnConcealment") &&
+            settingsView.Contains("s.ExperimentalLookout") &&
+            settingsView.Contains("s.ExperimentalWatchcrow") &&
+            settingsView.Contains("s.ExperimentalCombatTargeting") &&
+            settingsView.Contains("s.ExperimentalDelayedRaidNotice") &&
+            settingsView.Contains("s.WorkPatrolEnabled") &&
+            settingsView.Contains("s.PerformanceDiagnosticsEnabled") &&
+            settingsView.Contains("MSFRuntimeAudit.WriteReport()") &&
+            settingsView.Contains("MSFSafeRemoval.Open()") &&
+            settingsView.Contains("ScrollPage(-1)") && settingsView.Contains("ScrollPage(1)") &&
+            routeEditor.Contains("scrollPane.SetContent(contentHeight, outRect.height)") &&
+            routeEditor.Contains("scrollPane.HandleInput(outRect)") &&
+            routeEditor.Contains("scrollPane.DrawScrollbar(outRect)") &&
+            !routeEditor.Contains("BeginScrollView") &&
             scrollPane.Contains("EventType.ScrollWheel") &&
             scrollPane.Contains("EventType.MouseDown") &&
             scrollPane.Contains("EventType.MouseDrag") &&
-            scrollPane.Contains("Widgets.DrawBoxSolid"),
-            "Scrollable windows must keep the engine scroll view for clipping/translation and use MSFScrollPane for the overlay scrollbar (wheel, track click, thumb drag) because the 1.7 engine scroll view draws no scrollbar.");
+            scrollPane.Contains("Widgets.DrawBoxSolid") &&
+            !scrollPane.Contains("Widgets.BeginScrollView") &&
+            !scrollPane.Contains("Widgets.EndScrollView") &&
+            !scrollPane.Contains("Widgets.BeginGroup"),
+            "Settings and route lists must draw only visible rows at absolute rects with MSFScrollPane input/scrollbar; the 1.7 engine scroll view draws no scrollbar and nested GUI groups blank the panel.");
         string removal = Read(root, "Medieval-Stealth-Framework/Source/Mod/MSFSafeRemoval.cs");
         Require(removal.Contains("CreateConfirmation") && removal.Contains("if (plan.Blockers.Count != 0)") &&
             removal.Contains("Config.Enabled = false") && removal.Contains("if (OwnedJob(pawn.CurJob))") &&
@@ -364,7 +385,7 @@ internal static class PatrolSourceIntegrityTests
             perf.Contains("long[] bins") && sightRegistry.Contains("Diagnostics?.Measure(PerfPhase.MaskBuild)") &&
             sightComponent.Contains("diagnostics.Measure(PerfPhase.MapTick)") &&
             sightComponent.Contains("diagnostics.Add(PerfCounter.AttackJobsEnded)") &&
-            settingsUi.Contains("MFSF_PerfReport") && !perf.Contains("List<double>"),
+            settingsView.Contains("MFSF_PerfReport") && !perf.Contains("List<double>"),
             "Performance capture must be optional, bounded, instrument actual rebuilds and report explicitly.");
         string movementPatch = Read(root, "Medieval-Stealth-Framework/Source/Patches/Patch_Pawn_TicksPerMove.cs");
         Require(movementPatch.Contains("typeof(bool)") && movementPatch.Contains("typeof(float)") &&
@@ -451,6 +472,7 @@ internal static class PatrolSourceIntegrityTests
         requiredKeys = requiredKeys.Concat(new[] { "MFSF_ExperimentalWatchcrow", "MFSF_ExperimentalWatchcrowDesc", "MFSF_WatchcrowRadius", "MFSF_WatchcrowEfficiency", "MFSF_WatchcrowPenetrateWalls", "MFSF_WatchcrowCapacity", "MFSF_WatchcrowDailyNutrition", "MFSF_WatchcrowRefillThreshold", "MFSF_WatchcrowAllowPlants", "MFSF_WatchcrowAllowMeat", "MFSF_WatchcrowAllowMeals", "MFSF_CrowDisabled", "MFSF_CrowActive", "MFSF_CrowEmpty", "MFSF_CrowNutritionStatus" }).ToArray();
         requiredKeys = requiredKeys.Concat(new[] { "MFSF_LookoutAlarmEnabled", "MFSF_LookoutAlarmCooldownTicks", "MFSF_WatchcrowAlarmEnabled", "MFSF_WatchcrowAlarmCooldownTicks", "MFSF_FacilityAlarmIntervalTicks", "MFSF_FacilityHostileAlarm" }).ToArray();
         requiredKeys = requiredKeys.Concat(new[] { "MFSF_LookoutAutoStaffing", "MFSF_LookoutAutoStaffingDesc", "MFSF_LookoutRestTicks", "MFSF_LookoutAutoStaff", "MFSF_LookoutAutoStaffDesc", "MFSF_LookoutAwaitingShift" }).ToArray();
+        requiredKeys = requiredKeys.Concat(new[] { "MFSF_ScrollUp", "MFSF_ScrollDown", "MFSF_ScrollTop", "MFSF_ScrollPosition" }).ToArray();
         requiredKeys = requiredKeys.Concat(new[] { "MFSF_ResetDefaults", "MFSF_SettingsRestartHint", "MFSF_GroupGeneral", "MFSF_GroupStealth", "MFSF_GroupNoise", "MFSF_GroupPerception", "MFSF_GroupFog", "MFSF_GroupAI", "MFSF_GroupRaid", "MFSF_GroupLookout", "MFSF_GroupWatchcrow", "MFSF_GroupConstruction", "MFSF_GroupScope", "MFSF_GroupPatrol", "MFSF_GroupPerformance", "MFSF_BaseDetectionRate", "MFSF_DetectionDecay", "MFSF_ViewHalfAngle", "MFSF_UpdateInterval", "MFSF_KnowledgeMemory", "MFSF_ContactMaxGap", "MFSF_PreserveVanillaExploration", "MFSF_OverrideFacilityCosts", "MFSF_CostRestart", "MFSF_LookoutMaterial", "MFSF_LookoutMaterialCount", "MFSF_WatchcrowMaterial", "MFSF_WatchcrowMaterialCount", "MFSF_OpacityInitBudget", "MFSF_OpacityChangeBudget", "MFSF_OpacityAuditBudget", "MFSF_OpacityRefreshBudget", "MFSF_SightPawnBudget", "MFSF_SightCleanupBudget", "MFSF_ContactCandidates", "MFSF_MaxContacts", "MFSF_FogDirtyBudget", "MFSF_FogChunkBudget", "MFSF_FacilityChecks", "MFSF_FacilityCandidates" }).ToArray();
         requiredKeys = requiredKeys.Concat(new[] { "MFSF_SafeRemoval", "MFSF_RemovalHint", "MFSF_RemovalConfirm", "MFSF_RemovalQueuedJob", "MFSF_RemovalUnknownQueue", "MFSF_RemovalPackedFacility", "MFSF_RemovalBlocked", "MFSF_RemovalScanFailed", "MFSF_RemovalRestoredRaid", "MFSF_RemovalIncomplete", "MFSF_RemovalFailed", "MFSF_RemovalReady" }).ToArray();
         requiredKeys = requiredKeys.Concat(new[] { "MFSF_ExistingAttackGuard", "MFSF_ExistingAttackGuardDesc", "MFSF_ExistingAttackGrace", "MFSF_ExistingAttackCheck" }).ToArray();
@@ -476,7 +498,7 @@ internal static class PatrolSourceIntegrityTests
             runtimeAudit.Contains("patch.owner != MedievalStealthMod.HarmonyId") &&
             runtimeAudit.Contains("GetNamedSilentFail") &&
             !runtimeAudit.Contains("Unpatch") && !runtimeAudit.Contains("PatchAll()") &&
-            settingsUi.Contains("MSFRuntimeAudit.WriteReport()"),
+            settingsView.Contains("MSFRuntimeAudit.WriteReport()"),
             "Manual runtime diagnostics must observe owned bindings/Defs without modifying patches.");
         requiredKeys = requiredKeys.Concat(new[] { "MFSF_HiddenDamageText", "MFSF_HiddenDamageTextDesc" }).ToArray();
         requiredKeys = requiredKeys.Concat(new[] { "MFSF_HiddenTargetMarkers", "MFSF_HiddenTargetMarkersDesc" }).ToArray();
