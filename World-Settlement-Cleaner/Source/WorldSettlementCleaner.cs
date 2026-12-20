@@ -13,13 +13,13 @@ namespace WorldSettlementCleaner
     /// </summary>
     public static class WorldSettlementCleanerActions
     {
-        [DebugAction("World", "Delete hostile faction settlements (keep neutral)", allowedGameStates = AllowedGameStates.PlayingOnMap)]
+        [DebugAction("World", "Delete hostile faction settlements (keep neutral)")]
         public static void DeleteHostileFactionSettlements()
         {
             ConfirmAndDelete(includeNeutral: false);
         }
 
-        [DebugAction("World", "Delete ALL non-player faction settlements", allowedGameStates = AllowedGameStates.PlayingOnMap)]
+        [DebugAction("World", "Delete ALL non-player faction settlements")]
         public static void DeleteAllNonPlayerFactionSettlements()
         {
             ConfirmAndDelete(includeNeutral: true);
@@ -76,10 +76,9 @@ namespace WorldSettlementCleaner
                         MessageTypeDefOf.PositiveEvent,
                         false);
                 },
+                "Confirm world-map cleanup",
                 "Delete settlements",
-                "Cancel",
-                null,
-                "Confirm world-map cleanup"));
+                "Cancel"));
         }
     }
 }
