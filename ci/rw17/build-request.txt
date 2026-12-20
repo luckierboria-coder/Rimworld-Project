@@ -1,2 +1,2 @@
-# Initial end-to-end agent build request; replace with target mod csproj.
-ci/rw17/SmokeTest/SmokeTest.csproj
+# Endless Horizon x RimEarth fix 1.0.0 20261220
+EndlessHorizonRimEarthFix/Source/EndlessHorizonRimEarthFix.csproj

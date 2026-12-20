@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModMetaData>
+  <name>Endless Horizon x RimEarth Fix</name>
+  <author>Rimworld-Project</author>
+  <packageId>allen.ehrimearthfix</packageId>
+  <modVersion>1.0.0</modVersion>
+  <supportedVersions>
+    <li>1.7</li>
+  </supportedVersions>
+  <modDependencies>
+    <li>
+      <packageId>brrainz.harmony</packageId>
+      <displayName>Harmony</displayName>
+      <steamWorkshopUrl>steam://url/CommunityFilePage/2009463077</steamWorkshopUrl>
+    </li>
+    <li>
+      <packageId>jongsh.endlesshorizon</packageId>
+      <displayName>Endless Horizon</displayName>
+      <steamWorkshopUrl>steam://url/CommunityFilePage/3842486043</steamWorkshopUrl>
+    </li>
+    <li>
+      <packageId>RimEarth.Core</packageId>
+      <displayName>RimEarth</displayName>
+      <steamWorkshopUrl>steam://url/CommunityFilePage/3828317506</steamWorkshopUrl>
+    </li>
+  </modDependencies>
+  <loadAfter>
+    <li>brrainz.harmony</li>
+    <li>jongsh.endlesshorizon</li>
+    <li>RimEarth.Core</li>
+  </loadAfter>
+  <description>Compatibility patch for Endless Horizon and RimEarth.
+
+RimEarth's EA_RealCoast worker (TileMutatorWorker_EarthCoast) builds its shoreline from its own Earth shape data and, when that shape exists, skips TileMutatorWorker_Coast.Init. Its coastNoise field therefore stays null. Endless Horizon's coast search calls GetNoiseValue on that worker and throws a NullReferenceException, which disables its horizon ring for the whole session ("Drawing failed on map 0; its ring is off for this session").
+
+This patch makes Endless Horizon's coast search finish cleanly (without a recovered noise) when the worker has no coast noise, so Endless Horizon falls back to its built-in world-data coast prediction and keeps drawing. RimEarth is not modified.
+
+This is a code-only Harmony patch. Safe to add or remove at any time.
+
+给 Endless Horizon 与 RimEarth 的兼容补丁：RimEarth 的真实海岸变异器不初始化 coastNoise，导致 Endless Horizon 海岸搜索空引用、本局地平线环失效。补丁让搜索在该情况下直接结束并走 Endless Horizon 自带的世界数据海岸预测，不修改 RimEarth 本身。</description>
+</ModMetaData>
