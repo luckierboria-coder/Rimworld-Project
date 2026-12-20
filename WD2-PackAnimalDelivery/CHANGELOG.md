@@ -1,5 +1,15 @@
 # Changelog / 更新日志
 
+## 0.1.6-alpha — 2026-12-20
+
+### 中文
+- 临时驮畜只使用原版动物：`ChooseKind` 现在过滤 `map.Biome.AllWildAnimals`，仅接受内容包为核心游戏或官方 DLC（`ModContentPack.IsCoreMod || IsOfficialMod`）的可驮运动物，并同时校验其 `race` 定义来源；任何模组新增的驮畜（例如存档中出现过的模组动物）不再被选为配送驮畜。
+- 生物群系没有符合条件的原版驮畜时回退原版 `Muffalo`；选择逻辑、货物转移、牵引屏蔽与开门权限不变。
+
+### English
+- Temporary carriers now use vanilla animals only: `ChooseKind` filters `map.Biome.AllWildAnimals` to pack-capable animals whose content pack is Core or an official expansion (`ModContentPack.IsCoreMod || IsOfficialMod`) and also verifies the `race` def source; pack animals added by mods (such as the modded animal seen in the user's save) are never selected.
+- Falls back to vanilla `Muffalo` when the biome offers no eligible official pack animal; cargo transfer, rope blocking and door access are unchanged.
+
 ## 0.1.5-alpha — 2026-12-20
 
 ### 中文

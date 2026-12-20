@@ -203,3 +203,15 @@
 - Artifact: `WD2-PackAnimalDelivery-1.7-v0.1.5-alpha` (ID `17344900482`); inner ZIP `WD2-PackAnimalDelivery-1.7-v0.1.5-alpha.zip`; DLL SHA-256 `36bd48f1f4d0e8560c75d8b50fb540e3d1e42f59ef295e6b619966df59b63cf8`; About.xml SHA-256 `cb71380548d94c698f4189ec63255f62f6014177e0caed1873166d6e66806ab7`.
 - Verified the packaged DLL contains the 0.1.5 rope-block strings (`0.1.5: temporary carrier rope-block hooks installed`, `RopePawn`, `RopeToSpot`, `NeedsToBeManagedByRope`, `JobOnThing`, `ShouldOpportunisticallyRopeAnimal`, `CanRoperTakeAnimalToDest`); installed into the user's RimWorld 1.7.4984 mod folder. / 已校验 DLL 含 0.1.5 牵引屏蔽逻辑，并安装到用户 RimWorld 1.7.4984 Mod 目录。
 - In-game validation on 1.7.4984 remains pending (requires a game restart). / 1.7.4984 实机验证仍待完成（需重启游戏）。
+
+## 2026-12-20 — 0.1.6-alpha vanilla-only carriers / 驮畜只准用原版动物
+
+### 中文
+- 需求：生成的驮畜只准使用原版动物，避免模组动物（用户存档中曾出现 `Jade_Dragon` 等模组驮畜）被选为配送驮畜。
+- 0.1.6 修改 `ChooseKind`：遍历 `map.Biome.AllWildAnimals` 时，仅接受 `modContentPack` 为核心或官方 DLC（`IsOfficialMod || IsCoreMod`）且 `race` 定义同样来自官方内容包的可驮运动物；没有符合条件的候选时回退原版 `Muffalo`。选择之外的配送、牵引屏蔽、开门权限逻辑不变。
+- 实机验证待用户重启游戏后确认。
+
+### English
+- Requirement: spawned carriers must use vanilla animals only, so modded pack animals (e.g. `Jade_Dragon` previously seen in the user's save) are never chosen.
+- 0.1.6 changes `ChooseKind`: when scanning `map.Biome.AllWildAnimals`, only pack-capable animals whose `modContentPack` is Core or an official expansion (`IsOfficialMod || IsCoreMod`) and whose `race` def comes from the same official pool are eligible; falls back to vanilla `Muffalo` when none qualify. Delivery, rope blocking and door access logic are unchanged.
+- Runtime confirmation awaits a game restart by the user.

@@ -16,7 +16,7 @@ public sealed class PackDeliveryMod : Mod
 {
     public PackDeliveryMod(ModContentPack content) : base(content)
     {
-        Log.Message("[WD2 Pack Delivery] 0.1.5: Mod assembly loaded; delivery initialization scheduled.");
+        Log.Message("[WD2 Pack Delivery] 0.1.6: Mod assembly loaded; delivery initialization scheduled.");
         LongEventHandler.ExecuteWhenFinished(() => PackDelivery.Install());
     }
 }
@@ -73,7 +73,7 @@ internal static class PackDelivery
             harmony.Patch(place, prefix: Hook(nameof(RouteCargo)));
             harmony.Patch(ground, prefix: Hook(nameof(BeginArrival)), finalizer: Hook(nameof(EndArrival)));
             installed = true;
-            Log.Warning(Tag + "0.1.5: ground delivery hooks installed; VEF LordJob_Deliver available (diagnostic build).");
+            Log.Warning(Tag + "0.1.6: ground delivery hooks installed; VEF LordJob_Deliver available (diagnostic build).");
         }
         catch (Exception ex)
         {
@@ -120,7 +120,7 @@ internal static class PackDelivery
                         wideDoor.DeclaringType.Assembly == typeof(Building_Door).Assembly)
                     {
                         harmony.Patch(wideDoor, postfix: Hook(nameof(AllowDeliveryCarrierDoorAccess)));
-                        Log.Message(Tag + "0.1.5: patched declared PawnCanOpen override on " + wideDoorType.FullName + ".");
+                        Log.Message(Tag + "0.1.6: patched declared PawnCanOpen override on " + wideDoorType.FullName + ".");
                     }
                 }
             }
@@ -128,7 +128,7 @@ internal static class PackDelivery
             {
                 Log.Warning(Tag + "Optional multi-tile door hook skipped; inherited Building_Door hook remains active. " + wideEx.Message);
             }
-            Log.Warning(Tag + "0.1.5: temporary carrier door hooks installed (diagnostic build).");
+            Log.Warning(Tag + "0.1.6: temporary carrier door hooks installed (diagnostic build).");
         }
         catch (Exception ex)
         {
@@ -192,9 +192,9 @@ internal static class PackDelivery
 
             ropeHooksInstalled = patched > 0;
             if (patched == 7)
-                Log.Warning(Tag + "0.1.5: temporary carrier rope-block hooks installed (" + patched + " hooks).");
+                Log.Warning(Tag + "0.1.6: temporary carrier rope-block hooks installed (" + patched + " hooks).");
             else
-                Log.Warning(Tag + "0.1.5: partial temporary carrier rope-block hooks installed (" + patched + "/7); remaining rope paths stay vanilla.");
+                Log.Warning(Tag + "0.1.6: partial temporary carrier rope-block hooks installed (" + patched + "/7); remaining rope paths stay vanilla.");
         }
         catch (Exception ex)
         {
@@ -465,7 +465,7 @@ internal static class PackDelivery
             {
                 string probe = DiagnoseExactRoute(animal, targets);
                 target = FindFallbackUnloadCell(animal, targets);
-                Log.Warning(Tag + $"0.1.5: exact unloading route unavailable; kind={kind.defName}, entry={animal.Position}, marker={HasMarker(animal)}, doorHooks={doorInstalled}, doorGrants={scope.DoorGrants}, deniedDoor={scope.DeniedDoorType ?? "none"}, probe=[{probe}], fallback={target}, colonyDoorTypes=[{DoorTypeSummary(map)}].");
+                Log.Warning(Tag + $"0.1.6: exact unloading route unavailable; kind={kind.defName}, entry={animal.Position}, marker={HasMarker(animal)}, doorHooks={doorInstalled}, doorGrants={scope.DoorGrants}, deniedDoor={scope.DeniedDoorType ?? "none"}, probe=[{probe}], fallback={target}, colonyDoorTypes=[{DoorTypeSummary(map)}].");
                 if (!target.IsValid)
                     throw new InvalidOperationException("No genuinely reachable unloading cell, even after alternate edge and nearby-cell retries.");
             }
@@ -474,7 +474,7 @@ internal static class PackDelivery
             // in the save; no custom MapComponent or per-tick scan is required.
             var lordJob = (LordJob)lordConstructor.Invoke(new object[] { target });
             LordMaker.MakeNewLord(Faction.OfPlayer, lordJob, map, new[] { animal });
-            Log.Warning(Tag + $"0.1.5: spawned {kind.defName} delivery carrier at {animal.Position}; unloading at {target}; door grants during setup={scope.DoorGrants} (diagnostic build).");
+            Log.Warning(Tag + $"0.1.6: spawned {kind.defName} delivery carrier at {animal.Position}; unloading at {target}; door grants during setup={scope.DoorGrants} (diagnostic build).");
             return animal;
         }
         catch (Exception ex)
@@ -636,15 +636,28 @@ internal static class PackDelivery
 
     private static PawnKindDef ChooseKind(Map map)
     {
-        // VOE's policy: use a pack-capable animal found in the local biome.
+        // VOE's policy: use a pack-capable animal found in the local biome,
+        // restricted to official content (Core and official expansions) so
+        // animals added by content mods can never become delivery carriers.
         var eligible = new List<PawnKindDef>();
         if (map.Biome != null)
         {
             foreach (PawnKindDef kind in map.Biome.AllWildAnimals)
-                if (kind != null && kind.RaceProps != null && kind.RaceProps.packAnimal) eligible.Add(kind);
+                if (IsOfficialPackAnimal(kind)) eligible.Add(kind);
         }
         if (eligible.TryRandomElement(out PawnKindDef chosen)) return chosen;
         return PawnKindDefOf.Muffalo;
+    }
+
+    private static bool IsOfficialPackAnimal(PawnKindDef kind)
+    {
+        if (kind == null || kind.RaceProps == null || !kind.RaceProps.packAnimal) return false;
+        ModContentPack kindPack = kind.modContentPack;
+        if (kindPack == null || !(kindPack.IsOfficialMod || kindPack.IsCoreMod)) return false;
+        ThingDef race = kind.race;
+        if (race == null) return false;
+        ModContentPack racePack = race.modContentPack;
+        return racePack != null && (racePack.IsOfficialMod || racePack.IsCoreMod);
     }
 
     private static void WarnOnce(DeliveryScope scope, string message)
