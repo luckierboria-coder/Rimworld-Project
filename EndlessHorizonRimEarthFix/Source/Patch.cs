@@ -20,11 +20,11 @@ namespace EndlessHorizonRimEarthFix
     /// without a recovered noise when the worker has no coast noise, so Endless Horizon falls
     /// back to its built-in world-data coast prediction (CoastFallback).
     /// </summary>
+    [StaticConstructorOnStartup]
     public class PatchBootstrap
     {
         private const string HarmonyId = "allen.ehrimearthfix";
 
-        [StaticConstructorOnStartup]
         static PatchBootstrap()
         {
             try

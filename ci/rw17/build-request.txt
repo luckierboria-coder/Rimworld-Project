@@ -1,2 +1,2 @@
-# Endless Horizon x RimEarth fix 1.0.0 r2 20261220
+# Endless Horizon x RimEarth fix 1.0.0 r3 20261220
 EndlessHorizonRimEarthFix/Source/EndlessHorizonRimEarthFix.csproj
