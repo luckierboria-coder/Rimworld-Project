@@ -31,3 +31,13 @@ jobs:
         run: |
           $dll = "World-Settlement-Cleaner/1.7/Assemblies/WorldSettlementCleaner.dll"
           if (!(Test-Path $dll)) { throw "Expected mod assembly was not produced: $dll" }
+      - name: Upload installable mod artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: World-Settlement-Cleaner-RimWorld-1.7
+          path: |
+            World-Settlement-Cleaner/About/
+            World-Settlement-Cleaner/LoadFolders.xml
+            World-Settlement-Cleaner/1.7/Assemblies/WorldSettlementCleaner.dll
+          if-no-files-found: error
+          retention-days: 14
