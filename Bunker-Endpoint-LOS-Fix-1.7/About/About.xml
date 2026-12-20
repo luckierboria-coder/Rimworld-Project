@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModMetaData>
+  <name>Ra2Bunker Endpoint LOS Fix V5.2</name>
+  <author>Allen</author>
+  <packageId>Allen.Ra2Bunker.WallLOS</packageId>
+  <supportedVersions>
+    <li>1.7</li>
+  </supportedVersions>
+  <modDependencies>
+    <li>
+      <packageId>brrainz.harmony</packageId>
+      <displayName>Harmony</displayName>
+      <steamWorkshopUrl>steam://url/CommunityFilePage/2009463077</steamWorkshopUrl>
+    </li>
+    <li>
+      <packageId>AKreedz.Ra2Bunker</packageId>
+      <displayName>Ra2Bunker</displayName>
+      <steamWorkshopUrl>steam://url/CommunityFilePage/3000514785</steamWorkshopUrl>
+    </li>
+  </modDependencies>
+  <loadAfter>
+    <li>brrainz.harmony</li>
+    <li>AKreedz.Ra2Bunker</li>
+  </loadAfter>
+  <description>RimWorld 1.7 port of Ra2Bunker Endpoint LOS Fix V5.2. Preserves Ra2_Bunker fillPercent 0.75 and makes bunkers opaque by default. Only a bunker occupying the source or destination cell of the current visibility calculation is transparent for that calculation. Bunkers continue to block outside-to-outside sight and fire. Compiled against RimWorld 1.7.4985 (.NET 10) with Harmony 3 and preserves the V5.2 behavior.</description>
+</ModMetaData>
