@@ -76,10 +76,7 @@ namespace WorldSettlementCleaner
                         "Removed " + removed + " faction settlement(s).",
                         MessageTypeDefOf.PositiveEvent,
                         false);
-                },
-                "Confirm world-map cleanup",
-                "Delete settlements",
-                "Cancel"));
+                }));
         }
     }
 }
