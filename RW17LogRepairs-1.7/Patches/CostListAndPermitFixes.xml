@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Patch>
+  <!--
+    Medieval Overhaul tweaks (zenlor.MOTweaks) runs before Medieval Transport Airships and Combat Extended
+    and globally renames ThingDef/costList/ComponentIndustrial -> DankPyon_ComponentBasic.
+    Medieval Overhaul also renames costList/Chemfuel -> DankPyon_Tar.
+    The late MTA / CE cost operations therefore fail to find their nodes.
+    Re-apply the intended cost changes on the renamed nodes.
+  -->
+
+  <!-- Medieval Transport Airships: 4 shuttles want 10 DankPyon_ComponentBasic in costList -->
+  <Operation Class="PatchOperationConditional">
+    <xpath>Defs/ThingDef[defName="Joe_BotchAirshipShuttle"]/costList/DankPyon_ComponentBasic</xpath>
+    <match Class="PatchOperationReplace">
+      <xpath>Defs/ThingDef[defName="Joe_BotchAirshipShuttle"]/costList/DankPyon_ComponentBasic</xpath>
+      <value><DankPyon_ComponentBasic>10</DankPyon_ComponentBasic></value>
+    </match>
+  </Operation>
+  <Operation Class="PatchOperationConditional">
+    <xpath>Defs/ThingDef[defName="Joe_AiroAirshipShuttle"]/costList/DankPyon_ComponentBasic</xpath>
+    <match Class="PatchOperationReplace">
+      <xpath>Defs/ThingDef[defName="Joe_AiroAirshipShuttle"]/costList/DankPyon_ComponentBasic</xpath>
+      <value><DankPyon_ComponentBasic>10</DankPyon_ComponentBasic></value>
+    </match>
+  </Operation>
+  <Operation Class="PatchOperationConditional">
+    <xpath>Defs/ThingDef[defName="Joe_AobaAirshipShuttle"]/costList/DankPyon_ComponentBasic</xpath>
+    <match Class="PatchOperationReplace">
+      <xpath>Defs/ThingDef[defName="Joe_AobaAirshipShuttle"]/costList/DankPyon_ComponentBasic</xpath>
+      <value><DankPyon_ComponentBasic>10</DankPyon_ComponentBasic></value>
+    </match>
+  </Operation>
+  <Operation Class="PatchOperationConditional">
+    <xpath>Defs/ThingDef[defName="Joe_HermesAirshipShuttle"]/costList/DankPyon_ComponentBasic</xpath>
+    <match Class="PatchOperationReplace">
+      <xpath>Defs/ThingDef[defName="Joe_HermesAirshipShuttle"]/costList/DankPyon_ComponentBasic</xpath>
+      <value><DankPyon_ComponentBasic>10</DankPyon_ComponentBasic></value>
+    </match>
+  </Operation>
+
+  <!-- Combat Extended: mini-turret wants 5 components -->
+  <Operation Class="PatchOperationConditional">
+    <xpath>Defs/ThingDef[defName="Turret_MiniTurret"]/costList/DankPyon_ComponentBasic</xpath>
+    <match Class="PatchOperationReplace">
+      <xpath>Defs/ThingDef[defName="Turret_MiniTurret"]/costList/DankPyon_ComponentBasic</xpath>
+      <value><DankPyon_ComponentBasic>5</DankPyon_ComponentBasic></value>
+    </match>
+  </Operation>
+
+  <!-- Combat Extended: foam turret should not cost chemfuel (renamed to DankPyon_Tar) -->
+  <Operation Class="PatchOperationConditional">
+    <xpath>Defs/ThingDef[defName="Turret_FoamTurret"]/costList/DankPyon_Tar</xpath>
+    <match Class="PatchOperationRemove">
+      <xpath>Defs/ThingDef[defName="Turret_FoamTurret"]/costList/DankPyon_Tar</xpath>
+    </match>
+  </Operation>
+
+  <!-- Combat Extended: armor vest should be crafted from stuff only, no component -->
+  <Operation Class="PatchOperationConditional">
+    <xpath>Defs/ThingDef[defName="Apparel_FlakVest"]/costList/DankPyon_ComponentBasic</xpath>
+    <match Class="PatchOperationRemove">
+      <xpath>Defs/ThingDef[defName="Apparel_FlakVest"]/costList/DankPyon_ComponentBasic</xpath>
+    </match>
+  </Operation>
+
+  <!--
+    Medieval Overhaul: Royalty removes several VFE Empire permits inside an EEG_RoyalPermits sequence.
+    The VFEI_HyperweaveDrop removal fails (node already gone / not yet present), which aborts the
+    sequence before the remaining permit removals run. Remove the remaining permits conditionally.
+  -->
+  <Operation Class="PatchOperationConditional">
+    <xpath>Defs/RoyalTitlePermitDef[defName="VFEI_HyperweaveDrop"]</xpath>
+    <match Class="PatchOperationRemove">
+      <xpath>Defs/RoyalTitlePermitDef[defName="VFEI_HyperweaveDrop"]</xpath>
+    </match>
+  </Operation>
+  <Operation Class="PatchOperationConditional">
+    <xpath>Defs/RoyalTitlePermitDef[defName="VFEI_StrikerTurretDrop"]</xpath>
+    <match Class="PatchOperationRemove">
+      <xpath>Defs/RoyalTitlePermitDef[defName="VFEI_StrikerTurretDrop"]</xpath>
+    </match>
+  </Operation>
+  <Operation Class="PatchOperationConditional">
+    <xpath>Defs/RoyalTitlePermitDef[defName="VFEI_CallOrbitalSlicingBeam"]</xpath>
+    <match Class="PatchOperationRemove">
+      <xpath>Defs/RoyalTitlePermitDef[defName="VFEI_CallOrbitalSlicingBeam"]</xpath>
+    </match>
+  </Operation>
+  <Operation Class="PatchOperationConditional">
+    <xpath>Defs/RoyalTitlePermitDef[defName="CallOrbitalStrike"]</xpath>
+    <match Class="PatchOperationRemove">
+      <xpath>Defs/RoyalTitlePermitDef[defName="CallOrbitalStrike"]</xpath>
+    </match>
+  </Operation>
+  <Operation Class="PatchOperationConditional">
+    <xpath>Defs/RoyalTitlePermitDef[defName="CallOrbitalSalvo"]</xpath>
+    <match Class="PatchOperationRemove">
+      <xpath>Defs/RoyalTitlePermitDef[defName="CallOrbitalSalvo"]</xpath>
+    </match>
+  </Operation>
+</Patch>

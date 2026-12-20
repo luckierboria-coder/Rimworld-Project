@@ -1,0 +1,353 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Patch>
+  <!-- ReGrowth 2 RG_NewAnimalTextures aborts on the Bear_Grizzly packAnimal add because PackMulesExtended
+       already marked grizzly as a pack animal. ModSettingsFramework stops the whole option group on the
+       first failure, so the remaining operations (Bear_Grizzly PawnKindDef retexture, Cat, ... Toxalope)
+       were skipped. Re-apply those operations here under the same option id so the toggle is respected. -->
+  <Operation Class="ModSettingsFramework.PatchOperationModOption">
+    <defaultValue>True</defaultValue>
+    <label>Enable new animal textures</label>
+    <tooltip>Enable new textures for animals, including colour variations.</tooltip>
+    <id>RG_NewAnimalTextures</id>
+    <category>RG_RetexturesSettings</category>
+    <order>900</order>
+    <operations>
+			<li Class="PatchOperationAdd">
+				<xpath>/Defs/PawnKindDef[defName="Bear_Grizzly"]</xpath>
+				<value>
+					<alternateGraphicChance>0.66</alternateGraphicChance>
+					<alternateGraphics>
+						<li>
+							<color>(92,62,45)</color>
+						</li>
+					</alternateGraphics>
+				</value>
+			</li>
+			<li Class="PatchOperationReplace">
+				<xpath>/Defs/PawnKindDef[defName="Bear_Grizzly"]/lifeStages</xpath>
+				<value>
+					<lifeStages>
+						<li>
+							<label>grizzly cub</label>
+							<bodyGraphicData>
+								<texPath>Things/Pawn/Animal/RG_Grizzly/GrizzlyCub</texPath>
+								<drawSize>1.2</drawSize>
+								<color>(112,82,65)</color>
+								<shadowData>
+									<volume>(0.4, 0.3, 0.3)</volume>
+									<offset>(0,0,-0.2)</offset>
+								</shadowData>
+							</bodyGraphicData>
+							<dessicatedBodyGraphicData>
+								<texPath>Things/Pawn/Animal/RG_Grizzly/GrizzlyCub_dessicated</texPath>
+								<drawSize>1.2</drawSize>
+							</dessicatedBodyGraphicData>
+						</li>
+						<li>
+							<bodyGraphicData>
+								<texPath>Things/Pawn/Animal/RG_Grizzly/GrizzlyBear</texPath>
+								<drawSize>1.8</drawSize>
+								<color>(112,82,65)</color>
+								<shadowData>
+									<volume>(0.6, 0.45, 0.45)</volume>
+									<offset>(0,0,-0.25)</offset>
+								</shadowData>
+							</bodyGraphicData>
+							<dessicatedBodyGraphicData>
+								<texPath>Things/Pawn/Animal/RG_Grizzly/GrizzlyBear_dessicated</texPath>
+								<drawSize>1.8</drawSize>
+							</dessicatedBodyGraphicData>
+						</li>
+						<li>
+							<bodyGraphicData>
+								<texPath>Things/Pawn/Animal/RG_Grizzly/GrizzlyBear</texPath>
+								<drawSize>2.5</drawSize>
+								<color>(112,82,65)</color>
+								<shadowData>
+									<volume>(0.8, 0.6, 0.6)</volume>
+									<offset>(0,0,-0.3)</offset>
+								</shadowData>
+							</bodyGraphicData>
+							<dessicatedBodyGraphicData>
+								<texPath>Things/Pawn/Animal/RG_Grizzly/GrizzlyBear_dessicated</texPath>
+								<drawSize>2.5</drawSize>
+							</dessicatedBodyGraphicData>
+						</li>
+					</lifeStages>
+				</value>
+			</li>
+			<!-- ================================ Cat====================== -->
+			<li Class="PatchOperationReplace">
+				<xpath>/Defs/PawnKindDef[defName="Cat"]/lifeStages</xpath>
+				<value>
+					<lifeStages>
+						<li>
+							<label>kitten</label>
+							<bodyGraphicData>
+								<texPath>Things/Pawn/Animal/RG_Cat/Kitten</texPath>
+								<drawSize>0.6</drawSize>
+								<color>(189,171,159)</color>
+							</bodyGraphicData>
+							<dessicatedBodyGraphicData>
+								<texPath>Things/Pawn/Animal/RG_Cat/Dessicated_Kitten</texPath>
+								<drawSize>0.6</drawSize>
+							</dessicatedBodyGraphicData>
+						</li>
+						<li>
+							<bodyGraphicData>
+								<texPath>Things/Pawn/Animal/RG_Cat/Cat</texPath>
+								<drawSize>0.8</drawSize>
+								<color>(189,171,159)</color>
+							</bodyGraphicData>
+							<dessicatedBodyGraphicData>
+								<texPath>Things/Pawn/Animal/RG_Cat/Dessicated_Cat</texPath>
+								<drawSize>0.8</drawSize>
+							</dessicatedBodyGraphicData>
+						</li>
+						<li>
+							<bodyGraphicData>
+								<texPath>Things/Pawn/Animal/RG_Cat/Cat</texPath>
+								<drawSize>1.0</drawSize>
+								<color>(189,171,159)</color>
+								<shadowData>
+									<volume>(0.25, 0.3, 0.25)</volume>
+									<offset>(0,0,-0.15)</offset>
+								</shadowData>
+							</bodyGraphicData>
+							<dessicatedBodyGraphicData>
+								<texPath>Things/Pawn/Animal/RG_Cat/Dessicated_Cat</texPath>
+								<drawSize>1.0</drawSize>
+							</dessicatedBodyGraphicData>
+						</li>
+					</lifeStages>
+				</value>
+			</li>
+			<!-- ================================ Hare ====================== -->
+			<li Class="PatchOperationReplace">
+				<xpath>/Defs/PawnKindDef[defName="Hare"]/lifeStages</xpath>
+				<value>
+					<lifeStages>
+						<li>
+							<label>leveret</label>
+							<bodyGraphicData>
+								<texPath>Things/Pawn/Animal/RG_Hare/LeveretHare</texPath>
+								<drawSize>1</drawSize>
+								<color>(130,127,106)</color>
+							</bodyGraphicData>
+							<dessicatedBodyGraphicData>
+								<texPath>Things/Pawn/Animal/RG_Hare/Dessicated_LeveretHare</texPath>
+								<drawSize>1</drawSize>
+							</dessicatedBodyGraphicData>
+						</li>
+						<li>
+							<bodyGraphicData>
+								<texPath>Things/Pawn/Animal/RG_Hare/Hare</texPath>
+								<drawSize>1.25</drawSize>
+								<color>(130,127,106)</color>
+							</bodyGraphicData>
+							<dessicatedBodyGraphicData>
+								<texPath>Things/Pawn/Animal/RG_Hare/Dessicated_Hare</texPath>
+								<drawSize>1.25</drawSize>
+							</dessicatedBodyGraphicData>
+						</li>
+						<li>
+							<bodyGraphicData>
+								<texPath>Things/Pawn/Animal/RG_Hare/Hare</texPath>
+								<drawSize>1.5</drawSize>
+								<color>(130,127,106)</color>
+								<shadowData>
+									<volume>(0.25, 0.3, 0.25)</volume>
+									<offset>(0,0,-0.15)</offset>
+								</shadowData>
+							</bodyGraphicData>
+							<dessicatedBodyGraphicData>
+								<texPath>Things/Pawn/Animal/RG_Hare/Dessicated_Hare</texPath>
+								<drawSize>1.5</drawSize>
+							</dessicatedBodyGraphicData>
+						</li>
+					</lifeStages>
+				</value>
+			</li>
+			<li Class="PatchOperationAdd">
+				<xpath>Defs/PawnKindDef[defName="Hare"]</xpath>
+				<value>
+					<alternateGraphicChance>0.5</alternateGraphicChance>
+					<alternateGraphics>
+						<li>
+							<color>(70,76,81)</color>
+						</li>
+					</alternateGraphics>
+				</value>
+			</li>
+			<!-- ================================ Snow Hare ====================== -->
+			<li Class="PatchOperationReplace">
+				<xpath>/Defs/PawnKindDef[defName="Snowhare"]/lifeStages</xpath>
+				<value>
+					<lifeStages>
+						<li>
+							<label>leveret</label>
+							<bodyGraphicData>
+								<texPath>Things/Pawn/Animal/RG_Hare/LeveretHare</texPath>
+								<drawSize>1</drawSize>
+								<color>(180,180,180)</color>
+							</bodyGraphicData>
+							<dessicatedBodyGraphicData>
+								<texPath>Things/Pawn/Animal/RG_Hare/Dessicated_LeveretHare</texPath>
+								<drawSize>1</drawSize>
+							</dessicatedBodyGraphicData>
+						</li>
+						<li>
+							<bodyGraphicData>
+								<texPath>Things/Pawn/Animal/RG_Hare/Hare</texPath>
+								<drawSize>1.25</drawSize>
+								<color>(180,180,180)</color>
+							</bodyGraphicData>
+							<dessicatedBodyGraphicData>
+								<texPath>Things/Pawn/Animal/RG_Hare/Dessicated_Hare</texPath>
+								<drawSize>1.25</drawSize>
+							</dessicatedBodyGraphicData>
+						</li>
+						<li>
+							<bodyGraphicData>
+								<texPath>Things/Pawn/Animal/RG_Hare/Hare</texPath>
+								<drawSize>1.5</drawSize>
+								<color>(180,180,180)</color>
+								<shadowData>
+									<volume>(0.25, 0.3, 0.25)</volume>
+									<offset>(0,0,-0.15)</offset>
+								</shadowData>
+							</bodyGraphicData>
+							<dessicatedBodyGraphicData>
+								<texPath>Things/Pawn/Animal/RG_Hare/Dessicated_Hare</texPath>
+								<drawSize>1.5</drawSize>
+							</dessicatedBodyGraphicData>
+						</li>
+					</lifeStages>
+				</value>
+			</li>
+			<!-- ================================ Squirrel ====================== -->
+			<li Class="PatchOperationReplace">
+				<xpath>/Defs/PawnKindDef[defName="Squirrel"]/lifeStages</xpath>
+				<value>
+					<lifeStages>
+						<li>
+							<label>kit</label>
+							<bodyGraphicData>
+								<texPath>Things/Pawn/Animal/RG_Squirrel/Squirrel</texPath>
+								<drawSize>1</drawSize>
+								<color>(161,95,38)</color>
+							</bodyGraphicData>
+							<dessicatedBodyGraphicData>
+								<texPath>Things/Pawn/Animal/RG_Squirrel/Dessicated_Squirrel</texPath>
+								<drawSize>1</drawSize>
+							</dessicatedBodyGraphicData>
+						</li>
+						<li>
+							<bodyGraphicData>
+								<texPath>Things/Pawn/Animal/RG_Squirrel/Squirrel</texPath>
+								<drawSize>1.25</drawSize>
+								<color>(161,95,38)</color>
+							</bodyGraphicData>
+							<dessicatedBodyGraphicData>
+								<texPath>Things/Pawn/Animal/RG_Squirrel/Dessicated_Squirrel</texPath>
+								<drawSize>1.25</drawSize>
+							</dessicatedBodyGraphicData>
+						</li>
+						<li>
+							<bodyGraphicData>
+								<texPath>Things/Pawn/Animal/RG_Squirrel/Squirrel</texPath>
+								<drawSize>1.5</drawSize>
+								<color>(161,95,38)</color>
+							</bodyGraphicData>
+							<dessicatedBodyGraphicData>
+								<texPath>Things/Pawn/Animal/RG_Squirrel/Dessicated_Squirrel</texPath>
+								<drawSize>1.5</drawSize>
+							</dessicatedBodyGraphicData>
+						</li>
+					</lifeStages>
+				</value>
+			</li>
+			<li Class="PatchOperationAdd">
+				<xpath>Defs/PawnKindDef[defName="Squirrel"]</xpath>
+				<value>
+					<alternateGraphicChance>0.66</alternateGraphicChance>
+					<alternateGraphics>
+						<li>
+							<color>(70,76,81)</color>
+						</li>
+						<li>
+							<color>(104,98,89)</color>
+						</li>
+					</alternateGraphics>
+				</value>
+			</li>
+			<!-- ================================ Toxalope ====================== -->
+			<li Class="PatchOperationReplace" MayRequire="Ludeon.RimWorld.Biotech">
+				<xpath>/Defs/PawnKindDef[defName="Toxalope"]/lifeStages</xpath>
+				<value>
+					<lifeStages Inherit="False">
+						<li>
+							<label>toxalope calf</label>
+							<labelPlural>toxalope calves</labelPlural>
+							<bodyGraphicData>
+								<texPath>Things/Pawn/Animal/RG_Toxalope/CalfToxalope</texPath>
+								<drawSize>1.2</drawSize>
+								<shaderType>Cutout</shaderType>
+								<shadowData>
+									<volume>(0.4, 0.3, 0.3)</volume>
+									<offset>(0,0,-0.2)</offset>
+								</shadowData>
+							</bodyGraphicData>
+							<dessicatedBodyGraphicData>
+								<texPath>Things/Pawn/Animal/RG_Toxalope/Dessicated_CalfToxalope</texPath>
+								<drawSize>1.2</drawSize>
+							</dessicatedBodyGraphicData>
+							<corpseGraphicData>
+								<texPath>Things/Pawn/Animal/RG_Toxalope/Corpse_CalfToxalope</texPath>
+								<drawSize>1.2</drawSize>
+							</corpseGraphicData>
+						</li>
+						<li>
+							<bodyGraphicData>
+								<texPath>Things/Pawn/Animal/RG_Toxalope/Toxalope</texPath>
+								<drawSize>1.6</drawSize>
+								<shaderType>Cutout</shaderType>
+								<shadowData>
+									<volume>(0.6, 0.45, 0.45)</volume>
+									<offset>(0,0,-0.25)</offset>
+								</shadowData>
+							</bodyGraphicData>
+							<dessicatedBodyGraphicData>
+								<texPath>Things/Pawn/Animal/RG_Toxalope/Dessicated_Toxalope</texPath>
+								<drawSize>1.5</drawSize>
+							</dessicatedBodyGraphicData>
+							<corpseGraphicData>
+								<texPath>Things/Pawn/Animal/RG_Toxalope/Corpse_Toxalope</texPath>
+								<drawSize>1.5</drawSize>
+							</corpseGraphicData>
+						</li>
+						<li>
+							<bodyGraphicData>
+								<texPath>Things/Pawn/Animal/RG_Toxalope/Toxalope</texPath>
+								<drawSize>2.2</drawSize>
+								<shaderType>Cutout</shaderType>
+								<shadowData>
+									<volume>(0.8, 0.6, 0.6)</volume>
+									<offset>(0,0,-0.3)</offset>
+								</shadowData>
+							</bodyGraphicData>
+							<dessicatedBodyGraphicData>
+								<texPath>Things/Pawn/Animal/RG_Toxalope/Dessicated_Toxalope</texPath>
+								<drawSize>2.0</drawSize>
+							</dessicatedBodyGraphicData>
+							<corpseGraphicData>
+								<texPath>Things/Pawn/Animal/RG_Toxalope/Corpse_Toxalope</texPath>
+								<drawSize>2.0</drawSize>
+							</corpseGraphicData>
+						</li>
+					</lifeStages>
+				</value>
+			</li>
+    </operations>
+  </Operation>
+</Patch>

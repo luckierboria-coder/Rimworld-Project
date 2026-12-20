@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <TerrainDef ParentName="WaterShallowBase" MayRequire="ReGrowth.BOTR.BoilingForest">
+    <defName>RG_HotSpring</defName>
+    <label>hot spring</label>
+    <texturePath>Terrain/Surfaces/HotSpring</texturePath>
+    <waterDepthShader>Map/WaterDepth</waterDepthShader>
+    <renderPrecedence>394</renderPrecedence>
+    <driesTo>RG_HotSpringSand</driesTo>
+    <traversedThought>RG_HotSpringWet</traversedThought>
+    <modExtensions>
+      <li Class="ReGrowthCore.BatheExtension">
+        <thoughtAfterBathing>RG_HotSpringBathing</thoughtAfterBathing>
+        <hediffAfterBathing>RG_PreventSoakingWetThought</hediffAfterBathing>
+      </li>
+    </modExtensions>
+  </TerrainDef>
+  <TerrainDef ParentName="WaterDeepBase" MayRequire="ReGrowth.BOTR.BoilingForest">
+    <defName>RG_HotSpringDeep</defName>
+    <label>deep hot spring</label>
+    <texturePath>Terrain/Surfaces/HotSpringDeep</texturePath>
+    <waterDepthShader>Map/WaterDepth</waterDepthShader>
+    <renderPrecedence>395</renderPrecedence>
+    <modExtensions>
+      <li Class="ReGrowthCore.BatheExtension">
+        <thoughtAfterBathing>RG_HotSpringBathing</thoughtAfterBathing>
+        <hediffAfterBathing>RG_PreventSoakingWetThought</hediffAfterBathing>
+      </li>
+    </modExtensions>
+  </TerrainDef>
+</Defs>

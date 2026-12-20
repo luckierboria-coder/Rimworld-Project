@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModMetaData>
+  <name>RimWorld 1.7 Log Repairs</name>
+  <author>Allen</author>
+  <packageId>allen.rw17.logrepairs</packageId>
+  <supportedVersions><li>1.7</li></supportedVersions>
+  <loadAfter>
+    <li>brrainz.harmony</li>
+    <li>smashphil.vehicleframework</li>
+    <li>tyler.rimdoctor</li>
+    <li>abscon.privacy.please</li>
+    <li>OskarPotocki.VFE.Medieval2</li>
+    <li>LoneKin.ChildrenWearAnything</li>
+    <li>cn.speakup.ttyet</li>
+    <li>aruclya.rimworldloadingoptimizer</li>
+    <li>ReGrowth.BOTR.Core</li>
+    <li>cyanobot.toddlers</li>
+    <li>joeownage.transport.airships</li>
+    <li>CETeam.CombatExtended</li>
+    <li>Accurex.MedievalEmpireOverhaul</li>
+    <li>zenlor.MOTweaks</li>
+    <li>DankPyon.Medieval.Overhaul</li>
+    <li>Settlerking.Mo.Zahir</li>
+  </loadAfter>
+  <description>Compatibility fixes for vehicle overlay initialization, interrupted swimming, RimDoctor attribution, missing mood trackers, minified VFE Medieval apiaries, Children Wear Anything graphic redirects, SpeakUp extra rules, RLO assembly type scans, MO/CE/MTA cost-list patch conflicts, Bombasi forced-miss config errors, malformed apparel developmentalStageFilter nodes and ReGrowth animal retexture operations skipped after the Bear_Grizzly packAnimal conflict.</description>
+</ModMetaData>

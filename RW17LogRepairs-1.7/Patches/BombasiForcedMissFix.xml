@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Patch>
+  <!--
+    Combat Extended replaces the Bombasi projectile thingClass with ProjectileCE_Explosive, which does not
+    derive from Verse.Projectile_Explosive. VerbProperties.ConfigErrors then reports
+    "has incorrect forcedMiss settings" because forcedMissRadius (1.9) > 0 while CausesExplosion is false.
+    Clearing forcedMissRadius on the two Bombasi throw verbs removes the config error; CE handles the
+    grenade's miss behaviour through its own projectile logic.
+  -->
+  <Operation Class="PatchOperationConditional">
+    <xpath>Defs/ThingDef[defName="SK_Weapon_Bombasi_Zahir"]/verbs/li/forcedMissRadius</xpath>
+    <match Class="PatchOperationRemove">
+      <xpath>Defs/ThingDef[defName="SK_Weapon_Bombasi_Zahir"]/verbs/li/forcedMissRadius</xpath>
+    </match>
+  </Operation>
+  <Operation Class="PatchOperationConditional">
+    <xpath>Defs/ThingDef[defName="SK_Apparel_Bombasi_Zahir"]/verbs/li/forcedMissRadius</xpath>
+    <match Class="PatchOperationRemove">
+      <xpath>Defs/ThingDef[defName="SK_Apparel_Bombasi_Zahir"]/verbs/li/forcedMissRadius</xpath>
+    </match>
+  </Operation>
+</Patch>

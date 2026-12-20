@@ -1,2 +1,2 @@
-# Initial end-to-end agent build request; replace with target mod csproj.
-ci/rw17/SmokeTest/SmokeTest.csproj
+# RW17 Log Repairs 1.7 build request (rev 20261220-1)
+RW17LogRepairs-1.7/Source/RW17LogRepairs.csproj

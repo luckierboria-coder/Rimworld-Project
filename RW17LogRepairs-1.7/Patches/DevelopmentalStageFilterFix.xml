@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Patch>
+  <!--
+    Combat Extended's shield patches run after Children Wear Anything's apparel developmentalStageFilter
+    normalizer and reintroduce mixed-content nodes such as
+    <developmentalStageFilter><li>Adult</li>Child, Adult</developmentalStageFilter>
+    which cause "XML format error: Raw text found inside a list element".
+    Normalize any remaining raw-text / mixed-content apparel filter to a proper <li> list.
+  -->
+
+  <!-- Both Child and Adult present -->
+  <Operation Class="PatchOperationConditional">
+    <xpath>Defs/ThingDef[
+      apparel
+      and (apparel/developmentalStageFilter/text()[normalize-space()] or count(apparel/developmentalStageFilter/*[name()!='li']) &gt; 0)
+      and contains(apparel/developmentalStageFilter, 'Child')
+      and contains(apparel/developmentalStageFilter, 'Adult')
+    ]</xpath>
+    <match Class="PatchOperationReplace">
+      <xpath>Defs/ThingDef[
+        apparel
+        and (apparel/developmentalStageFilter/text()[normalize-space()] or count(apparel/developmentalStageFilter/*[name()!='li']) &gt; 0)
+        and contains(apparel/developmentalStageFilter, 'Child')
+        and contains(apparel/developmentalStageFilter, 'Adult')
+      ]/apparel/developmentalStageFilter</xpath>
+      <value>
+        <developmentalStageFilter>
+          <li>Child</li>
+          <li>Adult</li>
+        </developmentalStageFilter>
+      </value>
+    </match>
+  </Operation>
+
+  <!-- Only Child present -->
+  <Operation Class="PatchOperationConditional">
+    <xpath>Defs/ThingDef[
+      apparel
+      and (apparel/developmentalStageFilter/text()[normalize-space()] or count(apparel/developmentalStageFilter/*[name()!='li']) &gt; 0)
+      and contains(apparel/developmentalStageFilter, 'Child')
+      and not(contains(apparel/developmentalStageFilter, 'Adult'))
+    ]</xpath>
+    <match Class="PatchOperationReplace">
+      <xpath>Defs/ThingDef[
+        apparel
+        and (apparel/developmentalStageFilter/text()[normalize-space()] or count(apparel/developmentalStageFilter/*[name()!='li']) &gt; 0)
+        and contains(apparel/developmentalStageFilter, 'Child')
+        and not(contains(apparel/developmentalStageFilter, 'Adult'))
+      ]/apparel/developmentalStageFilter</xpath>
+      <value>
+        <developmentalStageFilter>
+          <li>Child</li>
+        </developmentalStageFilter>
+      </value>
+    </match>
+  </Operation>
+
+  <!-- Only Adult present -->
+  <Operation Class="PatchOperationConditional">
+    <xpath>Defs/ThingDef[
+      apparel
+      and (apparel/developmentalStageFilter/text()[normalize-space()] or count(apparel/developmentalStageFilter/*[name()!='li']) &gt; 0)
+      and contains(apparel/developmentalStageFilter, 'Adult')
+      and not(contains(apparel/developmentalStageFilter, 'Child'))
+    ]</xpath>
+    <match Class="PatchOperationReplace">
+      <xpath>Defs/ThingDef[
+        apparel
+        and (apparel/developmentalStageFilter/text()[normalize-space()] or count(apparel/developmentalStageFilter/*[name()!='li']) &gt; 0)
+        and contains(apparel/developmentalStageFilter, 'Adult')
+        and not(contains(apparel/developmentalStageFilter, 'Child'))
+      ]/apparel/developmentalStageFilter</xpath>
+      <value>
+        <developmentalStageFilter>
+          <li>Adult</li>
+        </developmentalStageFilter>
+      </value>
+    </match>
+  </Operation>
+</Patch>
