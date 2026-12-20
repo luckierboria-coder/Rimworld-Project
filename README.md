@@ -14,6 +14,8 @@
 - [RimWorld 1.6.4871 / WTL 1.1.6 参考清单](./ReferenceSets/RimWorld-1.6.4871-WTL-1.1.6/) — 已核验文件指纹、程序集路径、上游源码、编译参考及许可/托管说明（二进制 ZIP 不在公开仓库）。
 - [RimWorld 1.7.9789 / RimOPT 0.1.4 参考清单](./ReferenceSets/RimWorld-1.7.9789-RimOPT-0.1.4/) — 已核验 .NET 10 程序集 SHA-256 校验值及迁移清单；原版游戏 DLL 不托管于本公开仓库。
 
+- [World Settlement Cleaner](./World-Settlement-Cleaner/) — RimWorld 1.7 世界地图派系定居点清理工具（WIP，未编译/未实测）。
+
 ## 活动开发规则
 
 - [Medieval Stealth Framework 开发路径](./开发路径.md) — 强制项目范围、架构、里程碑及 Agent 交接规则。任何潜行框架修改前先读取。
@@ -35,6 +37,8 @@ Personal RimWorld game project.
 - [RimMT](./RimMT/) — RimWorld 1.5 compatibility-first multithreading/performance project. Main contains a source snapshot of the current V0.4.6 development state; active development remains on feature/rimmt-v0.4-path-job-burst / PR #2.
 - [RimWorld 1.6.4871 / WTL 1.1.6 reference manifest](./ReferenceSets/RimWorld-1.6.4871-WTL-1.1.6/) — verified file fingerprints, assembly paths, upstream source, compile references and licensing/hosting instructions (binary ZIPs are not in the public repository).
 - [RimWorld 1.7.9789 / RimOPT 0.1.4 reference manifest](./ReferenceSets/RimWorld-1.7.9789-RimOPT-0.1.4/) — verified .NET 10 assembly SHA-256 checksums and migration checklist; original game DLLs are not hosted in this public repository.
+
+- [World Settlement Cleaner](./World-Settlement-Cleaner/) — RimWorld 1.7 world-map faction settlement cleanup utility (WIP; not compiled/runtime-tested).
 
 ## Active development rules
 
