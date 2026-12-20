@@ -7,6 +7,8 @@
 | 类别 | 入口（main 上可见目录） |
 | --- | --- |
 | 性能与诊断 | [RimMT](RimMT/)、[RimMT S5.2](RimMT-S5.2-NoResult-Diagnostics/)、[RimMT S5.3](RimMT-S5.3-Composite-Optimizer/)、[CommonSense Performance](CommonSense-Performance-1.6/)、[Pawn Idle Diagnostics](Pawn-Idle-Diagnostics-1.5/)、[FPS RimThreaded](FPS-RimThreaded-1.5-Backport/) |
+| 中世纪、世界与存档 | - [World Settlement Cleaner](World-Settlement-Cleaner/) — RimWorld 1.7 世界地图开发者工具：批量删除敌对或全部非玩家派系定居点；保留玩家据点及非 Settlement 世界对象。当前为未编译、未实测的 WIP。
+| 中世纪, world and saves | - [World Settlement Cleaner](World-Settlement-Cleaner/) — RimWorld 1.7 world-map developer utility for deleting hostile or all non-player faction settlements while preserving player settlements and non-Settlement world objects. WIP; not yet compiled or runtime-tested.
 | 中世纪、世界与存档 | [CSM](CSM/)、[MFSF 开发路径](开发路径.md)、[MedievalVehicle RealDraftAnimals](MedievalVehicle-RealDraftAnimals/)、[DBH Animal Portable Water](DBH-Animal-Portable-Water/)、[MOOWC](MOOWC/)、[WD MO Production Expansion](WD-MO-ProductionExpansion/)、[Faction Territories](Faction-Territories-1.5-Backport/) |
 | 游戏机制、兼容与移植 | Animal-Apparel-Framework、AnimalGear、PUAH、GUCC、LTS 系列、MO/Coinage 系列、WTL、Smart Medicine、Combat Stands、Smarter Raider AI 等：保留各原目录。 |
 | 美术与共享工具 | [RVTS](RVTS/)、[.agents](.agents/)、[ci](ci/)、[ReferenceSets](ReferenceSets/) |
@@ -35,7 +37,7 @@ This index is navigation/classification only; it does not establish completion, 
 | Category | Entry points (directories visible on main) |
 | --- | --- |
 | Performance and diagnostics | [RimMT](RimMT/), [RimMT S5.2](RimMT-S5.2-NoResult-Diagnostics/), [RimMT S5.3](RimMT-S5.3-Composite-Optimizer/), [CommonSense Performance](CommonSense-Performance-1.6/), [Pawn Idle Diagnostics](Pawn-Idle-Diagnostics-1.5/), [FPS RimThreaded](FPS-RimThreaded-1.5-Backport/) |
-| Medieval, world and saves | [CSM](CSM/), [MFSF development path](开发路径.md), [MedievalVehicle RealDraftAnimals](MedievalVehicle-RealDraftAnimals/), [DBH Animal Portable Water](DBH-Animal-Portable-Water/), [MOOWC](MOOWC/), [WD MO Production Expansion](WD-MO-ProductionExpansion/), [Faction Territories](Faction-Territories-1.5-Backport/) |
+| Medieval, world and saves | - [World Settlement Cleaner](World-Settlement-Cleaner/) — RimWorld 1.7 world-map developer utility for deleting hostile or all non-player faction settlements while preserving player settlements and non-Settlement world objects. WIP; not yet compiled or runtime-tested. [CSM](CSM/), [MFSF development path](开发路径.md), [MedievalVehicle RealDraftAnimals](MedievalVehicle-RealDraftAnimals/), [DBH Animal Portable Water](DBH-Animal-Portable-Water/), [MOOWC](MOOWC/), [WD MO Production Expansion](WD-MO-ProductionExpansion/), [Faction Territories](Faction-Territories-1.5-Backport/) |
 | Gameplay, compatibility and ports | Animal-Apparel-Framework, AnimalGear, PUAH, GUCC, LTS series, MO/Coinage series, WTL, Smart Medicine, Combat Stands, Smarter Raider AI, etc.; retain original directories |
 | Art and shared tools | [RVTS](RVTS/), [.agents](.agents/), [ci](ci/), [ReferenceSets](ReferenceSets/) |
 | Artifacts | [BuildArtifacts](BuildArtifacts/), [dist-artifacts](dist-artifacts/); historical artifacts are not current source or valid test evidence |
