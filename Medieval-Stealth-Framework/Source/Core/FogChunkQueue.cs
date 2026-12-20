@@ -19,6 +19,8 @@ namespace MedievalStealth
         }
         internal int Count => queued.Length;
         internal int Pending => pending.Count;
+        internal int Columns => columns;
+        internal int Size => size;
         internal void MarkCell(int cell)
         {
             if ((uint)cell >= (uint)checked(width * height)) throw new ArgumentOutOfRangeException(nameof(cell));

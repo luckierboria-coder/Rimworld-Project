@@ -81,9 +81,12 @@ namespace MedievalStealth.Patches
                 int count = Math.Min(details.Length, things.Count);
                 for (int i = 0; i < count; i++)
                 {
-                    if (things[i] is not Pawn pawn) continue;
+                    // Only Pawns, Fire and Corpses participate in fog
+                    // concealment; other non-Pawn things keep native culling.
+                    var thing = things[i];
+                    if (thing is not Fire && thing is not Corpse && thing is not Pawn) continue;
                     var item = details[i];
-                    if (!hasDraw(item) || PawnPresentationPolicy.Allows(pawn)) continue;
+                    if (!hasDraw(item) || PawnPresentationPolicy.Allows(thing)) continue;
                     details[i] = clearDraw(item);
                 }
             };
@@ -141,7 +144,7 @@ namespace MedievalStealth.Patches
         private static IEnumerable<object> VisibleCandidates(IEnumerable<object> candidates)
         {
             foreach (var candidate in candidates)
-                if (candidate is not Pawn pawn || PawnPresentationPolicy.Allows(pawn))
+                if (candidate is not Thing thing || PawnPresentationPolicy.Allows(thing))
                     yield return candidate;
         }
     }
@@ -157,6 +160,6 @@ namespace MedievalStealth.Patches
                 method.GetParameters()[0].ParameterType == typeof(object);
         }
         private static bool Prefix(object __0) =>
-            __0 is not Pawn pawn || PawnPresentationPolicy.Allows(pawn);
+            __0 is not Thing thing || PawnPresentationPolicy.Allows(thing);
     }
 }

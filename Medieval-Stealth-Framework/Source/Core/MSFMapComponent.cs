@@ -150,6 +150,7 @@ namespace MedievalStealth
 
         private bool CanObserve(Pawn pawn)
         {
+            if (MSFObserverFilter.IsExcludedObserver(pawn)) return false;
             if (!pawn.Spawned || pawn.Dead || pawn.Downed || pawn.IsPrisoner || pawn.Faction == null)
                 return false;
 
