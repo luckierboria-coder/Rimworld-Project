@@ -5,7 +5,7 @@
     <Nullable>disable</Nullable>
     <AssemblyName>WorldSettlementCleaner</AssemblyName>
     <RootNamespace>WorldSettlementCleaner</RootNamespace>
-    <OutputPath>..\\1.7\\Assemblies\\</OutputPath>
+    <OutputPath>..\1.7\Assemblies\</OutputPath>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <DebugType>none</DebugType>
     <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
