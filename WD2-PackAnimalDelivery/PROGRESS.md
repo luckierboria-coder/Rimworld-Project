@@ -215,3 +215,11 @@
 - Requirement: spawned carriers must use vanilla animals only, so modded pack animals (e.g. `Jade_Dragon` previously seen in the user's save) are never chosen.
 - 0.1.6 changes `ChooseKind`: when scanning `map.Biome.AllWildAnimals`, only pack-capable animals whose `modContentPack` is Core or an official expansion (`IsOfficialMod || IsCoreMod`) and whose `race` def comes from the same official pool are eligible; falls back to vanilla `Muffalo` when none qualify. Delivery, rope blocking and door access logic are unchanged.
 - Runtime confirmation awaits a game restart by the user.
+
+### CI and packaged artifact evidence (0.1.6-alpha) / CI 与安装包证据
+
+- 2026-12-20: GitHub Actions run [50576761808](https://github.com/luckierboria-coder/Rimworld-Project/actions/runs/50576761808), job `156060793180`, `success`; build succeeded with 0 Warning(s), 0 Error(s). / 编译成功，0 警告、0 错误。
+- Source commit / 源码提交: `3b4107c` (branch `agent/gpt62/wd2-pack-animal-delivery-20261217-reachability`, PR #92).
+- Artifact: `WD2-PackAnimalDelivery-1.7-v0.1.6-alpha` (ID `17345029025`); DLL SHA-256 `6a1473d3968bb3a2d19d19f32bee32b1671646a11c8ded3467e87fc8f69e8074`; About.xml SHA-256 `f6e8ac7b1049089a9505c89276ade02492e894a20df4b931f1f4c053c494f78f`.
+- Verified the packaged DLL contains the 0.1.6 vanilla-animal filter strings (`IsOfficialMod`, `IsCoreMod`, `modContentPack`, `ChooseKind`, `Muffalo`); installed into the user's RimWorld 1.7.4984 mod folder. / 已校验 DLL 含原版动物过滤逻辑并安装到用户 Mod 目录。
+- In-game validation on 1.7.4984 remains pending (requires a game restart). / 1.7.4984 实机验证仍待完成（需重启游戏）。
