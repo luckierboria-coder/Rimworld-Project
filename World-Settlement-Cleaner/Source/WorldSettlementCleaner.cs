@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using LudeonTK;
 using RimWorld;
 using RimWorld.Planet;
 using Verse;
@@ -13,13 +14,13 @@ namespace WorldSettlementCleaner
     /// </summary>
     public static class WorldSettlementCleanerActions
     {
-        [DebugAction("World", "Delete hostile faction settlements (keep neutral)")]
+        [DebugAction("World", "Delete hostile faction settlements (keep neutral)", actionType = DebugActionType.Action)]
         public static void DeleteHostileFactionSettlements()
         {
             ConfirmAndDelete(includeNeutral: false);
         }
 
-        [DebugAction("World", "Delete ALL non-player faction settlements")]
+        [DebugAction("World", "Delete ALL non-player faction settlements", actionType = DebugActionType.Action)]
         public static void DeleteAllNonPlayerFactionSettlements()
         {
             ConfirmAndDelete(includeNeutral: true);
