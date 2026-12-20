@@ -17,7 +17,7 @@
 将整个 `World-Settlement-Cleaner` 文件夹放入 RimWorld 的 Mods 目录。源码编译后 DLL 应位于 `1.7/Assemblies/WorldSettlementCleaner.dll`。
 
 ### 当前状态
-WIP / 尚未编译、尚未在游戏内验证。项目面向 RimWorld 1.7；需要在目标游戏版本的程序集参考环境中编译并实测。
+源码已通过 RimWorld 1.7.4985 CI 编译（0 warning / 0 error），并验证 DLL 输出路径。尚未进行游戏内验证；请先在测试存档安装验证。
 
 ## English
 
@@ -36,4 +36,4 @@ A confirmation dialog reports the target count and deletion scope before making 
 Place the complete `World-Settlement-Cleaner` folder in the RimWorld Mods directory. After compiling, the assembly belongs at `1.7/Assemblies/WorldSettlementCleaner.dll`.
 
 ### Current status
-WIP / not yet compiled or verified in-game. The project targets RimWorld 1.7 and must be compiled against the target game's assemblies and tested in-game.
+Source has passed CI compilation against RimWorld 1.7.4985 (0 warnings / 0 errors), and the DLL output path was verified. In-game validation is still pending; test on a copied save before use.
