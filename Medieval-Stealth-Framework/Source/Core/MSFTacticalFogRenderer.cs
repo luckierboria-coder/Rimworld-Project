@@ -15,11 +15,13 @@ namespace MedievalStealth
         private readonly FogChunkQueue queue;
         private readonly Chunk[] chunks;
         private readonly int columns, chunkSize;
+        internal int PendingChunks => queue.Pending;
         private readonly List<int> dirtyCells = new List<int>();
         private byte lastKnownAlpha;
         private bool initialized;
         private bool suspended;
         private int auditChunk;
+        private int auditFrame;
         private SharedTerrainView lastView;
         private long lastRevision = -1;
 
@@ -72,9 +74,15 @@ namespace MedievalStealth
             if (minCX > maxCX || minCZ > maxCZ) return;
             int spanX = maxCX - minCX + 1, spanZ = maxCZ - minCZ + 1;
             int visibleChunks = spanX * spanZ;
-            int pick = auditChunk++ % visibleChunks;
-            if (auditChunk >= 1000000) auditChunk = 0;
-            queue.MarkChunk((minCZ + pick / spanX) * columns + minCX + pick % spanX);
+            // Vanilla fog may change without a coverage transition. Audit one
+            // visible chunk every few frames instead of forcing a refresh each frame.
+            if (++auditFrame >= 30)
+            {
+                auditFrame = 0;
+                int pick = auditChunk++ % visibleChunks;
+                if (auditChunk >= 1000000) auditChunk = 0;
+                queue.MarkChunk((minCZ + pick / spanX) * columns + minCX + pick % spanX);
+            }
 
             int budget = chunkBudget;
             int limit = Math.Min(queue.Pending, Math.Max(chunkBudget * 8, 32));

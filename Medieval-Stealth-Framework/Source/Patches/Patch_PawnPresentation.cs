@@ -96,6 +96,13 @@ namespace MedievalStealth.Patches
         {
             if (!PawnPresentationPolicy.Enabled || apply == null ||
                 __args == null || (uint)detailsIndex >= (uint)__args.Length) return;
+            var component = Find.CurrentMap != null ? MSFSightMapComponent.Get(Find.CurrentMap) : null;
+            if (component == null)
+            {
+                apply(__args[detailsIndex], ___drawThings);
+                return;
+            }
+            using var timing = component.Diagnostics.Measure(PerfPhase.PresentationCull);
             apply(__args[detailsIndex], ___drawThings);
         }
     }

@@ -9,7 +9,7 @@ namespace MedievalStealth
     {
         MapTick, Initialization, OpacityDrainAudit, DirtyMaskRefresh, MaskBuild,
         PawnSampling, PawnContacts, AttackContactCheck, NoiseDrain, FacilityUpdate,
-        Cleanup, MapFrame, FogUpdate, FogDraw, FactionContactQuery, TelescopeUpdate, Count
+        Cleanup, MapFrame, FogUpdate, FogDraw, FactionContactQuery, TelescopeUpdate, PresentationCull, Count
     }
 
     internal enum PerfCounter
@@ -81,6 +81,9 @@ namespace MedievalStealth
         private long started, ended;
         private int startTick, endTick;
         private int gc0, gc1, gc2, endGc0, endGc1, endGc2;
+        private long frameCount;
+        private double frameSeconds;
+        private int lastAutoReportTick;
         internal bool Enabled { get; private set; }
 
         internal void SetEnabled(bool enabled, int now)
@@ -107,6 +110,29 @@ namespace MedievalStealth
             gc0 = endGc0 = GC.CollectionCount(0);
             gc1 = endGc1 = GC.CollectionCount(1);
             gc2 = endGc2 = GC.CollectionCount(2);
+            frameCount = 0;
+            frameSeconds = 0d;
+            lastAutoReportTick = now;
+        }
+
+        // Lightweight frame pacing sample from the map update loop.
+        internal void AddFrame(double seconds)
+        {
+            if (!Enabled || !double.IsFinite(seconds) || seconds < 0d) return;
+            frameCount++;
+            frameSeconds += seconds;
+        }
+
+        // Rolling capture for unattended diagnosis: returns a report once per
+        // interval and starts a fresh window. Pure data, no Verse dependency.
+        internal bool TryTakeAutoReport(int now, int intervalTicks, out string report)
+        {
+            report = null;
+            if (!Enabled || intervalTicks < 1) return false;
+            if ((long)now - lastAutoReportTick < intervalTicks) return false;
+            report = Report(now);
+            Reset(now);
+            return true;
         }
 
         private void CaptureEnd(int now)
@@ -161,6 +187,11 @@ namespace MedievalStealth
                 Enabled ? "running" : "stopped", seconds, ticks, seconds > 0 ? ticks / seconds : 0,
                 endGc0 - gc0, endGc1 - gc1, endGc2 - gc2));
             output.AppendLine("Elapsed milliseconds; P95/P99 histogram upper bounds. Phases are nested, not additive.");
+            if (frameCount > 0)
+                output.AppendLine(string.Format(CultureInfo.InvariantCulture,
+                    "frames={0}, avgFrameMs={1:F2}, avgFPS={2:F1}",
+                    frameCount, frameSeconds * 1000d / frameCount,
+                    frameSeconds > 0d ? frameCount / frameSeconds : 0d));
             if (timings != null)
                 for (int i = 0; i < timings.Length; i++)
                 {

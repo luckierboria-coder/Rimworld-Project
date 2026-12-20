@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using RimWorld;
+using UnityEngine;
 using Verse;
 
 namespace MedievalStealth
@@ -13,6 +15,10 @@ namespace MedievalStealth
     /// </summary>
     internal static class MSFThingConcealment
     {
+        private static int cacheFrame = -1;
+        private static Map cacheMap;
+        private static readonly Dictionary<int, bool> frameCache = new Dictionary<int, bool>();
+
         internal static bool Allows(Thing thing)
         {
             if (!PawnPresentationPolicy.Enabled) return true;
@@ -23,11 +29,29 @@ namespace MedievalStealth
             if (map == null || player == null) return true;
             var component = MSFSightMapComponent.Get(map);
             if (component == null || !component.InFogScope(MedievalStealthMod.Config)) return true;
-            if (!component.Ready) return false;
-            IntVec3 position = thing.Position;
-            if (position.Fogged(map)) return false;
-            if (!component.TryGetVisibility(player, position, out bool visible, out _)) return false;
-            return visible;
+
+            // Fire and corpses are numerous during raids; resolve each thing
+            // once per frame instead of repeating grid lookups per draw pass.
+            int now = Time.frameCount;
+            if (cacheFrame != now || cacheMap != map)
+            {
+                frameCache.Clear();
+                cacheFrame = now;
+                cacheMap = map;
+            }
+            int id = thing.thingIDNumber;
+            if (frameCache.TryGetValue(id, out bool cached)) return cached;
+            bool allowed;
+            if (!component.Ready) allowed = false;
+            else
+            {
+                IntVec3 position = thing.Position;
+                if (position.Fogged(map)) allowed = false;
+                else if (!component.TryGetVisibility(player, position, out bool visible, out _)) allowed = false;
+                else allowed = visible;
+            }
+            frameCache[id] = allowed;
+            return allowed;
         }
 
         internal static bool AllowsAllyPawn(Thing thing)

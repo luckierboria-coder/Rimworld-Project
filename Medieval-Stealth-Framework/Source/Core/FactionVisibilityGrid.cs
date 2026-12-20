@@ -24,6 +24,7 @@ namespace MedievalStealth
         }
 
         internal int CellCount => coverage.Length;
+        internal int PendingDirty => dirty.Count;
         internal bool IsVisible(int cell) => coverage[cell] != 0;
         internal bool IsExplored(int cell) => explored[cell];
 

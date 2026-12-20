@@ -30,9 +30,9 @@ namespace MedievalStealth
 
         internal static bool Allows(Thing thing)
         {
+            if (!Enabled) return true;
             if (thing is not Pawn pawn) return MSFThingConcealment.Allows(thing);
-            if (MSFThingConcealment.AllowsAllyPawn(pawn)) return true;
-            if (!Enabled || !pawn.Spawned || pawn.Dead) return true;
+            if (!pawn.Spawned || pawn.Dead) return true;
             var player = Faction.OfPlayer;
             var map = pawn.Map;
             if (player == null || map == null || pawn.Faction == player ||
@@ -40,11 +40,9 @@ namespace MedievalStealth
             var component = MSFSightMapComponent.Get(map);
             if (component == null || !component.InFogScope(MedievalStealthMod.Config)) return true;
 
-            // Do not reveal unconfirmed Pawns during initial bootstrap or
-            // a settings-triggered rebuild. Out-of-scope maps remain vanilla.
-            if (!component.Ready || pawn.Position.Fogged(map))
-                return PresentationBoundaryPolicy.Allows(true, false, true, component.Ready,
-                    pawn.Position.Fogged(map), false);
+            // Resolve each Pawn's presentation once per rendered frame. Ally
+            // visibility and contact confirmation are cached together so the
+            // cull pass never repeats relation or witness queries per frame.
             int now = Time.frameCount;
             if (frame != now || cachedMap != map || cachedGame != Current.Game)
             {
@@ -54,12 +52,20 @@ namespace MedievalStealth
                 cachedGame = Current.Game;
             }
             int id = pawn.thingIDNumber;
-            if (!frameResults.TryGetValue(id, out bool visible))
-            {
-                visible = component.IsFactionContactConfirmed(player, pawn);
-                frameResults.Add(id, visible);
-            }
-            return PresentationBoundaryPolicy.Allows(true, false, true, true, false, visible);
+            if (frameResults.TryGetValue(id, out bool allowed)) return allowed;
+
+            if (MSFThingConcealment.AllowsAllyPawn(pawn))
+                allowed = true;
+            else if (!component.Ready || pawn.Position.Fogged(map))
+                // Do not reveal unconfirmed Pawns during initial bootstrap or
+                // a settings-triggered rebuild. Out-of-scope maps remain vanilla.
+                allowed = PresentationBoundaryPolicy.Allows(true, false, true, component.Ready,
+                    pawn.Position.Fogged(map), false);
+            else
+                allowed = PresentationBoundaryPolicy.Allows(true, false, true, true, false,
+                    component.IsFactionContactConfirmed(player, pawn));
+            frameResults[id] = allowed;
+            return allowed;
         }
 
         // Selected enemies may disappear after selection. Reconcile the tiny

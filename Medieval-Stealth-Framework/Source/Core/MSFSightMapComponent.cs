@@ -18,10 +18,17 @@ namespace MedievalStealth
     {
         private MapSightRegistry registry;
         private readonly PerformanceDiagnostics diagnostics = new PerformanceDiagnostics();
+        // Temporary unattended diagnosis: capture phase timings and emit a
+        // compact report to the game log every AutoPerfReportIntervalTicks.
+        private const bool AutoPerfCapture = true;
+        private const int AutoPerfReportIntervalTicks = 900;
+        private readonly Dictionary<int, int> exposureMemo = new Dictionary<int, int>();
+        private int exposureMemoTick = -1;
         private readonly MaskWorkBudget dirtyMaskWork = new MaskWorkBudget();
         private readonly MaskWorkBudget pawnMaskWork = new MaskWorkBudget();
         private readonly MaskWorkBudget facilityMaskWork = new MaskWorkBudget();
 
+        internal PerformanceDiagnostics Diagnostics => diagnostics;
         internal string PerformanceReport(int now) => "map=" + map.uniqueID + " size=" + map.Size.x + "x" + map.Size.z +
             " sources=" + (registry?.SourceCount ?? 0) + " dirtyMasks=" + (registry?.PendingOpacityRefreshes ?? 0) +
             " pendingCells=" + (pendingCells?.Count ?? 0) + " observers=" + contactBooks.Count + " facilities=" + facilities.Count +
@@ -608,7 +615,7 @@ namespace MedievalStealth
                         rate = DetectionRate(target, origin, config, now, state.Efficiency);
                     }
                     bool wasConfirmed = state.Book.HasRecentConfirmation(target.thingIDNumber, now, maxAge);
-                    int maxExposureTicks = MaxDetectionExposureTicks(config, target.Position);
+                    int maxExposureTicks = rate > 0f ? MaxDetectionExposureTicks(config, target.Position) : 0;
                     state.Book.Sample(target.thingIDNumber, originIndex, Index(target.Position), now,
                         float.IsFinite(rate) ? Mathf.Max(0f, rate) : 0f, decay,
                         maxAge, maxContacts, maxExposureTicks);
@@ -657,7 +664,9 @@ namespace MedievalStealth
 
         public override void MapComponentUpdate()
         {
-            diagnostics.SetEnabled(MedievalStealthMod.Config.PerformanceDiagnosticsEnabled, Find.TickManager.TicksGame);
+            diagnostics.SetEnabled(AutoPerfCapture || MedievalStealthMod.Config.PerformanceDiagnosticsEnabled,
+                Find.TickManager.TicksGame);
+            diagnostics.AddFrame(Time.unscaledDeltaTime);
             using var timing = diagnostics.Measure(PerfPhase.MapFrame);
             PawnPresentationPolicy.ReconcileSelection(map);
             var config = MedievalStealthMod.Config;
@@ -809,7 +818,8 @@ namespace MedievalStealth
         public override void MapComponentTick()
         {
             var config = MedievalStealthMod.Config;
-            diagnostics.SetEnabled(config.PerformanceDiagnosticsEnabled, Find.TickManager.TicksGame);
+            diagnostics.SetEnabled(AutoPerfCapture || config.PerformanceDiagnosticsEnabled,
+                Find.TickManager.TicksGame);
             using var totalTiming = diagnostics.Measure(PerfPhase.MapTick);
             if (appliedPerceptionRevision != MedievalStealthMod.PerceptionRevision)
             {
@@ -940,6 +950,18 @@ namespace MedievalStealth
                 }
                 else cleanupCursor++;
             }
+            LogAutoPerformance(Find.TickManager.TicksGame);
+        }
+
+        private void LogAutoPerformance(int now)
+        {
+            if (!diagnostics.TryTakeAutoReport(now, AutoPerfReportIntervalTicks, out string report)) return;
+            Log.Message("[MFSF][perf] map=" + map.uniqueID + " size=" + map.Size.x + "x" + map.Size.z +
+                " sources=" + (registry?.SourceCount ?? 0) + " observers=" + contactBooks.Count +
+                " facilities=" + facilities.Count + " telescopes=" + telescopes.Count +
+                " pawns=" + (map.mapPawns?.AllPawnsSpawned?.Count ?? 0) +
+                " fogPending=" + (fogRenderer?.PendingChunks ?? 0) +
+                " dirtyCells=" + (playerTerrain?.Owner.PendingDirty ?? 0) + "\n" + report);
         }
 
         internal bool InFogScope(MedievalStealthSettings config)
@@ -1178,10 +1200,21 @@ namespace MedievalStealth
         // the light factor, so darker targets take longer up to the cap.
         private int MaxDetectionExposureTicks(MedievalStealthSettings config, IntVec3 targetCell)
         {
+            int now = Find.TickManager.TicksGame;
+            if (exposureMemoTick != now)
+            {
+                exposureMemo.Clear();
+                exposureMemoTick = now;
+            }
+            int index = targetCell.z * map.Size.x + targetCell.x;
+            if (exposureMemo.TryGetValue(index, out int cached)) return cached;
             float glow = map.glowGrid.GroundGlowAt(targetCell);
             float light = DetectionLatencyPolicy.LightFactor(glow, config.DarknessVisibilityFloor);
-            return DetectionLatencyPolicy.MaxExposureTicks(config.MaxDetectionSeconds, light,
+            int value = DetectionLatencyPolicy.MaxExposureTicks(config.MaxDetectionSeconds, light,
                 config.UpdateIntervalTicks);
+            if (exposureMemo.Count >= 4096) exposureMemo.Clear();
+            exposureMemo[index] = value;
+            return value;
         }
 
         private float DetectionRate(Pawn target, IntVec3 origin, MedievalStealthSettings config,
@@ -1291,7 +1324,7 @@ namespace MedievalStealth
                         sight = Mathf.Clamp01(observer.health.capacities.GetLevel(PawnCapacityDefOf.Sight));
                     rate = DetectionRate(target, origin, config, now, sight);
                 }
-                int maxExposureTicks = MaxDetectionExposureTicks(config, target.Position);
+                int maxExposureTicks = rate > 0f ? MaxDetectionExposureTicks(config, target.Position) : 0;
                 state.Book.Sample(target.thingIDNumber, originIndex, cell, now,
                     float.IsFinite(rate) ? Mathf.Max(0f, rate) : 0f, decay,
                     maxAge, maxContacts, maxExposureTicks);
@@ -1599,6 +1632,8 @@ namespace MedievalStealth
             factionContacts.Clear();
             witnessHints.Clear();
             visibilityMemo.Clear();
+            exposureMemo.Clear();
+            exposureMemoTick = -1;
             facilities.Clear();
             facilityIds.Clear();
             facilityNearby.Clear();
