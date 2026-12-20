@@ -1,0 +1,43 @@
+name: World Settlement Cleaner CI
+
+on:
+  push:
+    branches:
+      - agent/gpt62/world-settlement-cleaner-20261220
+    paths:
+      - 'World-Settlement-Cleaner/**'
+      - '.github/workflows/world-settlement-cleaner.yml'
+  pull_request:
+    paths:
+      - 'World-Settlement-Cleaner/**'
+      - '.github/workflows/world-settlement-cleaner.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build RimWorld 1.7 mod
+        run: dotnet build World-Settlement-Cleaner/Source/WorldSettlementCleaner.csproj --configuration Release
+      - name: Verify assembly output
+        shell: pwsh
+        run: |
+          $dll = "World-Settlement-Cleaner/1.7/Assemblies/WorldSettlementCleaner.dll"
+          if (!(Test-Path $dll)) { throw "Expected mod assembly was not produced: $dll" }
+      - name: Upload installable mod artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: World-Settlement-Cleaner-RimWorld-1.7
+          path: |
+            World-Settlement-Cleaner/About/
+            World-Settlement-Cleaner/LoadFolders.xml
+            World-Settlement-Cleaner/1.7/Assemblies/WorldSettlementCleaner.dll
+          if-no-files-found: error
+          retention-days: 14
