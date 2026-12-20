@@ -237,3 +237,11 @@
 - 0.1.7 adds `Defs/ThingDefs/WD2PackAnimalDelivery_OutpostUnloadSpot.xml`: a buildable 1x1 Misc marker (`ParentName="BuildingBase"`, `WorkToBuild=0`, `useHitPoints=false`, `passability=Standable`, `altitudeLayer=FloorEmplacement`) reusing the vanilla `Things/Building/Misc/CaravanHitchingSpot` graphic, without `CompHitchingSpot`, so it is not a caravan/roping hitching spot. Adds `Languages/ChineseSimplified/DefInjected/ThingDef/WD2PackAnimalDelivery_OutpostUnloadSpot.xml` with the Chinese label “WD前哨卸货点”.
 - `TryCreateCarrier`'s `AddSpots` order is now: `WD2PackAnimalDelivery_OutpostUnloadSpot` → `TSA_WD_OutpostDeliverySpot` → vanilla trade drop spot; `CaravanPackingSpot` is no longer read. The workflow now triggers on `Languages/**`, validates its XML and copies it into the package.
 - Runtime confirmation awaits a game restart by the user.
+
+### CI and packaged artifact evidence (0.1.7-alpha) / CI 与安装包证据
+
+- 2026-12-20: GitHub Actions run [50577964531](https://github.com/luckierboria-coder/Rimworld-Project/actions/runs/50577964531), job `156064506350`, `success`; `Build succeeded`, 0 Warning(s), 0 Error(s). / 编译成功，0 警告、0 错误。
+- Source commit / 源码提交: `4b3a0ff` (branch `agent/gpt62/wd2-pack-animal-delivery-20261217-reachability`, PR #92).
+- Artifact: `WD2-PackAnimalDelivery-1.7-v0.1.7-alpha` (ID `17346162171`); DLL SHA-256 `f53bfb322c0c48c550a72b6c980026c103fc4bc9043f8719c7fc69c13473dcf0`; Defs XML SHA-256 `f857d8eb1f37813122114e35f0b81d6ef7e785dc84c56ffdb642cd88ab20c0b0`.
+- Verified the package includes `Defs/ThingDefs/WD2PackAnimalDelivery_OutpostUnloadSpot.xml` and `Languages/ChineseSimplified/DefInjected/ThingDef/WD2PackAnimalDelivery_OutpostUnloadSpot.xml`; DLL references the new def and no longer contains `CaravanPackingSpot`. Installed into the user's RimWorld 1.7.4984 mod folder. / 已校验包内含新卸货点定义与中文翻译，DLL 不再引用 `CaravanPackingSpot`，并安装到用户 Mod 目录。
+- In-game validation on 1.7.4984 remains pending (requires a game restart). / 1.7.4984 实机验证仍待完成（需重启游戏）。
