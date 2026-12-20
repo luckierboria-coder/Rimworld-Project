@@ -195,3 +195,11 @@
 - Requirement: spawned temporary carriers must not be roped (vanilla `TakeToPen` / `TakeRoamingAnimalsToPen` / `RebalanceAnimalsInPens` "rope" work, right-click rope orders, and caravan gathering). Roping calls `Pawn_RopeTracker.CreateRope`, which interrupts the carrier's `LordJob_Deliver` and can strand the shipment.
 - 0.1.5 adds `InstallRopeHooks()`, filtering 7 vanilla entry points for marked temporary carriers: `AnimalPenUtility.NeedsToBeManagedByRope`, `WorkGiver_TakeToPen.JobOnThing`, `JobDriver_RopeToPen.ShouldOpportunisticallyRopeAnimal(Pawn)`, `JobDriver_RopeRoamerToHitchingPost.ShouldOpportunisticallyRopeAnimal(Pawn)`, `Pawn_RopeTracker.RopePawn`, `Pawn_RopeTracker.RopeToSpot`, and `GatherAnimalsAndSlavesForCaravanUtility.CanRoperTakeAnimalToDest`. Ordinary animals are unaffected.
 - Startup logs `0.1.5: temporary carrier rope-block hooks installed (7 hooks)`; rope hooks install independently and never disable ground delivery. Runtime confirmation awaits a game restart by the user.
+
+### CI and packaged artifact evidence (0.1.5-alpha) / CI 与安装包证据
+
+- 2026-12-20: GitHub Actions run [50573467679](https://github.com/luckierboria-coder/Rimworld-Project/actions/runs/50573467679), job `156050465585`, `success`; `Build succeeded`, 0 Warning(s), 0 Error(s). / 编译成功，0 警告、0 错误。
+- Source commit / 源码提交: `d98b6b63950a1aed6e2e4daa105d9d437a02c468`, PR [#92](https://github.com/luckierboria-coder/Rimworld-Project/pull/92).
+- Artifact: `WD2-PackAnimalDelivery-1.7-v0.1.5-alpha` (ID `17344900482`); inner ZIP `WD2-PackAnimalDelivery-1.7-v0.1.5-alpha.zip`; DLL SHA-256 `36bd48f1f4d0e8560c75d8b50fb540e3d1e42f59ef295e6b619966df59b63cf8`; About.xml SHA-256 `cb71380548d94c698f4189ec63255f62f6014177e0caed1873166d6e66806ab7`.
+- Verified the packaged DLL contains the 0.1.5 rope-block strings (`0.1.5: temporary carrier rope-block hooks installed`, `RopePawn`, `RopeToSpot`, `NeedsToBeManagedByRope`, `JobOnThing`, `ShouldOpportunisticallyRopeAnimal`, `CanRoperTakeAnimalToDest`); installed into the user's RimWorld 1.7.4984 mod folder. / 已校验 DLL 含 0.1.5 牵引屏蔽逻辑，并安装到用户 RimWorld 1.7.4984 Mod 目录。
+- In-game validation on 1.7.4984 remains pending (requires a game restart). / 1.7.4984 实机验证仍待完成（需重启游戏）。
