@@ -1,0 +1,97 @@
+<Defs>
+  <WorldObjectDef ParentName="TSA_WD_Outpost_SimpleProduction">
+    <defName>WDMOPE_Sawmill</defName>
+    <label>sawmill</label>
+    <description>Cuts local logs into regular or dark timber. Supplies are gathered locally. Production consumes no colony stock.</description>
+    <texture>WorldObjects/Outposts/WD_Outpost_Fabrication</texture>
+    <expandingIconTexture>WorldObjects/Outposts/WD_Outpost_Fabrication</expandingIconTexture>
+    <modExtensions>
+      <li Class="TSA_WorldDomination.OutpostDefExtension, TSA_WorldDomination">
+        <minTechLevel>Medieval</minTechLevel>
+        <outpostTier>2</outpostTier>
+        <minPawnsToFound>2</minPawnsToFound>
+        <requiredResearchProjectDefNames><li>DankPyon_Lumber</li></requiredResearchProjectDefNames>
+        <MinCumulativeSkill><li><Crafting>10</Crafting></li></MinCumulativeSkill>
+        <establishmentCost><WoodLog>120</WoodLog></establishmentCost>
+        <productionCycleDays>20</productionCycleDays>
+        <productionOptions>
+          <li>
+            <thingDef>WoodLog</thingDef>
+            <requiredResearch>DankPyon_Lumber</requiredResearch>
+            <amountPerSkillLevel>10</amountPerSkillLevel>
+            <minSkillLevel>4</minSkillLevel>
+            <scalingSkill>Crafting</scalingSkill>
+          </li>
+          <li>
+            <thingDef>DankPyon_DarkWood</thingDef>
+            <requiredResearch>DankPyon_Lumber</requiredResearch>
+            <amountPerSkillLevel>6</amountPerSkillLevel>
+            <minSkillLevel>7</minSkillLevel>
+            <scalingSkill>Crafting</scalingSkill>
+          </li>
+        </productionOptions>
+      </li>
+    </modExtensions>
+  </WorldObjectDef>
+  <WorldObjectDef ParentName="TSA_WD_Outpost_SimpleProduction">
+    <defName>WDMOPE_Foundry</defName>
+    <label>bloomery</label>
+    <description>Produces charcoal or tar from local supplies. Supplies are gathered locally. Production consumes no colony stock.</description>
+    <texture>WorldObjects/Outposts/WD_Outpost_Mining</texture>
+    <expandingIconTexture>WorldObjects/Outposts/WD_Outpost_Mining</expandingIconTexture>
+    <modExtensions>
+      <li Class="TSA_WorldDomination.OutpostDefExtension, TSA_WorldDomination">
+        <minTechLevel>Medieval</minTechLevel>
+        <outpostTier>2</outpostTier>
+        <minPawnsToFound>2</minPawnsToFound>
+        <requiredResearchProjectDefNames><li>Smithing</li></requiredResearchProjectDefNames>
+        <MinCumulativeSkill><li><Crafting>10</Crafting></li></MinCumulativeSkill>
+        <establishmentCost><WoodLog>160</WoodLog></establishmentCost>
+        <productionCycleDays>20</productionCycleDays>
+        <productionOptions>
+          <li>
+            <thingDef>DankPyon_Coal</thingDef>
+            <requiredResearch>Smithing</requiredResearch>
+            <amountPerSkillLevel>6</amountPerSkillLevel>
+            <minSkillLevel>5</minSkillLevel>
+            <scalingSkill>Crafting</scalingSkill>
+          </li>
+          <li>
+            <thingDef>DankPyon_Tar</thingDef>
+            <requiredResearch>DankPyon_Tar</requiredResearch>
+            <amountPerSkillLevel>2</amountPerSkillLevel>
+            <minSkillLevel>7</minSkillLevel>
+            <scalingSkill>Crafting</scalingSkill>
+          </li>
+        </productionOptions>
+      </li>
+    </modExtensions>
+  </WorldObjectDef>
+  <WorldObjectDef ParentName="TSA_WD_Outpost_SimpleProduction">
+    <defName>WDMOPE_Tannin</defName>
+    <label>tanning liquor workshop</label>
+    <description>Boils local bark into tanning liquor. Hides still require tanning. Supplies are gathered locally. Production consumes no colony stock.</description>
+    <texture>WorldObjects/Outposts/WD_Outpost_BiofuelRefinery</texture>
+    <expandingIconTexture>WorldObjects/Outposts/WD_Outpost_BiofuelRefinery</expandingIconTexture>
+    <modExtensions>
+      <li Class="TSA_WorldDomination.OutpostDefExtension, TSA_WorldDomination">
+        <minTechLevel>Medieval</minTechLevel>
+        <outpostTier>2</outpostTier>
+        <minPawnsToFound>2</minPawnsToFound>
+        <requiredResearchProjectDefNames><li>DankPyon_LeatherTanning</li></requiredResearchProjectDefNames>
+        <MinCumulativeSkill><li><Cooking>10</Cooking></li></MinCumulativeSkill>
+        <establishmentCost><WoodLog>100</WoodLog></establishmentCost>
+        <productionCycleDays>20</productionCycleDays>
+        <productionOptions>
+          <li>
+            <thingDef>DankPyon_TanningLiquor</thingDef>
+            <requiredResearch>DankPyon_LeatherTanning</requiredResearch>
+            <amountPerSkillLevel>5</amountPerSkillLevel>
+            <minSkillLevel>4</minSkillLevel>
+            <scalingSkill>Cooking</scalingSkill>
+          </li>
+        </productionOptions>
+      </li>
+    </modExtensions>
+  </WorldObjectDef>
+</Defs>

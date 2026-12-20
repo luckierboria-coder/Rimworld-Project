@@ -1,0 +1,152 @@
+<Defs>
+  <WorldObjectDef ParentName="TSA_WD_Outpost_SimpleProduction">
+    <defName>WDMOPE_Logging</defName>
+    <label>Logging camp</label>
+    <description>Harvests raw wood. Timber must still be sawn at a sawmill. Uses WD's local production and delivery system.</description>
+    <texture>WorldObjects/Outposts/WD_Outpost_Farming</texture>
+    <expandingIconTexture>WorldObjects/Outposts/WD_Outpost_Farming</expandingIconTexture>
+    <modExtensions>
+      <li Class="TSA_WorldDomination.OutpostDefExtension, TSA_WorldDomination">
+        <minTechLevel>Medieval</minTechLevel>
+        <outpostTier>2</outpostTier>
+        <minPawnsToFound>3</minPawnsToFound>
+        <minFertilityPercent>15</minFertilityPercent>
+        <disallowedBiomes>
+          <li>Desert</li>
+          <li>ExtremeDesert</li>
+        </disallowedBiomes>
+        <MinCumulativeSkill>
+          <li>
+            <Plants>15</Plants>
+          </li>
+        </MinCumulativeSkill>
+        <establishmentCost>
+          <WoodLog>80</WoodLog>
+        </establishmentCost>
+        <productionCycleDays>20</productionCycleDays>
+        <productionOptions>
+          <li>
+            <thingDef>DankPyon_RawWood</thingDef>
+            <amountPerSkillLevel>15</amountPerSkillLevel>
+            <minSkillLevel>4</minSkillLevel>
+            <scalingSkill>Plants</scalingSkill>
+          </li>
+        </productionOptions>
+      </li>
+    </modExtensions>
+  </WorldObjectDef>
+  <WorldObjectDef ParentName="TSA_WD_Outpost_SimpleProduction">
+    <defName>WDMOPE_Restaurant</defName>
+    <label>Field kitchen</label>
+    <description>Prepares food and travel rations or earns gold coins serving travelers. Fresh food may spoil during transit. Uses WD's local production and delivery system.</description>
+    <texture>WorldObjects/Outposts/WD_Outpost_Trading</texture>
+    <expandingIconTexture>WorldObjects/Outposts/WD_Outpost_Trading</expandingIconTexture>
+    <modExtensions>
+      <li Class="TSA_WorldDomination.OutpostDefExtension, TSA_WorldDomination">
+        <minTechLevel>Medieval</minTechLevel>
+        <outpostTier>2</outpostTier>
+        <minPawnsToFound>2</minPawnsToFound>
+        <MinCumulativeSkill>
+          <li>
+            <Cooking>8</Cooking>
+          </li>
+        </MinCumulativeSkill>
+        <establishmentCost>
+          <WoodLog>100</WoodLog>
+        </establishmentCost>
+        <productionCycleDays>20</productionCycleDays>
+        <productionOptions>
+          <li>
+            <thingDef>MealSimple</thingDef>
+            <amountPerSkillLevel>13.6</amountPerSkillLevel>
+            <minSkillLevel>4</minSkillLevel>
+            <scalingSkill>Cooking</scalingSkill>
+          </li>
+          <li>
+            <thingDef>MealFine</thingDef>
+            <amountPerSkillLevel>9.333333</amountPerSkillLevel>
+            <minSkillLevel>8</minSkillLevel>
+            <scalingSkill>Cooking</scalingSkill>
+          </li>
+          <li>
+            <thingDef>MealLavish</thingDef>
+            <amountPerSkillLevel>4.266667</amountPerSkillLevel>
+            <minSkillLevel>12</minSkillLevel>
+            <scalingSkill>Cooking</scalingSkill>
+          </li>
+          <li>
+            <thingDef>Pemmican</thingDef>
+            <amountPerSkillLevel>133.333333</amountPerSkillLevel>
+            <minSkillLevel>4</minSkillLevel>
+            <scalingSkill>Cooking</scalingSkill>
+            <requiredResearch>Pemmican</requiredResearch>
+          </li>
+          <li>
+            <thingDef>DankPyon_MealRations</thingDef>
+            <amountPerSkillLevel>8</amountPerSkillLevel>
+            <minSkillLevel>8</minSkillLevel>
+            <scalingSkill>Cooking</scalingSkill>
+            <requiredResearch>Pemmican</requiredResearch>
+          </li>
+          <li>
+            <thingDef>DankPyon_MealRationsVegetarian</thingDef>
+            <amountPerSkillLevel>8</amountPerSkillLevel>
+            <minSkillLevel>8</minSkillLevel>
+            <scalingSkill>Cooking</scalingSkill>
+            <requiredResearch>Pemmican</requiredResearch>
+          </li>
+          <li>
+            <thingDef>Coin_Gold</thingDef>
+            <amountPerSkillLevel>6</amountPerSkillLevel>
+            <minSkillLevel>6</minSkillLevel>
+            <scalingSkill>Cooking</scalingSkill>
+          </li>
+        </productionOptions>
+      </li>
+    </modExtensions>
+  </WorldObjectDef>
+  <WorldObjectDef ParentName="TSA_WD_Outpost_SimpleProduction">
+    <defName>WDMOPE_Infirmary</defName>
+    <label>Medical supply outpost</label>
+    <description>Produces herbal medicines and earns fees for local medical services. Does not directly treat or host visiting pawns. Uses WD's local production and delivery system.</description>
+    <texture>WorldObjects/Outposts/WD_Outpost_Research</texture>
+    <expandingIconTexture>WorldObjects/Outposts/WD_Outpost_Research</expandingIconTexture>
+    <modExtensions>
+      <li Class="TSA_WorldDomination.OutpostDefExtension, TSA_WorldDomination">
+        <minTechLevel>Medieval</minTechLevel>
+        <outpostTier>2</outpostTier>
+        <minPawnsToFound>2</minPawnsToFound>
+        <MinCumulativeSkill>
+          <li>
+            <Medicine>8</Medicine>
+          </li>
+        </MinCumulativeSkill>
+        <establishmentCost>
+          <WoodLog>120</WoodLog>
+        </establishmentCost>
+        <productionCycleDays>20</productionCycleDays>
+        <productionOptions>
+          <li>
+            <thingDef>MedicineHerbal</thingDef>
+            <amountPerSkillLevel>8</amountPerSkillLevel>
+            <minSkillLevel>4</minSkillLevel>
+            <scalingSkill>Medicine</scalingSkill>
+          </li>
+          <li>
+            <thingDef>DankPyon_HerbalExtract</thingDef>
+            <amountPerSkillLevel>2</amountPerSkillLevel>
+            <minSkillLevel>8</minSkillLevel>
+            <scalingSkill>Medicine</scalingSkill>
+            <requiredResearch>DankPyon_Alchemy</requiredResearch>
+          </li>
+          <li>
+            <thingDef>Coin_Gold</thingDef>
+            <amountPerSkillLevel>6</amountPerSkillLevel>
+            <minSkillLevel>6</minSkillLevel>
+            <scalingSkill>Medicine</scalingSkill>
+          </li>
+        </productionOptions>
+      </li>
+    </modExtensions>
+  </WorldObjectDef>
+</Defs>

@@ -1,0 +1,20 @@
+<ModMetaData>
+  <name>WD – Medieval Overhaul Production Expansion | M3 + VOE Balance</name>
+  <author>Rimworld-Project</author>
+  <packageId>allen.wdmope</packageId>
+  <modVersion>0.3.2.1</modVersion>
+  <supportedVersions><li>1.7</li></supportedVersions>
+  <modDependencies>
+    <li><packageId>brrainz.harmony</packageId><displayName>Harmony</displayName><steamWorkshopUrl>https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077</steamWorkshopUrl></li>
+    <li><packageId>TSA.WorldDominationExperimental</packageId><displayName>World Domination 2.0</displayName><steamWorkshopUrl>https://steamcommunity.com/sharedfiles/filedetails/?id=3680501610</steamWorkshopUrl></li>
+    <li><packageId>dankpyon.medieval.overhaul</packageId><displayName>Medieval Overhaul</displayName><steamWorkshopUrl>https://steamcommunity.com/sharedfiles/filedetails/?id=3219596926</steamWorkshopUrl></li>
+    <li><packageId>m00nl1ght.WorldTechLevel</packageId><displayName>World Tech Level</displayName><steamWorkshopUrl>https://steamcommunity.com/sharedfiles/filedetails/?id=3414187030</steamWorkshopUrl></li>
+  </modDependencies>
+  <loadAfter><li>brrainz.harmony</li><li>TSA.WorldDominationExperimental</li><li>dankpyon.medieval.overhaul</li><li>m00nl1ght.WorldTechLevel</li><li>redbean.worldtechlevelpatch</li></loadAfter>
+  <description>M3 — 锯木场、冶炼场、鞣液工坊。另增伐木、餐馆和医疗物资前哨。停用前须撤销所有新增前哨。 动态牧场、农场副产物和狩猎扩展。兼容世界科技等级与 MO 生皮。停用之前请将牧场切回 WD 原有产品并完成当前周期。
+Sawmill, bloomery and tanning liquor workshop. Adds a logging camp, field kitchen and medical supply outpost. Disband all added outposts before disabling. Dynamic ranch products, secondary harvests and hunting yields with WTL limits and MO hides. Before disabling, select a base WD product and finish any ongoing cycle.</description>
+</ModMetaData>
+
+
+
+

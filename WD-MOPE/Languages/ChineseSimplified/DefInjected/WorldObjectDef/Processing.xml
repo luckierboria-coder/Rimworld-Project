@@ -1,0 +1,8 @@
+<LanguageData>
+  <WDMOPE_Sawmill.label>锯木场</WDMOPE_Sawmill.label>
+  <WDMOPE_Sawmill.description>将当地原木锯成普通木材或深色木材。生产就地取材，不扣除殖民地库存。</WDMOPE_Sawmill.description>
+  <WDMOPE_Foundry.label>冶炼场</WDMOPE_Foundry.label>
+  <WDMOPE_Foundry.description>烧制木炭、提炼焦油。生产就地取材，不扣除殖民地库存。</WDMOPE_Foundry.description>
+  <WDMOPE_Tannin.label>鞣液工坊</WDMOPE_Tannin.label>
+  <WDMOPE_Tannin.description>用当地树皮熬制鞣液。生皮仍需另行鞣制。生产就地取材，不扣除殖民地库存。</WDMOPE_Tannin.description>
+</LanguageData>

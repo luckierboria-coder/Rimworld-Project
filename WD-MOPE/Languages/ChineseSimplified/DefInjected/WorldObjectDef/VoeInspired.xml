@@ -1,0 +1,8 @@
+<LanguageData>
+  <WDMOPE_Logging.label>伐木营地</WDMOPE_Logging.label>
+  <WDMOPE_Logging.description>采集原木，仍需在锯木场加工为木材。沿用 WD 的就地生产与交付系统。</WDMOPE_Logging.description>
+  <WDMOPE_Restaurant.label>餐馆前哨站</WDMOPE_Restaurant.label>
+  <WDMOPE_Restaurant.description>制作食物或旅行口粮，也可为旅客提供餐饮服务赚取金币。新鲜食物在运输途中可能腐坏。沿用 WD 的就地生产与交付系统。</WDMOPE_Restaurant.description>
+  <WDMOPE_Infirmary.label>医疗物资前哨站</WDMOPE_Infirmary.label>
+  <WDMOPE_Infirmary.description>生产草药及草药提取物，也可通过当地医疗服务赚取金币。不直接收治或接纳旅行者。沿用 WD 的就地生产与交付系统。</WDMOPE_Infirmary.description>
+</LanguageData>

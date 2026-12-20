@@ -1,0 +1,10 @@
+<LanguageData>
+<WDMOPE_Ranch>Enable dynamic ranch products</WDMOPE_Ranch>
+<WDMOPE_Info>Discover milk, unfertilized eggs, wool, meat and MO hides from loaded animals. Added products are capped at Medieval and the current world tech level. WD handles skills, fertility and delivery cycles. Before disabling, choose a base product and finish the current cycle.</WDMOPE_Info>
+<WDMOPE_Farms>Enable farm expansion</WDMOPE_Farms>
+<WDMOPE_Hunt>Enable hunting expansion</WDMOPE_Hunt>
+<WDMOPE_M2Info>Farms check sowing research. Hunters keep MO hides. Both check world tech. Secondary crops and extra butcher products scale with primary output and expected drops. Previewing does not reroll them.</WDMOPE_M2Info>
+<WDMOPE_VoeBalance>Enable VOE-calibrated dynamic yields</WDMOPE_VoeBalance>
+</LanguageData>
+
+

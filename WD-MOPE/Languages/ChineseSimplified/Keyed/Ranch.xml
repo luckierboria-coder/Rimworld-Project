@@ -1,0 +1,10 @@
+<LanguageData>
+<WDMOPE_Ranch>启用动态牧场产物</WDMOPE_Ranch>
+<WDMOPE_Info>从已加载动物中识别奶、未受精蛋、毛、肉和 MO 生皮。新增产物的科技上限为中世纪，且不能超过当前世界等级。技能、肥力和交付周期沿用 WD。停用前请切换到原有产物并完成当前周期。</WDMOPE_Info>
+<WDMOPE_Farms>启用农场扩展</WDMOPE_Farms>
+<WDMOPE_Hunt>启用狩猎扩展</WDMOPE_Hunt>
+<WDMOPE_M2Info>农场检查播种研究，狩猎保留 MO 生皮。两者均检查世界科技等级。作物副产物与额外屠宰产物按主产量和平均掉落量折算，预览时不会重新抽取。</WDMOPE_M2Info>
+<WDMOPE_VoeBalance>启用 VOE 动态产量平衡</WDMOPE_VoeBalance>
+</LanguageData>
+
+

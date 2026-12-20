@@ -1,2 +1,2 @@
-# Initial end-to-end agent build request; replace with target mod csproj.
-ci/rw17/SmokeTest/SmokeTest.csproj
+# WD-MOPE 0.3.2.1 mithril 1/10 + remove ingots 20261220
+WD-MOPE/Source/WD_MOPE.csproj
