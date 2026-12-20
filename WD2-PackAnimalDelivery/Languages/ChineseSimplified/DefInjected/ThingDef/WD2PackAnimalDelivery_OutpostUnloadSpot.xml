@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<LanguageData>
+  <WD2PackAnimalDelivery_OutpostUnloadSpot.label>WD前哨卸货点</WD2PackAnimalDelivery_OutpostUnloadSpot.label>
+  <WD2PackAnimalDelivery_OutpostUnloadSpot.description>指定 WD2 前哨驮畜配送的卸货位置。沿用原版远行队牵引点的贴图，但不具备远行队牵引点或拴系功能。</WD2PackAnimalDelivery_OutpostUnloadSpot.description>
+</LanguageData>

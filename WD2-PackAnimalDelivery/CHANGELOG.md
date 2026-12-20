@@ -1,5 +1,17 @@
 # Changelog / 更新日志
 
+## 0.1.7-alpha — 2026-12-20
+
+### 中文
+- 卸货点不再使用原版远行队牵引点 `CaravanPackingSpot`；新增本 Mod 专属建筑 **WD 前哨卸货点**（`WD2PackAnimalDelivery_OutpostUnloadSpot`，杂项分类可建造，沿用原版远行队牵引点贴图 `Things/Building/Misc/CaravanHitchingSpot`，不带拴系组件，不影响远行队/牵引逻辑），并附带简体中文名称与说明。
+- 卸货点优先级改为：本 Mod 的 WD 前哨卸货点 → WD2 自带的 `TSA_WD_OutpostDeliverySpot` → 原版贸易投放点。
+- 构建工作流现在会把 `Languages` 目录一起打包并校验其中的 XML。
+
+### English
+- The unloading point no longer uses the vanilla `CaravanPackingSpot`; this mod now adds its own buildable **WD outpost unloading spot** (`WD2PackAnimalDelivery_OutpostUnloadSpot`, Misc category, reusing the vanilla `Things/Building/Misc/CaravanHitchingSpot` graphic, without a hitching comp so caravan/roping logic is unaffected), with Simplified Chinese label and description.
+- Unloading-point priority is now: this mod's WD outpost unloading spot → WD2's `TSA_WD_OutpostDeliverySpot` → vanilla trade drop spot.
+- The build workflow now packages the `Languages` folder and validates its XML.
+
 ## 0.1.6-alpha — 2026-12-20
 
 ### 中文

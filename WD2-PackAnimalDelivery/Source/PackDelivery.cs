@@ -16,7 +16,7 @@ public sealed class PackDeliveryMod : Mod
 {
     public PackDeliveryMod(ModContentPack content) : base(content)
     {
-        Log.Message("[WD2 Pack Delivery] 0.1.6: Mod assembly loaded; delivery initialization scheduled.");
+        Log.Message("[WD2 Pack Delivery] 0.1.7: Mod assembly loaded; delivery initialization scheduled.");
         LongEventHandler.ExecuteWhenFinished(() => PackDelivery.Install());
     }
 }
@@ -41,6 +41,7 @@ internal static class PackDelivery
     private static FieldInfo originField;
     private static HediffDef carrierMarkerDef;
     private const string CarrierMarkerDefName = "WD2PackAnimalDelivery_CarrierMarker";
+    private const string OutpostUnloadSpotDefName = "WD2PackAnimalDelivery_OutpostUnloadSpot";
     [ThreadStatic] private static DeliveryScope active;
 
     static PackDelivery() => Install();
@@ -73,7 +74,7 @@ internal static class PackDelivery
             harmony.Patch(place, prefix: Hook(nameof(RouteCargo)));
             harmony.Patch(ground, prefix: Hook(nameof(BeginArrival)), finalizer: Hook(nameof(EndArrival)));
             installed = true;
-            Log.Warning(Tag + "0.1.6: ground delivery hooks installed; VEF LordJob_Deliver available (diagnostic build).");
+            Log.Warning(Tag + "0.1.7: ground delivery hooks installed; VEF LordJob_Deliver available (diagnostic build).");
         }
         catch (Exception ex)
         {
@@ -120,7 +121,7 @@ internal static class PackDelivery
                         wideDoor.DeclaringType.Assembly == typeof(Building_Door).Assembly)
                     {
                         harmony.Patch(wideDoor, postfix: Hook(nameof(AllowDeliveryCarrierDoorAccess)));
-                        Log.Message(Tag + "0.1.6: patched declared PawnCanOpen override on " + wideDoorType.FullName + ".");
+                        Log.Message(Tag + "0.1.7: patched declared PawnCanOpen override on " + wideDoorType.FullName + ".");
                     }
                 }
             }
@@ -128,7 +129,7 @@ internal static class PackDelivery
             {
                 Log.Warning(Tag + "Optional multi-tile door hook skipped; inherited Building_Door hook remains active. " + wideEx.Message);
             }
-            Log.Warning(Tag + "0.1.6: temporary carrier door hooks installed (diagnostic build).");
+            Log.Warning(Tag + "0.1.7: temporary carrier door hooks installed (diagnostic build).");
         }
         catch (Exception ex)
         {
@@ -192,9 +193,9 @@ internal static class PackDelivery
 
             ropeHooksInstalled = patched > 0;
             if (patched == 7)
-                Log.Warning(Tag + "0.1.6: temporary carrier rope-block hooks installed (" + patched + " hooks).");
+                Log.Warning(Tag + "0.1.7: temporary carrier rope-block hooks installed (" + patched + " hooks).");
             else
-                Log.Warning(Tag + "0.1.6: partial temporary carrier rope-block hooks installed (" + patched + "/7); remaining rope paths stay vanilla.");
+                Log.Warning(Tag + "0.1.7: partial temporary carrier rope-block hooks installed (" + patched + "/7); remaining rope paths stay vanilla.");
         }
         catch (Exception ex)
         {
@@ -414,8 +415,10 @@ internal static class PackDelivery
         {
             Map map = scope.Map;
             var targets = new List<IntVec3>();
-            // The user's designated vanilla caravan packing/hitching spot has priority.
-            AddSpots(map, "CaravanPackingSpot", targets);
+            // Dedicated WD outpost unloading spot (uses the vanilla caravan
+            // hitching spot graphic). The vanilla caravan packing spot is no
+            // longer an unloading target; WD2's own spot remains a fallback.
+            AddSpots(map, OutpostUnloadSpotDefName, targets);
             AddSpots(map, "TSA_WD_OutpostDeliverySpot", targets);
             try
             {
@@ -465,7 +468,7 @@ internal static class PackDelivery
             {
                 string probe = DiagnoseExactRoute(animal, targets);
                 target = FindFallbackUnloadCell(animal, targets);
-                Log.Warning(Tag + $"0.1.6: exact unloading route unavailable; kind={kind.defName}, entry={animal.Position}, marker={HasMarker(animal)}, doorHooks={doorInstalled}, doorGrants={scope.DoorGrants}, deniedDoor={scope.DeniedDoorType ?? "none"}, probe=[{probe}], fallback={target}, colonyDoorTypes=[{DoorTypeSummary(map)}].");
+                Log.Warning(Tag + $"0.1.7: exact unloading route unavailable; kind={kind.defName}, entry={animal.Position}, marker={HasMarker(animal)}, doorHooks={doorInstalled}, doorGrants={scope.DoorGrants}, deniedDoor={scope.DeniedDoorType ?? "none"}, probe=[{probe}], fallback={target}, colonyDoorTypes=[{DoorTypeSummary(map)}].");
                 if (!target.IsValid)
                     throw new InvalidOperationException("No genuinely reachable unloading cell, even after alternate edge and nearby-cell retries.");
             }
@@ -474,7 +477,7 @@ internal static class PackDelivery
             // in the save; no custom MapComponent or per-tick scan is required.
             var lordJob = (LordJob)lordConstructor.Invoke(new object[] { target });
             LordMaker.MakeNewLord(Faction.OfPlayer, lordJob, map, new[] { animal });
-            Log.Warning(Tag + $"0.1.6: spawned {kind.defName} delivery carrier at {animal.Position}; unloading at {target}; door grants during setup={scope.DoorGrants} (diagnostic build).");
+            Log.Warning(Tag + $"0.1.7: spawned {kind.defName} delivery carrier at {animal.Position}; unloading at {target}; door grants during setup={scope.DoorGrants} (diagnostic build).");
             return animal;
         }
         catch (Exception ex)

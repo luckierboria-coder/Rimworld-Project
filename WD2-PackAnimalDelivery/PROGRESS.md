@@ -223,3 +223,17 @@
 - Artifact: `WD2-PackAnimalDelivery-1.7-v0.1.6-alpha` (ID `17345029025`); DLL SHA-256 `6a1473d3968bb3a2d19d19f32bee32b1671646a11c8ded3467e87fc8f69e8074`; About.xml SHA-256 `f6e8ac7b1049089a9505c89276ade02492e894a20df4b931f1f4c053c494f78f`.
 - Verified the packaged DLL contains the 0.1.6 vanilla-animal filter strings (`IsOfficialMod`, `IsCoreMod`, `modContentPack`, `ChooseKind`, `Muffalo`); installed into the user's RimWorld 1.7.4984 mod folder. / 已校验 DLL 含原版动物过滤逻辑并安装到用户 Mod 目录。
 - In-game validation on 1.7.4984 remains pending (requires a game restart). / 1.7.4984 实机验证仍待完成（需重启游戏）。
+
+## 2026-12-20 — 0.1.7-alpha dedicated WD outpost unloading spot / 独立 WD 前哨卸货点
+
+### 中文
+- 需求：卸货点不再使用原版远行队牵引点，改为本 Mod 自己的 WD 前哨卸货点，贴图沿用原版远行队牵引点。
+- 0.1.7 新增 `Defs/ThingDefs/WD2PackAnimalDelivery_OutpostUnloadSpot.xml`：杂项分类可建造的 1x1 标记（`ParentName="BuildingBase"`，`WorkToBuild=0`、`useHitPoints=false`、`passability=Standable`、`altitudeLayer=FloorEmplacement`），贴图复用原版 `Things/Building/Misc/CaravanHitchingSpot`，不带 `CompHitchingSpot`，因此不会成为远行队/拴系点。另附 `Languages/ChineseSimplified/DefInjected/ThingDef/WD2PackAnimalDelivery_OutpostUnloadSpot.xml`（“WD前哨卸货点”）。
+- `TryCreateCarrier` 的 `AddSpots` 顺序改为：`WD2PackAnimalDelivery_OutpostUnloadSpot` → `TSA_WD_OutpostDeliverySpot` → 原版贸易投放点，不再读取 `CaravanPackingSpot`。工作流新增 `Languages/**` 触发路径、XML 校验与打包复制。
+- 实机验证待用户重启游戏后确认。
+
+### English
+- Requirement: stop using the vanilla caravan packing spot and add a dedicated WD outpost unloading spot that reuses the caravan hitching spot graphic.
+- 0.1.7 adds `Defs/ThingDefs/WD2PackAnimalDelivery_OutpostUnloadSpot.xml`: a buildable 1x1 Misc marker (`ParentName="BuildingBase"`, `WorkToBuild=0`, `useHitPoints=false`, `passability=Standable`, `altitudeLayer=FloorEmplacement`) reusing the vanilla `Things/Building/Misc/CaravanHitchingSpot` graphic, without `CompHitchingSpot`, so it is not a caravan/roping hitching spot. Adds `Languages/ChineseSimplified/DefInjected/ThingDef/WD2PackAnimalDelivery_OutpostUnloadSpot.xml` with the Chinese label “WD前哨卸货点”.
+- `TryCreateCarrier`'s `AddSpots` order is now: `WD2PackAnimalDelivery_OutpostUnloadSpot` → `TSA_WD_OutpostDeliverySpot` → vanilla trade drop spot; `CaravanPackingSpot` is no longer read. The workflow now triggers on `Languages/**`, validates its XML and copies it into the package.
+- Runtime confirmation awaits a game restart by the user.
