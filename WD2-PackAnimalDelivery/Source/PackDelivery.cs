@@ -16,7 +16,7 @@ public sealed class PackDeliveryMod : Mod
 {
     public PackDeliveryMod(ModContentPack content) : base(content)
     {
-        Log.Message("[WD2 Pack Delivery] 0.1.4: Mod assembly loaded; delivery initialization scheduled.");
+        Log.Message("[WD2 Pack Delivery] 0.1.5: Mod assembly loaded; delivery initialization scheduled.");
         LongEventHandler.ExecuteWhenFinished(() => PackDelivery.Install());
     }
 }
@@ -35,6 +35,7 @@ internal static class PackDelivery
     private static bool installed;
     private static bool installAttempted;
     private static bool doorInstalled;
+    private static bool ropeHooksInstalled;
     private static readonly ConcurrentDictionary<Type, bool> ordinaryDoorTypes = new();
     private static ConstructorInfo lordConstructor;
     private static FieldInfo originField;
@@ -72,7 +73,7 @@ internal static class PackDelivery
             harmony.Patch(place, prefix: Hook(nameof(RouteCargo)));
             harmony.Patch(ground, prefix: Hook(nameof(BeginArrival)), finalizer: Hook(nameof(EndArrival)));
             installed = true;
-            Log.Warning(Tag + "0.1.4: ground delivery hooks installed; VEF LordJob_Deliver available (diagnostic build).");
+            Log.Warning(Tag + "0.1.5: ground delivery hooks installed; VEF LordJob_Deliver available (diagnostic build).");
         }
         catch (Exception ex)
         {
@@ -80,6 +81,7 @@ internal static class PackDelivery
             Log.Error(Tag + "Ground delivery disabled; WD2 original delivery remains active. " + ex);
         }
         if (installed) InstallDoorHooks();
+        if (installed) InstallRopeHooks();
     }
 
     // Door compatibility is optional. Never disable the known-working ground
@@ -118,7 +120,7 @@ internal static class PackDelivery
                         wideDoor.DeclaringType.Assembly == typeof(Building_Door).Assembly)
                     {
                         harmony.Patch(wideDoor, postfix: Hook(nameof(AllowDeliveryCarrierDoorAccess)));
-                        Log.Message(Tag + "0.1.4: patched declared PawnCanOpen override on " + wideDoorType.FullName + ".");
+                        Log.Message(Tag + "0.1.5: patched declared PawnCanOpen override on " + wideDoorType.FullName + ".");
                     }
                 }
             }
@@ -126,13 +128,134 @@ internal static class PackDelivery
             {
                 Log.Warning(Tag + "Optional multi-tile door hook skipped; inherited Building_Door hook remains active. " + wideEx.Message);
             }
-            Log.Warning(Tag + "0.1.4: temporary carrier door hooks installed (diagnostic build).");
+            Log.Warning(Tag + "0.1.5: temporary carrier door hooks installed (diagnostic build).");
         }
         catch (Exception ex)
         {
             doorInstalled = false;
             Log.Warning(Tag + "Door access disabled; ground delivery remains active. " + ex);
         }
+    }
+
+    // Temporary carriers are driven by VEF's LordJob_Deliver. Vanilla rope
+    // work (autonomous hauling to pens/hitching posts, direct "rope" orders
+    // and caravan gathering) would interrupt that job and strand the shipment,
+    // so live carriers are excluded from all rope management.
+    private static void InstallRopeHooks()
+    {
+        try
+        {
+            var harmony = new Harmony(Id + ".rope");
+            int patched = 0;
+
+            MethodInfo managed = AccessTools.Method(typeof(AnimalPenUtility), "NeedsToBeManagedByRope", new[] { typeof(Pawn) });
+            if (managed != null && managed.IsStatic && managed.ReturnType == typeof(bool))
+            {
+                harmony.Patch(managed, prefix: Hook(nameof(ExcludeCarrierFromRopeManagement)));
+                patched++;
+            }
+
+            // Drives both direct "rope to pen/hitching post" orders and autonomous handling work.
+            MethodInfo takeToPen = AccessTools.Method(typeof(WorkGiver_TakeToPen), "JobOnThing", new[] { typeof(Pawn), typeof(Thing), typeof(bool) });
+            if (takeToPen != null && !takeToPen.IsStatic && takeToPen.ReturnType == typeof(Job))
+            {
+                harmony.Patch(takeToPen, prefix: Hook(nameof(SkipCarrierRopeWork)));
+                patched++;
+            }
+
+            // Opportunistic roping of nearby animals while a rope job is running.
+            if (PatchOpportunisticRopeHook(harmony, typeof(JobDriver_RopeToPen))) patched++;
+            if (PatchOpportunisticRopeHook(harmony, typeof(JobDriver_RopeRoamerToHitchingPost))) patched++;
+
+            // Hard stop: never attach a rope to a carrier, and never tie a carrier to a spot.
+            MethodInfo ropePawn = AccessTools.Method(typeof(Pawn_RopeTracker), "RopePawn", new[] { typeof(Pawn) });
+            if (ropePawn != null && !ropePawn.IsStatic && ropePawn.ReturnType == typeof(void))
+            {
+                harmony.Patch(ropePawn, prefix: Hook(nameof(BlockRopingCarrier)));
+                patched++;
+            }
+
+            MethodInfo ropeToSpot = AccessTools.Method(typeof(Pawn_RopeTracker), "RopeToSpot", new[] { typeof(IntVec3) });
+            if (ropeToSpot != null && !ropeToSpot.IsStatic && ropeToSpot.ReturnType == typeof(void))
+            {
+                harmony.Patch(ropeToSpot, prefix: Hook(nameof(BlockTyingCarrierToSpot)));
+                patched++;
+            }
+
+            // Caravan gathering must not assign colonists to rope carriers either.
+            MethodInfo canRoper = AccessTools.Method(typeof(GatherAnimalsAndSlavesForCaravanUtility), "CanRoperTakeAnimalToDest", new[] { typeof(Pawn), typeof(Pawn), typeof(IntVec3) });
+            if (canRoper != null && canRoper.IsStatic && canRoper.ReturnType == typeof(bool))
+            {
+                harmony.Patch(canRoper, prefix: Hook(nameof(BlockCarrierCaravanRoping)));
+                patched++;
+            }
+
+            ropeHooksInstalled = patched > 0;
+            if (patched == 7)
+                Log.Warning(Tag + "0.1.5: temporary carrier rope-block hooks installed (" + patched + " hooks).");
+            else
+                Log.Warning(Tag + "0.1.5: partial temporary carrier rope-block hooks installed (" + patched + "/7); remaining rope paths stay vanilla.");
+        }
+        catch (Exception ex)
+        {
+            ropeHooksInstalled = false;
+            Log.Warning(Tag + "Carrier rope-block hooks unavailable; delivery remains active. " + ex);
+        }
+    }
+
+    private static bool PatchOpportunisticRopeHook(Harmony harmony, Type driverType)
+    {
+        try
+        {
+            MethodInfo method = AccessTools.DeclaredMethod(driverType, "ShouldOpportunisticallyRopeAnimal", new[] { typeof(Pawn) });
+            if (method == null || method.IsStatic || method.ReturnType != typeof(bool)) return false;
+            harmony.Patch(method, prefix: Hook(nameof(SkipCarrierOpportunisticRoping)));
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(Tag + "Optional opportunistic-rope hook skipped for " + driverType.FullName + ": " + ex.Message);
+            return false;
+        }
+    }
+
+    private static bool IsLiveCarrier(Pawn pawn) => pawn != null && !pawn.Destroyed && HasMarker(pawn);
+
+    private static bool ExcludeCarrierFromRopeManagement(Pawn __0, ref bool __result)
+    {
+        if (!IsLiveCarrier(__0)) return true;
+        __result = false;
+        return false;
+    }
+
+    private static bool SkipCarrierRopeWork(Thing __1, ref Job __result)
+    {
+        if (!(__1 is Pawn animal) || !IsLiveCarrier(animal)) return true;
+        __result = null;
+        return false;
+    }
+
+    private static bool SkipCarrierOpportunisticRoping(Pawn __0, ref bool __result)
+    {
+        if (!IsLiveCarrier(__0)) return true;
+        __result = false;
+        return false;
+    }
+
+    private static bool BlockRopingCarrier(Pawn __0) => !IsLiveCarrier(__0);
+
+    private static bool BlockTyingCarrierToSpot(Pawn_RopeTracker __instance)
+    {
+        if (__instance == null) return true;
+        Pawn animal = Traverse.Create(__instance).Field("pawn").GetValue<Pawn>();
+        return !IsLiveCarrier(animal);
+    }
+
+    private static bool BlockCarrierCaravanRoping(Pawn __1, ref bool __result)
+    {
+        if (!IsLiveCarrier(__1)) return true;
+        __result = false;
+        return false;
     }
 
     private static HarmonyMethod Hook(string name) => new HarmonyMethod(AccessTools.Method(typeof(PackDelivery), name));
@@ -342,7 +465,7 @@ internal static class PackDelivery
             {
                 string probe = DiagnoseExactRoute(animal, targets);
                 target = FindFallbackUnloadCell(animal, targets);
-                Log.Warning(Tag + $"0.1.4: exact unloading route unavailable; kind={kind.defName}, entry={animal.Position}, marker={HasMarker(animal)}, doorHooks={doorInstalled}, doorGrants={scope.DoorGrants}, deniedDoor={scope.DeniedDoorType ?? "none"}, probe=[{probe}], fallback={target}, colonyDoorTypes=[{DoorTypeSummary(map)}].");
+                Log.Warning(Tag + $"0.1.5: exact unloading route unavailable; kind={kind.defName}, entry={animal.Position}, marker={HasMarker(animal)}, doorHooks={doorInstalled}, doorGrants={scope.DoorGrants}, deniedDoor={scope.DeniedDoorType ?? "none"}, probe=[{probe}], fallback={target}, colonyDoorTypes=[{DoorTypeSummary(map)}].");
                 if (!target.IsValid)
                     throw new InvalidOperationException("No genuinely reachable unloading cell, even after alternate edge and nearby-cell retries.");
             }
@@ -351,7 +474,7 @@ internal static class PackDelivery
             // in the save; no custom MapComponent or per-tick scan is required.
             var lordJob = (LordJob)lordConstructor.Invoke(new object[] { target });
             LordMaker.MakeNewLord(Faction.OfPlayer, lordJob, map, new[] { animal });
-            Log.Warning(Tag + $"0.1.4: spawned {kind.defName} delivery carrier at {animal.Position}; unloading at {target}; door grants during setup={scope.DoorGrants} (diagnostic build).");
+            Log.Warning(Tag + $"0.1.5: spawned {kind.defName} delivery carrier at {animal.Position}; unloading at {target}; door grants during setup={scope.DoorGrants} (diagnostic build).");
             return animal;
         }
         catch (Exception ex)

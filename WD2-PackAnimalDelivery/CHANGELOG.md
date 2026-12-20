@@ -1,5 +1,17 @@
 # Changelog / 更新日志
 
+## 0.1.5-alpha — 2026-12-20
+
+### 中文
+- 临时驮畜禁止被牵引/拴系：带隐藏标记的驮畜不再被原版牵引系统管理，避免驯兽师自动或手动把正在配送的驮畜牵回畜栏/拴到牵引点，打断其 `LordJob_Deliver` 导致货物滞留或配送失败。
+- 在 7 处原版入口做屏蔽：`AnimalPenUtility.NeedsToBeManagedByRope`、`WorkGiver_TakeToPen.JobOnThing`、`JobDriver_RopeToPen` 与 `JobDriver_RopeRoamerToHitchingPost` 的顺带牵引检查、`Pawn_RopeTracker.RopePawn` / `RopeToSpot`，以及 `GatherAnimalsAndSlavesForCaravanUtility.CanRoperTakeAnimalToDest`。仅对带隐藏标记的临时驮畜生效，其他动物行为不变。
+- 钩子独立安装并输出 `temporary carrier rope-block hooks installed (7 hooks)`，部分失败不影响地面配送。实机验证待用户重启游戏后确认。
+
+### English
+- Temporary carriers can no longer be roped or hitched: marked carriers are excluded from vanilla rope management so handlers neither automatically nor manually lead a delivering animal back to a pen or hitching post, which would interrupt `LordJob_Deliver` and strand the shipment.
+- Seven vanilla entry points are filtered: `AnimalPenUtility.NeedsToBeManagedByRope`, `WorkGiver_TakeToPen.JobOnThing`, the opportunistic checks on `JobDriver_RopeToPen` and `JobDriver_RopeRoamerToHitchingPost`, `Pawn_RopeTracker.RopePawn` / `RopeToSpot`, and `GatherAnimalsAndSlavesForCaravanUtility.CanRoperTakeAnimalToDest`. Only marked temporary carriers are affected; ordinary animals keep vanilla behavior.
+- Hooks install independently and log `temporary carrier rope-block hooks installed (7 hooks)`; partial failure does not disable ground delivery. Runtime confirmation awaits a game restart by the user.
+
 ## 0.1.4-alpha — 2026-12-19
 
 ### 中文

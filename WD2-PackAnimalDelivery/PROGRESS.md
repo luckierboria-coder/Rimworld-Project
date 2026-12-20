@@ -183,3 +183,15 @@
 - Artifact: `WD2-PackAnimalDelivery-1.7-v0.1.4-alpha` (ID `17313709614`); inner ZIP `WD2-PackAnimalDelivery-1.7-v0.1.4-alpha.zip`; DLL SHA-256 `ddf36ff1ae97e0f37cb853771aee728f0ec251aadaf7ea9f24e81817233d3bfa`; README SHA-256 `49ff5e846ef63cca5952ddecc7c9414a2d91bf567f8b4bcf7aac18ea2d99a14b`.
 - Verified the packaged ZIP contains only About, Defs, LoadFolders.xml, README.md and one runtime DLL; installed into the user's RimWorld 1.7.4984 mod folder. / 已校验 ZIP 仅包含 About、Defs、LoadFolders.xml、README.md 与唯一运行时 DLL，并安装到用户 RimWorld 1.7.4984 Mod 目录。
 - In-game validation on 1.7.4984 remains pending (requires a game restart). / 1.7.4984 实机验证仍待完成（需重启游戏）。
+
+## 2026-12-20 — 0.1.5-alpha carrier rope-block / 禁止牵引临时驮畜
+
+### 中文
+- 需求：生成的临时驮畜不准被牵引（原版 `TakeToPen` / `TakeRoamingAnimalsToPen` / `RebalanceAnimalsInPens` 的“牵引”工作，以及右键牵引、远行队集结牵引）。这些牵引会调用 `Pawn_RopeTracker.CreateRope` 打断驮畜当前的 `LordJob_Deliver`，导致货物滞留或配送失败。
+- 0.1.5 新增 `InstallRopeHooks()`，对带隐藏标记的临时驮畜屏蔽 7 个原版入口：`AnimalPenUtility.NeedsToBeManagedByRope`、`WorkGiver_TakeToPen.JobOnThing`、`JobDriver_RopeToPen.ShouldOpportunisticallyRopeAnimal(Pawn)`、`JobDriver_RopeRoamerToHitchingPost.ShouldOpportunisticallyRopeAnimal(Pawn)`、`Pawn_RopeTracker.RopePawn`、`Pawn_RopeTracker.RopeToSpot`、`GatherAnimalsAndSlavesForCaravanUtility.CanRoperTakeAnimalToDest`。普通动物不受影响。
+- 启动日志输出 `0.1.5: temporary carrier rope-block hooks installed (7 hooks)`；牵引钩子独立安装，失败不影响地面配送。实机验证待用户重启游戏后确认。
+
+### English
+- Requirement: spawned temporary carriers must not be roped (vanilla `TakeToPen` / `TakeRoamingAnimalsToPen` / `RebalanceAnimalsInPens` "rope" work, right-click rope orders, and caravan gathering). Roping calls `Pawn_RopeTracker.CreateRope`, which interrupts the carrier's `LordJob_Deliver` and can strand the shipment.
+- 0.1.5 adds `InstallRopeHooks()`, filtering 7 vanilla entry points for marked temporary carriers: `AnimalPenUtility.NeedsToBeManagedByRope`, `WorkGiver_TakeToPen.JobOnThing`, `JobDriver_RopeToPen.ShouldOpportunisticallyRopeAnimal(Pawn)`, `JobDriver_RopeRoamerToHitchingPost.ShouldOpportunisticallyRopeAnimal(Pawn)`, `Pawn_RopeTracker.RopePawn`, `Pawn_RopeTracker.RopeToSpot`, and `GatherAnimalsAndSlavesForCaravanUtility.CanRoperTakeAnimalToDest`. Ordinary animals are unaffected.
+- Startup logs `0.1.5: temporary carrier rope-block hooks installed (7 hooks)`; rope hooks install independently and never disable ground delivery. Runtime confirmation awaits a game restart by the user.
