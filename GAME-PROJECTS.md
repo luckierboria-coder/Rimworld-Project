@@ -9,6 +9,7 @@
 | 性能与诊断 | [RimMT](RimMT/)、[RimMT S5.2](RimMT-S5.2-NoResult-Diagnostics/)、[RimMT S5.3](RimMT-S5.3-Composite-Optimizer/)、[CommonSense Performance](CommonSense-Performance-1.6/)、[Pawn Idle Diagnostics](Pawn-Idle-Diagnostics-1.5/)、[FPS RimThreaded](FPS-RimThreaded-1.5-Backport/) |
 | 中世纪、世界与存档 | [CSM](CSM/)、[MFSF 开发路径](开发路径.md)、[MedievalVehicle RealDraftAnimals](MedievalVehicle-RealDraftAnimals/)、[DBH Animal Portable Water](DBH-Animal-Portable-Water/)、[MOOWC](MOOWC/)、[WD MO Production Expansion](WD-MO-ProductionExpansion/)、[Faction Territories](Faction-Territories-1.5-Backport/) |
 | 游戏机制、兼容与移植 | Animal-Apparel-Framework、AnimalGear、PUAH、GUCC、LTS 系列、MO/Coinage 系列、WTL、Smart Medicine、Combat Stands、Smarter Raider AI 等：保留各原目录。 |
+| 灵能与睡眠 | [Sleep Meditation Continued](Sleep-Meditation-Continued/)：睡眠时复用原版 Psyfocus 增长入口。 |
 | 美术与共享工具 | [RVTS](RVTS/)、[.agents](.agents/)、[ci](ci/)、[ReferenceSets](ReferenceSets/) |
 | 产物 | [BuildArtifacts](BuildArtifacts/)、[dist-artifacts](dist-artifacts/)；不把历史产物当成现行源码或有效测试证据。 |
 
