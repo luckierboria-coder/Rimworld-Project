@@ -29,7 +29,7 @@ namespace SleepMeditationContinued
             if (pawn == null || delta <= 0)
                 return;
 
-            if (__instance.PsylinkLevel <= 0)
+            if (PawnUtility.GetPsylinkLevel(pawn) <= 0)
                 return;
 
             JobDriver? driver = pawn.jobs?.curDriver;
