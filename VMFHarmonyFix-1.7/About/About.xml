@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModMetaData>
+  <name>VMF Harmony Fix</name>
+  <author>Allen</author>
+  <packageId>allen.vmf.harmonyfix</packageId>
+  <modVersion>1.0.0</modVersion>
+  <supportedVersions>
+    <li>1.7</li>
+  </supportedVersions>
+  <modDependencies>
+    <li>
+      <packageId>brrainz.harmony</packageId>
+      <displayName>Harmony</displayName>
+      <downloadUrl>https://github.com/pardeike/HarmonyRimWorld/releases/latest</downloadUrl>
+      <steamWorkshopUrl>steam://url/CommunityFilePage/2009463077</steamWorkshopUrl>
+    </li>
+  </modDependencies>
+  <loadAfter>
+    <li>brrainz.harmony</li>
+    <li>hailuan.customquestframework</li>
+    <li>temmie3754.slavebar</li>
+    <li>mehni.pickupandhaul</li>
+  </loadAfter>
+  <loadBefore>
+    <li>oels.vehiclemapframework</li>
+  </loadBefore>
+  <description>Targeted startup-order compatibility fixes for Vehicle Map Framework 1.7.x Harmony patch failures observed in the Waylith 1.7.5028 log:
+1) ColonistBar.CheckRecacheEntries transpiler: defers Custom Quest Framework's Find.Maps replacement until after VMF has applied its transpiler, then re-applies CQF with Priority.Last so both compose.
+2) WorkGiver_HaulToInventory.PotentialWorkThingsGlobal / ThingPositionComparer.Compare: VMF mis-detects Pick Up and Haul - Continued 0.6.0 as legacy PUAH. Intercepts only VMF's PickUpAndHaul patch category, applies the VMF patch classes whose targets actually exist, skips obsolete ones, and installs a 0.6.0-compatible Thing.Position -> PositionOnBaseMap transpiler.
+Must load immediately before OELS.VehicleMapFramework (no VMF files are modified). No save data or defs are changed.</description>
+</ModMetaData>

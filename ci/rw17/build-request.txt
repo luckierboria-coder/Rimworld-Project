@@ -1,2 +1,2 @@
-# Initial end-to-end agent build request; replace with target mod csproj.
-ci/rw17/SmokeTest/SmokeTest.csproj
+# VMF Harmony Fix 1.7 build request (rev 20261222-1)
+VMFHarmonyFix-1.7/Source/VMFHarmonyFix.csproj

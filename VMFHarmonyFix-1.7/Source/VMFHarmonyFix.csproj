@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <AssemblyName>VMFHarmonyFix</AssemblyName>
+    <RootNamespace>VMFHarmonyFix</RootNamespace>
+    <DebugType>none</DebugType>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+    <Deterministic>true</Deterministic>
+    <RimWorldRefVersion Condition="'$(RimWorldRefVersion)' == ''">1.7.5028</RimWorldRefVersion>
+    <HarmonyRefVersion Condition="'$(HarmonyRefVersion)' == ''">3.0.0-rc.10</HarmonyRefVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Krafs.Rimworld.Ref" Version="$(RimWorldRefVersion)" PrivateAssets="all" IncludeAssets="compile" />
+    <PackageReference Include="Lib.Harmony" Version="$(HarmonyRefVersion)" PrivateAssets="all" IncludeAssets="compile" />
+  </ItemGroup>
+</Project>
