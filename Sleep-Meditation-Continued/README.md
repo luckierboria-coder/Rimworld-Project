@@ -8,7 +8,7 @@
 VPE 通过自身对该原生增长方法的 Harmony 补丁获得对应灵能经验。本 Mod 不引用 VPE 程序集、不重复发放经验，也不需要 VPE 专用适配。
 
 ### 当前状态
-- 阶段：M1 实现中，尚未编译或游戏内验证。
+- 阶段：M1 已实现，RimWorld 1.7 CI 编译与打包通过；尚未游戏内验证。
 - 目标游戏版本：RimWorld 1.7。
 - 必需 DLC：Royalty。
 - VPE：可选；若加载，由 VPE 自身的 Psyfocus 增长补丁处理经验。
@@ -33,7 +33,7 @@ Allow Pawns with a Royalty Psylink to gain Psyfocus while asleep at the normal v
 VPE grants its corresponding psycast experience through its own Harmony patch on this native gain method. This mod does not reference the VPE assembly, duplicate XP, or require a VPE-specific adapter.
 
 ### Status
-- Stage: M1 implementation; not yet compiled or tested in-game.
+- Stage: M1 implemented; RimWorld 1.7 CI compilation and packaging passed; in-game testing is pending.
 - Target game version: RimWorld 1.7.
 - Required DLC: Royalty.
 - VPE: Optional; when loaded, VPE's own Psyfocus-gain patch handles experience.
