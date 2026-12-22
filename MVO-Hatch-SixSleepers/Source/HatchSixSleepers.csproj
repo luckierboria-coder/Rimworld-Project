@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../../ci/rw17/RimWorld17.props" />
+  <PropertyGroup>
+    <AssemblyName>HatchSixSleepers</AssemblyName>
+    <RootNamespace>MVO.HatchSixSleepers</RootNamespace>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+</Project>

@@ -1,2 +1,2 @@
-# Initial end-to-end agent build request; replace with target mod csproj.
-ci/rw17/SmokeTest/SmokeTest.csproj
+# MVO Hatch Six Sleepers patch build request (rev 1)
+MVO-Hatch-SixSleepers/Source/HatchSixSleepers.csproj

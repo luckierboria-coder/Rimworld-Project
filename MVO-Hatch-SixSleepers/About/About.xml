@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModMetaData>
+  <name>MVO Hatch Six Sleepers Patch</name>
+  <packageId>oels.mvo.hatchsixsleepers</packageId>
+  <author>local patch</author>
+  <description>Harmony patch for Map Vehicles - Ocean Expansion. Gives the MVO_Hatch (hatch) six sleeping slots inside its original 3x3 footprint: two rows of three cells.</description>
+  <supportedVersions>
+    <li>1.7</li>
+  </supportedVersions>
+  <modDependencies>
+    <li>
+      <packageId>OELS.MapVehicles.OceanExpansion</packageId>
+      <displayName>Map Vehicles - Ocean Expansion</displayName>
+    </li>
+    <li>
+      <packageId>brrainz.harmony</packageId>
+      <displayName>Harmony</displayName>
+    </li>
+  </modDependencies>
+  <loadAfter>
+    <li>brrainz.harmony</li>
+    <li>OELS.VehicleMapFramework</li>
+    <li>OELS.MapVehicles.OceanExpansion</li>
+  </loadAfter>
+</ModMetaData>
