@@ -1,0 +1,48 @@
+name: Sleep Meditation Continued RimWorld 1.7
+
+on:
+  push:
+    branches:
+      - agent/chatgpt/sleep-meditation-continued-20261222
+      - main
+    paths:
+      - 'Sleep-Meditation-Continued/**'
+      - '.github/workflows/build-sleep-meditation-continued-rw17.yml'
+      - 'ci/rw17/**'
+      - '.github/actions/setup-rw17-dotnet/**'
+  pull_request:
+    branches: [ main ]
+    paths:
+      - 'Sleep-Meditation-Continued/**'
+      - '.github/workflows/build-sleep-meditation-continued-rw17.yml'
+      - 'ci/rw17/**'
+      - '.github/actions/setup-rw17-dotnet/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-rw17-dotnet
+      - name: Build
+        shell: pwsh
+        run: |
+          dotnet build Sleep-Meditation-Continued/Source/SleepMeditationContinued.csproj -c Release
+          if ($LASTEXITCODE -ne 0) { throw 'Sleep Meditation Continued build failed' }
+      - name: Package
+        shell: pwsh
+        run: |
+          $stage = 'build/SleepMeditationContinued'
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          Copy-Item 'Sleep-Meditation-Continued/About' $stage -Recurse
+          Copy-Item 'Sleep-Meditation-Continued/1.7' $stage -Recurse
+          Compress-Archive -Path $stage -DestinationPath 'build/SleepMeditationContinued-RW17.zip' -Force
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SleepMeditationContinued-RW17
+          path: build/SleepMeditationContinued-RW17.zip
+          if-no-files-found: error
