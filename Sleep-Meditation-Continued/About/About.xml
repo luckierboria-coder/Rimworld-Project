@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModMetaData>
+  <name>Sleep Meditation Continued</name>
+  <author>Allen / ChatGPT</author>
+  <packageId>Allen.SleepMeditationContinued</packageId>
+  <supportedVersions>
+    <li>1.7</li>
+  </supportedVersions>
+  <description>
+Allows Pawns with a Psylink to gain Psyfocus while actually asleep, using the vanilla meditation Psyfocus gain method. VPE experience is handled by VPE's own integration with that method.
+  </description>
+  <modDependencies>
+    <li>
+      <packageId>Ludeon.RimWorld.Royalty</packageId>
+      <displayName>Royalty</displayName>
+    </li>
+    <li>
+      <packageId>brrainz.harmony</packageId>
+      <displayName>Harmony</displayName>
+    </li>
+  </modDependencies>
+</ModMetaData>
