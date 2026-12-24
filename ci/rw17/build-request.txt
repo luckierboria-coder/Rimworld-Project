@@ -1,2 +1,2 @@
-# Initial end-to-end agent build request; replace with target mod csproj.
-ci/rw17/SmokeTest/SmokeTest.csproj
+# IR-DrawbridgeFix 1.0.0 wide vehicle drawbridge pass fix 20261224
+IR-DrawbridgeFix/Source/IR_DrawbridgeFix.csproj
