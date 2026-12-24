@@ -1,0 +1,14 @@
+<ModMetaData>
+  <name>Infinity Relation - Goodwill Bounds | 好感度上下限补丁</name>
+  <author>Rimworld-Project</author>
+  <packageId>allen.irgoodwillbounds</packageId>
+  <modVersion>1.0.0</modVersion>
+  <supportedVersions><li>1.7</li></supportedVersions>
+  <modDependencies>
+    <li><packageId>brrainz.harmony</packageId><displayName>Harmony</displayName><steamWorkshopUrl>https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077</steamWorkshopUrl></li>
+    <li><packageId>zal.infinityfactionrelation</packageId><displayName>Infinity Faction Relationship (Continued)</displayName><steamWorkshopUrl>https://steamcommunity.com/sharedfiles/filedetails/?id=3306814027</steamWorkshopUrl></li>
+  </modDependencies>
+  <loadAfter><li>brrainz.harmony</li><li>zal.infinityfactionrelation</li></loadAfter>
+  <description>为 Infinity Faction Relationship 增加可调的好感度上下限。超过上限或低于下限时立即设为对应边界，预览、交付与提示同步生效。可在模组设置中修改上下限（默认 -100 / 100）。
+Adds adjustable goodwill lower and upper bounds for Infinity Faction Relationship. Values above the maximum or below the minimum are immediately clamped to the bound. Configure both bounds in mod settings (default -100 / 100).</description>
+</ModMetaData>

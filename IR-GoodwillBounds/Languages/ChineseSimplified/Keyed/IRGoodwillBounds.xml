@@ -1,0 +1,8 @@
+<LanguageData>
+<IRGB_Category>好感度上下限</IRGB_Category>
+<IRGB_Enable>启用好感度上下限</IRGB_Enable>
+<IRGB_Min>好感度下限</IRGB_Min>
+<IRGB_Max>好感度上限</IRGB_Max>
+<IRGB_Info>当前范围：{0} 至 {1}。好感度超过上限或低于下限时立即设为对应边界；修改后立即对所有派系生效。默认 -100 / 100。</IRGB_Info>
+<IRGB_Reset>重置为原版上下限（-100 / 100）</IRGB_Reset>
+</LanguageData>

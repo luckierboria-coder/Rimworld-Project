@@ -1,0 +1,8 @@
+<LanguageData>
+<IRGB_Category>Goodwill Bounds</IRGB_Category>
+<IRGB_Enable>Enable goodwill bounds</IRGB_Enable>
+<IRGB_Min>Minimum goodwill</IRGB_Min>
+<IRGB_Max>Maximum goodwill</IRGB_Max>
+<IRGB_Info>Current range: {0} to {1}. Goodwill above the maximum or below the minimum is immediately clamped to the bound. Changes apply to all factions immediately. Defaults: -100 / 100.</IRGB_Info>
+<IRGB_Reset>Reset to vanilla bounds (-100 / 100)</IRGB_Reset>
+</LanguageData>
