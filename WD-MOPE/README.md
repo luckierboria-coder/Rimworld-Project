@@ -58,3 +58,10 @@ Based on the active 1.6 VOE/Additional Outposts assemblies and current 1.7 VEF s
 - 删除冶炼场（WDMOPE_Foundry）的全部锭类产物：移除 DankPyon_IronIngot（铁锭）生产选项，保留木炭与焦油。
 - Raw mithril (DankPyon_PlasteelOre) WD mining-outpost VOE-calibrated yield reduced to 1/10 in VoeBalance.Mine.
 - Removed the only ingot option from WDMOPE_Foundry (DankPyon_IronIngot); charcoal and tar remain.
+
+## v0.3.3 / 前哨产量调节 2026-12-24
+- 模组设置新增产量倍率滑条：一个总倍率 + 各前哨分类倍率（农场、采矿、狩猎、捕鱼、牧场、锯木场、冶炼场、鞣液工坊、伐木营地、餐馆、医疗物资前哨、其他生产前哨），范围 10%–400%，默认 100%，另有重置按钮。
+- 最终产量 = 总倍率 × 对应前哨倍率；通过 Harmony 后缀补丁挂在 WD 的 Outpost_Production_Utils.GetEffectiveProductionOutputMultiplier 上，因此预览、工具提示和实际交付同步生效，并可与 WD 自带全局产量倍率及 VOE 平衡叠加。
+- 设置实时生效，无需重启；仅影响前哨物品产量，不改变生产周期、技能需求、科技限制或配方筛选。
+- Mod settings add yield multiplier sliders: one global multiplier plus per-outpost multipliers (farming, mining, hunting, fishing, ranch, sawmill, bloomery, tanning liquor workshop, logging camp, field kitchen, medical supply outpost, other production outposts), 10%–400%, default 100%, with a reset button.
+- Final yield = global × outpost multiplier. A Harmony postfix on WD's Outpost_Production_Utils.GetEffectiveProductionOutputMultiplier keeps previews, tooltips and actual deliveries in sync; it stacks with WD's own global output multiplier and VOE balance. Changes apply immediately without restart; cycles, skill requirements, tech limits and option filtering are unchanged.

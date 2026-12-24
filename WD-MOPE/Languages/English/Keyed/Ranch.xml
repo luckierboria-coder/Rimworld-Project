@@ -5,6 +5,21 @@
 <WDMOPE_Hunt>Enable hunting expansion</WDMOPE_Hunt>
 <WDMOPE_M2Info>Farms check sowing research. Hunters keep MO hides. Both check world tech. Secondary crops and extra butcher products scale with primary output and expected drops. Previewing does not reroll them.</WDMOPE_M2Info>
 <WDMOPE_VoeBalance>Enable VOE-calibrated dynamic yields</WDMOPE_VoeBalance>
+<WDMOPE_ProdInfo>Production tuning: final yield = global multiplier × outpost multiplier, applied to both previews and deliveries. Range 10%–400%, default 100%. Stacks with WD's own global output multiplier.</WDMOPE_ProdInfo>
+<WDMOPE_ProdGlobal>All outposts production multiplier</WDMOPE_ProdGlobal>
+<WDMOPE_ProdFarms>Farming outpost</WDMOPE_ProdFarms>
+<WDMOPE_ProdMining>Mining outpost</WDMOPE_ProdMining>
+<WDMOPE_ProdHunting>Hunting outpost</WDMOPE_ProdHunting>
+<WDMOPE_ProdFishing>Fishing outpost</WDMOPE_ProdFishing>
+<WDMOPE_ProdRanch>Ranch outpost</WDMOPE_ProdRanch>
+<WDMOPE_ProdSawmill>Sawmill</WDMOPE_ProdSawmill>
+<WDMOPE_ProdFoundry>Bloomery</WDMOPE_ProdFoundry>
+<WDMOPE_ProdTannin>Tanning liquor workshop</WDMOPE_ProdTannin>
+<WDMOPE_ProdLogging>Logging camp</WDMOPE_ProdLogging>
+<WDMOPE_ProdRestaurant>Field kitchen</WDMOPE_ProdRestaurant>
+<WDMOPE_ProdInfirmary>Medical supply outpost</WDMOPE_ProdInfirmary>
+<WDMOPE_ProdOther>Other production outposts</WDMOPE_ProdOther>
+<WDMOPE_ResetMultipliers>Reset all yield multipliers to 100%</WDMOPE_ResetMultipliers>
 </LanguageData>
 
 

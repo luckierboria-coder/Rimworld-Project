@@ -5,6 +5,21 @@
 <WDMOPE_Hunt>启用狩猎扩展</WDMOPE_Hunt>
 <WDMOPE_M2Info>农场检查播种研究，狩猎保留 MO 生皮。两者均检查世界科技等级。作物副产物与额外屠宰产物按主产量和平均掉落量折算，预览时不会重新抽取。</WDMOPE_M2Info>
 <WDMOPE_VoeBalance>启用 VOE 动态产量平衡</WDMOPE_VoeBalance>
+<WDMOPE_ProdInfo>产量调节：最终产量 = 总倍率 × 对应前哨倍率，同时作用于预览和实际交付。范围 10%–400%，默认 100%，并与 WD 自带的全局产量倍率叠加。</WDMOPE_ProdInfo>
+<WDMOPE_ProdGlobal>所有前哨站产量总倍率</WDMOPE_ProdGlobal>
+<WDMOPE_ProdFarms>农场前哨</WDMOPE_ProdFarms>
+<WDMOPE_ProdMining>采矿前哨</WDMOPE_ProdMining>
+<WDMOPE_ProdHunting>狩猎前哨</WDMOPE_ProdHunting>
+<WDMOPE_ProdFishing>捕鱼前哨</WDMOPE_ProdFishing>
+<WDMOPE_ProdRanch>牧场前哨</WDMOPE_ProdRanch>
+<WDMOPE_ProdSawmill>锯木场</WDMOPE_ProdSawmill>
+<WDMOPE_ProdFoundry>冶炼场</WDMOPE_ProdFoundry>
+<WDMOPE_ProdTannin>鞣液工坊</WDMOPE_ProdTannin>
+<WDMOPE_ProdLogging>伐木营地</WDMOPE_ProdLogging>
+<WDMOPE_ProdRestaurant>餐馆</WDMOPE_ProdRestaurant>
+<WDMOPE_ProdInfirmary>医疗物资前哨</WDMOPE_ProdInfirmary>
+<WDMOPE_ProdOther>其他生产前哨</WDMOPE_ProdOther>
+<WDMOPE_ResetMultipliers>重置全部产量倍率为 100%</WDMOPE_ResetMultipliers>
 </LanguageData>
 
 

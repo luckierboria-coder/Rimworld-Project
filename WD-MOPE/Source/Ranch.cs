@@ -12,25 +12,68 @@ namespace WD_MOPE;
 public class Settings : ModSettings {
  public bool enabled=true;
  public bool farms=true,hunting=true,voeBalance=true;
+ public float prodGlobal=1f,prodFarms=1f,prodMining=1f,prodHunting=1f,prodFishing=1f,prodRanch=1f;
+ public float prodSawmill=1f,prodFoundry=1f,prodTannin=1f,prodLogging=1f,prodRestaurant=1f,prodInfirmary=1f,prodOther=1f;
  public override void ExposeData(){
   Scribe_Values.Look(ref enabled,"dynamicRanch",true);
   Scribe_Values.Look(ref farms,"dynamicFarms",true);
   Scribe_Values.Look(ref hunting,"dynamicHunting",true);
   Scribe_Values.Look(ref voeBalance,"voeBalance",true);
+  Scribe_Values.Look(ref prodGlobal,"prodGlobal",1f);
+  Scribe_Values.Look(ref prodFarms,"prodFarms",1f);
+  Scribe_Values.Look(ref prodMining,"prodMining",1f);
+  Scribe_Values.Look(ref prodHunting,"prodHunting",1f);
+  Scribe_Values.Look(ref prodFishing,"prodFishing",1f);
+  Scribe_Values.Look(ref prodRanch,"prodRanch",1f);
+  Scribe_Values.Look(ref prodSawmill,"prodSawmill",1f);
+  Scribe_Values.Look(ref prodFoundry,"prodFoundry",1f);
+  Scribe_Values.Look(ref prodTannin,"prodTannin",1f);
+  Scribe_Values.Look(ref prodLogging,"prodLogging",1f);
+  Scribe_Values.Look(ref prodRestaurant,"prodRestaurant",1f);
+  Scribe_Values.Look(ref prodInfirmary,"prodInfirmary",1f);
+  Scribe_Values.Look(ref prodOther,"prodOther",1f);
  }
 }
 public class Expansion : Mod {
  internal static Settings Options;
+ Vector2 scroll;
  public Expansion(ModContentPack p):base(p){Options=GetSettings<Settings>();}
  public override string SettingsCategory()=>"WD-MOPE";
  public override void DoSettingsWindowContents(Rect rect){
-  var list=new Listing_Standard(); list.Begin(rect);
+  rect.yMin+=10f; rect.yMax-=10f;
+  var view=new Rect(0f,0f,rect.width-16f,780f);
+  Widgets.BeginScrollView(rect,ref scroll,view,true);
+  var list=new Listing_Standard(); list.Begin(view);
   list.CheckboxLabeled("WDMOPE_Ranch".Translate(),ref Options.enabled);
   list.CheckboxLabeled("WDMOPE_Farms".Translate(),ref Options.farms);
   list.CheckboxLabeled("WDMOPE_Hunt".Translate(),ref Options.hunting);
   list.CheckboxLabeled("WDMOPE_VoeBalance".Translate(),ref Options.voeBalance);
   list.Label("WDMOPE_M2Info".Translate());
-  list.Label("WDMOPE_Info".Translate()); list.End();
+  list.Label("WDMOPE_Info".Translate());
+  list.GapLine();
+  list.Label("WDMOPE_ProdInfo".Translate());
+  Options.prodGlobal=Slider(list,"WDMOPE_ProdGlobal",Options.prodGlobal);
+  Options.prodFarms=Slider(list,"WDMOPE_ProdFarms",Options.prodFarms);
+  Options.prodMining=Slider(list,"WDMOPE_ProdMining",Options.prodMining);
+  Options.prodHunting=Slider(list,"WDMOPE_ProdHunting",Options.prodHunting);
+  Options.prodFishing=Slider(list,"WDMOPE_ProdFishing",Options.prodFishing);
+  Options.prodRanch=Slider(list,"WDMOPE_ProdRanch",Options.prodRanch);
+  Options.prodSawmill=Slider(list,"WDMOPE_ProdSawmill",Options.prodSawmill);
+  Options.prodFoundry=Slider(list,"WDMOPE_ProdFoundry",Options.prodFoundry);
+  Options.prodTannin=Slider(list,"WDMOPE_ProdTannin",Options.prodTannin);
+  Options.prodLogging=Slider(list,"WDMOPE_ProdLogging",Options.prodLogging);
+  Options.prodRestaurant=Slider(list,"WDMOPE_ProdRestaurant",Options.prodRestaurant);
+  Options.prodInfirmary=Slider(list,"WDMOPE_ProdInfirmary",Options.prodInfirmary);
+  Options.prodOther=Slider(list,"WDMOPE_ProdOther",Options.prodOther);
+  if(list.ButtonText("WDMOPE_ResetMultipliers".Translate())){
+   Options.prodGlobal=Options.prodFarms=Options.prodMining=Options.prodHunting=Options.prodFishing=Options.prodRanch=1f;
+   Options.prodSawmill=Options.prodFoundry=Options.prodTannin=Options.prodLogging=Options.prodRestaurant=Options.prodInfirmary=Options.prodOther=1f;
+  }
+  list.End(); Widgets.EndScrollView();
+ }
+ static float Slider(Listing_Standard list,string key,float value){
+  float v=list.SliderLabeled(key.Translate()+": "+value.ToStringPercent(),value,ProductionTuning.Min,ProductionTuning.Max,0.72f);
+  return Mathf.Clamp(Mathf.Round(v*20f)/20f,ProductionTuning.Min,ProductionTuning.Max);
  }
 }
 [StaticConstructorOnStartup]
@@ -43,6 +86,7 @@ internal static class Start {
    Log.Message("[WD-MOPE] M2 ready / 农场及狩猎已就绪 "+Production.Summary);}
   catch(Exception e){Log.Error("[WD-MOPE] M2 disabled / 农场及狩猎扩展未启用 "+e);}
   try{VoeBalance.Bind();VoeBalance.Scan(DefDatabase<ThingDef>.AllDefsListForReading);VoeBalance.Install();Log.Message("[WD-MOPE] VOE balance ready / VOE 产量平衡已就绪");}catch(Exception e){Log.Error("[WD-MOPE] VOE balance failed "+e);}
+  try{ProductionTuning.Install();Log.Message("[WD-MOPE] Production tuning ready / 前哨产量调节已就绪");}catch(Exception e){Log.Error("[WD-MOPE] Production tuning failed "+e);}
  });}
 }
 public static class Ranch {
