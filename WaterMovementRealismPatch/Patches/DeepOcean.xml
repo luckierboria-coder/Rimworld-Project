@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Patch>
+  <!-- Deep ocean is not a swimming route. Support both explicit and inherited passability. -->
+  <Operation Class="PatchOperationConditional">
+    <xpath>*/TerrainDef[defName="WaterOceanDeep"]/passability</xpath>
+    <match Class="PatchOperationReplace">
+      <xpath>*/TerrainDef[defName="WaterOceanDeep"]/passability</xpath>
+      <value>
+        <passability>Impassable</passability>
+      </value>
+    </match>
+    <nomatch Class="PatchOperationAdd">
+      <xpath>*/TerrainDef[defName="WaterOceanDeep"]</xpath>
+      <value>
+        <passability>Impassable</passability>
+      </value>
+    </nomatch>
+  </Operation>
+</Patch>
