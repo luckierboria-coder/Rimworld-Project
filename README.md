@@ -14,6 +14,7 @@
 
 - [Mrd Bedless Lovin — RimWorld 1.5 Backport](./Mrd-Bedless-Lovin-1.5-Backport/) — RimWorld 1.5 回移植，含英文/简中本地化、源码和本地构建脚本。
 - [PUAH 1.5 Queue Hotfix V5.1](./PUAH-1.5-Queue-Hotfix/) — RimWorld 1.5 的 Pick Up And Haul 队列修复/预约保护，含归档源码、构建脚本和已编译 DLL。
+- [Water Movement Realism Patch](https://github.com/luckierboria-coder/Rimworld-Project/tree/feature/water-movement-realism-1.7/WaterMovementRealismPatch/) — RimWorld 1.7.5025 + No More Waterwalking：深海不可通行、水中禁止近战；源码原型，尚未编译及游戏验证。
 - [RimMT](./RimMT/) — RimWorld 1.5 兼容性优先的多线程/性能项目。main 包含 V0.4.6 开发状态源码快照；活动开发仍在 feature/rimmt-v0.4-path-job-burst / PR #2。
 - [RimWorld 1.6.4871 / WTL 1.1.6 参考清单](./ReferenceSets/RimWorld-1.6.4871-WTL-1.1.6/) — 已核验文件指纹、程序集路径、上游源码、编译参考及许可/托管说明（二进制 ZIP 不在公开仓库）。
 - [RimWorld 1.7.9789 / RimOPT 0.1.4 参考清单](./ReferenceSets/RimWorld-1.7.9789-RimOPT-0.1.4/) — 已核验 .NET 10 程序集 SHA-256 校验值及迁移清单；原版游戏 DLL 不托管于本公开仓库。
