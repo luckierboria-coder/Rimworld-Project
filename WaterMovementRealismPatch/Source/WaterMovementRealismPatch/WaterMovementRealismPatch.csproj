@@ -1,22 +1,15 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../../../ci/rw17/RimWorld17.props" />
   <PropertyGroup>
+    <RimWorldRefVersion>1.7.5025</RimWorldRefVersion>
+    <HarmonyRefVersion>3.0.0-rc.2</HarmonyRefVersion>
+    <AssemblyName>WaterMovementRealismPatch</AssemblyName>
+    <RootNamespace>WaterMovementRealismPatch</RootNamespace>
     <TargetFramework>net10.0</TargetFramework>
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
-    <AssemblyName>WaterMovementRealismPatch</AssemblyName>
-    <RootNamespace>WaterMovementRealismPatch</RootNamespace>
     <OutputPath>../../Assemblies/</OutputPath>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
   </PropertyGroup>
-  <ItemGroup>
-    <Reference Include="Assembly-CSharp">
-      <HintPath>$(RIMWORLD_MANAGED_DIR)/Assembly-CSharp.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
-    <Reference Include="0Harmony">
-      <HintPath>$(RIMWORLD_HARMONY_DLL)</HintPath>
-      <Private>false</Private>
-    </Reference>
-  </ItemGroup>
 </Project>
