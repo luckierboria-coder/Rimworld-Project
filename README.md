@@ -4,6 +4,10 @@
 
 个人 RimWorld 游戏项目。
 
+**游戏运行时参考文件：** RimWorld 1.7.5025 的程序集清单与校验值保存在 [Private-Project](https://github.com/luckierboria-coder/Private-Project/tree/main/RimWorld-Reference-Assemblies)；原始 DLL 压缩包已备份至私有 ChatGPT Library，GitHub 二进制归档待支持上传通道后补入。
+
+**Game runtime references:** the RimWorld 1.7.5025 assembly manifest and checksums are tracked in [Private-Project](https://github.com/luckierboria-coder/Private-Project/tree/main/RimWorld-Reference-Assemblies); the original DLL archive is backed up in the private ChatGPT Library, pending a supported binary-upload path to GitHub.
+
 **游戏项目分类入口：[GAME-PROJECTS.md](GAME-PROJECTS.md)** — RimWorld 现有项目与 Starfield 跨仓库导航。保留现有目录和构建，未执行物理迁移。通用软件见 [General-Projects](https://github.com/luckierboria-coder/General-Projects)。
 
 ## Mod / 项目
