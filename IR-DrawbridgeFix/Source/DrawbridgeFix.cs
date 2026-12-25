@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Text;
@@ -10,27 +11,31 @@ using Verse;
 namespace IR_DrawbridgeFix
 {
     /// <summary>
-    /// 让宽体车辆可以通过 [sd] Bridges 放下的吊桥。
+    /// 让宽体车辆可以通过 [sd] Bridges 放下的吊桥（v1.0.1）。
     ///
     /// 根因：
-    ///   Vehicle Framework 的寻路要求车辆整个占地矩形（VehicleRect）内的每个格子都可通行：
-    ///   1) VehiclePathFinder 对每个候选中心格遍历 VehicleRect 逐格调用 Drivable；
-    ///   2) RegionSourceNormal / VehicleRegionTypeUtility 用 FullRectWalkable 校验车体空间。
-    ///   RX97 动物车占地 (3,7)，而放下的吊桥只有 1~2 格宽，吊桥两侧是水面；
-    ///   动物车的 customTerrainCosts 又用 DisallowTerrainWithTag="Water" 禁掉了所有带 Water 标签的地形，
-    ///   于是车体矩形必然压到两侧水面，寻路判定无路可走。
+    ///   Vehicle Framework 的寻路 / 可达性 / 移动全部依赖 VehiclePathGrid 的逐格代价（costGrid）：
+    ///   1) VehiclePathFinder 对候选中心格遍历 VehicleRect 逐格调用 Drivable -> WalkableFast；
+    ///   2) RegionSourceNormal.ExpectedRegionType 用 FullRectWalkable 校验整个车体矩形；
+    ///   3) VehiclePathFollower 用 DrivableFast + LocationRestrictedBySize 校验下一格。
+    ///   RX97 动物车占地 (3,7)，用 DisallowTerrainWithTag="Water" 禁掉了所有水面；
+    ///   sd_bridges 放下的吊桥只有 1~2 格宽，桥面两侧（甚至桥头）都是真实水面。
+    ///   只要车体矩形压到桥面以外的水面，该中心格就既不可走、也生成不了区域（Region），
+    ///   于是“路径经过/到达放下的吊桥”整体被判为不可达；只有车身中心已经越过吊桥、完全落在岸上时才正常。
     ///
-    /// 修复思路：
-    ///   sd_bridges 放下吊桥时会把桥面格子的地形替换为 sd_bridges_fake* 假地形（无 Water 标签、pathCost 0）。
-    ///   本补丁在车辆寻路网格计算单格代价时，把“紧邻吊桥桥面的水面格”对宽度 >= 2 的车辆改为可通行（小代价），
-    ///   相当于允许车体在桥面两侧各探出 1 格。因为车辆中心仍必须落在桥面/相邻格上（再往外一格的水面仍不可通行），
-    ///   宽车只能沿桥面中心线通过，不会真正开到水面上。
-    ///   吊桥收起（假地形恢复为真实水面）时立即重算相邻格代价，恢复原状。
+    /// 修复思路（v1.0.1）：
+    ///   以“真正放下的吊桥建筑（*drawbridge_down）”的占地格作为桥面基准（不再把收起状态的假地形当成桥面），
+    ///   在车辆寻路网格计算单格代价时，把“车辆中心位于桥面格时，车体矩形（VehicleRect）会覆盖到的水面格”
+    ///   对该车辆改为可通行的小代价（纯水面阻挡、且没有墙/门等阻挡物时）。
+    ///   这样桥面格本身对宽车就是合法的寻路格与区域格，车可以从远处直接规划一条穿过吊桥的路线，
+    ///   路径中间格、桥面格、对岸格的可达性/寻路/移动全链路一致。
+    ///   吊桥收起后（建筑消失 / 地形恢复），立即重算影响范围内的代价，恢复原状。
     /// </summary>
     [StaticConstructorOnStartup]
     public static class DrawbridgeFixMod
     {
         public const string HarmonyId = "allen.irdrawbridgefix";
+        public const string Version = "1.0.1";
         public const string DeckTerrainPrefix = "sd_bridges_fake";
 
         static DrawbridgeFixMod()
@@ -45,6 +50,7 @@ namespace IR_DrawbridgeFix
 
                 Harmony harmony = new Harmony(HarmonyId);
 
+                bool costPatched = false;
                 MethodInfo calcMethod = AccessTools.Method(
                     DrawbridgeRefs.VehiclePathGridType,
                     "CalculatedCostAt",
@@ -53,24 +59,47 @@ namespace IR_DrawbridgeFix
                 {
                     harmony.Patch(
                         calcMethod,
-                        postfix: new HarmonyMethod(AccessTools.Method(typeof(DrawbridgePatches), nameof(DrawbridgePatches.CalculatedCostAtPostfix))));
+                        postfix: new HarmonyMethod(typeof(DrawbridgePatches), nameof(DrawbridgePatches.CalculatedCostAtPostfix)));
+                    costPatched = true;
                 }
                 else
                 {
-                    Log.Warning("[IR-DrawbridgeFix] Vehicles.VehiclePathGrid.CalculatedCostAt not found; bridge halo patch skipped.");
+                    Log.Warning("[IR-DrawbridgeFix] Vehicles.VehiclePathGrid.CalculatedCostAt not found; bridge footprint patch skipped.");
                 }
 
+                bool terrainPatched = false;
                 MethodInfo terrainChangedMethod = AccessTools.Method(typeof(TerrainGrid), "DoTerrainChangedEffects");
                 if (terrainChangedMethod != null)
                 {
                     harmony.Patch(
                         terrainChangedMethod,
-                        postfix: new HarmonyMethod(AccessTools.Method(typeof(DrawbridgePatches), nameof(DrawbridgePatches.DoTerrainChangedEffectsPostfix))));
+                        postfix: new HarmonyMethod(typeof(DrawbridgePatches), nameof(DrawbridgePatches.DoTerrainChangedEffectsPostfix)));
+                    terrainPatched = true;
                 }
                 else
                 {
                     Log.Warning("[IR-DrawbridgeFix] TerrainGrid.DoTerrainChangedEffects not found; bridge refresh patch skipped.");
                 }
+
+                bool thingPatched = false;
+                MethodInfo spawnMethod = AccessTools.Method(typeof(Thing), "SpawnSetup", new[] { typeof(Map), typeof(bool) });
+                if (spawnMethod != null)
+                {
+                    harmony.Patch(
+                        spawnMethod,
+                        postfix: new HarmonyMethod(typeof(DrawbridgePatches), nameof(DrawbridgePatches.ThingSpawnedPostfix)));
+                    thingPatched = true;
+                }
+                MethodInfo despawnMethod = AccessTools.Method(typeof(Thing), "DeSpawn", new[] { typeof(DestroyMode) });
+                if (despawnMethod != null)
+                {
+                    harmony.Patch(
+                        despawnMethod,
+                        prefix: new HarmonyMethod(typeof(DrawbridgePatches), nameof(DrawbridgePatches.ThingDespawnPrefix)));
+                    thingPatched = true;
+                }
+
+                Log.Message("[IR-DrawbridgeFix] v" + Version + " initialized (cost=" + costPatched + ", terrain=" + terrainPatched + ", thing=" + thingPatched + ").");
             }
             catch (Exception ex)
             {
@@ -83,6 +112,16 @@ namespace IR_DrawbridgeFix
             return terrain != null
                 && terrain.defName != null
                 && terrain.defName.StartsWith(DeckTerrainPrefix, StringComparison.Ordinal);
+        }
+
+        /// <summary>是否为已放下的吊桥建筑（sd_bridges_*drawbridge_down）。</summary>
+        public static bool IsLoweredDrawbridge(Thing thing)
+        {
+            if (thing == null || thing.Destroyed || !thing.Spawned || thing.def == null) return false;
+            string defName = thing.def.defName;
+            if (defName == null) return false;
+            return defName.IndexOf("drawbridge", StringComparison.OrdinalIgnoreCase) >= 0
+                && defName.EndsWith("_down", StringComparison.OrdinalIgnoreCase);
         }
     }
 
@@ -100,6 +139,8 @@ namespace IR_DrawbridgeFix
         private static MethodInfo terrainCostAtMethod;
         private static MethodInfo impassableForVehiclesMethod;
         private static MethodInfo recalcPathCostMethod;
+        private static PropertyInfo allMoveableDefsProp;
+        private static int cachedRecalcRadius = -1;
 
         public static bool Init()
         {
@@ -139,6 +180,12 @@ namespace IR_DrawbridgeFix
                 }
             }
 
+            Type vehicleHarmonyType = AccessTools.TypeByName("Vehicles.VehicleHarmony");
+            if (vehicleHarmonyType != null)
+            {
+                allMoveableDefsProp = FindProperty(vehicleHarmonyType, "AllMoveableVehicleDefs");
+            }
+
             if (createdForProp == null || gridMapField == null || terrainGridMapField == null || terrainCostAtMethod == null)
             {
                 Log.Warning("[IR-DrawbridgeFix] Unexpected Vehicle Framework / RimWorld API layout; patch skipped. "
@@ -152,7 +199,7 @@ namespace IR_DrawbridgeFix
         {
             for (Type t = type; t != null; t = t.BaseType)
             {
-                PropertyInfo p = t.GetProperty(name, BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly);
+                PropertyInfo p = t.GetProperty(name, BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly);
                 if (p != null) return p;
             }
             return null;
@@ -225,17 +272,49 @@ namespace IR_DrawbridgeFix
                 Log.ErrorOnce("[IR-DrawbridgeFix] RecalculatePerceivedPathCostAt failed: " + ex, 0x1D0B1D6);
             }
         }
+
+        /// <summary>地形/建筑状态变化后，需要重算代价的半径（覆盖最大车辆车体从桥面向外探出的距离）。</summary>
+        public static int GetRecalcRadius()
+        {
+            if (cachedRecalcRadius > 0) return cachedRecalcRadius;
+            int maxLen = 0;
+            try
+            {
+                if (allMoveableDefsProp != null)
+                {
+                    IEnumerable list = allMoveableDefsProp.GetValue(null, null) as IEnumerable;
+                    if (list != null)
+                    {
+                        foreach (object o in list)
+                        {
+                            ThingDef td = o as ThingDef;
+                            if (td == null) continue;
+                            IntVec2 s = td.size;
+                            maxLen = Mathf.Max(maxLen, Mathf.Max(s.x, s.z));
+                        }
+                    }
+                }
+            }
+            catch
+            {
+                // ignore; fall back below
+            }
+            if (maxLen <= 0) maxLen = 7;
+            cachedRecalcRadius = Mathf.Clamp(maxLen / 2 + 2, 3, 16);
+            return cachedRecalcRadius;
+        }
     }
 
     public static class DrawbridgePatches
     {
         private const int HaloCost = 1;
         private static bool loggedCostError;
+        private static bool loggedActive;
 
         /// <summary>
         /// VehiclePathGrid.CalculatedCostAt 的后置补丁：
-        /// 原本不可通行（>= 10000）的水面格，如果紧邻放下的吊桥桥面（sd_bridges_fake* 地形），
-        /// 且阻挡原因只是地形（没有墙/门等阻挡物），则对宽度 >= 2 的车辆改为可通行的小代价。
+        /// 原本不可通行（>= 10000）的水面格，如果位于“已放下吊桥桥面格”上、车辆中心落在桥面时车体矩形会覆盖到的位置，
+        /// 且阻挡原因只是地形（没有墙/门等阻挡物），则对该车辆改为可通行的小代价。
         /// </summary>
         public static void CalculatedCostAtPostfix(object __instance, IntVec3 cell, ref int __result)
         {
@@ -248,20 +327,24 @@ namespace IR_DrawbridgeFix
 
                 TerrainDef terrain = map.terrainGrid.TerrainAt(cell);
                 if (!IsWaterLike(terrain)) return;
-                if (!IsAdjacentToBridgeDeck(map, cell)) return;
 
                 object vehicleDefObj = DrawbridgeRefs.GetVehicleDef(__instance);
                 ThingDef vehicleDef = vehicleDefObj as ThingDef;
                 if (vehicleDef == null) return;
 
-                IntVec2 size = vehicleDef.size;
-                if (Mathf.Min(size.x, size.z) < 2) return;
-
-                // 只有“纯地形阻挡”才放宽；被墙/门/栅栏等建筑阻挡的格子保持不变
+                // 只有“纯地形阻挡”（水面）才放宽；被墙/门/栅栏等建筑阻挡的格子保持不变
                 if (DrawbridgeRefs.TerrainCostAt(vehicleDefObj, terrain) < 10000) return;
                 if (HasBlockingThing(map, cell)) return;
 
+                IntVec2 size = vehicleDef.size;
+                if (!IsCoveredByLoweredBridgeFootprint(map, cell, size)) return;
+
                 __result = HaloCost;
+                if (!loggedActive)
+                {
+                    loggedActive = true;
+                    Log.Message("[IR-DrawbridgeFix] Lowered drawbridge footprint relaxation active at " + cell + " for " + vehicleDef.defName + " (size " + size.x + "x" + size.z + ").");
+                }
             }
             catch (Exception ex)
             {
@@ -276,33 +359,70 @@ namespace IR_DrawbridgeFix
         /// <summary>
         /// TerrainGrid.DoTerrainChangedEffects 的后置补丁：
         /// 当某格地形在 sd_bridges_fake* 与真实地形之间切换（吊桥放下/收起）时，
-        /// 重算该格周围 8 格的车辆通行代价，使桥面两侧“探出格”的通行状态立即同步。
+        /// 重算该格周围足够大范围内的车辆通行代价，使桥面/探出格的通行状态立即同步。
         /// </summary>
         public static void DoTerrainChangedEffectsPostfix(TerrainGrid __instance, IntVec3 c, TerrainDef oldTerr, TerrainDef newTerr)
         {
             try
             {
                 if (!DrawbridgeFixMod.IsBridgeDeckTerrain(oldTerr) && !DrawbridgeFixMod.IsBridgeDeckTerrain(newTerr)) return;
+                if (Current.ProgramState != ProgramState.Playing) return;
 
                 Map map = DrawbridgeRefs.GetTerrainGridMap(__instance);
                 if (map == null || !c.InBounds(map)) return;
 
-                for (int dx = -1; dx <= 1; dx++)
-                {
-                    for (int dz = -1; dz <= 1; dz++)
-                    {
-                        if (dx == 0 && dz == 0) continue;
-                        IntVec3 neighbor = new IntVec3(c.x + dx, 0, c.z + dz);
-                        if (neighbor.InBounds(map))
-                        {
-                            DrawbridgeRefs.RecalculatePathCostAt(neighbor, map);
-                        }
-                    }
-                }
+                RefreshAround(map, new CellRect(c.x, c.z, 1, 1));
             }
             catch (Exception ex)
             {
                 Log.ErrorOnce("[IR-DrawbridgeFix] DoTerrainChangedEffects postfix error: " + ex, 0x1D0B1D7);
+            }
+        }
+
+        /// <summary>吊桥建筑生成（放下）后刷新周围代价。</summary>
+        public static void ThingSpawnedPostfix(Thing __instance)
+        {
+            try
+            {
+                if (!DrawbridgeFixMod.IsLoweredDrawbridge(__instance)) return;
+                if (Current.ProgramState != ProgramState.Playing) return;
+                Map map = __instance.Map;
+                if (map == null) return;
+                RefreshAround(map, GenAdj.OccupiedRect(__instance));
+            }
+            catch (Exception ex)
+            {
+                Log.ErrorOnce("[IR-DrawbridgeFix] ThingSpawned postfix error: " + ex, 0x1D0B1D8);
+            }
+        }
+
+        /// <summary>吊桥建筑移除（收起/被毁）前刷新周围代价。</summary>
+        public static void ThingDespawnPrefix(Thing __instance)
+        {
+            try
+            {
+                if (!DrawbridgeFixMod.IsLoweredDrawbridge(__instance)) return;
+                if (Current.ProgramState != ProgramState.Playing) return;
+                Map map = __instance.Map;
+                if (map == null) return;
+                RefreshAround(map, GenAdj.OccupiedRect(__instance));
+            }
+            catch (Exception ex)
+            {
+                Log.ErrorOnce("[IR-DrawbridgeFix] ThingDespawn prefix error: " + ex, 0x1D0B1D9);
+            }
+        }
+
+        private static void RefreshAround(Map map, CellRect rect)
+        {
+            int radius = DrawbridgeRefs.GetRecalcRadius();
+            CellRect area = rect.ExpandedBy(radius).ClipInsideMap(map);
+            for (int x = area.minX; x <= area.maxX; x++)
+            {
+                for (int z = area.minZ; z <= area.maxZ; z++)
+                {
+                    DrawbridgeRefs.RecalculatePathCostAt(new IntVec3(x, 0, z), map);
+                }
             }
         }
 
@@ -314,16 +434,52 @@ namespace IR_DrawbridgeFix
             return terrain.defName != null && terrain.defName.IndexOf("Water", StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
-        private static bool IsAdjacentToBridgeDeck(Map map, IntVec3 cell)
+        /// <summary>
+        /// cell 是否落在“某辆车的中心位于已放下吊桥桥面格时，车体矩形（VehicleRect）覆盖到的范围”内。
+        /// VehicleRect 在东西朝向时沿 x 占 size.z 格、沿 z 占 size.x 格；南北朝向时相反。
+        /// </summary>
+        private static bool IsCoveredByLoweredBridgeFootprint(Map map, IntVec3 cell, IntVec2 size)
         {
-            for (int dx = -1; dx <= 1; dx++)
+            int hx = Mathf.Max(0, size.x / 2);
+            int hz = Mathf.Max(0, size.z / 2);
+
+            // 东西朝向（VehicleRect(center, East, size)）
+            for (int dx = -hz; dx <= hz; dx++)
             {
-                for (int dz = -1; dz <= 1; dz++)
+                for (int dz = -hx; dz <= hx; dz++)
                 {
-                    if (dx == 0 && dz == 0) continue;
-                    IntVec3 neighbor = new IntVec3(cell.x + dx, 0, cell.z + dz);
-                    if (!neighbor.InBounds(map)) continue;
-                    if (DrawbridgeFixMod.IsBridgeDeckTerrain(map.terrainGrid.TerrainAt(neighbor))) return true;
+                    IntVec3 deck = new IntVec3(cell.x + dx, 0, cell.z + dz);
+                    if (!deck.InBounds(map)) continue;
+                    if (!IsLoweredBridgeDeckCell(map, deck)) continue;
+                    if (GenAdj.OccupiedRect(deck, Rot4.East, size).Contains(cell)) return true;
+                }
+            }
+
+            // 南北朝向（VehicleRect(center, North, size)）
+            for (int dx = -hx; dx <= hx; dx++)
+            {
+                for (int dz = -hz; dz <= hz; dz++)
+                {
+                    IntVec3 deck = new IntVec3(cell.x + dx, 0, cell.z + dz);
+                    if (!deck.InBounds(map)) continue;
+                    if (!IsLoweredBridgeDeckCell(map, deck)) continue;
+                    if (GenAdj.OccupiedRect(deck, Rot4.North, size).Contains(cell)) return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>该格是否为“放下的吊桥”的桥面格：假地形 + 其上有已放下的吊桥建筑。</summary>
+        private static bool IsLoweredBridgeDeckCell(Map map, IntVec3 cell)
+        {
+            if (!DrawbridgeFixMod.IsBridgeDeckTerrain(map.terrainGrid.TerrainAt(cell))) return false;
+            ThingGrid thingGrid = map.thingGrid;
+            lock (thingGrid)
+            {
+                List<Thing> things = thingGrid.ThingsListAt(cell);
+                for (int i = 0; i < things.Count; i++)
+                {
+                    if (DrawbridgeFixMod.IsLoweredDrawbridge(things[i])) return true;
                 }
             }
             return false;

@@ -2,7 +2,7 @@
   <name>Drawbridge Vehicle Pass Fix | 吊桥车辆通行修复</name>
   <author>Rimworld-Project</author>
   <packageId>allen.irdrawbridgefix</packageId>
-  <modVersion>1.0.0</modVersion>
+  <modVersion>1.0.1</modVersion>
   <supportedVersions><li>1.6</li><li>1.7</li></supportedVersions>
   <modDependencies>
     <li><packageId>brrainz.harmony</packageId><displayName>Harmony</displayName><steamWorkshopUrl>https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077</steamWorkshopUrl></li>
@@ -16,10 +16,10 @@
     <li>RX97.MapVehiclesCarts</li>
   </loadAfter>
   <description>修复宽体车辆（如 RX97 动物车，占地 3x7）无法通过 [sd] Bridges 放下的吊桥的问题。
-原版机制下，Vehicle Framework 要求车辆整个占地矩形都在可通行格上；而 1 格/2 格宽的吊桥两侧是水面，动物车 3 格宽的车体会压到两侧水面，导致寻路判定无路可走。
-本补丁允许车身较宽的车辆在放下的吊桥旁向两侧各探出 1 格，从而可以通过 1~2 格宽的吊桥；吊桥收起后立即恢复原状。
+原版机制下，Vehicle Framework 要求车辆整个占地矩形都在可通行格上，寻路、区域可达性、移动都会逐格校验；而放下的吊桥两侧/桥头仍是水面，动物车 3 格宽的车体必然压到水面，导致放下的吊桥本身不是合法路径：路径只要经过或到达吊桥就判定不可达，车只有已经越过吊桥才能继续走。
+本补丁以真正放下的吊桥建筑占地作为桥面基准，把“车辆中心在桥面上时车体矩形会覆盖到的水面格”对该车辆临时视为可通行（纯水面，不越过墙/门等阻挡物），使桥面格成为合法的寻路格与区域格，车可以从远处直接规划穿过吊桥的路线并顺利通过。吊桥收起后立即恢复原状。
 
 Fixes wide vehicles (e.g. RX97 Animal Cart, 3x7 footprint) being unable to cross lowered drawbridges from [sd] Bridges.
-Vehicle Framework requires the whole vehicle rect to be walkable; a 1-2 tile wide drawbridge is flanked by water, so the 3-tile wide cart always overlaps water and finds no path.
-This patch lets wide vehicles overhang lowered drawbridge decks by 1 tile on each side, so 1-2 wide drawbridges become crossable. Reverting immediately when the bridge is raised.</description>
+Vehicle Framework validates the full vehicle rect for pathfinding, region reachability and movement; a lowered drawbridge is still flanked by water, so the 3-tile wide cart always overlaps water and the lowered bridge itself is not a legal path (any route passing through or ending on the bridge is rejected).
+This patch uses the actual lowered drawbridge building footprint as the deck, and treats the water cells covered by the vehicle rect while its center is on the deck as passable for that vehicle (water only, walls/doors still block), so deck cells become legal path/region cells and routes can be planned straight across the bridge. Reverts immediately when the bridge is raised.</description>
 </ModMetaData>

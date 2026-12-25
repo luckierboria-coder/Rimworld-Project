@@ -1,2 +1,2 @@
-# IR-DrawbridgeFix 1.0.0 wide vehicle drawbridge pass fix 20261224
+# IR-DrawbridgeFix 1.0.1 lowered drawbridge footprint pass fix 20261225
 IR-DrawbridgeFix/Source/IR_DrawbridgeFix.csproj

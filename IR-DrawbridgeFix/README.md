@@ -1,28 +1,30 @@
 # IR-DrawbridgeFix | 吊桥车辆通行修复
 
 ## 问题
-RX97 动物车（`RX97_Animal_Cart`，占地 3x7）无法通过 [sd] Bridges 放下的吊桥（`sd_bridges_*_down`）。
+RX97 动物车（`RX97_Animal_Cart`，占地 3x7）无法通过 [sd] Bridges 放下的吊桥（`sd_bridges_*_down`）：
+路径只要经过或到达放下的吊桥就判定不可达，车只有已经越过吊桥、中心完全落在岸上时才能继续走。
 
 ## 原因
-1. Vehicle Framework 的寻路要求车辆**整个占地矩形**（`VehicleRect`）内每个格子都可通行：
+1. Vehicle Framework 的寻路、区域可达性、移动全部依赖 `VehiclePathGrid` 的逐格代价（costGrid），且都按**整个车体矩形**（`VehicleRect`）校验：
    - `VehiclePathFinder` 对候选中心格遍历 `VehicleRect` 逐格 `Drivable`；
-   - `RegionSourceNormal.ExpectedRegionType` / `VehicleRegionTypeUtility` 用 `FullRectWalkable` 校验车体空间。
-2. 放下的吊桥只有 1~2 格宽（单桥 1、双桥 2），两侧是水面；动物车 3 格宽，车体矩形必然压到两侧水面。
-3. 动物车 `customTerrainCosts` 用 `DisallowTerrainWithTag="Water"` 把所有带 `Water` 标签的地形（1.7 中所有水体都继承 `WaterBase` 的 `Water` 标签）设为不可通行（10000）。
-4. 虽然 `sd_bridges` 会把桥面格地形替换成 `sd_bridges_fake*`（`PassThroughOnly`、`pathCost 0`、无 `Water` 标签），桥面本身对车辆可走，但车体矩形仍会覆盖桥面两侧的真实水面，于是寻路判定无路可走。
+   - `RegionSourceNormal.ExpectedRegionType` 用 `FullRectWalkable` 校验整个车体矩形来生成区域（Region）；
+   - `VehiclePathFollower` 用 `DrivableFast` + `LocationRestrictedBySize` 校验下一格。
+2. 放下的吊桥只有 1~2 格宽，桥面两侧、桥头仍是真实水面；动物车 3 格宽，中心落在桥面时车体矩形必然压到水面。
+3. 动物车 `customTerrainCosts` 用 `DisallowTerrainWithTag="Water"` 把所有带 `Water` 标签的地形设为不可通行（10000）。
+4. 于是桥面格虽然自身地形可走（`sd_bridges_fake*`），但 `FullRectWalkable` 不通过 → 桥面格生成不了区域 → 可达性（`ChunkSearch`）无法把桥面与两岸连起来 → 经过/到达吊桥的路径全部非法。
 
-## 修复
+## 修复（v1.0.1）
 Harmony 补丁（不修改任何原始 Def，不需要编译期引用第三方模组 DLL）：
 
 - `Vehicles.VehiclePathGrid.CalculatedCostAt` 后置补丁：若某格原本不可通行（>=10000），且
   - 该格地形是水体（`IsWater` / `Water` 标签 / defName 含 Water）；
-  - 该格 8 邻域内有放下的吊桥桥面（`sd_bridges_fake*` 地形）；
-  - 该格没有被墙/门/栅栏等建筑阻挡（仅地形阻挡）；
-  - 车辆宽度（`min(size.x, size.z)`）>= 2；
+  - 该格是**纯地形阻挡**（没有被墙/门/栅栏等建筑阻挡）；
+  - 存在一个**真正放下的吊桥建筑**（`sd_bridges_*drawbridge_down`）的桥面格，使得车辆中心位于该桥面格时，`VehicleRect`（东西朝向或南北朝向）会覆盖该格；
   
-  则把该格代价改为 1（可通行）。相当于允许宽车车体在桥面两侧各探出 1 格，从而通过 1~2 格宽的吊桥。
-  车辆中心仍必须落在桥面或紧邻桥面的格子上，再往外的水面依旧不可通行，宽车只能沿桥面中心线通过。
-- `TerrainGrid.DoTerrainChangedEffects` 后置补丁：当某格地形在 `sd_bridges_fake*` 与真实地形之间切换（吊桥放下/收起）时，立即通过 `PathingHelper.RecalculatePerceivedPathCostAt` 重算周围 8 格的车辆通行代价，桥收起后状态立刻恢复。
+  则把该格代价改为 1（可通行）。也就是“车中心在桥面上时整个车体矩形覆盖到的水面”对该车辆临时开放：
+  桥面格本身成为合法的寻路格与区域格，车可以从远处直接规划一条穿过吊桥的路线并顺利通过；不会越过墙/门，吊桥收起后立即恢复。
+- `TerrainGrid.DoTerrainChangedEffects` 后置补丁 + `Thing.SpawnSetup` / `Thing.DeSpawn` 补丁：吊桥放下/收起（假地形切换或 `*_down` 建筑生成/移除）时，立即按最大车辆尺寸重算周围半径内的车辆通行代价。
+- 只认“已放下的吊桥建筑”，收起状态的桥基假地形不再放宽。
 
 ## 依赖
 - Harmony（`brrainz.harmony`）
