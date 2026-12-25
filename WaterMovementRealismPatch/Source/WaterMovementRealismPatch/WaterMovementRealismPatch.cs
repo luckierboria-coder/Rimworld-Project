@@ -26,13 +26,17 @@ namespace WaterMovementRealismPatch
 
         internal static void Apply(Harmony harmony)
         {
-            PatchNamedMethods(harmony, "CanHitTargetFrom");
-            PatchNamedMethods(harmony, "TryStartCastOn");
+            PatchNamedMethods(harmony, typeof(Verb), "CanHitTargetFrom");
+            PatchNamedMethods(harmony, typeof(Verb), "TryStartCastOn");
+
+            Type meleeVerbType = AccessTools.TypeByName("Verse.Verb_MeleeAttack");
+            if (meleeVerbType != null)
+                PatchNamedMethods(harmony, meleeVerbType, "TryCastShot");
         }
 
-        private static void PatchNamedMethods(Harmony harmony, string methodName)
+        private static void PatchNamedMethods(Harmony harmony, Type declaringType, string methodName)
         {
-            var methods = typeof(Verb).GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+            var methods = declaringType.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
                 .Where(m => m.Name == methodName && !m.IsAbstract)
                 .ToArray();
 
