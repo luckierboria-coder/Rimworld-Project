@@ -1,2 +1,2 @@
-# Initial end-to-end agent build request; replace with target mod csproj.
-ci/rw17/SmokeTest/SmokeTest.csproj
+# Just Leave Already 1.7: transparent (invisible) exit-grid overlay - rev 20261225-1
+JustLeaveAlready-1.7/Source/LeaveTheMap.csproj
