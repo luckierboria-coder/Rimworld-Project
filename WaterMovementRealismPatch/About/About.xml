@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModMetaData>
+  <name>Water Movement Realism Patch</name>
+  <author>Allen / ChatGPT</author>
+  <packageId>allen.watermovementrealismpatch</packageId>
+  <modVersion>0.1.0</modVersion>
+  <supportedVersions>
+    <li>1.7</li>
+  </supportedVersions>
+  <description><![CDATA[Gameplay rules patch for No More Waterwalking.
+
+- Deep ocean water is impassable.
+- Pawns swimming in deep or chest-deep water cannot initiate or execute melee attacks.
+- Existing No More Waterwalking movement cost and swimming visuals are retained.
+
+Requires No More Waterwalking (satpyn.deepswimming) and Harmony.]]></description>
+  <modDependencies>
+    <li>
+      <packageId>satpyn.deepswimming</packageId>
+      <displayName>No More Waterwalking</displayName>
+    </li>
+    <li>
+      <packageId>brrainz.harmony</packageId>
+      <displayName>Harmony</displayName>
+    </li>
+  </modDependencies>
+  <loadAfter>
+    <li>brrainz.harmony</li>
+    <li>satpyn.deepswimming</li>
+  </loadAfter>
+</ModMetaData>
