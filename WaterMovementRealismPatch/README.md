@@ -20,14 +20,8 @@ GitHub Actions run **51702440774** succeeded on 2026-12-25. It compiled this pro
 - The run's `rw17-build` artifact contains the compiled DLL and PDB.
 - An installable test ZIP is archived in the private ChatGPT Library under `/RimWorld/Mods/WaterMovementRealismPatch-0.1.0-GITHUB-ACTIONS-BUILD.zip`.
 
-## Not yet runtime-validated
+## Runtime validation
 
-Compilation success is not proof of in-game behavior. Test in RimWorld 1.7.5025 with No More Waterwalking 1.0.3 and CE:
+**User-tested successfully in RimWorld 1.7.5025.** The user reports that the 0.1.0 patch works perfectly in-game. Treat this version as the validated baseline for future changes.
 
-- Ocean tiles are impassable in pathfinding and raids/caravans cannot route across them.
-- Pawn cannot initiate melee, counterattack, or land a strike while swimming.
-- An already-running melee job exits cleanly instead of repeatedly retrying.
-- Shallow-water combat remains unchanged.
-- CE melee verbs and modded melee subclasses are covered.
-
-If an active melee job remains stuck after its verb is denied, add a narrowly scoped job interruption patch based on observed runtime behavior.
+The initial test covered the intended combined behavior: deep ocean impassability and swimming combat restrictions while retaining the original No More Waterwalking movement/rendering behavior. Further regression tests should be repeated after any changes, especially for CE and other combat mods.
