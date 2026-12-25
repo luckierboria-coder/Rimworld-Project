@@ -1,2 +1,1 @@
-# Initial end-to-end agent build request; replace with target mod csproj.
-ci/rw17/SmokeTest/SmokeTest.csproj
+WaterMovementRealismPatch/Source/WaterMovementRealismPatch/WaterMovementRealismPatch.csproj
