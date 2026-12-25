@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Patch>
-  <!-- Deep ocean is not a swimming route. Support both explicit and inherited passability. -->
+  <!-- No More Waterwalking makes WaterDeepBase standable. Ocean water inherits
+       that parent, so explicitly restore impassability on the ocean child Def. -->
   <Operation Class="PatchOperationConditional">
     <xpath>*/TerrainDef[defName="WaterOceanDeep"]/passability</xpath>
     <match Class="PatchOperationReplace">
