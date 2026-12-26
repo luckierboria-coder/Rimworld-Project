@@ -109,7 +109,7 @@ namespace DBHRegenGuard
                     }
                     else
                     {
-                        info = "map=" + map.UniqueLoadID + " tile=" + map.Tile + " drawer=" + (map.mapDrawer != null) + " disposed=" + map.Disposed;
+                        info = "map=" + map.uniqueID + " tile=" + map.Tile + " drawer=" + (map.mapDrawer != null) + " disposed=" + map.Disposed;
                     }
                 }
                 catch
