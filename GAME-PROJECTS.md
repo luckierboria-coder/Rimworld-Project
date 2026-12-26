@@ -9,7 +9,7 @@
 | 性能与诊断 | [RimMT](RimMT/)、[RimMT S5.2](RimMT-S5.2-NoResult-Diagnostics/)、[RimMT S5.3](RimMT-S5.3-Composite-Optimizer/)、[CommonSense Performance](CommonSense-Performance-1.6/)、[Pawn Idle Diagnostics](Pawn-Idle-Diagnostics-1.5/)、[FPS RimThreaded](FPS-RimThreaded-1.5-Backport/) |
 | 中世纪、世界与存档 | [CSM](CSM/)、[MFSF 开发路径](开发路径.md)、[MedievalVehicle RealDraftAnimals](MedievalVehicle-RealDraftAnimals/)、[DBH Animal Portable Water](DBH-Animal-Portable-Water/)、[MOOWC](MOOWC/)、[WD MO Production Expansion](WD-MO-ProductionExpansion/)、[Faction Territories](Faction-Territories-1.5-Backport/) |
 | 游戏机制、兼容与移植 | Animal-Apparel-Framework、AnimalGear、PUAH、GUCC、LTS 系列、MO/Coinage 系列、WTL、Smart Medicine、Combat Stands、Smarter Raider AI 等：保留各原目录。 |
-| 美术与共享工具 | [RVTS](RVTS/)、[.agents](.agents/)、[ci](ci/)、[ReferenceSets](ReferenceSets/) |
+| 美术与共享工具 | [RVTS](RVTS/)、[.agents](.agents/)、[ci](ci/)、[RimWorld 1.7.5025](https://github.com/luckierboria-coder/Private-Project/tree/main/RimWorld-Reference-Assemblies) |
 | 产物 | [BuildArtifacts](BuildArtifacts/)、[dist-artifacts](dist-artifacts/)；不把历史产物当成现行源码或有效测试证据。 |
 
 已观察到的开发分支（不保证为最新批准版本）：`feature/medieval-stealth-framework-1.7`、`feature/csm-m1-save-analyzer`、`feature/rimmt-v0.4-path-job-burst`、`medieval-real-draft-animals-v01`、`hd-spike-optimizer`、`feature/wd2-fow-visuals`。继续开发前核对分支、交接文档、实际源码、最新提交和构建。不要仅按 main 判断项目缺失。
@@ -37,7 +37,7 @@ This index is navigation/classification only; it does not establish completion, 
 | Performance and diagnostics | [RimMT](RimMT/), [RimMT S5.2](RimMT-S5.2-NoResult-Diagnostics/), [RimMT S5.3](RimMT-S5.3-Composite-Optimizer/), [CommonSense Performance](CommonSense-Performance-1.6/), [Pawn Idle Diagnostics](Pawn-Idle-Diagnostics-1.5/), [FPS RimThreaded](FPS-RimThreaded-1.5-Backport/) |
 | Medieval, world and saves | [CSM](CSM/), [MFSF development path](开发路径.md), [MedievalVehicle RealDraftAnimals](MedievalVehicle-RealDraftAnimals/), [DBH Animal Portable Water](DBH-Animal-Portable-Water/), [MOOWC](MOOWC/), [WD MO Production Expansion](WD-MO-ProductionExpansion/), [Faction Territories](Faction-Territories-1.5-Backport/) |
 | Gameplay, compatibility and ports | Animal-Apparel-Framework, AnimalGear, PUAH, GUCC, LTS series, MO/Coinage series, WTL, Smart Medicine, Combat Stands, Smarter Raider AI, etc.; retain original directories |
-| Art and shared tools | [RVTS](RVTS/), [.agents](.agents/), [ci](ci/), [ReferenceSets](ReferenceSets/) |
+| Art and shared tools | [RVTS](RVTS/), [.agents](.agents/), [ci](ci/), [RimWorld 1.7.5025](https://github.com/luckierboria-coder/Private-Project/tree/main/RimWorld-Reference-Assemblies) |
 | Artifacts | [BuildArtifacts](BuildArtifacts/), [dist-artifacts](dist-artifacts/); historical artifacts are not current source or valid test evidence |
 
 Observed development branches (not guaranteed to be latest approved versions): feature/medieval-stealth-framework-1.7, feature/csm-m1-save-analyzer, feature/rimmt-v0.4-path-job-burst, medieval-real-draft-animals-v01, hd-spike-optimizer, feature/wd2-fow-visuals. Verify branch, handoff documents, actual source, latest commit and build before continuing. Do not infer absence from main alone.
