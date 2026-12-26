@@ -1,2 +1,2 @@
-# Initial end-to-end agent build request; replace with target mod csproj.
-ci/rw17/SmokeTest/SmokeTest.csproj
+# DBHRegenGuard (Dubs Bad Hygiene RegenSection NRE guard) build request r1
+ci/rw17/DBHRegenGuard/DBHRegenGuard.csproj
