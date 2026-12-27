@@ -1,0 +1,436 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Patch>
+  <!--
+    Obsidia Expansion - Liches Xenotype 1.7（Mods/3318124376）把 1.5 的 defName 全部改名
+    （OE_LichBody -> OE_Liches_Body、OE_CursingSight -> OE_Liches_CursingSight、头颅 OE_*_LichHead_* -> OE_*_Lich_Head_* 等），
+    并删除了 OE_HemogenicNever*、OE_LichesBodyPurist 等基因。
+    旧存档（新王国*.rws、不列颠尼亚.rws、Anomaly1.rws 等）仍按旧 defName 记录基因、能力、头颅、毛发与特效，
+    读档时出现 52 条 "Could not load reference to ... named OE_*"、4 条 "Removed null gene(s)"，
+    随后 VEF 的 Gene.ExposeData 补丁在空基因上抛 62 条 NullReferenceException，并产生 9 条 Ability_-1 重复注册错误。
+
+    本补丁在 1.7 def 存在时，用 ParentName 继承为旧 defName 建立同类型别名，
+    使旧存档里的引用重新解析到 1.7 的定义；1.7 已删除的基因按 1.5 原定义补回。
+    仅在 Obsidia Liches 1.7 已加载时生效，不影响新存档与未安装该模组的环境。
+
+    Obsidia Expansion - Liches Xenotype 1.7 renamed every 1.5 defName (OE_LichBody -> OE_Liches_Body,
+    OE_CursingSight -> OE_Liches_CursingSight, heads OE_*_LichHead_* -> OE_*_Lich_Head_*, ...) and dropped
+    genes such as OE_HemogenicNever* and OE_LichesBodyPurist. Older saves still reference the 1.5 names,
+    producing missing-reference errors, null genes, VEF Gene.ExposeData NullReferenceExceptions and
+    duplicate Ability_-1 registrations. This patch re-adds the legacy defNames as ParentName aliases of the
+    1.7 defs (same def type) and restores the deleted genes from their 1.5 definitions. It only runs when
+    the 1.7 Obsidia Liches defs are loaded and leaves new saves and other mod lists untouched.
+  -->
+  <Operation Class="PatchOperationConditional">
+    <xpath>Defs/GeneDef[defName="OE_Liches_Body"]</xpath>
+    <match Class="PatchOperationSequence">
+      <operations>
+
+        <!-- ================= GeneDef aliases (1.5 name -> 1.7 def) ================= -->
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/GeneDef[defName="OE_Liches_Body"]</xpath>
+          <match Class="PatchOperationAdd">
+            <xpath>/Defs</xpath>
+            <value>
+              <GeneDef ParentName="OE_Liches_Body">
+                <defName>OE_LichBody</defName>
+              </GeneDef>
+            </value>
+          </match>
+        </li>
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/GeneDef[defName="OE_Liches_Horns"]</xpath>
+          <match Class="PatchOperationAdd">
+            <xpath>/Defs</xpath>
+            <value>
+              <GeneDef ParentName="OE_Liches_Horns">
+                <defName>OE_LichesHorns</defName>
+              </GeneDef>
+            </value>
+          </match>
+        </li>
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/GeneDef[defName="OE_Liches_CursingSight"]</xpath>
+          <match Class="PatchOperationAdd">
+            <xpath>/Defs</xpath>
+            <value>
+              <GeneDef ParentName="OE_Liches_CursingSight">
+                <defName>OE_CursingSight</defName>
+              </GeneDef>
+            </value>
+          </match>
+        </li>
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/GeneDef[defName="OE_Liches_MassCursingSight"]</xpath>
+          <match Class="PatchOperationAdd">
+            <xpath>/Defs</xpath>
+            <value>
+              <GeneDef ParentName="OE_Liches_MassCursingSight">
+                <defName>OE_MassCursingSight</defName>
+              </GeneDef>
+            </value>
+          </match>
+        </li>
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/GeneDef[defName="OE_Liches_SubmissiveTouch"]</xpath>
+          <match Class="PatchOperationAdd">
+            <xpath>/Defs</xpath>
+            <value>
+              <GeneDef ParentName="OE_Liches_SubmissiveTouch">
+                <defName>OE_SubmissiveTouch</defName>
+              </GeneDef>
+            </value>
+          </match>
+        </li>
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/GeneDef[defName="OE_Liches_Voice"]</xpath>
+          <match Class="PatchOperationAdd">
+            <xpath>/Defs</xpath>
+            <value>
+              <GeneDef ParentName="OE_Liches_Voice">
+                <defName>OE_VoiceLiches</defName>
+              </GeneDef>
+            </value>
+          </match>
+        </li>
+
+        <!-- ================= AbilityDef aliases ================= -->
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="OE_Liches_CursingSight"]</xpath>
+          <match Class="PatchOperationAdd">
+            <xpath>/Defs</xpath>
+            <value>
+              <AbilityDef ParentName="OE_Liches_CursingSight">
+                <defName>OE_CursingSight</defName>
+              </AbilityDef>
+            </value>
+          </match>
+        </li>
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="OE_Liches_MassCursingSight"]</xpath>
+          <match Class="PatchOperationAdd">
+            <xpath>/Defs</xpath>
+            <value>
+              <AbilityDef ParentName="OE_Liches_MassCursingSight">
+                <defName>OE_MassCursingSight</defName>
+              </AbilityDef>
+            </value>
+          </match>
+        </li>
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="OE_Liches_SubmissiveTouch"]</xpath>
+          <match Class="PatchOperationAdd">
+            <xpath>/Defs</xpath>
+            <value>
+              <AbilityDef ParentName="OE_Liches_SubmissiveTouch">
+                <defName>OE_SubmissiveTouch</defName>
+              </AbilityDef>
+            </value>
+          </match>
+        </li>
+
+        <!-- ================= HediffDef aliases ================= -->
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/HediffDef[defName="OE_Liches_CursingSightEffect"]</xpath>
+          <match Class="PatchOperationAdd">
+            <xpath>/Defs</xpath>
+            <value>
+              <HediffDef ParentName="OE_Liches_CursingSightEffect">
+                <defName>OE_CursingSightEffect</defName>
+              </HediffDef>
+            </value>
+          </match>
+        </li>
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/HediffDef[defName="OE_Liches_SubmissiveTouchEffect"]</xpath>
+          <match Class="PatchOperationAdd">
+            <xpath>/Defs</xpath>
+            <value>
+              <HediffDef ParentName="OE_Liches_SubmissiveTouchEffect">
+                <defName>OE_SubmissiveTouchEffect</defName>
+              </HediffDef>
+            </value>
+          </match>
+        </li>
+
+        <!-- ================= FurDef alias (pawn furDef field) ================= -->
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/FurDef[defName="OE_Liches_Body"]</xpath>
+          <match Class="PatchOperationAdd">
+            <xpath>/Defs</xpath>
+            <value>
+              <FurDef ParentName="OE_Liches_Body">
+                <defName>OE_LichBody</defName>
+              </FurDef>
+            </value>
+          </match>
+        </li>
+
+        <!-- ================= ThingDef / EffecterDef aliases ================= -->
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/ThingDef[defName="Mote_OE_Liches_CursingSight_Effect"]</xpath>
+          <match Class="PatchOperationAdd">
+            <xpath>/Defs</xpath>
+            <value>
+              <ThingDef ParentName="Mote_OE_Liches_CursingSight_Effect">
+                <defName>Mote_OE_CursingSight_Effect</defName>
+              </ThingDef>
+            </value>
+          </match>
+        </li>
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/EffecterDef[defName="OE_Liches_CursingSight_Effect"]</xpath>
+          <match Class="PatchOperationAdd">
+            <xpath>/Defs</xpath>
+            <value>
+              <EffecterDef ParentName="OE_Liches_CursingSight_Effect">
+                <defName>OE_CursingSight_Effect</defName>
+              </EffecterDef>
+            </value>
+          </match>
+        </li>
+
+        <!-- ================= HeadTypeDef aliases (10 heads) ================= -->
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/HeadTypeDef[defName="OE_Female_Lich_Head_Average_A"]</xpath>
+          <match Class="PatchOperationAdd">
+            <xpath>/Defs</xpath>
+            <value>
+              <HeadTypeDef ParentName="OE_Female_Lich_Head_Average_A">
+                <defName>OE_Female_LichHead_Average_A</defName>
+              </HeadTypeDef>
+            </value>
+          </match>
+        </li>
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/HeadTypeDef[defName="OE_Female_Lich_Head_Average_B"]</xpath>
+          <match Class="PatchOperationAdd">
+            <xpath>/Defs</xpath>
+            <value>
+              <HeadTypeDef ParentName="OE_Female_Lich_Head_Average_B">
+                <defName>OE_Female_LichHead_Average_B</defName>
+              </HeadTypeDef>
+            </value>
+          </match>
+        </li>
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/HeadTypeDef[defName="OE_Female_Lich_Head_Narrow_A"]</xpath>
+          <match Class="PatchOperationAdd">
+            <xpath>/Defs</xpath>
+            <value>
+              <HeadTypeDef ParentName="OE_Female_Lich_Head_Narrow_A">
+                <defName>OE_Female_LichHead_Narrow_A</defName>
+              </HeadTypeDef>
+            </value>
+          </match>
+        </li>
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/HeadTypeDef[defName="OE_Female_Lich_Head_Narrow_B"]</xpath>
+          <match Class="PatchOperationAdd">
+            <xpath>/Defs</xpath>
+            <value>
+              <HeadTypeDef ParentName="OE_Female_Lich_Head_Narrow_B">
+                <defName>OE_Female_LichHead_Narrow_B</defName>
+              </HeadTypeDef>
+            </value>
+          </match>
+        </li>
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/HeadTypeDef[defName="OE_Male_Lich_Head_Average_A"]</xpath>
+          <match Class="PatchOperationAdd">
+            <xpath>/Defs</xpath>
+            <value>
+              <HeadTypeDef ParentName="OE_Male_Lich_Head_Average_A">
+                <defName>OE_Male_LichHead_Average_A</defName>
+              </HeadTypeDef>
+            </value>
+          </match>
+        </li>
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/HeadTypeDef[defName="OE_Male_Lich_Head_Average_B"]</xpath>
+          <match Class="PatchOperationAdd">
+            <xpath>/Defs</xpath>
+            <value>
+              <HeadTypeDef ParentName="OE_Male_Lich_Head_Average_B">
+                <defName>OE_Male_LichHead_Average_B</defName>
+              </HeadTypeDef>
+            </value>
+          </match>
+        </li>
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/HeadTypeDef[defName="OE_Male_Lich_Head_Narrow_A"]</xpath>
+          <match Class="PatchOperationAdd">
+            <xpath>/Defs</xpath>
+            <value>
+              <HeadTypeDef ParentName="OE_Male_Lich_Head_Narrow_A">
+                <defName>OE_Male_LichHead_Narrow_A</defName>
+              </HeadTypeDef>
+            </value>
+          </match>
+        </li>
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/HeadTypeDef[defName="OE_Male_Lich_Head_Narrow_B"]</xpath>
+          <match Class="PatchOperationAdd">
+            <xpath>/Defs</xpath>
+            <value>
+              <HeadTypeDef ParentName="OE_Male_Lich_Head_Narrow_B">
+                <defName>OE_Male_LichHead_Narrow_B</defName>
+              </HeadTypeDef>
+            </value>
+          </match>
+        </li>
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/HeadTypeDef[defName="OE_Male_Lich_Head_Ainz_A"]</xpath>
+          <match Class="PatchOperationAdd">
+            <xpath>/Defs</xpath>
+            <value>
+              <HeadTypeDef ParentName="OE_Male_Lich_Head_Ainz_A">
+                <defName>OE_Male_LichHead_Ainz_A</defName>
+              </HeadTypeDef>
+            </value>
+          </match>
+        </li>
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/HeadTypeDef[defName="OE_Male_Lich_Head_Ainz_B"]</xpath>
+          <match Class="PatchOperationAdd">
+            <xpath>/Defs</xpath>
+            <value>
+              <HeadTypeDef ParentName="OE_Male_Lich_Head_Ainz_B">
+                <defName>OE_Male_LichHead_Ainz_B</defName>
+              </HeadTypeDef>
+            </value>
+          </match>
+        </li>
+
+        <!-- ================= Restored 1.5 genes (removed in 1.7) ================= -->
+        <!-- Purity of Form / 形体纯净：原 1.5 OE_GeneDefs_Liches_Misc.xml -->
+        <li Class="PatchOperationAdd">
+          <xpath>/Defs</xpath>
+          <value>
+            <GeneDef>
+              <defName>OE_LichesBodyPurist</defName>
+              <label>Purity of Form</label>
+              <description>Carriers of this gene believe that the human body is inherently limited for a reason. For these individuals, born perfect, artificial body parts are considered unethical and repulsive. They hold a strong conviction that maintaining the natural, unaltered form is essential to true human integrity.</description>
+              <iconPath>UI/Icons/Genes/OE_Gene_BodyPurist</iconPath>
+              <displayCategory>Mood</displayCategory>
+              <displayOrderInCategory>1704</displayOrderInCategory>
+              <forcedTraits>
+                <li>
+                  <def>BodyPurist</def>
+                </li>
+              </forcedTraits>
+              <biostatMet>+1</biostatMet>
+              <biostatCpx>1</biostatCpx>
+              <symbolPack>
+                <prefixSymbols>
+                  <li><symbol>body purist</symbol></li>
+                </prefixSymbols>
+                <suffixSymbols>
+                  <li><symbol>body purist</symbol></li>
+                </suffixSymbols>
+              </symbolPack>
+            </GeneDef>
+          </value>
+        </li>
+
+        <!-- Hemogenic never sleep / eat / recreation / comfort：原 1.5 OE_GeneDefs_Liches_Sanguophage.xml -->
+        <li Class="PatchOperationAdd">
+          <xpath>/Defs</xpath>
+          <value>
+            <GeneDef>
+              <defName>OE_HemogenicNeverSleep</defName>
+              <label>hemogenic never sleep</label>
+              <description>Carriers of this gene have a unique metabolic process which regularly consumes 4 hemogen per day but in return they never need to sleep.</description>
+              <resourceLabel>hemogen</resourceLabel>
+              <geneClass>Gene_HemogenDrain</geneClass>
+              <iconPath>UI/Icons/Genes/OE_Gene_HemogenicNeverSleep</iconPath>
+              <prerequisite>Hemogenic</prerequisite>
+              <resourceLossPerDay>0.04</resourceLossPerDay>
+              <displayCategory>Hemogen</displayCategory>
+              <marketValueFactor>1.2</marketValueFactor>
+              <displayOrderInCategory>1704</displayOrderInCategory>
+              <disablesNeeds>
+                <li>Rest</li>
+              </disablesNeeds>
+              <minAgeActive>3</minAgeActive>
+              <biostatCpx>4</biostatCpx>
+              <biostatMet>-2</biostatMet>
+            </GeneDef>
+          </value>
+        </li>
+        <li Class="PatchOperationAdd">
+          <xpath>/Defs</xpath>
+          <value>
+            <GeneDef>
+              <defName>OE_HemogenicNeverEat</defName>
+              <label>hemogenic never eat</label>
+              <description>Carriers of this gene have a unique metabolic process which regularly consumes 4 hemogen per day but in return they never need to eat.</description>
+              <resourceLabel>hemogen</resourceLabel>
+              <geneClass>Gene_HemogenDrain</geneClass>
+              <iconPath>UI/Icons/Genes/OE_Gene_HemogenicNeverEat</iconPath>
+              <prerequisite>Hemogenic</prerequisite>
+              <resourceLossPerDay>0.04</resourceLossPerDay>
+              <displayCategory>Hemogen</displayCategory>
+              <marketValueFactor>1.2</marketValueFactor>
+              <displayOrderInCategory>1705</displayOrderInCategory>
+              <disablesNeeds>
+                <li>Food</li>
+              </disablesNeeds>
+              <minAgeActive>3</minAgeActive>
+              <biostatCpx>4</biostatCpx>
+              <biostatMet>-2</biostatMet>
+            </GeneDef>
+          </value>
+        </li>
+        <li Class="PatchOperationAdd">
+          <xpath>/Defs</xpath>
+          <value>
+            <GeneDef>
+              <defName>OE_HemogenicNeverRecreation</defName>
+              <label>hemogenic never recreation</label>
+              <description>Carriers of this gene have a unique metabolic process which regularly consumes 4 hemogen per day but in return they never need to recreation.</description>
+              <resourceLabel>hemogen</resourceLabel>
+              <geneClass>Gene_HemogenDrain</geneClass>
+              <iconPath>UI/Icons/Genes/OE_Gene_HemogenicNeverRecreation</iconPath>
+              <prerequisite>Hemogenic</prerequisite>
+              <resourceLossPerDay>0.04</resourceLossPerDay>
+              <displayCategory>Hemogen</displayCategory>
+              <marketValueFactor>1.2</marketValueFactor>
+              <displayOrderInCategory>1706</displayOrderInCategory>
+              <disablesNeeds>
+                <li>Joy</li>
+              </disablesNeeds>
+              <minAgeActive>3</minAgeActive>
+              <biostatCpx>4</biostatCpx>
+              <biostatMet>-2</biostatMet>
+            </GeneDef>
+          </value>
+        </li>
+        <li Class="PatchOperationAdd">
+          <xpath>/Defs</xpath>
+          <value>
+            <GeneDef>
+              <defName>OE_HemogenicNeverComfort</defName>
+              <label>hemogenic never comfort</label>
+              <description>Carriers of this gene have a unique metabolic process which regularly consumes 4 hemogen per day but in return they never need to comfort.</description>
+              <resourceLabel>hemogen</resourceLabel>
+              <geneClass>Gene_HemogenDrain</geneClass>
+              <iconPath>UI/Icons/Genes/OE_Gene_HemogenicNeverComfort</iconPath>
+              <prerequisite>Hemogenic</prerequisite>
+              <resourceLossPerDay>0.04</resourceLossPerDay>
+              <displayCategory>Hemogen</displayCategory>
+              <marketValueFactor>1.2</marketValueFactor>
+              <displayOrderInCategory>1707</displayOrderInCategory>
+              <disablesNeeds>
+                <li>Comfort</li>
+              </disablesNeeds>
+              <minAgeActive>3</minAgeActive>
+              <biostatCpx>4</biostatCpx>
+              <biostatMet>-2</biostatMet>
+            </GeneDef>
+          </value>
+        </li>
+
+      </operations>
+    </match>
+  </Operation>
+</Patch>

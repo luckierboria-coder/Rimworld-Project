@@ -21,6 +21,7 @@
     <li>zenlor.MOTweaks</li>
     <li>DankPyon.Medieval.Overhaul</li>
     <li>Settlerking.Mo.Zahir</li>
+    <li>ObsidiaExpansion.Xenos.Liches</li>
   </loadAfter>
-  <description>Compatibility fixes for vehicle overlay initialization, interrupted swimming, RimDoctor attribution, missing mood trackers, minified VFE Medieval apiaries, Children Wear Anything graphic redirects, SpeakUp extra rules, RLO assembly type scans, MO/CE/MTA cost-list patch conflicts, Bombasi forced-miss config errors, malformed apparel developmentalStageFilter nodes and ReGrowth animal retexture operations skipped after the Bear_Grizzly packAnimal conflict.</description>
+  <description>Compatibility fixes for vehicle overlay initialization, interrupted swimming, RimDoctor attribution, missing mood trackers, minified VFE Medieval apiaries, Children Wear Anything graphic redirects, SpeakUp extra rules, RLO assembly type scans, MO/CE/MTA cost-list patch conflicts, Bombasi forced-miss config errors, malformed apparel developmentalStageFilter nodes, ReGrowth animal retexture operations skipped after the Bear_Grizzly packAnimal conflict, and Obsidia Expansion - Liches Xenotype 1.7 legacy defName aliases so 1.5-era saves resolve their genes, abilities, heads, fur and effects.</description>
 </ModMetaData>
