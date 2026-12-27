@@ -53,7 +53,7 @@ public class BoundsMod : Mod {
 }
 
 public class BoundsGameComponent : GameComponent {
- public BoundsGameComponent(Game game):base(game){}
+ public BoundsGameComponent(Game game){}
  public override void GameComponentTick(){
   if(Find.TickManager!=null && Find.TickManager.TicksGame%250==0) GoodwillBounds.ClampAll();
  }

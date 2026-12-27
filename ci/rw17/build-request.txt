@@ -1,2 +1,2 @@
-# IR-GoodwillBounds 1.0.1 adjustable goodwill bounds 20261227
+# IR-GoodwillBounds 1.0.1 adjustable goodwill bounds 20261227-2
 IR-GoodwillBounds/Source/IR_GoodwillBounds.csproj
