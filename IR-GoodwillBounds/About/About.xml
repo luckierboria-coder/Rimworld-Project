@@ -2,7 +2,7 @@
   <name>Infinity Relation - Goodwill Bounds | 好感度上下限补丁</name>
   <author>Rimworld-Project</author>
   <packageId>allen.irgoodwillbounds</packageId>
-  <modVersion>1.0.0</modVersion>
+  <modVersion>1.0.1</modVersion>
   <supportedVersions><li>1.7</li></supportedVersions>
   <modDependencies>
     <li><packageId>brrainz.harmony</packageId><displayName>Harmony</displayName><steamWorkshopUrl>https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077</steamWorkshopUrl></li>

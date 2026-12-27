@@ -1,4 +1,4 @@
-# IR – Goodwill Bounds / 好感度上下限补丁 1.0.0
+# IR – Goodwill Bounds / 好感度上下限补丁 1.0.1
 Load after Harmony and Infinity Faction Relationship (Continued) (`zal.infinityfactionrelation`). RimWorld 1.7.
 
 ## 功能 / Features
@@ -12,3 +12,7 @@ Load after Harmony and Infinity Faction Relationship (Continued) (`zal.infinityf
 - 依赖 Harmony 与 Infinity Faction Relationship (Continued)，不修改上游文件。
 - 好感度关系类型阈值仍为原版：<= -75 敌对，>= 75 盟友；若把上限设到 75 以下，派系将无法新变为盟友，若把下限设到 -75 以上，派系将无法新变为敌对。
 - Relation kind thresholds stay vanilla (-75 hostile, 75 ally). Setting the maximum below 75 prevents factions from newly becoming allies; setting the minimum above -75 prevents them from newly becoming hostile.
+
+## 更新记录 / Changelog
+- 1.0.1：修复 `BoundsGameComponent` 构造函数签名。游戏通过 `Activator.CreateInstance(type, args)` 传入 `Game` 创建 `GameComponent`，无参构造会导致启动和读档时报 `Constructor on type 'IR_GoodwillBounds.BoundsGameComponent' not found`，组件无法注册、定时兜底不生效。现已恢复 `BoundsGameComponent(Game game) : base(game)`，并在 `Game.FinalizeInit` 中用 `new BoundsGameComponent(__instance)` 补挂。
+- 1.0.1: Fixed the `BoundsGameComponent` constructor signature. RimWorld creates `GameComponent` instances through `Activator.CreateInstance(type, args)` with the `Game` argument, so the parameterless constructor caused `Constructor on type 'IR_GoodwillBounds.BoundsGameComponent' not found` on startup and save load, leaving the component unregistered and the periodic sweep inactive. Restored `BoundsGameComponent(Game game) : base(game)` and `new BoundsGameComponent(__instance)` in the `Game.FinalizeInit` postfix.

@@ -53,7 +53,7 @@ public class BoundsMod : Mod {
 }
 
 public class BoundsGameComponent : GameComponent {
- public BoundsGameComponent(){}
+ public BoundsGameComponent(Game game):base(game){}
  public override void GameComponentTick(){
   if(Find.TickManager!=null && Find.TickManager.TicksGame%250==0) GoodwillBounds.ClampAll();
  }
@@ -194,6 +194,6 @@ internal static class GoodwillBounds {
  static void PostGameInit(Game __instance){
   if(__instance?.components==null)return;
   for(int i=0;i<__instance.components.Count;i++)if(__instance.components[i] is BoundsGameComponent)return;
-  __instance.components.Add(new BoundsGameComponent());
+  __instance.components.Add(new BoundsGameComponent(__instance));
  }
 }
