@@ -7,7 +7,7 @@
 - 第一版（纯 XML，`ParentName` 别名）在 09:16 运行日志中失败：24 条 `XML error: Could not find parent node named "OE_Liches_*" for node "GeneDef"/"AbilityDef"/...`，尽管同一补丁的 `PatchOperationConditional` 已匹配到 `Defs/GeneDef[defName="OE_Liches_Body"]`。别名 def 成了空壳，产生 13 条 `Config error in OE_*`（`no texPath`、`verbProperties are null`、`has null thingClass`、`no label`），并连带 `NanameWalls.GenerateDefs` 静态构造 `NullReferenceException` 与 2 条 `ReadingPolicyDatabase.GenerateStartingPolicies` `NullReferenceException`。
 - 修正：
   - `Patches/ObsidiaLichesLegacyDefs.xml` 删除全部 24 个 `ParentName` 别名操作，只保留 5 个按 1.5 定义恢复的基因；
-  - 新增 `Source/ObsidiaLegacyDefs.cs`（`[StaticConstructorOnStartup]`）：在 def 加载完成后从 `DefDatabase<T>` 取 1.7 def，反射浅拷贝全部字段、改 `defName` 为旧名、`ShortHashGiver.GiveShortHash` 后 `DefDatabase<T>.Add` 注册；覆盖 6 基因 + 3 能力 + 2 hediff + 1 毛发 + 1 小物件 + 1 effecter + 10 头型共 24 个别名；
+  - 新增 `Source/ObsidiaLegacyDefs.cs`（`[StaticConstructorOnStartup]`）：在 def 加载完成后从 `DefDatabase<T>` 取 1.7 def，反射浅拷贝全部字段、改 `defName` 为旧名、反射调用 `ShortHashGiver.GiveShortHash`（不可用时回退 `GenText.StableStringHash`）后 `DefDatabase<T>.Add` 注册；覆盖 6 基因 + 3 能力 + 2 hediff + 1 毛发 + 1 小物件 + 1 effecter + 10 头型共 24 个别名；
   - 启动日志输出 `[RW17LogRepairs] Obsidia legacy defName aliases: N created` 或缺失的 1.7 父 def 列表，若 `OE_Liches_Body` 不在 DefDatabase 则输出 `Obsidia Liches 1.7 defs not loaded`。
 - 状态：源码与补丁已推送（`ci/rw17/build-request.txt` 改为 `rev 20261227-1` 触发构建）；**待 CI 通过并重启游戏读旧档验证**。
 
@@ -16,7 +16,7 @@
 - The first version (pure XML `ParentName` aliases) failed in the 09:16 run: 24 `XML error: Could not find parent node named "OE_Liches_*" for node "GeneDef"/"AbilityDef"/...`, even though the same patch's `PatchOperationConditional` matched `Defs/GeneDef[defName="OE_Liches_Body"]`. The alias defs became empty shells with 13 `Config error in OE_*` lines (`no texPath`, `verbProperties are null`, `has null thingClass`, `no label`) and caused a `NanameWalls.GenerateDefs` static-constructor `NullReferenceException` plus two `ReadingPolicyDatabase.GenerateStartingPolicies` `NullReferenceException`s.
 - Fix:
   - removed all 24 `ParentName` alias operations from `Patches/ObsidiaLichesLegacyDefs.xml`, keeping only the five 1.5 genes restored as plain defs;
-  - added `Source/ObsidiaLegacyDefs.cs` (`[StaticConstructorOnStartup]`): after defs load, it takes the 1.7 def from `DefDatabase<T>`, shallow-copies all fields by reflection, sets `defName` to the legacy name, assigns a short hash with `ShortHashGiver.GiveShortHash` and registers it through `DefDatabase<T>.Add`; covers 24 aliases (6 genes, 3 abilities, 2 hediffs, 1 fur, 1 mote, 1 effecter, 10 heads);
+  - added `Source/ObsidiaLegacyDefs.cs` (`[StaticConstructorOnStartup]`): after defs load, it takes the 1.7 def from `DefDatabase<T>`, shallow-copies all fields by reflection, sets `defName` to the legacy name, assigns a short hash via reflected `ShortHashGiver.GiveShortHash` (falling back to `GenText.StableStringHash`) and registers it through `DefDatabase<T>.Add`; covers 24 aliases (6 genes, 3 abilities, 2 hediffs, 1 fur, 1 mote, 1 effecter, 10 heads);
   - startup log prints `[RW17LogRepairs] Obsidia legacy defName aliases: N created` or the list of missing 1.7 parents, and `Obsidia Liches 1.7 defs not loaded` when `OE_Liches_Body` is absent.
 - Status: source and patch pushed (`ci/rw17/build-request.txt` set to `rev 20261227-1` to trigger the build); **CI pass and in-game old-save verification pending**.
 

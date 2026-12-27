@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using HarmonyLib;
 using RimWorld;
 using Verse;
 
@@ -148,16 +149,31 @@ public static class ObsidiaLegacyDefs
         return clone;
     }
 
+    private static readonly FieldInfo TakenHashesField = AccessTools.Field(typeof(ShortHashGiver), "takenHashesPerDeftype");
+    private static readonly MethodInfo GiveShortHashMethod = AccessTools.Method(typeof(ShortHashGiver), "GiveShortHash");
+    private static readonly FieldInfo ShortHashField = AccessTools.Field(typeof(Def), "shortHash");
+
     private static void AssignShortHash(Def def, Type defType)
     {
         try
         {
-            if (!ShortHashGiver.takenHashesPerDeftype.TryGetValue(defType, out HashSet<ushort> taken))
+            if (TakenHashesField != null && GiveShortHashMethod != null)
             {
-                taken = new HashSet<ushort>();
-                ShortHashGiver.takenHashesPerDeftype[defType] = taken;
+                if (TakenHashesField.GetValue(null) is Dictionary<Type, HashSet<ushort>> table)
+                {
+                    if (!table.TryGetValue(defType, out HashSet<ushort> taken))
+                    {
+                        taken = new HashSet<ushort>();
+                        table[defType] = taken;
+                    }
+                    GiveShortHashMethod.Invoke(null, new object[] { def, defType, taken });
+                    return;
+                }
             }
-            ShortHashGiver.GiveShortHash(def, defType, taken);
+            if (ShortHashField != null)
+            {
+                ShortHashField.SetValue(def, (ushort)(GenText.StableStringHash(def.defName) % 65535));
+            }
         }
         catch (Exception ex)
         {
