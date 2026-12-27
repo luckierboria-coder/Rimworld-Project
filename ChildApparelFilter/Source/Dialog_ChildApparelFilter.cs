@@ -9,7 +9,7 @@ namespace ChildApparelFilter
         private readonly ChildApparelFilterSettings settings;
         private readonly ThingFilterUI.UIState uiState = new ThingFilterUI.UIState();
 
-        public override Vector2 WindowSize
+        public override Vector2 InitialSize
         {
             get { return new Vector2(Mathf.Min(900f, UI.screenWidth - 40f), Mathf.Min(760f, UI.screenHeight - 40f)); }
         }
