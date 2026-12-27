@@ -1,2 +1,2 @@
-# RW17 Log Repairs 1.7 build request (rev 20261220-1)
+# RW17 Log Repairs 1.7 build request (rev 20261227-1)
 RW17LogRepairs-1.7/Source/RW17LogRepairs.csproj
