@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModMetaData>
+  <name>Child Apparel Filter (CWA 儿童衣物过滤)</name>
+  <author>Allen</author>
+  <packageId>allen.childapparelfilter</packageId>
+  <supportedVersions>
+    <li>1.7</li>
+  </supportedVersions>
+  <loadAfter>
+    <li>brrainz.harmony</li>
+    <li>ludeon.rimworld.biotech</li>
+    <li>LoneKin.ChildrenWearAnything</li>
+  </loadAfter>
+  <modDependencies>
+    <li>
+      <packageId>brrainz.harmony</packageId>
+      <displayName>Harmony</displayName>
+      <steamWorkshopUrl>steam://url/CommunityFilePage/2009463077</steamWorkshopUrl>
+    </li>
+  </modDependencies>
+  <description>为 Children Wear Anything (CWA) 提供衣物筛选功能。在 Mod 设置中用原版筛选器勾选允许儿童穿的衣服（取消勾选即禁止）。规则对 AI 自动换装、手动/右键穿戴、强制穿戴、初始衣物生成/刷新统一生效；可选自动脱下已穿上的违禁衣物。默认不开启任何禁用（允许全部）。</description>
+</ModMetaData>

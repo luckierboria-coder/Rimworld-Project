@@ -1,0 +1,45 @@
+name: Child Apparel Filter RW1.7 build
+on:
+  push:
+    paths:
+      - 'ChildApparelFilter/**'
+      - '.github/workflows/build-child-apparel-filter.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-rw17-dotnet
+      - name: Compile ChildApparelFilter
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $out = Join-Path $env:RUNNER_TEMP 'caf-build'
+          dotnet build ChildApparelFilter/Source/ChildApparelFilter.csproj -c Release -f net10.0 -o $out
+          if ($LASTEXITCODE -ne 0) { throw 'ChildApparelFilter compilation failed' }
+          $dll = Join-Path $out 'ChildApparelFilter.dll'
+          if (!(Test-Path -LiteralPath $dll)) { throw 'Expected ChildApparelFilter.dll missing' }
+          foreach ($bad in @('Assembly-CSharp.dll', '0Harmony.dll', 'Waylith.dll', 'UnityStubs.dll')) {
+            if (Test-Path (Join-Path $out $bad)) { throw "Unexpected redistributed reference DLL in output: $bad" }
+          }
+      - name: Package installable mod folder zip
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $stageRoot = Join-Path $env:RUNNER_TEMP 'caf-pkg'
+          $pkg = Join-Path $stageRoot 'ChildApparelFilter'
+          New-Item -ItemType Directory -Path (Join-Path $pkg 'Assemblies') -Force | Out-Null
+          Copy-Item -Path 'ChildApparelFilter/About' -Destination $pkg -Recurse -Force
+          Copy-Item -Path (Join-Path $env:RUNNER_TEMP 'caf-build/ChildApparelFilter.dll') -Destination (Join-Path $pkg 'Assemblies/ChildApparelFilter.dll') -Force
+          $zip = Join-Path $env:RUNNER_TEMP 'ChildApparelFilter-1.7.zip'
+          Compress-Archive -Path $pkg -DestinationPath $zip -Force
+          if (!(Test-Path -LiteralPath $zip)) { throw 'Package zip not created' }
+          Get-ChildItem $pkg -Recurse -File | Select-Object -ExpandProperty FullName
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ChildApparelFilter-1.7
+          path: ${{ runner.temp }}/ChildApparelFilter-1.7.zip
+          if-no-files-found: error
