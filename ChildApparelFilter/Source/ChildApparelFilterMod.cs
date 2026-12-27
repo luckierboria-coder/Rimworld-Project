@@ -8,9 +8,11 @@ namespace ChildApparelFilter
     public class ChildApparelFilterMod : Mod
     {
         public static ChildApparelFilterSettings Settings;
+        public static ChildApparelFilterMod Instance;
 
         public ChildApparelFilterMod(ModContentPack content) : base(content)
         {
+            Instance = this;
             Settings = GetSettings<ChildApparelFilterSettings>();
             Settings.EnsureFilterInitialized();
             var harmony = new Harmony("allen.childapparelfilter");
@@ -25,6 +27,9 @@ namespace ChildApparelFilter
         public override void DoSettingsWindowContents(Rect inRect)
         {
             Settings.EnsureFilterInitialized();
+            bool prevEnabled = Settings.enabled;
+            bool prevOnlyColonists = Settings.onlyColonists;
+            bool prevAutoStrip = Settings.autoStrip;
             Listing_Standard listing = new Listing_Standard();
             listing.Begin(inRect);
 
@@ -54,7 +59,10 @@ namespace ChildApparelFilter
             listing.Label("说明：默认全部允许，打开上面的配置窗口取消勾选即禁止。规则对 AI 自动换装、手动/右键穿戴、强制穿戴、初始衣物生成与刷新统一生效，并放在 Children Wear Anything 之后加载使用。");
 
             listing.End();
-            Settings.WriteSettings();
+            if (prevEnabled != Settings.enabled || prevOnlyColonists != Settings.onlyColonists || prevAutoStrip != Settings.autoStrip)
+            {
+                WriteSettings();
+            }
         }
     }
 }

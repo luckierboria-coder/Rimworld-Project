@@ -72,7 +72,10 @@ namespace ChildApparelFilter
         public override void Close(bool doCloseSound = true)
         {
             base.Close(doCloseSound);
-            settings.WriteSettings();
+            if (ChildApparelFilterMod.Instance != null)
+            {
+                ChildApparelFilterMod.Instance.WriteSettings();
+            }
         }
     }
 }
