@@ -107,7 +107,7 @@ namespace Allen.PEDeskTwoStudents
                 for (int i = 0; i < cells.Count; i++)
                 {
                     IntVec3 c = cells[i];
-                    if (c.IsInvalid) continue;
+                    if (c == IntVec3.Invalid) continue;
                     if (ReservationUtility.CanReserveSittableOrSpot(pawn, c, desk, false))
                     {
                         spot = c;
@@ -185,7 +185,7 @@ namespace Allen.PEDeskTwoStudents
 
                 MethodInfo getBenches = AccessTools.Method(__instance.GetType(), "GetValidLearningBenches");
                 if (getBenches == null) return;
-                object benchesObj = getBenches.Invoke(__instance, null) as IEnumerable;
+                IEnumerable benchesObj = getBenches.Invoke(__instance, null) as IEnumerable;
                 if (benchesObj == null) return;
                 HashSet<ThingDef> validDefs = new HashSet<ThingDef>();
                 foreach (object o in benchesObj)
