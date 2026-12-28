@@ -168,7 +168,7 @@ namespace WaterMovementRealismLargePawnCompatibility
             return false;
         }
 
-        private static CellRect OccupiedRect(IntVec3 position, Rot4 rotation, IntSize size)
+        private static CellRect OccupiedRect(IntVec3 position, Rot4 rotation, IntVec2 size)
         {
             return GenAdj.OccupiedRect(position, rotation, size);
         }
