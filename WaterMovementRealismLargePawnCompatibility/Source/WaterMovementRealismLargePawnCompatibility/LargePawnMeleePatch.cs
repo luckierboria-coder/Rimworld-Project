@@ -109,21 +109,16 @@ namespace WaterMovementRealismLargePawnCompatibility
             if (args == null)
                 return null;
 
+            // Prefer LocalTargetInfo/Thing over IntVec3: CanHitTargetFrom overloads
+            // commonly carry the attacker's root cell before the actual target.
             foreach (object arg in args)
             {
-                if (arg == null)
-                    continue;
-
-                if (arg is IntVec3)
-                    return arg;
-
-                if (arg is Thing)
-                    return arg;
-
-                Type type = arg.GetType();
-                if (type.Name == "LocalTargetInfo")
-                    return arg;
+                if (arg == null) continue;
+                if (arg.GetType().Name == "LocalTargetInfo") return arg;
+                if (arg is Thing) return arg;
             }
+            foreach (object arg in args)
+                if (arg is IntVec3) return arg;
             return null;
         }
 
