@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModMetaData>
+  <name>Water Movement Realism - Large Pawn Melee Compatibility</name>
+  <author>Allen / ChatGPT</author>
+  <packageId>allen.wmrp.largepawnmelee</packageId>
+  <modVersion>0.1.0</modVersion>
+  <supportedVersions><li>1.7</li></supportedVersions>
+  <description><![CDATA[Adds per-cell deep-water melee validation for multi-cell pawns. Reuses No More Waterwalking's deep/chest-deep water utility when available. Keeps the original Water Movement Realism Patch unchanged.]]></description>
+  <modDependencies>
+    <li><packageId>satpyn.deepswimming</packageId><displayName>No More Waterwalking</displayName></li>
+    <li><packageId>brrainz.harmony</packageId><displayName>Harmony</displayName></li>
+  </modDependencies>
+  <loadAfter>
+    <li>brrainz.harmony</li>
+    <li>satpyn.deepswimming</li>
+    <li>allen.watermovementrealismpatch</li>
+  </loadAfter>
+</ModMetaData>
