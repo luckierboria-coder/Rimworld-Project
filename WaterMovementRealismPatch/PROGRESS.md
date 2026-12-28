@@ -22,3 +22,11 @@
 - [Draft PR / 草稿 PR #99](https://github.com/luckierboria-coder/Rimworld-Project/pull/99).
 - Install ZIP / 安装包 SHA-256: `2b07f5fdab9acf953bdb8d8939b6cd5160ca13c3cfc8b6f5fa5be6a605ad8b38`. Original DeepOcean.xml and LoadFolders.xml byte-identical / 原有 XML 字节一致。
 - Geometry tests are specification models, not execution of the compiled mod / 几何测试仅是规格模型，不是执行编译后的 Mod。
+
+## 0.1.2 — 2026-12-28 SDBridge regression / 回归
+- 用户实测 0.1.1 Large Pawns 功能有效，但放下的吊桥上不能近战。定位：逐格读取 TerrainGrid 绕过旧 SDBridgeNMWFix 对 NMW 的分类修复。
+- 复用旧修复（commit a15b6d7d35d6bfd026bc67ce1690ea296b24d8ae）的精确假水前缀，所有 WMRP 水域限制先排除该地形；在旧修复未覆盖的 NMW 方法上补用既有三个 postfix。保留真实水、几何和深海 XML。
+- 状态：待 CI 与游戏回归。
+- User confirmed 0.1.1 Large Pawns behavior works, but melee fails on lowered SDBridge drawbridges. Per-cell TerrainGrid reads bypass the old SDBridgeNMWFix classifier.
+- Reuse the previous fix's exact fake-water prefix (commit a15b6d7d35d6bfd026bc67ce1690ea296b24d8ae) before WMRP terrain classification, and apply the three existing NMW postfixes only where the old fix does not already own the patch. Keep real water, geometry, and deep-ocean XML unchanged.
+- Status: pending CI and in-game regression.

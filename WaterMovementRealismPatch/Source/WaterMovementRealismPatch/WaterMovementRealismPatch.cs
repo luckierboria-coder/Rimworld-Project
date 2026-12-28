@@ -14,7 +14,7 @@ namespace WaterMovementRealismPatch
         {
             var harmony = new Harmony("allen.watermovementrealismpatch");
             MeleeInDeepWaterPatch.Apply(harmony);
-            Log.Message("[Water Movement Realism Patch] Initialized (0.1.1).");
+            Log.Message("[Water Movement Realism Patch] Initialized (0.1.2).");
         }
     }
 
@@ -31,7 +31,9 @@ namespace WaterMovementRealismPatch
 
         internal static void Apply(Harmony harmony)
         {
-            Type water = AccessTools.TypeByName("DeepSwimmingUtility");
+            Type water = AccessTools.TypeByName("DeepSwimming.DeepSwimmingUtility")
+                ?? AccessTools.TypeByName("DeepSwimmingUtility");
+            ApplySDBridgeCompatibility(harmony, water);
             swimmingDetector = Bind<Func<TerrainDef, bool>>(water, "IsDeepOrChestDeepWater", typeof(TerrainDef));
             Type large = AccessTools.TypeByName("LargePawns.LargePawnUtility");
             effectiveSquare = Bind<Func<Pawn, IntVec3, CellRect>>(large, "OccupiedSquareEffective", typeof(Pawn), typeof(IntVec3));
@@ -62,6 +64,37 @@ namespace WaterMovementRealismPatch
                     if (type != null && type != typeof(Verb) && typeof(Verb).IsAssignableFrom(type) && IsMeleeType(type))
                         PatchVerbType(harmony, type, true);
             }
+        }
+
+        // Same fake-water identifier and NMW entry points as the earlier SDBridgeNMWFix.
+        // Do not double-patch a method already handled by the separately installed fix.
+        private static void ApplySDBridgeCompatibility(Harmony harmony, Type water)
+        {
+            if (water == null) return;
+            foreach (string name in new[] { "TerrainAt", "IsDeepTerrain", "MatchesDeepName" })
+            {
+                bool terrainLookup = name == "TerrainAt";
+                MethodInfo method = water.GetMethod(name, Static, null,
+                    new[] { terrainLookup ? typeof(Pawn) : typeof(TerrainDef) }, null);
+                if (method == null || method.ReturnType != (terrainLookup ? typeof(TerrainDef) : typeof(bool)))
+                    continue;
+                if (Harmony.GetPatchInfo(method)?.Owners.Contains("allen.sdbridge.nmwfix") == true)
+                    continue;
+                Patch(harmony, method, null, terrainLookup ? nameof(BridgeTerrainPostfix) : nameof(BridgeDeepPostfix));
+            }
+        }
+
+        private static bool IsSDBridgeFakeWater(TerrainDef terrain) =>
+            terrain?.defName?.StartsWith("sd_bridges_fakeWater", StringComparison.Ordinal) == true;
+
+        private static void BridgeTerrainPostfix(ref TerrainDef __result)
+        {
+            if (IsSDBridgeFakeWater(__result)) __result = null;
+        }
+
+        private static void BridgeDeepPostfix(TerrainDef __0, ref bool __result)
+        {
+            if (__result && IsSDBridgeFakeWater(__0)) __result = false;
         }
 
         private static T Bind<T>(Type type, string name, params Type[] arguments) where T : Delegate
@@ -237,12 +270,13 @@ namespace WaterMovementRealismPatch
         internal static int Clamp(int value, int min, int max) => Math.Max(min, Math.Min(max, value));
 
         private static bool IsLargeSwimmingTerrain(TerrainDef terrain) =>
-            terrain != null && (string.Equals(terrain.defName, "WaterOceanDeep", StringComparison.OrdinalIgnoreCase)
+            terrain != null && !IsSDBridgeFakeWater(terrain)
+                && (string.Equals(terrain.defName, "WaterOceanDeep", StringComparison.OrdinalIgnoreCase)
                 || IsSwimmingTerrain(terrain));
 
         private static bool IsSwimmingTerrain(TerrainDef terrain)
         {
-            if (terrain == null) return false;
+            if (terrain == null || IsSDBridgeFakeWater(terrain)) return false;
             try { if (swimmingDetector != null) return swimmingDetector(terrain); }
             catch (Exception) { }
             string defName = terrain.defName ?? string.Empty;

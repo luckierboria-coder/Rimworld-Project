@@ -2,7 +2,7 @@
 
 Target: RimWorld **1.7.5025**  
 Dependency: **No More Waterwalking 1.0.3** (`satpyn.deepswimming`) + Harmony  
-Version: **0.1.1 compiled test build; 0.1.0 is the validated runtime baseline**
+Version: **0.1.2 test build; 0.1.0 validated baseline, 0.1.1 Large Pawns user-confirmed with bridge regression**
 
 ## Implemented
 
@@ -34,3 +34,8 @@ Optional Large Pawns 0.26.1 support uses its dynamic effective footprint and den
 
 ## 中文：0.1.0 基线记录
 目标 RimWorld 1.7.5025，前置 No More Waterwalking 1.0.3（satpyn.deepswimming）与 Harmony。深海不可通行；深水或齐胸深水近战限制；浅水及原游泳移动、视觉不变。原补丁通过反射调用 DeepSwimmingUtility.IsDeepOrChestDeepWater(TerrainDef)，避免只用地形名称推断。2026-12-25 CI run 51702440774 编译成功；用户实际游戏验证通过，作为后续基线。编译引用请求 Krafs.Rimworld.Ref 1.7.5025、Lib.Harmony 3.0.0-rc.2；0.1.1 的实际引用见进度。在 CE 和其他战斗 Mod 下仍须重新回归验证。
+
+## 0.1.2 SDBridge / 吊桥修复
+User-confirmed Large Pawns behavior in 0.1.1 is preserved. Exact SDBridge fake-water terrain prefix is excluded from the water restriction, and the original NMW compatibility hooks are reused if the earlier patch is absent. In-game bridge verification remains pending.
+
+保留 0.1.1 用户验证有效的大型 Pawn 限制。明确排除 SDBridge 假水地形前缀；旧兼容补丁未加载时复用原 NMW 接口修复。吊桥回归仍需游戏验证。
