@@ -17,11 +17,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-rw17-dotnet
-      - name: Build mod
+      - name: Build mod with diagnostic log
         shell: pwsh
         run: |
-          dotnet build WaterMovementRealismLargePawnCompatibility/Source/WaterMovementRealismLargePawnCompatibility/WaterMovementRealismLargePawnCompatibility.csproj -c Release -f net10.0 -o "$env:RUNNER_TEMP/wmrp-large-pawn"
-          if ($LASTEXITCODE -ne 0) { throw 'Mod build failed' }
+          $log = Join-Path $env:RUNNER_TEMP 'wmrp-build.log'
+          dotnet build WaterMovementRealismLargePawnCompatibility/Source/WaterMovementRealismLargePawnCompatibility/WaterMovementRealismLargePawnCompatibility.csproj -c Release -f net10.0 -v:normal -o "$env:RUNNER_TEMP/wmrp-large-pawn" 2>&1 | Tee-Object -FilePath $log
+          if ($LASTEXITCODE -ne 0) { throw 'Mod build failed; inspect uploaded diagnostic log' }
           $package = Join-Path $env:RUNNER_TEMP 'WaterMovementRealismLargePawnCompatibility-0.1.0'
           New-Item -ItemType Directory -Force -Path $package | Out-Null
           Copy-Item WaterMovementRealismLargePawnCompatibility/About $package -Recurse
@@ -31,6 +32,13 @@ jobs:
           Copy-Item "$env:RUNNER_TEMP/wmrp-large-pawn/WaterMovementRealismLargePawnCompatibility.dll" (Join-Path $package 'Assemblies')
           Compress-Archive -Path "$package/*" -DestinationPath "$env:RUNNER_TEMP/WaterMovementRealismLargePawnCompatibility-0.1.0.zip" -Force
       - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: WMRP-build-diagnostics
+          path: ${{ runner.temp }}/wmrp-build.log
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        if: success()
         with:
           name: WaterMovementRealismLargePawnCompatibility-0.1.0
           path: ${{ runner.temp }}/WaterMovementRealismLargePawnCompatibility-0.1.0.zip
