@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <MOFP_AteSalty.stages.0.label>吃了咸腌食物</MOFP_AteSalty.stages.0.label>
+  <MOFP_AteSalty.stages.0.description>这腌制的食物实在有点咸。</MOFP_AteSalty.stages.0.description>
+  <MOFP_AteFermented.stages.0.label>吃了腌菜</MOFP_AteFermented.stages.0.label>
+  <MOFP_AteFermented.stages.0.description>酸香的小菜让这顿饭多了些滋味。</MOFP_AteFermented.stages.0.description>
+  <MOFP_AteCuredMeat.stages.0.label>吃了咸肉</MOFP_AteCuredMeat.stages.0.label>
+  <MOFP_AteCuredMeat.stages.0.description>咸香的肉吃起来不错。</MOFP_AteCuredMeat.stages.0.description>
+  <MOFP_AteHam.stages.0.label>吃了极差的火腿</MOFP_AteHam.stages.0.label>
+  <MOFP_AteHam.stages.0.description>这块火腿的味道实在糟糕。</MOFP_AteHam.stages.0.description>
+  <MOFP_AteHam.stages.1.label>吃了较差的火腿</MOFP_AteHam.stages.1.label>
+  <MOFP_AteHam.stages.1.description>这块火腿的味道不太令人满意。</MOFP_AteHam.stages.1.description>
+  <MOFP_AteHam.stages.2.label>吃了普通火腿</MOFP_AteHam.stages.2.label>
+  <MOFP_AteHam.stages.2.description>我吃了一些普通的熟成火腿。</MOFP_AteHam.stages.2.description>
+  <MOFP_AteHam.stages.3.label>吃了优良火腿</MOFP_AteHam.stages.3.label>
+  <MOFP_AteHam.stages.3.description>这块熟成火腿的味道不错。</MOFP_AteHam.stages.3.description>
+  <MOFP_AteHam.stages.4.label>吃了精良火腿</MOFP_AteHam.stages.4.label>
+  <MOFP_AteHam.stages.4.description>这块火腿的味道令人愉悦。</MOFP_AteHam.stages.4.description>
+  <MOFP_AteHam.stages.5.label>吃了大师级火腿</MOFP_AteHam.stages.5.label>
+  <MOFP_AteHam.stages.5.description>大师级火腿的风味令人难忘。</MOFP_AteHam.stages.5.description>
+  <MOFP_AteHam.stages.6.label>吃了传奇火腿</MOFP_AteHam.stages.6.label>
+  <MOFP_AteHam.stages.6.description>传奇火腿的绝妙风味令人惊叹。</MOFP_AteHam.stages.6.description>
+</LanguageData>

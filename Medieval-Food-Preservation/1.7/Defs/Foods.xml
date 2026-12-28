@@ -1,0 +1,363 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <ThingDef ParentName="OrganicProductBase">
+    <defName>MOFP_BrinedMeat</defName>
+    <label>brined meat</label>
+    <description>Meat steeped in a strong brine to keep it through lean seasons. Salty and better suited to cooking.</description>
+    <graphicData>
+      <texPath>Things/Item/Meal/DriedMeat</texPath>
+      <graphicClass>Graphic_StackCount</graphicClass>
+      <color>(0.85,0.65,0.58)</color>
+    </graphicData>
+    <statBases>
+      <MarketValue>3</MarketValue>
+      <Nutrition>0.05</Nutrition>
+    </statBases>
+    <ingestible>
+      <foodType>Meat</foodType>
+      <preferability>DesperateOnlyForHumanlikes</preferability>
+      <tasteThought>MOFP_AteSalty</tasteThought>
+      <ingestEffect>EatMeat</ingestEffect>
+      <ingestSound>RawMeat_Eat</ingestSound>
+    </ingestible>
+    <thingCategories>
+      <li>MeatRaw</li>
+    </thingCategories>
+    <comps>
+      <li Class="CompProperties_Rottable">
+        <daysToRotStart>120</daysToRotStart>
+        <rotDestroys>true</rotDestroys>
+      </li>
+      <li Class="CompProperties_Ingredients">
+        <splitTransferableFoodKind>true</splitTransferableFoodKind>
+      </li>
+    </comps>
+    <rotatable>false</rotatable>
+  </ThingDef>
+  <ThingDef ParentName="OrganicProductBase">
+    <defName>MOFP_BrinedFish</defName>
+    <label>brined fish</label>
+    <description>Fish preserved in a strong brine. It keeps well, though the salt leaves it rather sharp.</description>
+    <graphicData>
+      <texPath>Things/Item/Meal/DriedFishRaw</texPath>
+      <graphicClass>Graphic_StackCount</graphicClass>
+      <color>(0.7,0.75,0.78)</color>
+    </graphicData>
+    <statBases>
+      <MarketValue>2.8</MarketValue>
+      <Nutrition>0.05</Nutrition>
+    </statBases>
+    <ingestible>
+      <foodType>Meat</foodType>
+      <preferability>DesperateOnlyForHumanlikes</preferability>
+      <tasteThought>MOFP_AteSalty</tasteThought>
+      <ingestEffect>EatMeat</ingestEffect>
+      <ingestSound>RawMeat_Eat</ingestSound>
+    </ingestible>
+    <thingCategories>
+      <li>Fish</li>
+    </thingCategories>
+    <comps>
+      <li Class="CompProperties_Rottable">
+        <daysToRotStart>120</daysToRotStart>
+        <rotDestroys>true</rotDestroys>
+      </li>
+      <li Class="CompProperties_Ingredients">
+        <splitTransferableFoodKind>true</splitTransferableFoodKind>
+      </li>
+    </comps>
+    <rotatable>false</rotatable>
+  </ThingDef>
+  <ThingDef ParentName="OrganicProductBase">
+    <defName>MOFP_PickledVeg</defName>
+    <label>pickled vegetables</label>
+    <description>Vegetables preserved in salt brine for the months when fresh food is scarce.</description>
+    <graphicData>
+      <texPath>Things/Item/Resource/PlantFoodRaw/RawCabbage</texPath>
+      <graphicClass>Graphic_Single</graphicClass>
+      <color>(0.7,0.8,0.5)</color>
+    </graphicData>
+    <statBases>
+      <MarketValue>2.2</MarketValue>
+      <Nutrition>0.05</Nutrition>
+    </statBases>
+    <ingestible>
+      <foodType>VegetableOrFruit</foodType>
+      <preferability>DesperateOnlyForHumanlikes</preferability>
+      <tasteThought>MOFP_AteSalty</tasteThought>
+      <ingestEffect>EatVegetarian</ingestEffect>
+      <ingestSound>RawVegetable_Eat</ingestSound>
+    </ingestible>
+    <thingCategories>
+      <li>PlantFoodRaw</li>
+    </thingCategories>
+    <comps>
+      <li Class="CompProperties_Rottable">
+        <daysToRotStart>120</daysToRotStart>
+        <rotDestroys>true</rotDestroys>
+      </li>
+      <li Class="CompProperties_Ingredients">
+        <splitTransferableFoodKind>true</splitTransferableFoodKind>
+      </li>
+    </comps>
+    <rotatable>false</rotatable>
+  </ThingDef>
+  <ThingDef ParentName="OrganicProductBase">
+    <defName>MOFP_Sauerkraut</defName>
+    <label>sauerkraut</label>
+    <description>Vegetables gently fermented with salt. Their pleasantly sour taste livens up a humble meal.</description>
+    <graphicData>
+      <texPath>Things/Item/Resource/PlantFoodRaw/RawCabbage</texPath>
+      <graphicClass>Graphic_Single</graphicClass>
+      <color>(0.8,0.82,0.48)</color>
+    </graphicData>
+    <statBases>
+      <MarketValue>2.8</MarketValue>
+      <Nutrition>0.05</Nutrition>
+    </statBases>
+    <ingestible>
+      <foodType>VegetableOrFruit</foodType>
+      <preferability>MealAwful</preferability>
+      <tasteThought>MOFP_AteFermented</tasteThought>
+      <ingestEffect>EatVegetarian</ingestEffect>
+      <ingestSound>RawVegetable_Eat</ingestSound>
+    </ingestible>
+    <socialPropernessMatters>true</socialPropernessMatters>
+    <thingCategories>
+      <li>PlantFoodRaw</li>
+    </thingCategories>
+    <comps>
+      <li Class="CompProperties_Rottable">
+        <daysToRotStart>60</daysToRotStart>
+        <rotDestroys>true</rotDestroys>
+      </li>
+      <li Class="CompProperties_Ingredients">
+        <splitTransferableFoodKind>true</splitTransferableFoodKind>
+      </li>
+    </comps>
+    <rotatable>false</rotatable>
+  </ThingDef>
+  <ThingDef ParentName="OrganicProductBase">
+    <defName>MOFP_SaltCuredMeat</defName>
+    <label>salt-cured meat</label>
+    <description>Meat cured with salt and dried on a rack. A savory morsel, or the beginning of a fine aged ham.</description>
+    <graphicData>
+      <texPath>Things/Item/Meal/DriedMeat</texPath>
+      <graphicClass>Graphic_StackCount</graphicClass>
+      <color>(0.7,0.5,0.48)</color>
+    </graphicData>
+    <statBases>
+      <MarketValue>3</MarketValue>
+      <Nutrition>0.05</Nutrition>
+    </statBases>
+    <ingestible>
+      <foodType>Meat</foodType>
+      <preferability>MealAwful</preferability>
+      <tasteThought>MOFP_AteCuredMeat</tasteThought>
+      <ingestEffect>EatMeat</ingestEffect>
+      <ingestSound>RawMeat_Eat</ingestSound>
+    </ingestible>
+    <socialPropernessMatters>true</socialPropernessMatters>
+    <thingCategories>
+      <li>MeatRaw</li>
+    </thingCategories>
+    <comps>
+      <li Class="CompProperties_Rottable">
+        <daysToRotStart>90</daysToRotStart>
+        <rotDestroys>true</rotDestroys>
+      </li>
+      <li Class="CompProperties_Ingredients">
+        <splitTransferableFoodKind>true</splitTransferableFoodKind>
+      </li>
+    </comps>
+    <rotatable>false</rotatable>
+  </ThingDef>
+  <ThingDef ParentName="OrganicProductBase">
+    <defName>MOFP_SaltCuredVeg</defName>
+    <label>salt-cured vegetables</label>
+    <description>Vegetables salted and dried on a rack. A savory accompaniment to an otherwise plain meal.</description>
+    <graphicData>
+      <texPath>Things/Item/Resource/PlantFoodRaw/RawCabbage</texPath>
+      <graphicClass>Graphic_Single</graphicClass>
+      <color>(0.64,0.69,0.38)</color>
+    </graphicData>
+    <statBases>
+      <MarketValue>2.8</MarketValue>
+      <Nutrition>0.05</Nutrition>
+    </statBases>
+    <ingestible>
+      <foodType>VegetableOrFruit</foodType>
+      <preferability>MealAwful</preferability>
+      <tasteThought>MOFP_AteFermented</tasteThought>
+      <ingestEffect>EatVegetarian</ingestEffect>
+      <ingestSound>RawVegetable_Eat</ingestSound>
+    </ingestible>
+    <socialPropernessMatters>true</socialPropernessMatters>
+    <thingCategories>
+      <li>PlantFoodRaw</li>
+    </thingCategories>
+    <comps>
+      <li Class="CompProperties_Rottable">
+        <daysToRotStart>60</daysToRotStart>
+        <rotDestroys>true</rotDestroys>
+      </li>
+      <li Class="CompProperties_Ingredients">
+        <splitTransferableFoodKind>true</splitTransferableFoodKind>
+      </li>
+    </comps>
+    <rotatable>false</rotatable>
+  </ThingDef>
+  <ThingDef ParentName="OrganicProductBase">
+    <defName>MOFP_SaltCuredFish</defName>
+    <label>salt-cured fish</label>
+    <description>Fish salted and dried for storage. Useful provisions when fresh fish are hard to come by.</description>
+    <graphicData>
+      <texPath>Things/Item/Meal/DriedFishRaw</texPath>
+      <graphicClass>Graphic_StackCount</graphicClass>
+      <color>(0.65,0.7,0.68)</color>
+    </graphicData>
+    <statBases>
+      <MarketValue>2.8</MarketValue>
+      <Nutrition>0.05</Nutrition>
+    </statBases>
+    <ingestible>
+      <foodType>Meat</foodType>
+      <preferability>DesperateOnlyForHumanlikes</preferability>
+      <tasteThought>MOFP_AteSalty</tasteThought>
+      <ingestEffect>EatMeat</ingestEffect>
+      <ingestSound>RawMeat_Eat</ingestSound>
+    </ingestible>
+    <thingCategories>
+      <li>Fish</li>
+    </thingCategories>
+    <comps>
+      <li Class="CompProperties_Rottable">
+        <daysToRotStart>90</daysToRotStart>
+        <rotDestroys>true</rotDestroys>
+      </li>
+      <li Class="CompProperties_Ingredients">
+        <splitTransferableFoodKind>true</splitTransferableFoodKind>
+      </li>
+    </comps>
+    <rotatable>false</rotatable>
+  </ThingDef>
+  <ThingDef ParentName="OrganicProductBase">
+    <defName>MOFP_AgedHam</defName>
+    <label>aged ham</label>
+    <description>Salt-cured meat slowly matured into a rich, savory ham. Time and patience reward the table.</description>
+    <graphicData>
+      <texPath>Things/Item/Meal/MOFP_AgedHam</texPath>
+      <graphicClass>Graphic_Single</graphicClass>
+      <drawSize>(1,1)</drawSize>
+      <color>(1,1,1)</color>
+    </graphicData>
+    <statBases>
+      <MarketValue>18</MarketValue>
+      <Nutrition>0.20</Nutrition>
+    </statBases>
+    <ingestible>
+      <foodType>Meat</foodType>
+      <preferability>MealAwful</preferability>
+      <ingestEffect>EatMeat</ingestEffect>
+      <ingestSound>RawMeat_Eat</ingestSound>
+    </ingestible>
+    <socialPropernessMatters>true</socialPropernessMatters>
+    <thingCategories>
+      <li>MeatRaw</li>
+    </thingCategories>
+    <comps>
+      <li Class="CompProperties_Rottable">
+        <daysToRotStart>60</daysToRotStart>
+        <rotDestroys>true</rotDestroys>
+      </li>
+      <li Class="CompProperties_Ingredients">
+        <splitTransferableFoodKind>true</splitTransferableFoodKind>
+      </li>
+      <li>
+        <compClass>CompQuality</compClass>
+      </li>
+      <li Class="VEF.Cooking.CompProperties_IngestedThoughtFromQuality">
+        <ingestedThought>MOFP_AteHam</ingestedThought>
+      </li>
+    </comps>
+    <rotatable>false</rotatable>
+  </ThingDef>
+  <ThoughtDef>
+    <defName>MOFP_AteSalty</defName>
+    <durationDays>1</durationDays>
+    <stackLimit>1</stackLimit>
+    <stages>
+      <li>
+        <label>Ate salty preserved food</label>
+        <description>Ate salty preserved food.</description>
+        <baseMoodEffect>-2</baseMoodEffect>
+      </li>
+    </stages>
+  </ThoughtDef>
+  <ThoughtDef>
+    <defName>MOFP_AteFermented</defName>
+    <durationDays>1</durationDays>
+    <stackLimit>1</stackLimit>
+    <stages>
+      <li>
+        <label>Ate fermented vegetables</label>
+        <description>Ate fermented vegetables.</description>
+        <baseMoodEffect>1</baseMoodEffect>
+      </li>
+    </stages>
+  </ThoughtDef>
+  <ThoughtDef>
+    <defName>MOFP_AteCuredMeat</defName>
+    <durationDays>1</durationDays>
+    <stackLimit>1</stackLimit>
+    <stages>
+      <li>
+        <label>Ate salt-cured meat</label>
+        <description>Ate salt-cured meat.</description>
+        <baseMoodEffect>1</baseMoodEffect>
+      </li>
+    </stages>
+  </ThoughtDef>
+  <ThoughtDef>
+    <defName>MOFP_AteHam</defName>
+    <durationDays>1</durationDays>
+    <stackLimit>1</stackLimit>
+    <stages>
+      <li>
+        <label>ate awful ham</label>
+        <description>I ate awful-quality aged ham.</description>
+        <baseMoodEffect>-7</baseMoodEffect>
+      </li>
+      <li>
+        <label>ate poor ham</label>
+        <description>I ate poor-quality aged ham.</description>
+        <baseMoodEffect>-3</baseMoodEffect>
+      </li>
+      <li>
+        <label>ate normal ham</label>
+        <description>I ate normal-quality aged ham.</description>
+        <baseMoodEffect>1</baseMoodEffect>
+      </li>
+      <li>
+        <label>ate good ham</label>
+        <description>I ate good-quality aged ham.</description>
+        <baseMoodEffect>3</baseMoodEffect>
+      </li>
+      <li>
+        <label>ate excellent ham</label>
+        <description>I ate excellent-quality aged ham.</description>
+        <baseMoodEffect>7</baseMoodEffect>
+      </li>
+      <li>
+        <label>ate masterwork ham</label>
+        <description>I ate masterwork-quality aged ham.</description>
+        <baseMoodEffect>10</baseMoodEffect>
+      </li>
+      <li>
+        <label>ate legendary ham</label>
+        <description>I ate legendary-quality aged ham.</description>
+        <baseMoodEffect>15</baseMoodEffect>
+      </li>
+    </stages>
+  </ThoughtDef>
+</Defs>
