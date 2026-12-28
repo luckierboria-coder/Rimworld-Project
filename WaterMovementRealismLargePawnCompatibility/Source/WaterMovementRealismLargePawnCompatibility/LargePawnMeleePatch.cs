@@ -31,6 +31,17 @@ namespace WaterMovementRealismLargePawnCompatibility
             PatchNamedMethods(harmony, typeof(Verb), "CanHitTargetFrom");
             PatchNamedMethods(harmony, typeof(Verb), "TryStartCastOn");
 
+            // The original WMRP checks only pawn.Position. For multi-cell pawns,
+            // suppress that center-cell result so the per-cell checks below become
+            // authoritative, without skipping the game's actual cast-start logic.
+            Type originalPatch = AccessTools.TypeByName("WaterMovementRealismPatch.MeleeInDeepWaterPatch");
+            MethodInfo originalDetector = originalPatch == null ? null :
+                AccessTools.Method(originalPatch, "CasterIsSwimming");
+            if (originalDetector != null)
+                harmony.Patch(originalDetector, postfix: new HarmonyMethod(
+                    typeof(LargePawnMeleePatch).GetMethod(nameof(OriginalSwimmingDetectorPostfix),
+                        BindingFlags.Static | BindingFlags.NonPublic)));
+
             Type meleeVerbType = AccessTools.TypeByName("Verse.Verb_MeleeAttack");
             if (meleeVerbType != null)
                 PatchNamedMethods(harmony, meleeVerbType, "TryCastShot");
@@ -53,10 +64,8 @@ namespace WaterMovementRealismLargePawnCompatibility
             }
         }
 
-        // For multi-cell pawns this prefix takes ownership of the original WMRP melee
-        // restriction, preventing the original center-cell-only prefix from vetoing
-        // an attack that is legal from another occupied edge cell. Single-cell pawns
-        // continue through the original WMRP implementation unchanged.
+        // Only veto invalid attacks here. Allowed attacks must continue through the
+        // original game method so cast-start side effects are preserved.
         private static bool Prefix(object __instance, object[] __args, ref bool __result)
         {
             Verb verb = __instance as Verb;
@@ -84,14 +93,22 @@ namespace WaterMovementRealismLargePawnCompatibility
                     continue;
 
                 if (Touches8Way(attackCell, targetRect))
-                {
-                    __result = true;
-                    return false;
-                }
+                    return true;
             }
 
             __result = false;
             return false;
+        }
+
+        private static void OriginalSwimmingDetectorPostfix(Verb verb, ref bool __result)
+        {
+            Pawn pawn = verb?.Caster as Pawn;
+            if (pawn == null || !pawn.Spawned || pawn.Map == null)
+                return;
+
+            CellRect rect = OccupiedRect(pawn.Position, pawn.Rotation, pawn.def.size);
+            if (rect.Width > 1 || rect.Height > 1)
+                __result = false;
         }
 
         private static bool IsMeleeVerb(Verb verb)
