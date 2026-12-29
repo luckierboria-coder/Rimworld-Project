@@ -18,3 +18,6 @@ Restore the old Git history into a new directory with `git clone -b main Docs/hi
 简体中文：制作需活铁提取及 CE、MO 两项火药研究。移除旧的科技等级判断，不改工作台、成本或战斗数值。待游戏内验证。
 
 English: Crafting requires Bioferrite extraction and both CE and MO gunpowder research. Removed the old tech-tier check. Benches, costs and combat values are unchanged. Gameplay verification pending.
+
+- 4f6417c · Actions 52525407786 编译通过，12 个 XML 解析成功，配方仅变更一项前置。
+- 4f6417c · Actions 52525407786 passed, all 12 XML files parsed, only one recipe prerequisite changed.
