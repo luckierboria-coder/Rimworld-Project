@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../../ci/rw17/RimWorld17.props" />
+  <PropertyGroup>
+    <AssemblyName>SaveMapsPlacementPreview</AssemblyName>
+    <RootNamespace>SaveMapsPlacement</RootNamespace>
+    <Version>1.0.0</Version>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Deterministic>true</Deterministic>
+    <DebugType>embedded</DebugType>
+  </PropertyGroup>
+
+  <!-- Stage a drop-in RimWorld mod folder in the build output:
+       <out>/SaveMaps-Placement-Preview/About/About.xml
+       <out>/SaveMaps-Placement-Preview/Assemblies/SaveMapsPlacementPreview.dll -->
+  <Target Name="StageRimWorldModFolder" AfterTargets="Build">
+    <PropertyGroup>
+      <ModStageDir>$(OutDir)SaveMaps-Placement-Preview\</ModStageDir>
+    </PropertyGroup>
+    <Copy SourceFiles="$(MSBuildProjectDirectory)\..\About\About.xml" DestinationFolder="$(ModStageDir)About" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="$(OutDir)$(AssemblyName).dll" DestinationFolder="$(ModStageDir)Assemblies" SkipUnchangedFiles="true" />
+  </Target>
+</Project>

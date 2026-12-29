@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModMetaData>
+  <name>World Settlement Cleaner</name>
+  <author>Allen / GPT-6.2</author>
+  <packageId>Allen.WorldSettlementCleaner</packageId>
+  <supportedVersions>
+    <li>1.7</li>
+  </supportedVersions>
+  <description>Developer tools to remove faction-owned settlements from the world map while preserving the player's settlement and non-settlement world sites.</description>
+</ModMetaData>

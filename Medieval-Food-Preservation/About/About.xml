@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModMetaData><name>Medieval Food Preservation</name><author>MOFP</author><packageId>mofp.medieval.foodpreservation</packageId>
+<supportedVersions><li>1.7</li></supportedVersions>
+<modDependencies>
+<li><packageId>brrainz.harmony</packageId><displayName>Harmony</displayName></li>
+<li><packageId>ludeon.rimworld</packageId><displayName>Core</displayName></li>
+<li><packageId>Ludeon.RimWorld.Odyssey</packageId><displayName>Odyssey</displayName></li>
+<li><packageId>syrchalis.processor.framework</packageId><displayName>Processor Framework - Legacy Edition</displayName></li>
+<li><packageId>DankPyon.Medieval.Overhaul</packageId><displayName>Medieval Overhaul</displayName></li>
+</modDependencies><loadAfter><li>brrainz.harmony</li><li>ludeon.rimworld</li><li>Ludeon.RimWorld.Odyssey</li><li>syrchalis.processor.framework</li><li>DankPyon.Medieval.Overhaul</li></loadAfter></ModMetaData>

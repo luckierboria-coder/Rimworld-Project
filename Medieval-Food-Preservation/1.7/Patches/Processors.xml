@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Patch>
+<Operation Class="PatchOperationAdd"><xpath>Defs/ThingDef[defName="DankPyon_DryingRack_Small" or defName="DankPyon_DryingRack_Big"]/comps</xpath><value><li Class="MOFP.CompProperties_SaltCuring"><saltDef>DankPyon_Salt</saltDef><maxSaltStock>500</maxSaltStock></li></value></Operation>
+<Operation Class="PatchOperationAdd"><xpath>Defs/ThingDef[defName="DankPyon_DryingRack_Small" or defName="DankPyon_DryingRack_Big"]/comps/li[@Class="ProcessorFramework.CompProperties_Processor"]/processes</xpath><value><li>MOFP_SaltCuredMeatProcess</li><li>MOFP_SaltCuredVegProcess</li><li>MOFP_SaltCuredFishProcess</li></value></Operation>
+<Operation Class="PatchOperationAdd"><xpath>Defs/ThingDef[defName="DankPyon_Presser"]/comps</xpath><value><li Class="MOFP.CompProperties_InitializeHam"/></value></Operation>
+<Operation Class="PatchOperationAdd"><xpath>Defs/ThingDef[defName="DankPyon_Presser"]/comps/li[@Class="ProcessorFramework.CompProperties_Processor"]/processes</xpath><value><li>MOFP_AgedHamProcess</li></value></Operation>
+<Operation Class="PatchOperationAdd"><xpath>Defs/ProcessorFramework.ProcessDef[defName="DankPyon_DriedMeatProcess" or defName="DankPyon_SmokedMeatProcess"]/ingredientFilter/disallowedThingDefs</xpath><value><li>MOFP_BrinedMeat</li><li>MOFP_BrinedFish</li><li>MOFP_PickledVeg</li><li>MOFP_Sauerkraut</li><li>MOFP_SaltCuredMeat</li><li>MOFP_SaltCuredVeg</li><li>MOFP_SaltCuredFish</li><li>MOFP_AgedHam</li></value></Operation>
+<Operation Class="PatchOperationAdd"><xpath>Defs/ProcessorFramework.ProcessDef[defName="DankPyon_DriedFishProcess"]/ingredientFilter/disallowedThingDefs</xpath><value><li>MOFP_BrinedFish</li><li>MOFP_SaltCuredFish</li></value></Operation>
+</Patch>

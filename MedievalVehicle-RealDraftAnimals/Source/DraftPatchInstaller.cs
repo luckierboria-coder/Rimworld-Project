@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Reflection;
 using HarmonyLib;
 using RimWorld;
@@ -26,7 +27,7 @@ internal static class DraftPatchInstaller
 
         // Validate method resolution before mutating any upstream method.
         // These are API requirements, not assembly hash/version restrictions.
-        var bindings = new[]
+        var bindings = new List<(MethodInfo Target, MethodInfo Hook, Kind Type)>
         {
             Bind(DraftRoleHooks.EligibilityTarget(), typeof(DraftRoleHooks), nameof(DraftRoleHooks.EligibilityPrefix), Kind.Prefix),
             Bind(DraftRoleHooks.BoardingTarget(), typeof(DraftRoleHooks), nameof(DraftRoleHooks.BoardingPrefix), Kind.Prefix),
@@ -72,7 +73,8 @@ internal static class DraftPatchInstaller
                 }
             }
             installed = true;
-            Log.Message("[MVRDA] Installed " + bindings.Length + " scoped hook bindings.");
+            Log.Message("[MVRDA] Installed " + bindings.Count + " scoped hook bindings.");
+
         }
         catch
         {
@@ -82,8 +84,34 @@ internal static class DraftPatchInstaller
             throw;
         }
 
-        // Cosmetic integration is independent of the 23 gameplay hooks.
-        DraftPackVisuals.Install();
+        // Cosmetic integration is independent of the gameplay hook set.
+        try { DraftPackVisuals.Install(); }
+        catch (Exception ex) { Log.Warning("[MVRDA] Pack visuals failed: " + ex); }
+        InstallManualOrders();
+    }
+
+    private static void InstallManualOrders()
+    {
+        const string id = HarmonyId + ".ManualOrders";
+        try
+        {
+            var target = ManualDraftOrderHooks.Target();
+            var hook = AccessTools.DeclaredMethod(typeof(ManualDraftOrderHooks),
+                nameof(ManualDraftOrderHooks.AddHumanlikeOrdersPostfix));
+            if (target == null || hook == null)
+            {
+                Log.Warning("[MVRDA] Manual order API unavailable; core remains active.");
+                return;
+            }
+            new Harmony(id).Patch(target, postfix: new HarmonyMethod(hook));
+            Log.Message("[MVRDA] Manual right-click order hook installed.");
+        }
+        catch (Exception ex)
+        {
+            try { new Harmony(id).UnpatchAll(id); }
+            catch (Exception cleanup) { Log.Warning("[MVRDA] Manual cleanup failed: " + cleanup); }
+            Log.Warning("[MVRDA] Manual order installation failed; core remains active: " + ex);
+        }
     }
 
     private enum Kind { Prefix, Postfix, Transpiler }

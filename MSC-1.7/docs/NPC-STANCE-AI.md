@@ -1,0 +1,7 @@
+# NPC 姿态 AI / NPC stance AI
+
+2026-12-16 用户授权远程 NPC 使用与近战相同的逻辑，自行确定细节。两种 AI 复用原有的 Pawn.Tick 调度、全局开关、战斗门控、错峰评估间隔（30 Tick）、局部扫描上限（8 格、24 Pawn）、战斗记忆（180 Tick）及切换优势阈值（0.15）。没有额外地图级扫描或固定切换冷却。非玩家阵营 Humanlike，已解锁姿态、足够耐力才可开启/切换。离战或关闭 AI 时清理两类 NPC 姿态。AI 按当前主武器在近战与远程分支二选一；换武器时清理另一分支的自动姿态。此为 NPC 自动决策策略，不改变玩家手动近远程同时持有姿态的现有规则。
+
+远程评分：精确偏向远目标、稳定和低近身威胁；速射偏向近目标、压力及轻武器；游射偏向近身威胁、移动和轻装；固守偏向静止、重装重武器；大师偏向高射击技能及良好状态。评分使用局部敌我数量、附近近战威胁、目标距离、武器与护甲质量、敌方护甲代理、自身健康、耐力及射击等级、移动状态。仅改变姿态，不发出移动/瞄准/射击/装填指令，不接管 CE AI。所有评分维度权重和新增参考阈值可调，共用设置位于近战页的 NPC AI 分组，远程专用设置位于该页的 NPC AI: Range 分组。数值和权重是开发初稿，未实测。
+
+English: User authorized ranged AI following the melee pattern. Both use one staggered Pawn.Tick dispatcher, common enable toggle, combat gate, evaluation interval (30 ticks), bounded local scan (8 cells, 24 pawns), combat memory (180 ticks) and switch advantage (0.15). No extra map-level scan or fixed switch cooldown. Non-player humanlikes only, unlocked stances and adequate stamina. Disengagement or disabled AI clears both NPC stance states. AI chooses the melee or ranged evaluator according to its primary weapon and clears the other auto stance; this does not change player cross-mode coexistence rules. Ranged scores use local pressure, near melee threat, target distance, weapon/armor mass, enemy armor proxy, health, stamina, Shooting level and movement. It does not issue jobs or replace CE AI. Dimension weights and new references are configurable in shared NPC AI and NPC AI: Range settings groups. No runtime verification yet.

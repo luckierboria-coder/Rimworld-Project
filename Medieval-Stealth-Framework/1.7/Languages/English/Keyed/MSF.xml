@@ -1,0 +1,294 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <MSF_ModName>Medieval Stealth Framework</MSF_ModName>
+  <MSF_Settings_Enabled>Enable stealth system</MSF_Settings_Enabled>
+  <MSF_Settings_EnabledDesc>Enable or disable the stealth perception system.</MSF_Settings_EnabledDesc>
+  <MSF_Settings_ShowDetectionMeters>Show detection meters</MSF_Settings_ShowDetectionMeters>
+  <MSF_Settings_ShowDetectionMetersDesc>Display awareness and detection progress over observers. Fogged Pawns remain hidden.</MSF_Settings_ShowDetectionMetersDesc>
+  <MSF_State_Unaware>Unaware</MSF_State_Unaware>
+  <MSF_State_Suspicious>Suspicious</MSF_State_Suspicious>
+  <MSF_State_Searching>Searching</MSF_State_Searching>
+  <MSF_State_Alert>Alert</MSF_State_Alert>
+  <MSF_Settings_SneakSpeed>Sneak movement speed: {0}%</MSF_Settings_SneakSpeed>
+  <MSF_Settings_ViewRange>Base view range: {0} cells</MSF_Settings_ViewRange>
+  <MSF_Gizmo_Sneak>Sneak</MSF_Gizmo_Sneak>
+  <MSF_Gizmo_SneakDesc>Move more slowly and become harder to detect visually.</MSF_Gizmo_SneakDesc>
+  <MFSF_FogPreview>Experimental tactical fog preview</MFSF_FogPreview>
+  <MFSF_FogPreviewDesc>Visual overlay only. Enemy objects, live building changes and orders are not hidden yet. Not a complete fog-of-war mode.</MFSF_FogPreviewDesc>
+  <MFSF_KnownFogAlpha>Explored-area fog opacity: {0}/255</MFSF_KnownFogAlpha>
+  <MFSF_PawnConcealment>Experimental hostile Pawn concealment</MFSF_PawnConcealment>
+  <MFSF_PawnConcealmentDesc>Requires the fog preview. Hides unconfirmed hostile Pawn models and selected UI elements. Notifications, targeting and other information channels are not fully filtered; use for testing only.</MFSF_PawnConcealmentDesc>
+  <MFSF_FogMapScope>Fog-of-war map categories</MFSF_FogMapScope>
+  <MFSF_FogScopeHome>Player home maps</MFSF_FogScopeHome>
+  <MFSF_FogScopeHostile>Hostile settlements</MFSF_FogScopeHostile>
+  <MFSF_FogScopeSettlement>Other settlements</MFSF_FogScopeSettlement>
+  <MFSF_FogScopeQuest>Quest and encounter maps</MFSF_FogScopeQuest>
+  <MFSF_FogScopeOther>Other maps</MFSF_FogScopeOther>
+  <MFSF_ShareVisionWithAllies>Share vision with allied factions</MFSF_ShareVisionWithAllies>
+  <MFSF_ShareVisionWithAlliesDesc>Allied observers share currently confirmed contacts. Neutral factions do not share.</MFSF_ShareVisionWithAlliesDesc>
+  <MFSF_FactionSharingRefresh>Alliance relation refresh interval: {0} ticks</MFSF_FactionSharingRefresh>
+  <MFSF_WorkPatrol>Patrol</MFSF_WorkPatrol>
+  <MFSF_WorkPatrolEnabled>Enable Work-based patrol</MFSF_WorkPatrolEnabled>
+  <MFSF_WorkPatrolEnabledDesc>Colonists assigned to Patrol work follow their assigned coordinate routes. Patrol yields to higher-priority work.</MFSF_WorkPatrolEnabledDesc>
+  <MFSF_PatrolDwellTicks>Patrol waypoint dwell: {0} ticks</MFSF_PatrolDwellTicks>
+  <MFSF_WorkPatrolGerund>patrolling</MFSF_WorkPatrolGerund>
+  <MFSF_WorkPatrolGiver>Patrol route</MFSF_WorkPatrolGiver>
+  <MFSF_PatrolReport>Patrolling along the assigned route.</MFSF_PatrolReport>
+  <MFSF_WorkPatrolDesc>Perform routine patrols between placed waypoints.</MFSF_WorkPatrolDesc>
+  <MFSF_RouteDefaultName>Route {0}</MFSF_RouteDefaultName>
+  <MFSF_PatrolManage>Patrol routes</MFSF_PatrolManage>
+  <MFSF_PatrolManageDesc>Assign and edit coordinate patrol routes for this colonist.</MFSF_PatrolManageDesc>
+  <MFSF_PatrolRouteCreate>Create and assign a new route</MFSF_PatrolRouteCreate>
+  <MFSF_PatrolAssign>Assign this route to this Pawn</MFSF_PatrolAssign>
+  <MFSF_PatrolUnassign>Remove this Pawn from the route</MFSF_PatrolUnassign>
+  <MFSF_PatrolRouteEdit>Edit route and nodes</MFSF_PatrolRouteEdit>
+  <MFSF_PatrolRouteAddNode>Add route nodes</MFSF_PatrolRouteAddNode>
+  <MFSF_PatrolRouteAddNodeDesc>Click standable map cells in order. No map objects are created.</MFSF_PatrolRouteAddNodeDesc>
+  <MFSF_PatrolCellNotStandable>Choose a standable cell.</MFSF_PatrolCellNotStandable>
+  <MFSF_PatrolNodeDuplicate>This cell is already in the route.</MFSF_PatrolNodeDuplicate>
+  <MFSF_PatrolNodeAddFailed>The patrol node could not be added.</MFSF_PatrolNodeAddFailed>
+  <MFSF_PatrolEditorTitle>Patrol route: {0}</MFSF_PatrolEditorTitle>
+  <MFSF_PatrolRouteName>Route name</MFSF_PatrolRouteName>
+  <MFSF_PatrolSaveName>Save name</MFSF_PatrolSaveName>
+  <MFSF_PatrolUndoNode>Undo last node</MFSF_PatrolUndoNode>
+  <MFSF_PatrolRouteMode>Mode: {0}</MFSF_PatrolRouteMode>
+  <MFSF_PatrolModeLoop>Loop</MFSF_PatrolModeLoop>
+  <MFSF_PatrolModePingPong>Ping-pong</MFSF_PatrolModePingPong>
+  <MFSF_PatrolRoutePriority>Route priority: {0}</MFSF_PatrolRoutePriority>
+  <MFSF_PatrolRouteColor>Color: {0}</MFSF_PatrolRouteColor>
+  <MFSF_PatrolRouteDefaultDwell>Default dwell: {0} ticks</MFSF_PatrolRouteDefaultDwell>
+  <MFSF_PatrolInheritGlobal>Global default</MFSF_PatrolInheritGlobal>
+  <MFSF_PatrolDeleteRoute>Delete route</MFSF_PatrolDeleteRoute>
+  <MFSF_PatrolNodeRow>Node {0}: ({1}, {2})</MFSF_PatrolNodeRow>
+  <MFSF_PatrolInsertAfter>Insert after</MFSF_PatrolInsertAfter>
+  <MFSF_PatrolNodeDwell>Dwell: {0}</MFSF_PatrolNodeDwell>
+  <MFSF_PatrolInherit>Inherit</MFSF_PatrolInherit>
+  <MFSF_PatrolRemoveNode>Remove</MFSF_PatrolRemoveNode>
+  <MFSF_PatrolSplitAfter>Split after</MFSF_PatrolSplitAfter>
+  <MFSF_DraftedPatrol>Drafted patrol</MFSF_DraftedPatrol>
+  <MFSF_DraftedPatrolDesc>While drafted, follow assigned patrol routes as an explicit player-ordered job. Stop this command to return to normal drafted control.</MFSF_DraftedPatrolDesc>
+  <MFSF_DraftedPatrolStartFailed>The drafted patrol could not start. Check that at least one assigned route has two reachable nodes.</MFSF_DraftedPatrolStartFailed>
+  <MFSF_PatrolRouteNeedTwoNodes>At least two reachable, standable nodes are required before this route can patrol. Current nodes: {0}.</MFSF_PatrolRouteNeedTwoNodes>
+  <MFSF_PatrolNeedSecondNode>Add at least one more node before this route can patrol.</MFSF_PatrolNeedSecondNode>
+  <MFSF_CombatTargeting>Experimental combat targeting</MFSF_CombatTargeting>
+  <MFSF_CombatTargetingDesc>When enabled, vanilla automatic target searches reject Pawn targets not currently confirmed by the searcher's faction. The vanilla drafted right-click attack menu and active ITargetingSource targeters also hide undetected hostile Pawns. Other manual targeting orders and third-party target search paths are not covered.</MFSF_CombatTargetingDesc>
+  <MFSF_SneakEnter>Enter sneak</MFSF_SneakEnter>
+  <MFSF_SneakExit>Return to normal</MFSF_SneakExit>
+  <MFSF_SneakEnterDesc>Set selected eligible drafted colonists to sneak. Slower movement and reduced visual exposure. Does not replace their current job.</MFSF_SneakEnterDesc>
+  <MFSF_SneakExitDesc>Set selected eligible drafted colonists to normal movement. Undrafting also clears sneak intent.</MFSF_SneakExitDesc>
+  <MFSF_SneakEnabled>Experimental player sneak</MFSF_SneakEnabled>
+  <MFSF_SneakEnabledDesc>Enable drafted sneak commands and movement penalty on active fog maps. No NPC decision policy yet; runtime testing required.</MFSF_SneakEnabledDesc>
+  <MFSF_VisibilityNormalMoving>Normal moving visibility: {0}</MFSF_VisibilityNormalMoving>
+  <MFSF_VisibilityNormalStationary>Normal stationary visibility: {0}</MFSF_VisibilityNormalStationary>
+  <MFSF_VisibilitySneakMoving>Sneak moving visibility: {0}</MFSF_VisibilitySneakMoving>
+  <MFSF_VisibilitySneakStationary>Sneak stationary visibility: {0}</MFSF_VisibilitySneakStationary>
+  <MFSF_VisibilityDarkness>Darkness visibility floor: {0}</MFSF_VisibilityDarkness>
+  <MFSF_VisibilityPlants>Vegetation visibility floor: {0}</MFSF_VisibilityPlants>
+  <MFSF_VisibilityCover>Cover visibility floor: {0}</MFSF_VisibilityCover>
+  <MFSF_VisibilityMinimum>Combined visibility floor: {0}</MFSF_VisibilityMinimum>
+  <MFSF_VisibilityBodyMin>Minimum body-size factor: {0}</MFSF_VisibilityBodyMin>
+  <MFSF_VisibilityBodyMax>Maximum body-size factor: {0}</MFSF_VisibilityBodyMax>
+  <MFSF_NpcSneakEnabled>Experimental NPC raid sneak</MFSF_NpcSneakEnabled>
+  <MFSF_NpcSneakEnabledDesc>Requires the sneak module. Eligible vanilla assault groups may sneak until confirmed hostile contact. Other phases remain normal. No job or path replacement.</MFSF_NpcSneakEnabledDesc>
+  <MFSF_NpcSneakRaidProbability>New assault group sneak probability: {0}</MFSF_NpcSneakRaidProbability>
+  <MFSF_NpcSneakDecisionTicks>NPC decision interval (ticks): {0}</MFSF_NpcSneakDecisionTicks>
+  <MFSF_ExperimentalAttackExposure>Experimental attack exposure</MFSF_ExperimentalAttackExposure>
+  <MFSF_ExperimentalHearing>Experimental sound hints</MFSF_ExperimentalHearing>
+  <MFSF_ExperimentalHearingDesc>Successful melee/projectile attacks, explosions, door openings and sampled footsteps generate approximate sound locations. No visual confirmation or search job yet.</MFSF_ExperimentalHearingDesc>
+  <MFSF_AttackExposureMultiplier>Attack visibility multiplier: {0}</MFSF_AttackExposureMultiplier>
+  <MFSF_AttackExposureTicks>Attack exposure duration (ticks): {0}</MFSF_AttackExposureTicks>
+  <MFSF_NoiseMeleeRadius>Melee noise radius: {0}</MFSF_NoiseMeleeRadius>
+  <MFSF_NoiseBowRadius>Bow noise radius: {0}</MFSF_NoiseBowRadius>
+  <MFSF_NoiseCrossbowRadius>Crossbow noise radius: {0}</MFSF_NoiseCrossbowRadius>
+  <MFSF_NoiseFirearmRadius>Firearm noise radius: {0}</MFSF_NoiseFirearmRadius>
+  <MFSF_NoiseUnknownRangedRadius>Unclassified ranged noise radius: {0}</MFSF_NoiseUnknownRangedRadius>
+  <MFSF_NoiseFootstepRadius>Footstep radius: {0}</MFSF_NoiseFootstepRadius>
+  <MFSF_NoiseSneakFootstepRadius>Sneak footstep radius: {0}</MFSF_NoiseSneakFootstepRadius>
+  <MFSF_NoiseFootstepInterval>Footstep merge interval (ticks): {0}</MFSF_NoiseFootstepInterval>
+  <MFSF_NoiseMemoryTicks>Sound hint lifetime (ticks): {0}</MFSF_NoiseMemoryTicks>
+  <MFSF_NoiseUncertaintyCells>Sound region size (cells): {0}</MFSF_NoiseUncertaintyCells>
+  <MFSF_NoiseQueueCapacity>Pending sound queue capacity: {0}</MFSF_NoiseQueueCapacity>
+  <MFSF_NoiseEventsPerTick>Sound events per tick: {0}</MFSF_NoiseEventsPerTick>
+  <MFSF_NoiseListenersPerEvent>Candidate examination limit per sound: {0}</MFSF_NoiseListenersPerEvent>
+  <MFSF_NoiseBowOverrides>Bow weapon defNames (comma separated)</MFSF_NoiseBowOverrides>
+  <MFSF_NoiseCrossbowOverrides>Crossbow weapon defNames (comma separated)</MFSF_NoiseCrossbowOverrides>
+  <MFSF_NoiseFirearmOverrides>Firearm weapon defNames (comma separated)</MFSF_NoiseFirearmOverrides>
+  <MFSF_ExperimentalMeleeContact>Experimental direct melee contact</MFSF_ExperimentalMeleeContact>
+  <MFSF_ExperimentalMeleeContactDesc>Actual melee damage can confirm the attacker for its capable victim, with a short close-range facing exception. No remote tracking or through-wall targeting.</MFSF_ExperimentalMeleeContactDesc>
+  <MFSF_MeleeContactRadius>Direct melee contact radius: {0}</MFSF_MeleeContactRadius>
+  <MFSF_MeleeContactTicks>Melee contact facing exception (ticks): {0}</MFSF_MeleeContactTicks>
+  <MFSF_NoiseExplosionRadius>Explosion noise radius: {0}</MFSF_NoiseExplosionRadius>
+  <MFSF_NoiseDoorRadius>Door opening noise radius: {0}</MFSF_NoiseDoorRadius>
+  <MFSF_ExperimentalLostContactSearch>Experimental lost-contact search</MFSF_ExperimentalLostContactSearch>
+  <MFSF_ExperimentalLostContactSearchDesc>Requires combat target filtering. Eligible hostile vanilla assault Pawns may search a sampled last-known or approximate sound cell only if the fight job giver returns no job. Ends on contact, timeout or ineligibility.</MFSF_ExperimentalLostContactSearchDesc>
+  <MFSF_LostContactSearchTicks>Search time limit (ticks): {0}</MFSF_LostContactSearchTicks>
+  <MFSF_LostContactCooldownTicks>Search cooldown (ticks): {0}</MFSF_LostContactCooldownTicks>
+  <MFSF_LostContactSearchRadius>Search offset radius: {0}</MFSF_LostContactSearchRadius>
+  <MFSF_LostContactDwellTicks>Observation dwell (ticks): {0}</MFSF_LostContactDwellTicks>
+  <MFSF_LostContactSearchReport>Searching a last-known position.</MFSF_LostContactSearchReport>
+  <MFSF_ExperimentalDelayedRaidNotice>Experimental delayed raid notices</MFSF_ExperimentalDelayedRaidNotice>
+  <MFSF_ExperimentalDelayedRaidNoticeDesc>Delay identifiable standard enemy raid letters on active maps until a player or allied witness confirms a tracked raider. Unsupported letters remain vanilla.</MFSF_ExperimentalDelayedRaidNoticeDesc>
+  <MFSF_RaidNoticePause>Explicitly pause upon discovery notice</MFSF_RaidNoticePause>
+  <MFSF_RaidNoticeShowFaction>Show discovered hostile faction</MFSF_RaidNoticeShowFaction>
+  <MFSF_RaidNoticeOriginalText>Include original raid letter text</MFSF_RaidNoticeOriginalText>
+  <MFSF_RaidNoticeOriginalTextDesc>Original text may disclose raid strategy or other information not yet observed. Original live look targets are never restored.</MFSF_RaidNoticeOriginalTextDesc>
+  <MFSF_RaidNoticeIntervalTicks>Raid notice throttle (ticks): {0}</MFSF_RaidNoticeIntervalTicks>
+  <MFSF_RaidNoticeRetentionTicks>Unseen raid notice retention (ticks): {0}</MFSF_RaidNoticeRetentionTicks>
+  <MFSF_RaidDiscoveredLabel>Hostile raid discovered</MFSF_RaidDiscoveredLabel>
+  <MFSF_RaidDiscoveredText>A hostile raider has been confirmed by your faction or a vision-sharing ally.</MFSF_RaidDiscoveredText>
+  <MFSF_RaidDiscoveredFaction>A hostile raider from {0} has been confirmed by your faction or a vision-sharing ally.</MFSF_RaidDiscoveredFaction>
+  <MFSF_ExperimentalLookout>Experimental staffed lookout post</MFSF_ExperimentalLookout>
+  <MFSF_ExperimentalLookoutDesc>A capable assigned guard at the post supplies reconnaissance. Drafted guards use vanilla combat. Prototype building art; no shooting-range or LOS changes.</MFSF_ExperimentalLookoutDesc>
+  <MFSF_LookoutRadius>Lookout sight radius: {0}</MFSF_LookoutRadius>
+  <MFSF_LookoutEfficiency>Lookout detection multiplier: {0}</MFSF_LookoutEfficiency>
+  <MFSF_LookoutPenetrateWalls>Lookout penetrates ordinary walls and roofs</MFSF_LookoutPenetrateWalls>
+  <MFSF_LookoutShiftTicks>Undrafted watch shift (ticks): {0}</MFSF_LookoutShiftTicks>
+  <MFSF_ManLookout>Man lookout post</MFSF_ManLookout>
+  <MFSF_ManLookoutDesc>Choose one guard. Drafted guards move to the post and retain vanilla combat behavior.</MFSF_ManLookoutDesc>
+  <MFSF_LookoutAssignFailed>Cannot assign this guard to the lookout.</MFSF_LookoutAssignFailed>
+  <MFSF_ReleaseLookout>Release lookout guard</MFSF_ReleaseLookout>
+  <MFSF_ReleaseLookoutDesc>Stop this post's extra reconnaissance. Drafted guards retain their original orders.</MFSF_ReleaseLookoutDesc>
+  <MFSF_LookoutNoGuard>No available guard</MFSF_LookoutNoGuard>
+  <MFSF_LookoutDisabled>Lookout reconnaissance disabled</MFSF_LookoutDisabled>
+  <MFSF_LookoutActive>On watch: {0}</MFSF_LookoutActive>
+  <MFSF_LookoutPending>Assigned, not yet on watch: {0}</MFSF_LookoutPending>
+  <MFSF_ExperimentalWatchcrow>Experimental watchcrow tower</MFSF_ExperimentalWatchcrow>
+  <MFSF_ExperimentalWatchcrowDesc>Uses food nutrition and vanilla hauling. No animal Pawn. Prototype art.</MFSF_ExperimentalWatchcrowDesc>
+  <MFSF_WatchcrowRadius>Watchcrow sight radius: {0}</MFSF_WatchcrowRadius>
+  <MFSF_WatchcrowEfficiency>Watchcrow detection multiplier: {0}</MFSF_WatchcrowEfficiency>
+  <MFSF_WatchcrowPenetrateWalls>Watchcrow penetrates ordinary walls and roofs</MFSF_WatchcrowPenetrateWalls>
+  <MFSF_WatchcrowCapacity>Nutrition reservoir capacity: {0}</MFSF_WatchcrowCapacity>
+  <MFSF_WatchcrowDailyNutrition>Nutrition consumed per day: {0}</MFSF_WatchcrowDailyNutrition>
+  <MFSF_WatchcrowRefillThreshold>Refill nutrition threshold: {0}</MFSF_WatchcrowRefillThreshold>
+  <MFSF_WatchcrowAllowPlants>New watchcrow towers accept plant food and edible seeds by default</MFSF_WatchcrowAllowPlants>
+  <MFSF_WatchcrowAllowMeat>New watchcrow towers accept meat by default</MFSF_WatchcrowAllowMeat>
+  <MFSF_WatchcrowAllowMeals>New watchcrow towers accept prepared meals by default</MFSF_WatchcrowAllowMeals>
+  <MFSF_CrowDisabled>Watchcrow reconnaissance disabled</MFSF_CrowDisabled>
+  <MFSF_CrowActive>Watchcrow reconnaissance supplied</MFSF_CrowActive>
+  <MFSF_CrowEmpty>Watchcrow awaiting food</MFSF_CrowEmpty>
+  <MFSF_CrowNutritionStatus>Nutrition: {0} / {1}</MFSF_CrowNutritionStatus>
+  <MFSF_LookoutAlarmEnabled>Lookout alarms</MFSF_LookoutAlarmEnabled>
+  <MFSF_LookoutAlarmCooldownTicks>Lookout enemy-group alarm cooldown (ticks): {0}</MFSF_LookoutAlarmCooldownTicks>
+  <MFSF_WatchcrowAlarmEnabled>Watchcrow alarms</MFSF_WatchcrowAlarmEnabled>
+  <MFSF_WatchcrowAlarmCooldownTicks>Watchcrow enemy-group alarm cooldown (ticks): {0}</MFSF_WatchcrowAlarmCooldownTicks>
+  <MFSF_FacilityAlarmIntervalTicks>Map facility alarm throttle (ticks): {0}</MFSF_FacilityAlarmIntervalTicks>
+  <MFSF_FacilityHostileAlarm>{0} confirmed a hostile contact from {1}.</MFSF_FacilityHostileAlarm>
+  <MFSF_LookoutAutoStaffing>Allow automatic lookout staffing</MFSF_LookoutAutoStaffing>
+  <MFSF_LookoutAutoStaffingDesc>Uses the Watch work priority. Each lookout must opt in individually; drafted and manual orders are independent.</MFSF_LookoutAutoStaffingDesc>
+  <MFSF_LookoutRestTicks>Same guard's per-post rest cooldown (ticks): {0}</MFSF_LookoutRestTicks>
+  <MFSF_LookoutAutoStaff>Automatic staffing</MFSF_LookoutAutoStaff>
+  <MFSF_LookoutAutoStaffDesc>Allow normal Watch work to fill this post. Turning off releases only its automatic guard.</MFSF_LookoutAutoStaffDesc>
+  <MFSF_LookoutAwaitingShift>Waiting for a guard from Watch work</MFSF_LookoutAwaitingShift>
+  <MFSF_ResetDefaults>Restore all defaults</MFSF_ResetDefaults>
+  <MFSF_SettingsRestartHint>Gameplay changes apply when settings are saved; construction cost changes require restarting the game. Experimental features remain opt-in.</MFSF_SettingsRestartHint>
+  <MFSF_ScrollUp>Page Up</MFSF_ScrollUp>
+  <MFSF_ScrollDown>Page Down</MFSF_ScrollDown>
+  <MFSF_ScrollTop>Back to top</MFSF_ScrollTop>
+  <MFSF_ScrollPosition>Scrolled {0}%</MFSF_ScrollPosition>
+  <MFSF_GroupGeneral>General</MFSF_GroupGeneral>
+  <MFSF_GroupStealth>Stealth and concealment</MFSF_GroupStealth>
+  <MFSF_GroupNoise>Attack exposure and hearing</MFSF_GroupNoise>
+  <MFSF_GroupPerception>Perception and memory</MFSF_GroupPerception>
+  <MFSF_GroupFog>Fog and targeting</MFSF_GroupFog>
+  <MFSF_GroupAI>AI search</MFSF_GroupAI>
+  <MFSF_GroupRaid>Raid notifications</MFSF_GroupRaid>
+  <MFSF_GroupLookout>Lookout post</MFSF_GroupLookout>
+  <MFSF_GroupWatchcrow>Watchcrow tower</MFSF_GroupWatchcrow>
+  <MFSF_GroupConstruction>Construction costs (restart required)</MFSF_GroupConstruction>
+  <MFSF_GroupScope>Map scope and faction sharing</MFSF_GroupScope>
+  <MFSF_GroupPatrol>Patrol</MFSF_GroupPatrol>
+  <MFSF_GroupPerformance>Rendering and performance budgets</MFSF_GroupPerformance>
+  <MFSF_BaseDetectionRate>Base detection rate: {0}</MFSF_BaseDetectionRate>
+  <MFSF_MaxDetectionSeconds>Maximum detection time: {0} s (confirmed while visible in normal light; extended by darkness)</MFSF_MaxDetectionSeconds>
+  <MFSF_DetectionDecay>Detection decay per second: {0}</MFSF_DetectionDecay>
+  <MFSF_CloseSightRadius>Close all-around awareness radius: {0} cells</MFSF_CloseSightRadius>
+  <MFSF_ViewHalfAngle>View half-angle: {0}°</MFSF_ViewHalfAngle>
+  <MFSF_UpdateInterval>Contact sampling interval (ticks): {0}</MFSF_UpdateInterval>
+  <MFSF_KnowledgeMemory>Contact memory (ticks): {0}</MFSF_KnowledgeMemory>
+  <MFSF_ContactMaxGap>Confirmation sample lease (ticks): {0}</MFSF_ContactMaxGap>
+  <MFSF_PreserveVanillaExploration>Seed explored cells from vanilla exploration</MFSF_PreserveVanillaExploration>
+  <MFSF_OverrideFacilityCosts>Override facility material and count</MFSF_OverrideFacilityCosts>
+  <MFSF_CostRestart>Use an exact haulable item DefName. Overrides apply on next game restart; invalid names retain the loaded definition's costs. Existing blueprints are not edited live.</MFSF_CostRestart>
+  <MFSF_LookoutMaterial>Lookout material DefName</MFSF_LookoutMaterial>
+  <MFSF_LookoutMaterialCount>Lookout material count: {0}</MFSF_LookoutMaterialCount>
+  <MFSF_WatchcrowMaterial>Watchcrow material DefName</MFSF_WatchcrowMaterial>
+  <MFSF_WatchcrowMaterialCount>Watchcrow material count: {0}</MFSF_WatchcrowMaterialCount>
+  <MFSF_OpacityInitBudget>Initial opacity cells/tick: {0}</MFSF_OpacityInitBudget>
+  <MFSF_OpacityChangeBudget>Changed opacity cells/tick: {0}</MFSF_OpacityChangeBudget>
+  <MFSF_OpacityAuditBudget>Opacity audit cells/tick: {0}</MFSF_OpacityAuditBudget>
+  <MFSF_OpacityRefreshBudget>Dirty masks refreshed/tick: {0}</MFSF_OpacityRefreshBudget>
+  <MFSF_SightPawnBudget>Pawn sight checks/tick: {0}</MFSF_SightPawnBudget>
+  <MFSF_SightCleanupBudget>Pawn cleanup checks/tick: {0}</MFSF_SightCleanupBudget>
+  <MFSF_ContactCandidates>Contact candidates per sample: {0}</MFSF_ContactCandidates>
+  <MFSF_MaxContacts>Contacts per observer cap: {0}</MFSF_MaxContacts>
+  <MFSF_FogDirtyBudget>Dirty fog cells/frame: {0}</MFSF_FogDirtyBudget>
+  <MFSF_FogChunkBudget>Fog chunks/frame: {0}</MFSF_FogChunkBudget>
+  <MFSF_FacilityChecks>Facility checks/tick: {0}</MFSF_FacilityChecks>
+  <MFSF_FacilityCandidates>Facility candidate budget: {0}</MFSF_FacilityCandidates>
+  <MFSF_SafeRemoval>Prepare safe mod removal</MFSF_SafeRemoval>
+  <MFSF_RemovalHint>Use only on a backed-up colony. Preflight checks owned content; successful cleanup disables MFSF globally. Save to a NEW slot and quit before removing the mod.</MFSF_RemovalHint>
+  <MFSF_RemovalConfirm>Found {0} facilities/blueprints/frames and {1} active MFSF jobs. Continue? This disables MFSF globally, cancels its jobs, clears patrol/sneak data, dismantles its facilities through vanilla refunds and restores deferred raid letters. Stored crow nutrition is lost. Original save files are not touched.</MFSF_RemovalConfirm>
+  <MFSF_RemovalQueuedJob>Cancel queued MFSF order for {0} before cleanup.</MFSF_RemovalQueuedJob>
+  <MFSF_RemovalUnknownQueue>Could not verify job queue for {0}.</MFSF_RemovalUnknownQueue>
+  <MFSF_RemovalPackedFacility>Unpack or remove this held facility before cleanup: {0}.</MFSF_RemovalPackedFacility>
+  <MFSF_RemovalBlocked>Cleanup not started. Resolve these preflight blockers:\n{0}</MFSF_RemovalBlocked>
+  <MFSF_RemovalScanFailed>Preflight failed. No cleanup was started. Check the log.</MFSF_RemovalScanFailed>
+  <MFSF_RemovalRestoredRaid>A deferred raid warning was restored during mod removal.</MFSF_RemovalRestoredRaid>
+  <MFSF_RemovalIncomplete>Cleanup incomplete: {0} facilities, {1} active jobs. Do not remove MFSF yet. Check the log and blockers:\n{2}</MFSF_RemovalIncomplete>
+  <MFSF_RemovalFailed>Cleanup stopped with an error. Do not remove the mod or overwrite your original save. Check the log; reload the backup if needed.</MFSF_RemovalFailed>
+  <MFSF_RemovalReady>Cleanup scan found no remaining known MFSF facilities or jobs. Restored {0} deferred notices. Keep MFSF disabled, save to a NEW slot, exit and remove the mod. Direct removal and post-removal loading still require testing.</MFSF_RemovalReady>
+  <MFSF_ExistingAttackGuard>Experimental existing NPC attack guard</MFSF_ExistingAttackGuard>
+  <MFSF_ExistingAttackGuardDesc>Requires combat target filtering. Ends autonomous humanlike NPC AttackMelee/AttackStatic jobs after shared contact is lost for a grace period, outside an active combat stance. Does not interrupt player orders or force a new job.</MFSF_ExistingAttackGuardDesc>
+  <MFSF_ExistingAttackGrace>Attack contact loss grace (ticks): {0}</MFSF_ExistingAttackGrace>
+  <MFSF_ExistingAttackCheck>Minimum attack contact recheck interval (ticks): {0}</MFSF_ExistingAttackCheck>
+  <MFSF_PerfEnabled>Enable performance capture</MFSF_PerfEnabled>
+  <MFSF_PerfEnabledDesc>Off by default. Captures elapsed MFSF phase times and counters per map; no periodic logs. Enabling starts a new capture.</MFSF_PerfEnabledDesc>
+  <MFSF_PerfReset>Reset performance capture</MFSF_PerfReset>
+  <MFSF_PerfReport>Write performance report to game log</MFSF_PerfReport>
+  <MFSF_RuntimeAudit>Write runtime integration audit</MFSF_RuntimeAudit>
+  <MFSF_RuntimeAuditDesc>Manually log runtime assembly versions, MFSF Harmony bindings and owned Def presence; no state changes or periodic scans.</MFSF_RuntimeAuditDesc>
+  <MFSF_HiddenDamageText>Hide unconfirmed Pawn damage text (experimental)</MFSF_HiddenDamageText>
+  <MFSF_HiddenDamageTextDesc>Requires fog and Pawn concealment. Filters attributable synchronous text near a hidden damaged Pawn; does not change damage or other combat effects.</MFSF_HiddenDamageTextDesc>
+  <MFSF_HiddenTargetMarkers>Hide unconfirmed Pawn target markers (experimental)</MFSF_HiddenTargetMarkers>
+  <MFSF_HiddenTargetMarkersDesc>Requires fog and Pawn concealment. Filters supported vanilla highlight drawing explicitly attached to hidden living Pawns on the current map; preserves letters, quest targets, cell markers and camera navigation.</MFSF_HiddenTargetMarkersDesc>
+  <MFSF_PawnIndexCandidates>Pawn spatial index entries per sample: {0}</MFSF_PawnIndexCandidates>
+  <MFSF_MaskWorkBudget>Estimated mask work units per lane per tick: {0}</MFSF_MaskWorkBudget>
+  <MFSF_MaskWorkBudgetDesc>Independent dirty, Pawn and facility lanes. Each allows one oversized first rebuild to avoid starvation. Lower values may delay sight updates. Not a millisecond ceiling.</MFSF_MaskWorkBudgetDesc>
+  <MFSF_SettingsWarnings>Settings consistency checks (advisory)</MFSF_SettingsWarnings>
+  <MFSF_SettingsWarningsDesc>No settings are changed automatically. Even without warnings, crowds, opacity backlogs and budgets can extend actual sampling intervals.</MFSF_SettingsWarningsDesc>
+  <MFSF_SettingsWarningsNone>No checked settings conflict detected; runtime acceptance is still required.</MFSF_SettingsWarningsNone>
+  <MFSF_WarnFogRequired>Pawn concealment and its extra filters require the tactical fog overlay.</MFSF_WarnFogRequired>
+  <MFSF_WarnConcealmentRequired>Damage text and target marker filtering require Pawn concealment.</MFSF_WarnConcealmentRequired>
+  <MFSF_WarnSneakRequired>NPC sneaking requires sneaking.</MFSF_WarnSneakRequired>
+  <MFSF_WarnCombatRequired>Existing-attack contact guards and lost-contact search require combat targeting.</MFSF_WarnCombatRequired>
+  <MFSF_WarnNoMapScope>All map scopes are disabled; the perception and fog core will not run on any map.</MFSF_WarnNoMapScope>
+  <MFSF_WarnSampleGap>Sample interval {0} is not less than contact max gap {1} ticks. Rotation or deferral may reset progress; review parameters. Leases are not extended automatically.</MFSF_WarnSampleGap>
+  <MFSF_WarnZeroDetection>Base detection rate is zero: targets inside sight are confirmed only by the maximum detection time, not earlier by rate.</MFSF_WarnZeroDetection>
+  <MFSF_WarnCrowFood>Watchcrow towers are enabled but all default food categories are disabled; new towers accept no food unless configured per tower.</MFSF_WarnCrowFood>
+  <MFSF_WarnCrowConsumption>Watchcrow daily nutrition consumption is zero; stored nutrition will not be consumed normally.</MFSF_WarnCrowConsumption>
+  <MFSF_GroupTelescope>Telescope</MFSF_GroupTelescope>
+  <MFSF_TelescopeObserve>Observe through telescope</MFSF_TelescopeObserve>
+  <MFSF_TelescopeObserveDesc>Choose any valid map cell. After the 180-tick aim the pawn observes that cell and reveals line-of-sight cells within a 15-cell-diameter observation area, sharing vision through the existing MFSF sight system. Walls, mountains and closed doors still block; fog and darkness rules still apply. A pawn working at a lookout tower can use the telescope without abandoning the lookout post and resumes watching when observation ends.</MFSF_TelescopeObserveDesc>
+  <MFSF_TelescopeStop>Stop observing</MFSF_TelescopeStop>
+  <MFSF_TelescopeStopDesc>Stop using the telescope and withdraw its vision immediately.</MFSF_TelescopeStopDesc>
+  <MFSF_TelescopeCooldown>Telescope is cooling down.</MFSF_TelescopeCooldown>
+  <MFSF_TelescopeStartFailed>Cannot start observing with the telescope.</MFSF_TelescopeStartFailed>
+  <MFSF_TelescopePickUp>Pick up telescope into inventory</MFSF_TelescopePickUp>
+  <MFSF_TelescopePickUpFailed>Cannot pick up the telescope.</MFSF_TelescopePickUpFailed>
+  <MFSF_TelescopeToolHint>Tool: use the Observe gizmo when carried in a pawn's inventory.</MFSF_TelescopeToolHint>
+  <MFSF_TelescopeAimTicks>Telescope aim time (ticks): {0}</MFSF_TelescopeAimTicks>
+  <MFSF_TelescopeRadius>Telescope observation diameter (cells): {0}</MFSF_TelescopeRadius>
+  <MFSF_TelescopeMaxRange>Telescope maximum range (0 = unlimited): {0}</MFSF_TelescopeMaxRange>
+  <MFSF_TelescopeCooldownTicks>Telescope cooldown (ticks): {0}</MFSF_TelescopeCooldownTicks>
+  <MFSF_TelescopeMinSight>Telescope minimum sight capacity: {0}</MFSF_TelescopeMinSight>
+  <MFSF_TelescopeMinManipulation>Telescope minimum manipulation capacity: {0}</MFSF_TelescopeMinManipulation>
+  <MFSF_TelescopeNpcAutoUse>NPCs use telescopes automatically</MFSF_TelescopeNpcAutoUse>
+  <MFSF_TelescopeNpcAutoUseDesc>When enabled, idle eligible NPC fighters carrying a telescope observe a static cell in short bounded cycles and yield immediately to combat.</MFSF_TelescopeNpcAutoUseDesc>
+  <MFSF_TelescopeShareWithAllies>Share telescope vision with allies</MFSF_TelescopeShareWithAllies>
+  <MFSF_TelescopeHandheldRender>Show handheld telescope overlay</MFSF_TelescopeHandheldRender>
+  <MFSF_TelescopeHandheldRenderDesc>Draws the attached four-direction handheld overlay only while aiming or observing. Requires authorized telescope textures; with the bundled empty placeholder nothing is drawn.</MFSF_TelescopeHandheldRenderDesc>
+  <MFSF_TelescopeNpcCarryChance>NPC telescope carry chance: {0}%</MFSF_TelescopeNpcCarryChance>
+  <MFSF_TelescopeNpcObserveTicks>NPC observation duration (ticks): {0}</MFSF_TelescopeNpcObserveTicks>
+  <MFSF_TelescopeNpcCooldownTicks>NPC observation cooldown (ticks): {0}</MFSF_TelescopeNpcCooldownTicks>
+  <MFSF_TelescopeChecksPerTick>Telescope updates per tick: {0}</MFSF_TelescopeChecksPerTick>
+</LanguageData>

@@ -1,0 +1,2 @@
+先读仓库规范、README 和 PROGRESS。分开打包。保留原电梯，禁止提交第三方 DLL、反编译文件和存档。测试覆盖队列及区域枚举，实机测试另记。
+Read repo rules, README and PROGRESS first. Keep packages separate and electric lifts intact. No third-party binaries, decompilations or saves. Run queue and enumeration tests. Track runtime evidence separately.

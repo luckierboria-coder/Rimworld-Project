@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <!-- Static stone tower sprite (Things/Building/MFSF/LookoutPost.png, from
+       the local "Medieval Tower" texture set by Okagrim). Drawing follows the
+       Medieval Tower BunkerPatch: Graphic_Single, drawSize (3,6), drawOffset
+       (0,0,1.5), altitudeLayer BuildingOnTop, and the tower texture itself as
+       the UI icon. Graphic_Single is tinted automatically by the building's
+       Stuff, so the colour comes from the chosen stone. rotatable and
+       drawRotated are both false so the tower is always placed upright and
+       every direction draws the same upright image (Graphic_Single would
+       otherwise rotate the sprite with the building rotation). The sprite is taller than the 3x3 footprint, so
+       drawOffset lifts it north until the tower base sits on the footprint's
+       south edge. -->
+  <ThingDef ParentName="BuildingBase">
+    <defName>MFSF_LookoutPost</defName>
+    <label>lookout post</label>
+    <description>A staffed reconnaissance post. The guard observes nearby terrain and accumulates contacts without extending weapon line of sight.</description>
+    <thingClass>MedievalStealth.Building_MSFLookout</thingClass>
+    <uiIconPath>Things/Building/MFSF/LookoutPost</uiIconPath>
+    <size>(3,3)</size>
+    <rotatable>false</rotatable>
+    <defaultPlacingRot>South</defaultPlacingRot>
+    <drawerType>MapMeshOnly</drawerType>
+    <tickerType>Normal</tickerType>
+    <altitudeLayer>BuildingOnTop</altitudeLayer>
+    <passability>Standable</passability>
+    <fillPercent>0.15</fillPercent>
+    <designationCategory>Security</designationCategory>
+    <useBlueprintGraphicAsGhost>true</useBlueprintGraphicAsGhost>
+    <graphicData>
+      <texPath>Things/Building/MFSF/LookoutPost</texPath>
+      <graphicClass>Graphic_Single</graphicClass>
+      <shaderType>Cutout</shaderType>
+      <drawSize>(3, 6)</drawSize>
+      <drawOffset>(0, 0, 1.5)</drawOffset>
+      <drawRotated>false</drawRotated>
+    </graphicData>
+    <statBases>
+      <MaxHitPoints>120</MaxHitPoints>
+      <WorkToBuild>800</WorkToBuild>
+      <Flammability>1</Flammability>
+      <Mass>8</Mass>
+    </statBases>
+    <costStuffCount>90</costStuffCount>
+    <stuffCategories>
+      <li>Stony</li>
+    </stuffCategories>
+    <comps>
+      <li Class="MedievalStealth.CompProperties_MSFLookout" />
+    </comps>
+  </ThingDef>
+</Defs>

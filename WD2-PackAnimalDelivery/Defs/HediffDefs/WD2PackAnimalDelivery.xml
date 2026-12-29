@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <HediffDef>
+    <defName>WD2PackAnimalDelivery_CarrierMarker</defName>
+    <label>WD2 temporary delivery carrier</label>
+    <description>Internal marker for the temporary pack animal assigned to a WD2 shipment. This marker has no gameplay effects and is hidden from the health tab.</description>
+    <hediffClass>WD2.PackAnimalDelivery.Hediff_WD2DeliveryMarker</hediffClass>
+    <initialSeverity>1</initialSeverity>
+    <maxSeverity>1</maxSeverity>
+    <isBad>false</isBad>
+    <tendable>false</tendable>
+    <scenarioCanAdd>false</scenarioCanAdd>
+  </HediffDef>
+</Defs>
