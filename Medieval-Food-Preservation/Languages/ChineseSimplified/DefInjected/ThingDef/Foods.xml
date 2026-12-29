@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <MOFP_PicklingVat.label>腌制桶</MOFP_PicklingVat.label>
+  <MOFP_PicklingVat.description>用盐腌制食品。在加工页签选择想要的配方，腌菜和酸菜建议只勾选一种。</MOFP_PicklingVat.description>
+  <MOFP_BrinedMeat.label>腌肉</MOFP_BrinedMeat.label>
+  <MOFP_BrinedFish.label>腌鱼</MOFP_BrinedFish.label>
+  <MOFP_PickledVeg.label>腌菜</MOFP_PickledVeg.label>
+  <MOFP_Sauerkraut.label>酸菜</MOFP_Sauerkraut.label>
+  <MOFP_SaltCuredMeat.label>咸肉</MOFP_SaltCuredMeat.label>
+  <MOFP_SaltCuredVeg.label>咸菜</MOFP_SaltCuredVeg.label>
+  <MOFP_SaltCuredFish.label>咸鱼</MOFP_SaltCuredFish.label>
+  <MOFP_AgedHam.label>熟成火腿</MOFP_AgedHam.label>
+  <MOFP_BrinedMeat.description>浸泡在浓盐水中的肉，便于储存过冬。味道咸重，更适合用来做菜。</MOFP_BrinedMeat.description>
+  <MOFP_BrinedFish.description>用浓盐水腌制的鱼。易于保存，只是咸味颇重。</MOFP_BrinedFish.description>
+  <MOFP_PickledVeg.description>浸在盐水中保存的蔬菜，留待鲜食短缺的时节享用。</MOFP_PickledVeg.description>
+  <MOFP_Sauerkraut.description>加盐发酵的蔬菜，酸香爽口，能为简朴的饭食添些滋味。</MOFP_Sauerkraut.description>
+  <MOFP_SaltCuredMeat.description>撒盐后在架上晾制的肉。可以切来佐餐，也可进一步熟成为火腿。</MOFP_SaltCuredMeat.description>
+  <MOFP_SaltCuredVeg.description>撒盐后在架上晾制的蔬菜，咸香可口，适合搭配清淡的饭食。</MOFP_SaltCuredVeg.description>
+  <MOFP_SaltCuredFish.description>撒盐晾干的鱼，便于长久储存，是鲜鱼难得时的口粮。</MOFP_SaltCuredFish.description>
+  <MOFP_AgedHam.description>经过漫长熟成的咸肉，成为风味浓郁的火腿。时间和耐心让它更有滋味。</MOFP_AgedHam.description>
+</LanguageData>
