@@ -4,6 +4,8 @@
 
 ## RimWorld
 
+[True Levels Extensions](RimWorld/TrueLevelsExtensions/) · 人力梯与性能补丁 · 本机编译，待实机测试 · `agent/codex/tlme-20261229`
+
 | 类别 | 入口（main 上可见目录） |
 | --- | --- |
 | 性能与诊断 | [RimMT](RimMT/)、[RimMT S5.2](RimMT-S5.2-NoResult-Diagnostics/)、[RimMT S5.3](RimMT-S5.3-Composite-Optimizer/)、[CommonSense Performance](CommonSense-Performance-1.6/)、[Pawn Idle Diagnostics](Pawn-Idle-Diagnostics-1.5/)、[FPS RimThreaded](FPS-RimThreaded-1.5-Backport/) |
@@ -31,6 +33,8 @@
 This index is navigation/classification only; it does not establish completion, compilation or release. Current repository, paths, branches and CI remain unchanged.
 
 ## RimWorld
+
+[True Levels Extensions](RimWorld/TrueLevelsExtensions/) · Hand lift and performance patch · local builds, gameplay pending · `agent/codex/tlme-20261229`
 
 | Category | Entry points (directories visible on main) |
 | --- | --- |

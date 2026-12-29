@@ -1,0 +1,17 @@
+<ModMetaData>
+<name>True Levels Performance</name>
+<author>Allen</author><packageId>Allen.TLPerf</packageId>
+<supportedVersions><li>1.7</li></supportedVersions>
+<modDependencies>
+<li><packageId>brrainz.harmony</packageId><displayName>Harmony</displayName></li>
+<li><packageId>TrueLevels.Mod</packageId><displayName>True Levels</displayName></li>
+</modDependencies>
+<loadAfter><li>brrainz.harmony</li><li>TrueLevels.Mod</li></loadAfter>
+<description>0.7.0 | Independent region, route gas, stair and elevator optimizations. Optional metrics and logging in Mod Settings.</description>
+</ModMetaData>
+
+
+
+
+
+

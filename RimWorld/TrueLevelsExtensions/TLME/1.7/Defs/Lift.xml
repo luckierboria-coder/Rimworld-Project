@@ -1,0 +1,19 @@
+<Defs>
+<ThingDef ParentName="TL_ElevatorBase">
+<thingClass>TLME.HandLift</thingClass><defName>TLME_Lift</defName><label>hand-powered wooden lift</label>
+<description>Rope-driven lift. A person in the car or at a calling entrance must operate it.</description>
+
+<researchPrerequisites Inherit="False"><li>DankPyon_Engineering</li></researchPrerequisites>
+<costList><WoodLog>120</WoodLog><DankPyon_IronIngot>30</DankPyon_IronIngot><DankPyon_Linen>12</DankPyon_Linen></costList>
+<statBases><WorkToBuild>6000</WorkToBuild></statBases>
+
+</ThingDef>
+<ThingDef ParentName="TL_ElevatorBase">
+<thingClass>TLME.HandLift</thingClass><defName>TLME_Shaft</defName><label>wooden lift shaft</label>
+<description>Place directly above the wooden lift, facing the same direction.</description>
+
+<researchPrerequisites Inherit="False"><li>DankPyon_Engineering</li></researchPrerequisites>
+<costList><WoodLog>60</WoodLog><DankPyon_IronIngot>10</DankPyon_IronIngot><DankPyon_Linen>6</DankPyon_Linen></costList>
+<statBases><WorkToBuild>2500</WorkToBuild></statBases>
+<placeWorkers><li>TLME.ShaftPlacement</li></placeWorkers>
+</ThingDef></Defs>
