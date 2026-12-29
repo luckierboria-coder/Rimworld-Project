@@ -7,3 +7,5 @@
 2026-12-29 · TLPerf 0.3.0 · 分段气体扫描、楼梯距离表和分项耗时。Opt-in terrain runs and stair geometry cache with separate timing counters.
 
 2026-12-29 · TLPerf 0.4.0 · 增量区域索引及逐次对照。Incremental region index and verification mode.
+
+2026-12-29 · TLPerf 0.5.0 · 楼板传热坐标及空闲升降梯优化。Floor projection and idle lift checks.

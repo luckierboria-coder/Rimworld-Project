@@ -16,3 +16,6 @@ SHA256 CE40FA5DC6207230E5B73773D43489C8C1B121BF68330B8B9F203D2371019CB7
 
 2026-12-29 · PR #100 · TLPerf 0.4.0 · 1.7.5028 编译通过。20078 项独立断言通过，包含 2000 轮随机区域编辑。先用副本逐次对照，再测性能。Opt-in ordered region maintenance with full reference checks. Live validation pending. Missed notifications may affect results between checks.
 SHA256 E262EFCD95C55D454474D623B54EAA3A3E05FB83CED1BCB53C160875E9BA5C1F
+
+2026-12-29 · PR #100 · TLPerf 0.5.0 · 1.7.5028 编译通过，24147 项独立断言通过。楼板坐标及空闲梯优化默认关闭。需实机验证挂接与性能。Opt-in projection reuse and idle shaft checks. Live testing pending.
+SHA256 3BEE17BE890C88726ABC63906B7E9480180C78448B1B0DC674ADEDEC64524177

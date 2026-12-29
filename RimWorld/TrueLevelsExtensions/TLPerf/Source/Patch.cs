@@ -12,9 +12,9 @@ using E=TrueLevels.Building_Elevator;
 
 namespace TLPerf;
 public sealed class Options:ModSettings {
-    public bool incremental=false,verify=false; public bool gas=false,stairs=false; public bool enabled=true,fast=true,paths=true,lifts=true,stats=false,logs=false;
+    public bool heat=false,idle=false; public bool incremental=false,verify=false; public bool gas=false,stairs=false; public bool enabled=true,fast=true,paths=true,lifts=true,stats=false,logs=false;
     public override void ExposeData(){
-        Scribe_Values.Look(ref incremental,"incremental",false); Scribe_Values.Look(ref verify,"verifyIndex",false); Scribe_Values.Look(ref gas,"gasRuns",false); Scribe_Values.Look(ref stairs,"stairsTable",false); Scribe_Values.Look(ref enabled,"enabled",true);
+        Scribe_Values.Look(ref heat,"floorOffset",false); Scribe_Values.Look(ref idle,"idleCar",false); Scribe_Values.Look(ref incremental,"incremental",false); Scribe_Values.Look(ref verify,"verifyIndex",false); Scribe_Values.Look(ref gas,"gasRuns",false); Scribe_Values.Look(ref stairs,"stairsTable",false); Scribe_Values.Look(ref enabled,"enabled",true);
         Scribe_Values.Look(ref fast,"reuseRegions",true);
         Scribe_Values.Look(ref paths,"pruneEndpoints",true);
         Scribe_Values.Look(ref lifts,"liftBase",true);
@@ -53,28 +53,33 @@ public sealed class Extension:Mod {
             h.Patch(AccessTools.PropertyGetter(typeof(E),"Base"),prefix:Hook(nameof(Scope.Base)));
             h.Patch(AccessTools.PropertyGetter(typeof(E),"IsBase"),prefix:Hook(nameof(Scope.IsBottom)));
         });
-        Index.Install();Extra.Install(); Meter.Reset(); Report();
+        Index.Install();Extra.Install();LocalHooks.Install(); Meter.Reset(); Report();
     }
     static void Report(){
-        if(cfg.logs)Log.Message($"[TLPerf 0.4.0] index={cfg.incremental}/{Index.status} verify={cfg.verify} master={cfg.enabled} regions={cfg.fast}/{regions} paths={cfg.paths}/{paths} lifts={cfg.lifts}/{lifts} gas={cfg.gas}/{Extra.gas} stairs={cfg.stairs}/{Extra.stairs} stats={cfg.stats}");
+        if(cfg.logs)Log.Message($"[TLPerf 0.5.0] index={cfg.incremental}/{Index.status} verify={cfg.verify} heat={cfg.heat} idle={cfg.idle} master={cfg.enabled} regions={cfg.fast}/{regions} paths={cfg.paths}/{paths} lifts={cfg.lifts}/{lifts} gas={cfg.gas}/{Extra.gas} stairs={cfg.stairs}/{Extra.stairs} stats={cfg.stats}");
     }
+    Vector2 scroll;
     public override string SettingsCategory()=>"True Levels Performance";
     public override void DoSettingsWindowContents(Rect rect){
-        var l=new Listing_Standard();l.Begin(rect);
-        l.Label("True Levels Performance    0.4.0");
-        var before=(cfg.enabled,cfg.fast,cfg.paths,cfg.lifts,cfg.gas,cfg.stairs,cfg.incremental,cfg.verify,cfg.stats,cfg.logs);
+        var view=new Rect(0,0,rect.width-24f,900f);
+        Widgets.BeginScrollView(rect,ref scroll,view);
+        var l=new Listing_Standard();l.Begin(view);
+        l.Label("True Levels Performance    0.5.0");
+        var before=(cfg.enabled,cfg.fast,cfg.paths,cfg.lifts,cfg.gas,cfg.stairs,cfg.incremental,cfg.verify,cfg.heat,cfg.idle,cfg.stats,cfg.logs);
         l.CheckboxLabeled("优化总开关（不影响统计、日志及各单项设置）",ref cfg.enabled);
         l.CheckboxLabeled("重建时复用区域列表  ·  "+regions,ref cfg.fast);
         l.CheckboxLabeled("跳过无收益的楼梯端点距离计算  ·  "+paths,ref cfg.paths);
         l.CheckboxLabeled("简化电梯底座查找  ·  "+lifts,ref cfg.lifts);
         l.CheckboxLabeled("增量区域索引（实验） · "+Index.status,ref cfg.incremental);
         l.CheckboxLabeled("每次对照原扫描（仅验证用）",ref cfg.verify);
+        l.CheckboxLabeled("楼板传热坐标复用 · "+LocalHooks.warmth,ref cfg.heat);
+        l.CheckboxLabeled("空闲升降梯井道检查复用 · "+LocalHooks.idle,ref cfg.idle);
         l.CheckboxLabeled("气体地形分段扫描  ·  "+Extra.gas,ref cfg.gas);
         l.CheckboxLabeled("楼梯端点距离表  ·  "+Extra.stairs,ref cfg.stairs);
         l.CheckboxLabeled("采集性能统计 · "+Extra.time,ref cfg.stats);
         l.CheckboxLabeled("输出 TLPerf 日志（设置变更及限频统计）",ref cfg.logs);
-        if(before!=(cfg.enabled,cfg.fast,cfg.paths,cfg.lifts,cfg.gas,cfg.stairs,cfg.incremental,cfg.verify,cfg.stats,cfg.logs)){
-            Index.Drop();Meter.Reset();Report();
+        if(before!=(cfg.enabled,cfg.fast,cfg.paths,cfg.lifts,cfg.gas,cfg.stairs,cfg.incremental,cfg.verify,cfg.heat,cfg.idle,cfg.stats,cfg.logs)){
+            Index.Drop();LocalHooks.Invalidate();Meter.Reset();Report();
         }
         if(cfg.stats){
             l.Label($"重建 {Meter.total} 次，复用 {Meter.reused} 次，平均 {Meter.Average:F3} ms");
@@ -82,23 +87,24 @@ public sealed class Extension:Mod {
             l.Label("计时从首次枚举到重建结束。设置变更自动清零。");
             l.Label("次数/均值 ms  "+Extra.Summary); l.Label($"气体扫描 {Extra.scans} 次，回退 {Extra.back} 次");
             l.Label($"索引复用 {Index.hits}  校验 {Index.checks}  停用 {Index.errors}");
+            l.Label($"楼板坐标复用 {LocalHooks.heatHits} 次，空梯检查复用 {LocalHooks.liftHits} 次");
             if(l.ButtonText("清零统计")){Meter.Reset();Index.hits=Index.checks=0;}
         }
         l.Label("统计和日志均开启时，每 60 秒最多输出一次活动摘要。");
-        l.End();
+        l.End();Widgets.EndScrollView();
     }
 }
 internal static class Meter {
     internal static long total,reused,lift,ends,next;
     internal static double sum;
     internal static double Average=>sum/Math.Max(1,total);
-    internal static void Reset(){Extra.Reset();total=reused=lift=ends=0;sum=0;next=Clock.GetTimestamp()+60*Clock.Frequency;}
+    internal static void Reset(){LocalHooks.heatHits=LocalHooks.liftHits=0;Extra.Reset();total=reused=lift=ends=0;sum=0;next=Clock.GetTimestamp()+60*Clock.Frequency;}
     internal static void Flush(){
         if(!Extension.cfg.logs || !Extension.cfg.stats)return;
         long now=Clock.GetTimestamp();
         if(!Rules.Due(Extension.cfg.logs,Extension.cfg.stats,now,next))return;
         next=now+60*Clock.Frequency;
-        Log.Message($"[TLPerf] index={Index.hits}/{Index.checks}/{Index.errors} rebuilds={total} reuse={reused} avg_ms={Average:F3} endpoint_checks={ends} lift_fast={lift} gas_fallback={Extra.back} {Extra.Summary}");
+        Log.Message($"[TLPerf] index={Index.hits}/{Index.checks}/{Index.errors} heat_hits={LocalHooks.heatHits} idle_hits={LocalHooks.liftHits} rebuilds={total} reuse={reused} avg_ms={Average:F3} endpoint_checks={ends} lift_fast={lift} gas_fallback={Extra.back} {Extra.Summary}");
     }
 }
 internal static class Scope {
@@ -173,6 +179,7 @@ internal static class Scope {
         return a;
     }
 }
+
 
 
 

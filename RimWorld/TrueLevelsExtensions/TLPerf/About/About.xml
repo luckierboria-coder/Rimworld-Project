@@ -7,8 +7,9 @@
 <li><packageId>TrueLevels.Mod</packageId><displayName>True Levels</displayName></li>
 </modDependencies>
 <loadAfter><li>brrainz.harmony</li><li>TrueLevels.Mod</li></loadAfter>
-<description>0.4.0 | Independent region, route gas, stair and elevator optimizations. Optional metrics and logging in Mod Settings.</description>
+<description>0.5.0 | Independent region, route gas, stair and elevator optimizations. Optional metrics and logging in Mod Settings.</description>
 </ModMetaData>
+
 
 
 

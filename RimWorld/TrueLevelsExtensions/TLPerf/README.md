@@ -1,4 +1,4 @@
-# True Levels Performance 0.4.0
+# True Levels Performance 0.5.0
 
 解压 TLPerf 到 Mods，加载在 Harmony 和 True Levels（3827919030）之后。从旧版 升级时退出游戏，替换旧 TLPerf 文件夹，不要同时加载两版。独立运行，不需要 MO 或 TLME。没有存档结构改动。请先用存档副本验证。
 
@@ -33,3 +33,9 @@ Opt-in terrain run grouping and geometric distance table. Synthetic tests passed
 关闭逐次对照后，首次全量建索引，后续移除无效区域，按新区域首格合并排序，每32次索引更新完整校验一次。两套连通关系仍由原模组计算。按地图隔离，设置变更清空。缺失生成通知可能在两次校验之间导致短暂错误，检测到不一致自动回退并停用该地图索引，切换设置会重建。遇到异常请关闭本项后重读副本。未实测其他 Mod 的区域变更和实际 TPS。不开统计也执行定期校验。
 
 Opt in on a copy. Use verify-every-pass for correctness, then disable verification mode for timing. Normal mode rechecks every 32 updates. A missed region event can affect results between checks. 20078 isolated assertions passed, including 2000 randomized edit batches. No live validation.
+
+## 0.5.0 楼板与空闲升降梯 / Floor projection and idle lifts
+
+两个新选项默认关闭。楼板传热只在一次房间配对中复用同一楼层的向上坐标偏移，不缓存温度或房间，不改变交换间隔。空闲梯只在没有呼叫时复用成功的井道连通检查，最长 60 Tick。轿厢换层、升降梯或井道生成和移除、切换设置都会失效。非标准改动若绕过生成与移除通知，可能有不到 60 Tick 延迟。电力、停靠、入口可达性和最底层底座规则保持原样。查看独立挂接状态与命中次数。测试副本中分别检查拆建楼板、门、空梯高层停靠、井道拆除、召梯及读档。统计开关独立，复用数不代表耗时改善。
+
+Both additions opt in. Projection reuse lasts one pairing pass. Valid idle shaft checks expire after 60 ticks or on structure changes. 24147 isolated assertions passed. No in-game timing or Harmony activation verification.
