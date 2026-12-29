@@ -17,6 +17,8 @@
 - [Water Movement Realism Patch](https://github.com/luckierboria-coder/Rimworld-Project/tree/feature/water-movement-realism-1.7/WaterMovementRealismPatch/) — RimWorld 1.7.5025 + No More Waterwalking：深海不可通行、水中禁止近战；源码原型，尚未编译及游戏验证。
 - [RimMT](./RimMT/) — RimWorld 1.5 兼容性优先的多线程/性能项目。main 包含 V0.4.6 开发状态源码快照；活动开发仍在 feature/rimmt-v0.4-path-job-burst / PR #2。
 
+- [World Settlement Cleaner](./World-Settlement-Cleaner/) — RimWorld 1.7 世界地图派系定居点清理工具（WIP，未编译/未实测）。
+
 ## 活动开发规则
 
 - [Medieval Stealth Framework 开发路径](./开发路径.md) — 强制项目范围、架构、里程碑及 Agent 交接规则。任何潜行框架修改前先读取。
@@ -36,6 +38,8 @@ Personal RimWorld game project.
 - [Mrd Bedless Lovin — RimWorld 1.5 Backport](./Mrd-Bedless-Lovin-1.5-Backport/) — RimWorld 1.5 backport with English / Simplified Chinese localization, source code and local build script.
 - [PUAH 1.5 Queue Hotfix V5.1](./PUAH-1.5-Queue-Hotfix/) — Pick Up And Haul queue repair / reservation guard for RimWorld 1.5, with archived source, build scripts and compiled DLL.
 - [RimMT](./RimMT/) — RimWorld 1.5 compatibility-first multithreading/performance project. Main contains a source snapshot of the current V0.4.6 development state; active development remains on feature/rimmt-v0.4-path-job-burst / PR #2.
+
+- [World Settlement Cleaner](./World-Settlement-Cleaner/) — RimWorld 1.7 world-map faction settlement cleanup utility (WIP; not compiled/runtime-tested).
 
 ## Active development rules
 
