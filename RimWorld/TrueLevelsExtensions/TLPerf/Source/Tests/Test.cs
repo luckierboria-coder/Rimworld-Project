@@ -33,9 +33,10 @@ class Test {
     Console.WriteLine($"grid={length} enabled={on} visited={count} regions={expected.Length}");
    }
   }
-  Extra.Run(Check);FastTests.Run(Check);IndexTests.Run(Check);LocalTests.Run(Check);Console.WriteLine($"PASS {checks}");
+  Extra.Run(Check);FastTests.Run(Check);IndexTests.Run(Check);LocalTests.Run(Check);BatchTests.Run(Check);Console.WriteLine($"PASS {checks}");
  }
 }
+
 
 
 

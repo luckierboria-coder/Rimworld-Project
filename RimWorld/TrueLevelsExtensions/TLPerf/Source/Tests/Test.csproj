@@ -1,4 +1,5 @@
-<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net8.0</TargetFramework><OutputType>Exe</OutputType></PropertyGroup><ItemGroup><Compile Include="../Pass.cs"/><Compile Include="../Rules.cs"/><Compile Include="../Fast.cs"/><Compile Include="../Ordered.cs"/><Compile Include="../Locality.cs"/></ItemGroup></Project>
+<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net8.0</TargetFramework><OutputType>Exe</OutputType></PropertyGroup><ItemGroup><Compile Include="../Pass.cs"/><Compile Include="../Rules.cs"/><Compile Include="../Fast.cs"/><Compile Include="../Ordered.cs"/><Compile Include="../Locality.cs"/><Compile Include="../Budget.cs"/></ItemGroup></Project>
+
 
 
 

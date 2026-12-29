@@ -1,4 +1,4 @@
-# True Levels Performance 0.5.0
+# True Levels Performance 0.6.0
 
 解压 TLPerf 到 Mods，加载在 Harmony 和 True Levels（3827919030）之后。从旧版 升级时退出游戏，替换旧 TLPerf 文件夹，不要同时加载两版。独立运行，不需要 MO 或 TLME。没有存档结构改动。请先用存档副本验证。
 
@@ -39,3 +39,13 @@ Opt in on a copy. Use verify-every-pass for correctness, then disable verificati
 两个新选项默认关闭。楼板传热只在一次房间配对中复用同一楼层的向上坐标偏移，不缓存温度或房间，不改变交换间隔。空闲梯只在没有呼叫时复用成功的井道连通检查，最长 60 Tick。轿厢换层、升降梯或井道生成和移除、切换设置都会失效。非标准改动若绕过生成与移除通知，可能有不到 60 Tick 延迟。电力、停靠、入口可达性和最底层底座规则保持原样。查看独立挂接状态与命中次数。测试副本中分别检查拆建楼板、门、空梯高层停靠、井道拆除、召梯及读档。统计开关独立，复用数不代表耗时改善。
 
 Both additions opt in. Projection reuse lasts one pairing pass. Valid idle shaft checks expire after 60 ticks or on structure changes. 24147 isolated assertions passed. No in-game timing or Harmony activation verification.
+
+## 0.6.0 跨层固定格请求分批 / Cross-level request batching
+
+实验功能，默认关闭。退出后替换旧版 TLPerf，使用存档副本。先检查设置中已挂接，再开启分批及统计。每张地图每游戏 Tick 的限额 1–64，默认 12。仅处理有当前任务、起点为自身位置、目标为固定格且跨楼层的普通异步请求。追击 Thing、定制网格和同步 FindPathNow 保持原样。不会拆分单次寻路，不启动后台线程。
+
+等待期间按顺序处理，取消或已完成的请求跳过，任务、起点或地图失效时对仍属原请求的对象返回无路径。关闭功能在下次寻路更新时排空，可能瞬时增加负载。队列按寻路器隔离，不写入存档。统计中的峰值是等待队列长度。队列过长时提高限额或关闭功能。切换设置清零统计，不丢弃待处理请求。
+
+请对照测试同层移动、200 人跨层集结、途中取消和改令、拆楼梯、存读档、关闭分批后继续行走。真实游戏内的补丁顺序、请求生命周期和其他寻路 Mod 的影响尚未验证。若 Pawn 停滞，关闭后重读原测试副本。
+
+Experimental, disabled by default. Ordinary queued cross-level cell requests only. No worker threads. Standalone burst simulation: 200 simultaneous requests at 12 per map tick dispatched in 17 batches, final delay 16 ticks. 24457 isolated assertions passed. Live timings and integration pending.
