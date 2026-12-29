@@ -1,12 +1,19 @@
-# True Levels Performance 0.1.0 · 区域枚举优化
+# True Levels Performance 0.2.0
 
-单独安装。解压 TLPerf 到 Mods，放在 Harmony 和 True Levels（3827919030）之后。不需要升降梯或 MO。不修改存档格式。仅在测试存档上验证后再用于主档。
+解压 TLPerf 到 Mods，加载在 Harmony 和 True Levels（3827919030）之后。从 0.1.0 升级时退出游戏，替换旧 TLPerf 文件夹，不要同时加载两版。独立运行，不需要 MO 或 TLME。没有存档结构改动。请先用存档副本验证。
 
-打开 Mod 设置 → True Levels Performance。默认开启，可关闭复用来做对照。界面显示挂接状态、重建次数、复用次数和计时。反复加载相同副本，在有楼梯的地图上拆建墙体后触发寻路，对比两组相同事件下的平均重建时间。清零统计后重做。检查 Pawn 通行、门禁、栅栏、跨楼层及存读档。重建为零时没有可比数据。关闭优化仍有统计开销。
+在选项 → Mod 设置 → True Levels Performance 调整。总开关与三个单项默认开启，统计和日志默认关闭。沿用 0.1.0 的 reuseRegions 设置。总开关关闭保留各项选择，关闭单项后恢复原计算，Harmony 挂接仍在。每项挂接状态单独显示，版本不匹配的项目会停用。
 
-True Levels 依次建立普通连通图及门和栅栏分隔的连通图。保留两次 Flood 的原有算法，只对同一次 EnsureIslands 内同一 RegionGrid 的第二次 AllRegions 调用复用有序区域列表。缓存在线程内隔离，返回或异常时清空引用。换地图、嵌套、第三次访问都回退。若上游签名或调用数量不符，停用并记录日志。没有异步寻路、跨 Tick 路线缓存或地图缩容。
+- 区域复用只在同一次重建、同一网格的两遍连通计算间有效。异常也清空引用。
+- 楼梯端点筛选只在候选剩余成本已经达到当前最小值时略过非负步行距离计算。保留原路线、门禁和重试。
+- 电梯沿连续井道向下定位底座。仍须将底座建在最低层，断层处停止。不改变电力、人力或排队机制。
+- 统计显示重建次数、平均耗时、复用次数、底座快速查询与端点比较次数。端点比较次数不等于跳过次数。重建计时从首次枚举到重建结束，不包括先前的脏区域生成。切换设置会清零。
+- 日志仅控制 TLPerf 自身。仅开日志时输出加载和设置变化。再开启统计后，活动期间最多每 60 秒一条累计摘要。无活动不定时刷屏。
 
-Local compile: RimWorld 1.7.5028, TrueLevels.dll SHA256 D9083A7C8A1B4F480BD5823CB49FE01BB9C923B9209C984EE30EDA55EC3B259D. Build with PowerShell 7 and .NET 8 SDK via Source/Build.ps1. Run dotnet run --project Source/Tests. Install after Harmony and True Levels. Toggle reuse and compare rebuild timings in Mod Settings. Measured interval starts at the first enumeration and excludes earlier dirty-region generation.
+建议在同一副本中开统计，先关总开关，再每次只开一项。重复同样的拆墙、过门、跨层移动、地下室召梯及读档流程。检查挂接状态与 Player.log。没有重建时平均耗时无对比意义。若发生异常，关闭相应功能并重载测试副本。
 
-34 项独立断言通过。模拟网格 90,000 / 207,300 / 441,900 / 793,800 格，两遍区域序列相同，扫描格数减半。仅是遍历次数，不代表整帧、TPS 或重建耗时的提升幅度。未做游戏内验证。
-34 isolated assertions passed on synthetic data. No in-game benchmark yet. Personal test build.
+## Verification
+
+Install after Harmony and True Levels. Toggle region reuse, portal pruning and elevator lookup independently. The master switch preserves individual choices. Stats and throttled TLPerf logging are opt-in. Bottom station rules are unchanged. Replace the old folder before updating.
+
+PowerShell 7 and .NET 8 SDK: run Source/Build.ps1 with -game, -tl and -h as needed. Run dotnet run --project Source/Tests. Local build against 1.7.5028. Standalone assertions cover snapshot lifetime, synthetic grids, 448 lift lookups, 5000 randomized cost comparisons and log gating. No live Harmony or TPS verification. Personal testing only.

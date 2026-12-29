@@ -1,76 +1,126 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using System.Reflection.Emit;
 using HarmonyLib;
 using Verse;
 using TrueLevels;
 using UnityEngine;
-using Clock = System.Diagnostics.Stopwatch;
+using Clock=System.Diagnostics.Stopwatch;
+using E=TrueLevels.Building_Elevator;
 
 namespace TLPerf;
 public sealed class Options:ModSettings {
-    public bool fast=true;
-    public override void ExposeData(){Scribe_Values.Look(ref fast,"reuseRegions",true);}
+    public bool enabled=true,fast=true,paths=true,lifts=true,stats=false,logs=false;
+    public override void ExposeData(){
+        Scribe_Values.Look(ref enabled,"enabled",true);
+        Scribe_Values.Look(ref fast,"reuseRegions",true);
+        Scribe_Values.Look(ref paths,"pruneEndpoints",true);
+        Scribe_Values.Look(ref lifts,"liftBase",true);
+        Scribe_Values.Look(ref stats,"collectStats",false);
+        Scribe_Values.Look(ref logs,"logSummary",false);
+    }
 }
 public sealed class Extension:Mod {
-    internal static Options config;
-    static bool installed;
+    internal static Options cfg;
+    static string regions,paths,lifts;
+    static string Install(string key,Action<Harmony> apply){
+        var h=new Harmony("allen.tlperf."+key);
+        try { apply(h); return "已挂接"; }
+        catch(Exception ex){
+            h.UnpatchAll(h.Id);
+            var reason=ex.GetBaseException().Message;
+            if(cfg.logs)Log.Warning("[TLPerf] "+key+" disabled: "+reason);
+            return "不可用 "+reason.Substring(0,Math.Min(reason.Length,48));
+        }
+    }
+    static HarmonyMethod Hook(string name)=>new HarmonyMethod(typeof(Scope),name);
     public Extension(ModContentPack content):base(content){
-        config=GetSettings<Options>();
-        var h=new Harmony("allen.tlperf.scan");
-        try {
-            var t=typeof(CrossLevelPathing);
+        cfg=GetSettings<Options>();
+        var t=typeof(CrossLevelPathing);
+        regions=Install("scan",h=>{
             var ensure=AccessTools.DeclaredMethod(t,"EnsureIslands",new[]{typeof(Map),typeof(LevelPortals)});
             var flood=AccessTools.DeclaredMethod(t,"Flood",new[]{typeof(Map),typeof(Dictionary<Region,int>),typeof(bool)});
             if(ensure==null || flood==null || PatchProcessor.GetOriginalInstructions(ensure).Count(x=>x.Calls(flood))!=2)
-                throw new InvalidOperationException("Unsupported True Levels pathfinder");
-            h.Patch(ensure,prefix:new HarmonyMethod(typeof(Scope),nameof(Scope.Start)),finalizer:new HarmonyMethod(typeof(Scope),nameof(Scope.Finish)));
-            h.Patch(flood,transpiler:new HarmonyMethod(typeof(Scope),nameof(Scope.Replace)));
-            installed=true;
-            Log.Message("[TLPerf] Region scan hook installed");
-        } catch(Exception e){
-            h.UnpatchAll(h.Id);
-            Log.Warning("[TLPerf] Disabled. "+e);
-        }
+                throw new InvalidOperationException("Unsupported pathfinder");
+            h.Patch(ensure,prefix:Hook(nameof(Scope.Start)),finalizer:Hook(nameof(Scope.Finish)));
+            h.Patch(flood,transpiler:Hook(nameof(Scope.Replace)));
+        });
+        paths=Install("paths",h=>h.Patch(AccessTools.DeclaredMethod(t,"Remaining"),
+            transpiler:Hook(nameof(Scope.Prune))));
+        lifts=Install("lifts",h=>{
+            h.Patch(AccessTools.PropertyGetter(typeof(E),"Base"),prefix:Hook(nameof(Scope.Base)));
+            h.Patch(AccessTools.PropertyGetter(typeof(E),"IsBase"),prefix:Hook(nameof(Scope.IsBottom)));
+        });
+        Meter.Reset();
+        Report();
+    }
+    static void Report(){
+        if(cfg.logs)Log.Message($"[TLPerf 0.2.0] master={cfg.enabled} regions={cfg.fast}/{regions} paths={cfg.paths}/{paths} lifts={cfg.lifts}/{lifts} stats={cfg.stats}");
     }
     public override string SettingsCategory()=>"True Levels Performance";
     public override void DoSettingsWindowContents(Rect rect){
         var l=new Listing_Standard();l.Begin(rect);
-        l.Label("True Levels Performance 0.1.0  /  "+(installed?"已挂接":"未挂接，请检查日志"));
-        bool old=config.fast;
-        l.CheckboxLabeled("重建连通区域时只枚举一次全图区域",ref config.fast);
-        l.Label($"重建次数 {Scope.total}    复用次数 {Scope.reused}");
-        l.Label($"最近一次 {Scope.last:F3} ms    平均 {Scope.sum/Math.Max(1,Scope.total):F3} ms");
-        l.Label("从首次区域枚举到重建结束计时。未包括此前的脏区域生成。切换后自动清零。");
-        if(l.ButtonText("清零统计") || old!=config.fast) Scope.Reset();
+        l.Label("True Levels Performance    0.2.0");
+        var before=(cfg.enabled,cfg.fast,cfg.paths,cfg.lifts,cfg.stats,cfg.logs);
+        l.CheckboxLabeled("优化总开关（不影响统计、日志及各单项设置）",ref cfg.enabled);
+        l.CheckboxLabeled("重建时复用区域列表  ·  "+regions,ref cfg.fast);
+        l.CheckboxLabeled("跳过无收益的楼梯端点距离计算  ·  "+paths,ref cfg.paths);
+        l.CheckboxLabeled("简化电梯底座查找  ·  "+lifts,ref cfg.lifts);
+        l.Gap();
+        l.CheckboxLabeled("采集性能统计",ref cfg.stats);
+        l.CheckboxLabeled("输出 TLPerf 日志（设置变更及限频统计）",ref cfg.logs);
+        if(before!=(cfg.enabled,cfg.fast,cfg.paths,cfg.lifts,cfg.stats,cfg.logs)){
+            Meter.Reset();Report();
+        }
+        if(cfg.stats){
+            l.Label($"重建 {Meter.total} 次，复用 {Meter.reused} 次，平均 {Meter.Average:F3} ms");
+            l.Label($"底座快速查询 {Meter.lift} 次，端点比较 {Meter.ends} 次");
+            l.Label("计时从首次枚举到重建结束。设置变更自动清零。");
+            if(l.ButtonText("清零统计"))Meter.Reset();
+        }
+        l.Label("统计和日志均开启时，每 60 秒最多输出一次活动摘要。");
         l.End();
+    }
+}
+internal static class Meter {
+    internal static long total,reused,lift,ends,next;
+    internal static double sum;
+    internal static double Average=>sum/Math.Max(1,total);
+    internal static void Reset(){total=reused=lift=ends=0;sum=0;next=Clock.GetTimestamp()+60*Clock.Frequency;}
+    internal static void Flush(){
+        if(!Extension.cfg.logs || !Extension.cfg.stats)return;
+        long now=Clock.GetTimestamp();
+        if(!Rules.Due(Extension.cfg.logs,Extension.cfg.stats,now,next))return;
+        next=now+60*Clock.Frequency;
+        Log.Message($"[TLPerf] rebuilds={total} reuse={reused} avg_ms={Average:F3} endpoint_checks={ends} lift_fast={lift}");
     }
 }
 internal static class Scope {
     [ThreadStatic] static Pass<Region> pass;
     [ThreadStatic] static int depth;
     [ThreadStatic] static long start;
-    internal static long total,reused;
-    internal static double last,sum;
-    internal static void Reset(){total=reused=0;last=sum=0;}
+    static Options C=>Extension.cfg;
     public static void Start(out bool __state){
-        __state=true;
-        depth++;
-        (pass??=new Pass<Region>()).Begin(Extension.config.fast);
-    }
-    public static void Finish(bool __state, Exception __exception){
+        __state=depth>0 || C.stats || (C.enabled && C.fast);
         if(!__state)return;
-        if(--depth==0 && pass.Calls==2 && __exception==null){
-            last=(Clock.GetTimestamp()-start)*1000.0/Clock.Frequency;
-            total++;sum+=last;
-            if(pass.Used)reused++;
+        depth++;
+        (pass??=new Pass<Region>()).Begin(C.enabled && C.fast);
+    }
+    public static void Finish(bool __state,Exception __exception){
+        if(!__state)return;
+        bool record=--depth==0 && C.stats && pass.Calls==2 && __exception==null;
+        if(record){
+            Meter.total++;Meter.sum+=(Clock.GetTimestamp()-start)*1000.0/Clock.Frequency;
+            if(pass.Used)Meter.reused++;
         }
         pass.End();
+        if(record)Meter.Flush();
     }
     public static IEnumerable<Region> Read(RegionGrid grid){
         if(depth!=1)return grid.AllRegions;
-        if(pass.Calls==0)start=Clock.GetTimestamp();
+        if(C.stats && pass.Calls==0)start=Clock.GetTimestamp();
         return pass.Read(grid,()=>grid.AllRegions);
     }
     public static IEnumerable<CodeInstruction> Replace(IEnumerable<CodeInstruction> instructions){
@@ -81,4 +131,40 @@ internal static class Scope {
         call.operand=AccessTools.Method(typeof(Scope),nameof(Read));
         return code;
     }
+    public static bool Base(E __instance,ref E __result){
+        if(!C.enabled || !C.lifts || !__instance.Spawned)return true;
+        __result=Rules.Bottom(__instance,__instance.Level,static (car,level)=>car.SegmentOn(level));
+        if(C.stats){Meter.lift++;Meter.Flush();}
+        return false;
+    }
+    public static bool IsBottom(E __instance,ref bool __result){
+        if(!C.enabled || !C.lifts || !__instance.Spawned)return true;
+        __result=__instance.SegmentOn(__instance.Level-1)==null;
+        if(C.stats){Meter.lift++;Meter.Flush();}
+        return false;
+    }
+    public static float Bound(float best){
+        if(C.stats && (++Meter.ends & 1023)==0)Meter.Flush();
+        return Rules.Limit(C.enabled && C.paths,best);
+    }
+    // Match only the endLeast[i] < MaxValue check immediately preceding
+    // best = Min(best, Walk(...) + endLeast[i]). Fail closed on changed IL.
+    public static IEnumerable<CodeInstruction> Prune(IEnumerable<CodeInstruction> instructions){
+        var a=instructions.ToList();
+        var cost=AccessTools.Field(typeof(CrossLevelPathing),"endLeast");
+        var min=AccessTools.Method(typeof(Math),"Min",new[]{typeof(float),typeof(float)});
+        var walk=AccessTools.Method(typeof(CrossLevelPathing),"Walk");
+        int i=Enumerable.Range(3,a.Count-6).Single(k=>a[k].opcode==OpCodes.Ldc_R4 &&
+            a[k].operand is float f && f==float.MaxValue && a[k-1].opcode==OpCodes.Ldelem_R4 &&
+            a[k-3].LoadsField(cost) && (a[k+1].opcode==OpCodes.Bge_Un_S || a[k+1].opcode==OpCodes.Bge_Un)
+            && a[k+2].IsLdloc());
+        var arg=a[i+2];
+        int j=a.FindIndex(i+3,x=>x.Calls(min));
+        if(j<0 || j+1>=a.Count || !a[j+1].IsStloc() || arg.LocalIndex()!=a[j+1].LocalIndex()
+            || !a.Skip(i+3).Take(j-i-3).Any(x=>x.Calls(walk)))throw new InvalidOperationException("Unexpected bound");
+        a[i].opcode=arg.opcode;a[i].operand=arg.operand;
+        a.Insert(i+1,new CodeInstruction(OpCodes.Call,AccessTools.Method(typeof(Scope),nameof(Bound))));
+        return a;
+    }
 }
+
