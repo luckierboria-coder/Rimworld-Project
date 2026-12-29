@@ -5,3 +5,11 @@
 # English
 2026-12-29 imported RimWorld-Bioferrite4Pounder main at 7d0b4f7. Original build 52439142735 passed, gameplay unverified. Test-restored 3 branches and 27 commits. Old draft PR #1 was for verification and its unique README commit is preserved. Historical reports apply to their original versions. See Actions and the migration PR for new builds. Run README build commands from here.
 Restore the old Git history into a new directory with `git clone -b main Docs/history.bundle restored`.
+
+## 简体中文 · 2026-12-29
+1.0.1 显式注册四个制作台，在 CE 通用弹药转换后恢复本弹的可见性和专属弹丸。中文与英文词条分离。查看 [BF4P] 日志，实机复查通用弹药、生成菜单、铁砧及装填。未实机验证。
+## English · 2026-12-29
+1.0.1 registers four benches and restores this shell's visibility and projectile after CE generic conversion. Chinese and English strings now load separately. Check [BF4P] logs, generic ammo, spawn menu, anvil and loading in-game. Runtime testing pending.
+
+- 26db945 · Actions 52510773312 编译通过，0 警告、0 错误。安装包 12 个 XML 与工作区一致，11 项汉化匹配。
+- 26db945 · Actions 52510773312 passed with no warnings or errors. All 12 packaged XML files match the workspace and 11 translations match their fields.

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LanguageData>
-	<MakeAmmo_4lbsCannonBall_Bioferrite.label>制造 TA 四磅炮活铁烧夷弹 x5 / Make TA 4-pounder bioferrite incendiary shells x5</MakeAmmo_4lbsCannonBall_Bioferrite.label>
-	<MakeAmmo_4lbsCannonBall_Bioferrite.description>使用铁锭、火药、活铁和焦油制造 5 发 TA 四磅炮活铁烧夷弹。 / Craft 5 TA 4-pounder bioferrite incendiary shells from iron ingots, gunpowder, bioferrite and tar.</MakeAmmo_4lbsCannonBall_Bioferrite.description>
-	<MakeAmmo_4lbsCannonBall_Bioferrite.jobString>正在制造活铁烧夷弹 / Making bioferrite incendiary shells</MakeAmmo_4lbsCannonBall_Bioferrite.jobString>
+	<MakeAmmo_4lbsCannonBall_Bioferrite.label>制造4磅活铁烧夷弹 ×5</MakeAmmo_4lbsCannonBall_Bioferrite.label>
+	<MakeAmmo_4lbsCannonBall_Bioferrite.description>使用铁锭、火药、活铁和焦油制造 5 发 4磅活铁烧夷弹。</MakeAmmo_4lbsCannonBall_Bioferrite.description>
+	<MakeAmmo_4lbsCannonBall_Bioferrite.jobString>正在制造4磅活铁烧夷弹</MakeAmmo_4lbsCannonBall_Bioferrite.jobString>
 </LanguageData>

@@ -14,6 +14,7 @@ namespace Bioferrite4Pounder
             var project = DefDatabase<ResearchProjectDef>.GetNamedSilentFail("BioferriteIgnition");
             if (project != null && project.techLevel >= TechLevel.Industrial)
                 recipe?.researchPrerequisites?.Remove(project);
+            LongEventHandler.ExecuteWhenFinished(ShellRegistration.Restore);
         }
     }
 
@@ -373,7 +374,7 @@ namespace Bioferrite4Pounder
         {
             string baseStr = base.GetInspectString();
             int remaining = Mathf.Max(0, expiryTick - Find.TickManager.TicksGame);
-            string extra = $"活铁燃烧区（剩余 {remaining / 60f:F1} 秒） / Bioferrite burn zone ({remaining / 60f:F1}s remaining)";
+            string extra = "BF4P_Remaining".Translate((remaining / 60f).ToString("F1"));
             return string.IsNullOrEmpty(baseStr) ? extra : baseStr + "\n" + extra;
         }
     }

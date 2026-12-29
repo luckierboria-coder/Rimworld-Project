@@ -1,4 +1,8 @@
-# TA4磅炮活铁烧夷弹（TA 4-Pounder Bioferrite Incendiary Shell）
+# 4磅活铁烧夷弹
+
+简体中文 · 1.0.1 支持 CE 通用弹药，制作台显式注册。实机验证待完成。
+
+English · 1.0.1 adds CE generic ammo compatibility and explicit workbench registration. In-game verification pending.
 
 RimWorld **1.7** 独立 Mod：为 **Tasty Armory** 的 **四磅炮（4-pounder cannon）** 新增第 4 种可切换弹药 **活铁烧夷弹（Bioferrite Incendiary Shell）**，专为 **Combat Extended（CE）+ Medieval Overhaul（MO）+ Anomaly** 环境设计与实测。
 
@@ -11,7 +15,7 @@ RimWorld **1.7** 独立 Mod：为 **Tasty Armory** 的 **四磅炮（4-pounder c
 ## 1. 安装方法
 
 1. 将 `Bioferrite4Pounder` 整个文件夹复制到 RimWorld 的 `Mods` 目录（或本地工坊目录）。
-2. 在 Mod 列表中启用 `TA4磅炮活铁烧夷弹 | TA 4-Pounder Bioferrite Incendiary Shell`。
+2. 在 Mod 列表中启用 `4磅活铁烧夷弹`。
 3. 建议加载顺序（Mod 列表从上到下）：
 
    ```text
@@ -24,7 +28,7 @@ RimWorld **1.7** 独立 Mod：为 **Tasty Armory** 的 **四磅炮（4-pounder c
    Medieval Overhaul（1.7.0.0 实测）
    Tasty Armory - Core
    Tasty Armory - Fire and Steel
-   TA四磅炮活铁烧夷弹 | TA 4-Pounder Bioferrite Incendiary Shell   <-- 本 Mod（放在以上全部之后）
+   4磅活铁烧夷弹   <-- 本 Mod（放在以上全部之后）
    ```
 
    `About.xml` 已声明全部硬依赖 `modDependencies` 与 `loadAfter`，让 RimWorld 自动排序也会落在正确位置。
@@ -93,9 +97,9 @@ RimWorld **1.7** 独立 Mod：为 **Tasty Armory** 的 **四磅炮（4-pounder c
 ## 3. 语言文件
 
 内置中文简体（`Languages/ChineseSimplified/DefInjected/`）与英文默认 Def 文本：
-- 弹药：`活铁烧夷弹` / `Bioferrite Incendiary Shell`
+- 弹药：`4磅活铁烧夷弹` / `4-pounder bioferrite incendiary shell`
 - 伤害：`生物铁素爆燃`、`生物铁素余燃` 及中文死因文本
-- 配方：`制造四磅生物铁素燃烧弹 x5` 及中文描述/工作文本
+- 配方：`制造4磅活铁烧夷弹 ×5` 及中文描述/工作文本
 
 ---
 

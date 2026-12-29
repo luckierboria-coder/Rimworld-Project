@@ -3,10 +3,9 @@
 
 	<RecipeDef ParentName="AmmoRecipeBase">
 		<defName>MakeAmmo_4lbsCannonBall_Bioferrite</defName>
-		<label>制造 TA 四磅炮活铁烧夷弹 x5 / Make TA 4-pounder bioferrite incendiary shells x5</label>
-		<description>使用铁锭、火药、活铁和焦油制造 5 发 TA 四磅炮活铁烧夷弹。
-Craft 5 TA 4-pounder bioferrite incendiary shells from iron ingots, gunpowder, bioferrite and tar.</description>
-		<jobString>正在制造活铁烧夷弹 / Making bioferrite incendiary shells</jobString>
+		<label>make 4-pounder bioferrite incendiary shells x5</label>
+		<description>Craft 5 TA 4-pounder bioferrite incendiary shells from iron ingots, gunpowder, bioferrite and tar.</description>
+		<jobString>Making 4-pounder bioferrite incendiary shells.</jobString>
 		<workAmount>2600</workAmount>
 		<researchPrerequisites>
 			<li>CE_Gunpowder</li>
@@ -58,9 +57,12 @@ Craft 5 TA 4-pounder bioferrite incendiary shells from iron ingots, gunpowder, b
 		<products>
 			<Ammo_4lbsCannonBall_Bioferrite>5</Ammo_4lbsCannonBall_Bioferrite>
 		</products>
-		<!-- AmmoRecipeBase requires a non-null recipeUsers list; CE AmmoInjector fills this from tradeTags. -->
 		<recipeUsers>
-		</recipeUsers>
+            <li>FueledSmithy</li>
+            <li>ElectricSmithy</li>
+            <li>DankPyon_Anvil</li>
+            <li>DankPyon_Workbench</li>
+        </recipeUsers>
 	</RecipeDef>
 
 </Defs>
