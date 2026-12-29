@@ -40,7 +40,7 @@ C# 程序集：`Assemblies/Bioferrite4Pounder.dll`
 | XML 父类 | `EtherealThingBase` | Core |
 | 研究前置 | `CE_Gunpowder` | Combat Extended |
 | 研究前置 | `DankPyon_Gunpowder` | Medieval Overhaul |
-| 研究前置 | `BioferriteIgnition` | Anomaly（前置 `BioferriteShaping`、`PrecisionRifling`） |
+| 研究前置 / Research | `BioferriteExtraction` | Anomaly 活铁提取 / Bioferrite extraction |
 | 配方材料 | `DankPyon_IronIngot` | Medieval Overhaul |
 | 配方材料 | `DankPyon_Gunpowder` | Medieval Overhaul |
 | 配方材料 | `Bioferrite` | Anomaly |
