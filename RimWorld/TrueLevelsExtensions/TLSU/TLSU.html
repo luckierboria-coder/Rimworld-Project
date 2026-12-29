@@ -1,0 +1,196 @@
+<!doctype html><html lang="zh"><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>True Levels · 地表存档导出</title>
+<style>
+body{background:#101b22;color:#e1ebe9;font:17px/1.75 system-ui;max-width:760px;margin:6vh auto;padding:20px}
+small,h2{color:#80d7c3}h1{margin:4px 0}section{background:#1c2c35;padding:22px;border-radius:12px}
+button,a{display:inline-block;background:#82e0c7;color:#09262a;padding:10px 18px;border:none;border-radius:6px;font:bold 16px system-ui;cursor:pointer}
+[hidden]{display:none}pre{white-space:pre-wrap;color:#ffda98;overflow-wrap:anywhere}label{display:block;margin:15px 0}input{max-width:100%}
+</style>
+<small>TRUE LEVELS　/　RIMWORLD 1.7　·　TLSU 0.1.0 实验版</small>
+<h1>导出地表存档</h1>
+<p>先备份。把所有人、动物及物资搬回地表，拆除其他楼层的建筑、楼梯和升降机，封好地洞，清理跨层任务及区域。回到地表另存后退出游戏。</p>
+<section>
+<input type="file" id="file" accept=".rws">
+<button id="scan">检查副本</button>
+<pre id="report" role="status">仅在本机处理。不会上传或写回原存档。</pre>
+<div id="exportBox" hidden>
+<label><input type="checkbox" id="ack"> 我已备份，接受丢弃地表外的地形、区域和资源，并会在副本中核对结果。</label>
+<a hidden id="save">下载测试副本</a></div></section>
+<h2>载入前</h2>
+<p>只将新副本放进 Saves。停用 True Levels、人力梯、性能补丁和依赖它们的扩展，保留其他模组及顺序。核对人数、库存、屋顶、河流和红字，再另存并重载。异常时恢复原模组列表和原档。</p>
+<p>仅支持已清空楼层的标准布局。无法确认所有地形短哈希、第三方组件和世界引用。通过检查不代表存档一定可用。请勿覆盖原档。</p>
+<script>
+'use strict'
+function check(ok,msg){if(!ok)throw Error(msg)}
+const val=e=>e?.textContent.trim()||''
+const all=(e,s)=>Array.from(e.querySelectorAll(s))
+function one(e,tag){
+ const a=Array.from(e.children).filter(c=>c.tagName===tag)
+ check(a.length===1,'缺失或重复节点 '+tag)
+ return a[0]
+}
+function parse(s){
+ check(!/<!DOCTYPE|<!ENTITY/i.test(s),'拒绝含 DTD 的文件')
+ const d=new DOMParser().parseFromString(s,'application/xml')
+ check(!d.querySelector('parsererror')&&d.documentElement.tagName==='savegame','需要未压缩的 .rws XML')
+ return d
+}
+function vec(s){
+ const m=/^\(\s*(-?\d+)\s*,\s*(-?\d+)\s*,\s*(-?\d+)\s*\)$/.exec(s)
+ return m&&m.slice(1).map(Number)
+}
+async function stream(bytes,codec,limit){
+ const reader=new Blob([bytes]).stream().pipeThrough(codec).getReader()
+ let size=0,parts=[]
+ while(true){
+  const {done,value}=await reader.read()
+  if(done)break
+  size+=value.length
+  if(size>limit){await reader.cancel();throw Error('网格超长')}
+  parts.push(value)
+ }
+ return new Uint8Array(await new Blob(parts).arrayBuffer())
+}
+function encode(bytes){
+ let s=''
+ for(let i=0;i<bytes.length;i+=16384)s+=String.fromCharCode(...bytes.subarray(i,i+16384))
+ return btoa(s)
+}
+const grids={
+ 'terrainGrid/topGrid':2,'terrainGrid/underGrid':2,'terrainGrid/foundationGrid':2,
+ 'terrainGrid/tempGrid':2,'terrainGrid/colorGrid':2,'roofGrid/roofs':2,
+ 'fogGrid/fogGrid':0,'temperatureCache/temperatures':2,'snowGrid/depthGrid':2,
+ 'sandGrid/depthGrid':2,'deepResourceGrid/defGrid':2,'deepResourceGrid/countGrid':2,
+ 'gasGrid/gasDensity':4,'map/compressedThingMap':2
+}
+async function trimGrid(el,n,k,width,key){
+ const len=x=>width?x*width:Math.ceil(x/8)
+ const bytes=Uint8Array.from(atob(val(el)),c=>c.charCodeAt(0))
+ let raw=bytes,format
+ if(el.tagName.endsWith('Deflate')||bytes.length!==len(n)){
+  for(const f of ['deflate-raw','deflate']){
+   try{raw=await stream(bytes,new DecompressionStream(f),len(n));format=f;break}catch{}
+  }
+  check(format,key+' 压缩格式或长度异常')
+ }
+ check(raw.length===len(n),key+' 网格长度不符')
+ if(key==='map/compressedThingMap')check(!raw.subarray(len(k)).some(Boolean),'非地表压缩物体未清空，无法判定类型')
+ let cut=raw.slice(0,len(k))
+ if(!width&&k%8)cut[cut.length-1]&=(1<<(k%8))-1
+ if(format){
+  const packed=await stream(cut,new CompressionStream(format),cut.length*2+1024)
+  const verify=await stream(packed,new DecompressionStream(format),cut.length)
+  check(verify.length===cut.length&&cut.every((b,i)=>b===verify[i]),key+' 回读失败')
+  cut=packed
+ }
+ el.textContent=encode(cut)
+}
+function river(e,w,h,z){
+ if(!e||!val(e))return
+ const a=Array.from(e.children)
+ check(a.length===2*w*z&&a.every(x=>x.tagName==='li'&&val(x)&&Number.isFinite(Number(val(x)))),'河流数据格式未知')
+ for(let x=0;x<w;x++)for(let y=h*2;y<z*2;y++)a[x*z*2+y].remove()
+}
+async function crop(m,log){
+ const info=one(m,'mapInfo'),size=one(info,'size')
+ const [w,y,z]=vec(val(size))||[]
+ const fields=['surfaceZ','gutter','bandLevels'].map(t=>one(info,'trueLevels.'+t))
+ const h=Number(val(fields[0])),g=Number(val(fields[1])),levels=Array.from(fields[2].children,x=>Number(val(x)))
+ check(w>0&&w<=4096&&y===1&&z<=4096&&Number.isInteger(h)&&h>0&&Number.isInteger(g)&&g>=2&&
+  (h+g)%17===0&&levels[0]===0&&levels.every(Number.isInteger)&&
+  new Set(levels).size===levels.length&&Math.max(...levels)-Math.min(...levels)+1===levels.length&&
+  z===h+(levels.length-1)*(h+g),'地图尺寸与楼层布局不一致')
+ log('地图 '+w+' × '+z+' → '+w+' × '+h+'　楼层 '+levels.join(', '))
+ const blocked=new Map()
+ for(const t of one(m,'things').children){
+  const def=val(one(t,'def')),p=vec(val(one(t,'pos')))
+  check(p&&p[0]>=0&&p[0]<w&&p[2]>=0&&p[2]<z,'异常物体坐标 '+def)
+  if(p[2]>=h||/^(TL_|TLME_)/.test(def))blocked.set(def,(blocked.get(def)||0)+1)
+ }
+ check(!blocked.size,'请先搬回或拆除：'+Array.from(blocked,([d,n])=>d+' × '+n).slice(0,25).join('，'))
+ river(m.querySelector(':scope > waterInfo > riverFlowMap'),w,h,z)
+ let count=0,top=false,fog=false
+ for(const el of all(m,'*')){
+  if(el.childElementCount)continue
+  const name=el.tagName.replace(/Deflate$/,'')
+  const key=(el.parentElement===m?'map':el.parentElement.tagName)+'/'+name
+  let width=grids[key]
+  if(width!==undefined)check(el.parentElement===m||el.parentElement.parentElement===m,'嵌套网格无法确认归属 '+key)
+  if(name==='arr'&&el.closest('areaManager,pollutionGrid'))width=0
+  if(width!==undefined&&val(el)){
+   await trimGrid(el,w*z,w*h,width,key)
+   count++
+   if(key==='terrainGrid/topGrid')top=true
+   if(key==='fogGrid/fogGrid')fog=true
+  }else{
+   check(!(val(el)&&(/Deflate$/.test(el.tagName)||/^(terrainGrid|roofGrid|gasGrid|fogGrid)$/.test(el.parentElement.tagName)||/^[A-Za-z0-9+/=\s]{1024,}$/.test(val(el)))),'未知网格 '+key)
+   const p=vec(val(el))
+   check(!p||p[2]<h||el===size,'越界坐标 '+el.tagName+' '+val(el))
+  }
+ }
+ check(top&&fog,'缺少地形或迷雾网格')
+ size.textContent='('+w+', 1, '+h+')'
+ fields.forEach(f=>f.remove())
+ log('已裁剪 '+count+' 个网格')
+}
+async function convert(s,log=()=>{}){
+ const d=parse(s),root=d.documentElement,meta=one(root,'meta'),game=one(root,'game')
+ check(/^1\.7\b/.test(val(one(meta,'gameVersion'))),'仅限 RimWorld 1.7')
+ const ids=Array.from(one(meta,'modIds').children),names=Array.from(one(meta,'modNames').children)
+ check(ids.length===names.length&&ids.some(i=>/^truelevels\.mod$/i.test(val(i))),'模组清单不匹配')
+ for(let i=0;i<ids.length;i++)if(/^(truelevels\.mod|allen\.tlme|allen\.tlperf)$/i.test(val(ids[i]))){
+  log('移出副本清单 '+val(names[i]));names[i].remove();ids[i].remove()
+ }
+ for(const c of all(game,'components > li[Class]')){
+  const cls=c.getAttribute('Class')
+  if(cls==='TrueLevels.StowedDecks'){
+   check(!c.querySelector('entries > *'),'存在已收纳的飞船楼层');c.remove()
+  }
+  if(/^TrueLevels\.(GroundMemory|LevelPortals|LevelViewState|OreDeposits)$/.test(cls))c.remove()
+ }
+ all(game,'trueLevelsOtherFloors').forEach(e=>e.remove())
+ let changed=0
+ for(const m of one(game,'maps').children){
+  if(!m.getElementsByTagName('trueLevels.surfaceZ').length)continue
+  check(m.tagName==='li','未知地图节点')
+  await crop(m,log);changed++
+ }
+ check(changed,'未发现可还原的多层地图')
+ for(const el of all(game,'*')){
+  if(el.childElementCount)continue
+  const v=val(el)
+  if(v.length<256)check(!/^(?:Thing_|Blueprint_|Frame_)?(?:TL_|TLME_)/i.test(v),'残留引用 '+v)
+ }
+ const out=new XMLSerializer().serializeToString(d)
+ check(!/(?:TrueLevels[._]|TrueLevelsOtherFloors|TLME[._]|TLPerf\.|\bTL_)/i.test(out),'仍有多层模组引用，请清理任务、建筑或相关扩展')
+ parse(out)
+ return out
+}
+const $=s=>document.getElementById(s)
+function reset(){
+ $('exportBox').hidden=$('save').hidden=true
+ $('ack').checked=false
+ if($('save').hasAttribute('href'))URL.revokeObjectURL($('save').href)
+ $('save').removeAttribute('href')
+}
+$('file').onchange=()=>{reset();$('report').textContent='等待检查'}
+$('ack').onchange=()=>{$('save').hidden=!$('ack').checked}
+$('scan').onclick=async()=>{
+ reset()
+ const f=$('file').files[0]
+ if(!f)return
+ $('scan').disabled=$('file').disabled=true
+ $('report').textContent=''
+ const log=t=>$('report').textContent+=t+'\n'
+ try{
+  check(f.size<300*1024*1024,'文件超过 300 MiB')
+  const out=await convert(new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer()),log)
+  $('save').href=URL.createObjectURL(new Blob([out],{type:'application/octet-stream'}))
+  $('save').download=f.name.replace(/\.rws$/i,'')+'-Surface-'+Date.now()+'.rws'
+  $('exportBox').hidden=false
+  log('结构检查通过。仍需在游戏里核验。')
+ }catch(e){log('已阻止导出 · '+e.message)}
+ finally{$('scan').disabled=$('file').disabled=false}
+}
+</script></html>

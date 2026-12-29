@@ -14,3 +14,5 @@
 
 2026-12-29 · TLPerf 0.7.0 · 下层渲染与快照回收。Lower-level rendering and snapshot release.
 2026-12-29 · TLME 0.1.1 · 安装前需另放黑边平台图到 TLME/Textures/深色橡木手摇升降台.png。未进游戏测试。Separate platform PNG required at that path before launch. Empty shaft unchanged. XML checked only.
+
+2026-12-29 · [TLSU 0.1.0](TLSU/) · 独立地表导出工具，仅限已清空楼层。模拟双地图及 11 项拦截通过，未验证浏览器和实机。Offline surface export for evacuated maps. Synthetic two-map core and 11 rejection cases passed. UI and game untested.
