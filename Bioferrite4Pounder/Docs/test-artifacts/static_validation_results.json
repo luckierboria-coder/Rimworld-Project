@@ -1,0 +1,192 @@
+[
+  {
+    "check": "All mod XML files well-formed",
+    "pass": true,
+    "detail": "10 files parsed"
+  },
+  {
+    "check": "AmmoSet_4lbsCannon found (any class tag)",
+    "pass": true,
+    "detail": "[('AmmoSetDef', 'AmmoSet_4lbsCannon')]"
+  },
+  {
+    "check": "All external referenced DefNames exist in real XML sources",
+    "pass": true,
+    "detail": "[]"
+  },
+  {
+    "check": "FireShell AmmoCategoryDef exists",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "check": "AmmoSet patch adds exactly 1 entry preserving original 3",
+    "pass": true,
+    "detail": "['Ammo_4lbsCannonBall_Round', 'Ammo_4lbsCannonBall_Grape', 'Ammo_4lbsCannonBall_Canister'] -> ['Ammo_4lbsCannonBall_Round', 'Ammo_4lbsCannonBall_Grape', 'Ammo_4lbsCannonBall_Canister', 'Ammo_4lbsCannonBall_Bioferrite']"
+  },
+  {
+    "check": "Patch XPath targets AmmoSet_4lbsCannon/ammoTypes",
+    "pass": true,
+    "detail": "Defs/CombatExtended.AmmoSetDef[defName=\"AmmoSet_4lbsCannon\"]/ammoTypes"
+  },
+  {
+    "check": "New AmmoSet entry maps Ammo -> Bullet",
+    "pass": true,
+    "detail": "value=Bullet_4lbsCannonBall_Bioferrite"
+  },
+  {
+    "check": "AmmoSet_4lbsCannon is NOT AmmoSet_CannonBall",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "check": "No patch modifies Ammo_4lbsCannonBall_Round",
+    "pass": true,
+    "detail": "Only referenced via preservation; absent from patch xpath"
+  },
+  {
+    "check": "No patch modifies Ammo_4lbsCannonBall_Grape",
+    "pass": true,
+    "detail": "Only referenced via preservation; absent from patch xpath"
+  },
+  {
+    "check": "No patch modifies Ammo_4lbsCannonBall_Canister",
+    "pass": true,
+    "detail": "Only referenced via preservation; absent from patch xpath"
+  },
+  {
+    "check": "AmmoSet mapping element name & text correct",
+    "pass": true,
+    "detail": "<Ammo_4lbsCannonBall_Bioferrite>Bullet_4lbsCannonBall_Bioferrite</Ammo_4lbsCannonBall_Bioferrite>"
+  },
+  {
+    "check": "Ammo Class is CombatExtended.AmmoDef and ParentName TA base",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "check": "Ammo ammoClass is FireShell",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "check": "Ammo graphic reuses CE Roundshot path",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "check": "Ammo tradeTags retains CE_AutoEnableTrade",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "check": "Ammo tradeTags retains CE_AutoEnableCrafting_FueledSmithy",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "check": "Ammo tradeTags retains CE_AutoEnableCrafting_ElectricSmithy",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "check": "Projectile thingClass custom class",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "check": "Projectile damageDef == BF4P_BioferriteFlame",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "check": "Projectile damageAmountBase == 12",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "check": "Projectile explosionRadius == 2.5",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "check": "Projectile armorPenetrationSharp == 0",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "check": "Projectile armorPenetrationBlunt == 0",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "check": "Projectile has no CompProperties_Fragments",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "check": "Projectile has no pelletCount shotgun scatter",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "check": "Projectile preExplosionSpawnThingDef omitted (no double spawn filth)",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "check": "Projectile texPath is CE CannonBall",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "check": "Recipe 4 ingredients match real defs and counts, Bioferrite limiting",
+    "pass": true,
+    "detail": "[(('DankPyon_IronIngot',), 20), (('DankPyon_Gunpowder',), 10), (('Bioferrite',), 5), (('DankPyon_Tar',), 15)]"
+  },
+  {
+    "check": "fixedIngredientFilter is exactly the 4 materials (no Steel)",
+    "pass": true,
+    "detail": "['Bioferrite', 'DankPyon_Gunpowder', 'DankPyon_IronIngot', 'DankPyon_Tar']"
+  },
+  {
+    "check": "Recipe products yield 5 Bioferrite ammo",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "check": "Recipe defName matches CE Make<AmmoDefName> convention",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "check": "Recipe recipeUsers non-null empty",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "check": "Recipe no bogus requiredGivers field",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "check": "Recipe researchPrerequisites = BioferriteIgnition + CE/MO gunpowder",
+    "pass": true,
+    "detail": "['BioferriteIgnition', 'CE_Gunpowder', 'DankPyon_Gunpowder']"
+  },
+  {
+    "check": "Chinese DefInjected keys all target our DefNames",
+    "pass": true,
+    "detail": "3 language files"
+  },
+  {
+    "check": "CE Roundshot_a/b textures exist on disk",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "check": "CE CannonBall projectile texture exists on disk",
+    "pass": true,
+    "detail": ""
+  }
+]

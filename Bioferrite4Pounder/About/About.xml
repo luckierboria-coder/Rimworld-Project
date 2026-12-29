@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModMetaData>
+	<name>TA4磅炮活铁烧夷弹 | TA 4-Pounder Bioferrite Incendiary Shell</name>
+	<author>WorkBuddy AI</author>
+	<packageId>workbuddy.bioferrite4pounder</packageId>
+	<modVersion>1.0.0.0</modVersion>
+	<supportedVersions>
+		<li>1.7</li>
+	</supportedVersions>
+	<modDependencies>
+		<li>
+			<packageId>brrainz.harmony</packageId>
+			<displayName>Harmony</displayName>
+			<steamWorkshopUrl>steam://url/CommunityFilePage/2009463077</steamWorkshopUrl>
+		</li>
+		<li>
+			<packageId>Ludeon.RimWorld.Anomaly</packageId>
+			<displayName>Anomaly</displayName>
+		</li>
+		<li>
+			<packageId>CETeam.CombatExtended</packageId>
+			<displayName>Combat Extended</displayName>
+			<steamWorkshopUrl>steam://url/CommunityFilePage/2890901044</steamWorkshopUrl>
+		</li>
+		<li>
+			<packageId>DankPyon.Medieval.Overhaul</packageId>
+			<displayName>Medieval Overhaul</displayName>
+			<steamWorkshopUrl>steam://url/CommunityFilePage/3219596926</steamWorkshopUrl>
+		</li>
+		<li>
+			<packageId>al9000.tastycore</packageId>
+			<displayName>Tasty Armory - Core</displayName>
+			<steamWorkshopUrl>steam://url/CommunityFilePage/3469863391</steamWorkshopUrl>
+		</li>
+		<li>
+			<packageId>al9000.fireandsteel</packageId>
+			<displayName>Tasty Armory - Fire and Steel</displayName>
+			<steamWorkshopUrl>steam://url/CommunityFilePage/3469863838</steamWorkshopUrl>
+		</li>
+	</modDependencies>
+	<loadAfter>
+		<li>brrainz.harmony</li>
+		<li>Ludeon.RimWorld.Anomaly</li>
+		<li>CETeam.CombatExtended</li>
+		<li>DankPyon.Medieval.Overhaul</li>
+		<li>al9000.tastycore</li>
+		<li>al9000.fireandsteel</li>
+	</loadAfter>
+	<description>为 Tasty Armory 四磅炮新增第 4 种可切换弹药：活铁烧夷弹。适用于 RimWorld 1.7、Combat Extended、Medieval Overhaul、Anomaly 及 Tasty Armory。保留原有弹药，不修改其他 Mod 或 DLC 文件。
+
+Adds a fourth switchable ammunition type to Tasty Armory's 4-pounder cannon: Bioferrite Incendiary Shell. Designed for RimWorld 1.7 with Combat Extended, Medieval Overhaul, Anomaly, and Tasty Armory. Existing ammunition and other mods' files remain unchanged.</description>
+</ModMetaData>

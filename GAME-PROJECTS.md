@@ -6,6 +6,7 @@
 
 | 类别 | 入口（main 上可见目录） |
 | --- | --- |
+| TA 四磅炮活铁烧夷弹 / TA 4-Pounder Bioferrite Incendiary Shell | [main · Bioferrite4Pounder](Bioferrite4Pounder/) · [进度与验证 / Status and verification](Bioferrite4Pounder/PROGRESS.md) · RimWorld 1.7 / CE / MO |
 | 性能与诊断 | [RimMT](RimMT/)、[RimMT S5.2](RimMT-S5.2-NoResult-Diagnostics/)、[RimMT S5.3](RimMT-S5.3-Composite-Optimizer/)、[CommonSense Performance](CommonSense-Performance-1.6/)、[Pawn Idle Diagnostics](Pawn-Idle-Diagnostics-1.5/)、[FPS RimThreaded](FPS-RimThreaded-1.5-Backport/) |
 | 中世纪、世界与存档 | [CSM](CSM/)、[MFSF 开发路径](开发路径.md)、[MedievalVehicle RealDraftAnimals](MedievalVehicle-RealDraftAnimals/)、[DBH Animal Portable Water](DBH-Animal-Portable-Water/)、[MOOWC](MOOWC/)、[WD MO Production Expansion](WD-MO-ProductionExpansion/)、[Faction Territories](Faction-Territories-1.5-Backport/) |
 | 游戏机制、兼容与移植 | Animal-Apparel-Framework、AnimalGear、PUAH、GUCC、LTS 系列、MO/Coinage 系列、WTL、Smart Medicine、Combat Stands、Smarter Raider AI 等：保留各原目录。 |

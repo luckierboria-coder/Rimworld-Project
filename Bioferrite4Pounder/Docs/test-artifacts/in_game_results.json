@@ -1,0 +1,319 @@
+{
+  "rimworldVersion": "1.7.5028",
+  "runningMods": [
+    "brrainz.harmony",
+    "ludeon.rimworld",
+    "ludeon.rimworld.anomaly",
+    "oskarpotocki.vanillafactionsexpanded.core",
+    "syrchalis.processor.framework",
+    "ceteam.combatextended",
+    "dankpyon.medieval.overhaul",
+    "al9000.tastycore",
+    "al9000.fireandsteel",
+    "workbuddy.bioferrite4pounder",
+    "test.bf4p.runner"
+  ],
+  "activeAnomaly": true,
+  "ceAmmoSystemEnabledDefault": true,
+  "mapSize": "250x250",
+  "zoneDefLoaded": true,
+  "bulletDefLoaded": true,
+  "ammoDefLoaded": true,
+  "tests": [
+    {
+      "name": "A1_Required_Mods_Loaded",
+      "pass": true,
+      "missing": []
+    },
+    {
+      "name": "A2_AmmoSet_4lbsCannon_Has_4_Entries",
+      "pass": true,
+      "links": [
+        "Ammo_4lbsCannonBall_Round->Bullet_4lbsCannonBall_Round",
+        "Ammo_4lbsCannonBall_Grape->Bullet_4lbsCannonBall_Grape",
+        "Ammo_4lbsCannonBall_Canister->Bullet_4lbsCannonBall_Canister",
+        "Ammo_4lbsCannonBall_Bioferrite->Bullet_4lbsCannonBall_Bioferrite"
+      ]
+    },
+    {
+      "name": "A3_CE_AmmoSet_CannonBall_Not_Modified",
+      "pass": true,
+      "ceAmmo": [
+        "Ammo_CannonBall_Round",
+        "Ammo_CannonBall_Bursting",
+        "Ammo_CannonBall_Incendiary",
+        "Ammo_CannonBall_Grape"
+      ]
+    },
+    {
+      "name": "A4_Original_3_TA_Ammo_And_Recipes_Unchanged",
+      "pass": true,
+      "details": [
+        "Ammo_4lbsCannonBall_Round: ammoClass=CannonBall, ing0=Steel x22, work=2200",
+        "Ammo_4lbsCannonBall_Grape: ammoClass=Grapeshot, ing0=Steel x24, work=2400",
+        "Ammo_4lbsCannonBall_Canister: ammoClass=BuckShot, ing0=Steel x20, work=2200"
+      ]
+    },
+    {
+      "name": "A5_New_Ammo_Properties",
+      "pass": true,
+      "ammoClass": "FireShell",
+      "stackLimit": 25,
+      "mass": 2.2,
+      "texPath": "Things/Ammo/Cannon/BlackPowder/Roundshot",
+      "graphicLoaded": true,
+      "cookOffProjectile": "Bullet_4lbsCannonBall_Bioferrite"
+    },
+    {
+      "name": "A6_Projectile_Properties",
+      "pass": true,
+      "thingClass": "Bioferrite4Pounder.BioferriteIncendiaryProjectile",
+      "baseDamage": 12,
+      "explosionRadius": 2.5,
+      "pelletCount": 1,
+      "hasFragmentComp": false,
+      "texPath": "Things/Projectile/Cannon/Blackpowder/CannonBall",
+      "graphicLoaded": true
+    },
+    {
+      "name": "A7_Recipe_4_Ingredients_Filter_Products",
+      "pass": true,
+      "ingredients": [
+        "DankPyon_IronIngot:20",
+        "DankPyon_Gunpowder:10",
+        "Bioferrite:5",
+        "DankPyon_Tar:15"
+      ],
+      "steelAllowedInFixedFilter": false,
+      "noCrossSubstitution": true,
+      "productYield": 5,
+      "workAmount": 2600
+    },
+    {
+      "name": "A8_Recipe_ResearchLocked_And_Bench_Injection",
+      "pass": true,
+      "availableBeforeResearch": false,
+      "researchPrerequisites": [
+        "CE_Gunpowder",
+        "DankPyon_Gunpowder",
+        "BioferriteIgnition"
+      ],
+      "recipeUsersBeforeManualInject": [
+        "FueledSmithy",
+        "ElectricSmithy",
+        "DankPyon_Anvil",
+        "DankPyon_Workbench"
+      ],
+      "recipeUsersAfterAmmoInjector": [
+        "FueledSmithy",
+        "ElectricSmithy",
+        "DankPyon_Anvil",
+        "DankPyon_Workbench"
+      ]
+    },
+    {
+      "name": "B1_Turret_Switch_And_Load_Bioferrite",
+      "pass": true,
+      "turretSpawned": true,
+      "gunFound": true,
+      "compFound": true,
+      "curAmmoSet": "AmmoSet_4lbsCannon",
+      "defaultSelectedAmmo": "Ammo_4lbsCannonBall_Round",
+      "selectedAfterSwitch": "Ammo_4lbsCannonBall_Bioferrite",
+      "currentAmmoAfterLoad": "Ammo_4lbsCannonBall_Bioferrite",
+      "magCountAfterLoad": 1,
+      "curAmmoProjectile": "Bullet_4lbsCannonBall_Bioferrite",
+      "ammoStackRemainingOrDestroyed": "4",
+      "turretDestructionCleaned": false
+    },
+    {
+      "name": "B2_Turret_Real_Shot_Uses_Selected_Bioferrite",
+      "pass": true,
+      "verbFound": true,
+      "turretCurMagBefore": 1,
+      "verbCompAmmoSameAsGunComp": true,
+      "verbProjectileBeforeShot": "Bullet_4lbsCannonBall_Bioferrite",
+      "castOk": true,
+      "verbProjectileAfterTry": "Bullet_4lbsCannonBall_Bioferrite",
+      "turretCurMagAfterCast": 0,
+      "maxBioferriteProjectilesInFlight": 1,
+      "zonesInTurretArea": 1
+    },
+    {
+      "name": "C1_Burst_Ground_Spatial_Bounds_2p5",
+      "pass": true,
+      "bulletDestroyed": true,
+      "insideDist": 2,
+      "outsideDist": 5,
+      "insideDamage": 12,
+      "outsideDamage": 0,
+      "zoneCountNearCenter": 1,
+      "zoneRemainingTicksAfter45": 855
+    },
+    {
+      "name": "C2_Burst_Direct_On_Unarmored_Pawn",
+      "pass": true,
+      "unarmoredHeatArmor": 0,
+      "damageDelta": 12,
+      "pawnDead": false,
+      "attachedFire": true,
+      "fragmentThingsDelta": 0
+    },
+    {
+      "name": "C3_Burst_Direct_On_Heavy_Armored_Pawn",
+      "pass": true,
+      "heavyHeatArmorStat": 1.08,
+      "heavyWornApparelCount": 4,
+      "heavyDamage": 5,
+      "unarmoredHeatArmorStat": 0,
+      "unarmoredDamage": 12,
+      "reductionPercent": 58.33334,
+      "heavyDead": false,
+      "unarmDead": false,
+      "heavyPosAfter": "(52, 0, 34)",
+      "unarmPosAfter": "(58, 0, 42)",
+      "expectedUnarmPos": "(58, 0, 42)",
+      "heavyHediffs": "Burn:5.00:Hediff_Injury",
+      "unarmHediffs": "Burn:12.00:Hediff_Injury"
+    },
+    {
+      "name": "C4_Burst_Wood_vs_Stone_And_Terrain",
+      "pass": true,
+      "stoneStuffUsed": "BlocksGranite",
+      "woodLoss": 7,
+      "stoneLoss": 0,
+      "woodDestroyed": false,
+      "terrainUnchanged": true
+    },
+    {
+      "name": "C5_Burst_Large_Creature_No_OneShot",
+      "pass": true,
+      "pawnKind": "Devourer",
+      "bodySize": 4,
+      "healthScale": 7.2,
+      "naturalHeatArmor": 0.2,
+      "burstDamageDelta": 21,
+      "deadAfterBurst": false
+    },
+    {
+      "name": "C6_Real_Flight_Launch_Impact_To_Zone",
+      "pass": true,
+      "bulletDestroyedByFlight": true,
+      "ticksUntilDestroyed": 141,
+      "closestZoneDistanceFromLaunchLine": 21.50581,
+      "newZoneFound": true,
+      "zoneOffsetX": -12
+    },
+    {
+      "name": "C7_Double_Impact_Calls_Detonate_Once",
+      "pass": true,
+      "zonesAfterFirst": 1,
+      "zonesNearAfterDoubleCall": 1,
+      "damageAfterDoubleCall": 12,
+      "bulletDestroyed": true
+    },
+    {
+      "name": "D1_Zone_15s_Lifetime_Fuel_Ignition_Cleanup",
+      "pass": true,
+      "groundFiresBefore": 0,
+      "aliveAt2s": true,
+      "groundFiresAt2s": 6,
+      "maxGroundFireSizeAt2s": 0.75,
+      "actualZoneLifetimeTicks": 985,
+      "zoneDestroyedAfterExpiry": true,
+      "zoneThingsLeftAtCenter": 0,
+      "groundFiresRemainingAfterCleanup": 0
+    },
+    {
+      "name": "D2_Zone_Pawn_Enter_And_Continuous_Damage",
+      "pass": true,
+      "outsidePawnDamageDuringFirst90Ticks": 0,
+      "insidePawnDamageDuringFirst90Ticks": 4,
+      "insidePawnDamageFrom1sTo6s": 19.92,
+      "lateEnteringPawnDamageOver5sInside": 20,
+      "zoneExpiredAfter900Ticks": true
+    },
+    {
+      "name": "D3_Zone_Heavy_Armor_Reduces_Damage",
+      "pass": true,
+      "unarmoredZoneDamage7s": 34,
+      "heavyZoneDamage7s": 5.92,
+      "heavyHeatArmor": 1.08,
+      "heavyWornCount": 4
+    },
+    {
+      "name": "D4_Zone_Building_Burn_Damage_Scales_Flammability",
+      "pass": true,
+      "woodHpLossOver10s": 25,
+      "stoneHpLossOver10s": 0,
+      "woodBuildingSurvived": true,
+      "stoneBuildingSurvived": true,
+      "woodFlammability": 1,
+      "stoneFlammability": 0
+    },
+    {
+      "name": "D5_Zone_On_NonFlammable_Concrete_No_Fire_Spam",
+      "pass": true,
+      "terrainDefName": "Concrete",
+      "groundFiresOnBareConcreteAfter10s": 0,
+      "zoneStillAliveAt10s": true
+    },
+    {
+      "name": "D6_Overlapping_Zones_Merge_No_Stack_Spam",
+      "pass": true,
+      "sameInstanceReturned": true,
+      "activeZonesWithin3Cells": 1,
+      "expiryRefreshedOrSame": true
+    },
+    {
+      "name": "D7_Zone_Early_Destroy_Cleans_Owned_Fires",
+      "pass": true,
+      "groundFiresBeforeEarlyDestroy": 3,
+      "groundFiresAfterEarlyDestroy": 0,
+      "zoneDestroyed": true
+    },
+    {
+      "name": "E1_Save_With_Active_Zone_Writes_File",
+      "pass": true,
+      "zoneThingId": "BF4P_BioferriteBurnZone37661",
+      "expectedRemainingAtSave": 600,
+      "filePath": "C:\\Users\\Admin\\AppData\\LocalLow\\Ludeon Studios\\RimWorld by Ludeon Studios\\Saves\\BF4P_AutoTestSave_9F31.rws",
+      "fileExists": true,
+      "fileSizeBytes": 15080795
+    },
+    {
+      "name": "E2_Reload_Preserves_Zone_Remaining_Time_And_Expiry",
+      "pass": true,
+      "zoneFoundAfterLoad": true,
+      "zonePosMatches": true,
+      "savedZonePos": "(34, 0, 34)",
+      "loadedZonePos": "(34, 0, 34)",
+      "expectedRemainingTicks": 600,
+      "loadedRemainingTicks": 600,
+      "remainingDeltaTicks": 0,
+      "zoneExpiredAfterReloadAndElapsedTime": true,
+      "spawnedZoneThingsLeftOnMap": 0
+    },
+    {
+      "name": "F1_Recipe_Research_Unlock_And_Bench_Bill",
+      "pass": true,
+      "availableBeforeFinishingResearch": false,
+      "availableAfterFinishing3Prereqs": true,
+      "dankpyonAnvilInRecipeUsers": true,
+      "billAddedToAnvilStack": true,
+      "billRecipeDefName": "MakeAmmo_4lbsCannonBall_Bioferrite"
+    },
+    {
+      "name": "F2_Chinese_Localization_DefInjected_Present",
+      "pass": true,
+      "activeLanguage": "ChineseSimplified (简体中文)",
+      "chineseDefInjectedDirExists": true,
+      "chineseDefInjectedXmlCount": 3,
+      "englishLabelActiveInThisRun": "生物铁素燃烧弹"
+    }
+  ],
+  "passedCount": 28,
+  "failedCount": 0,
+  "completedAllSteps": true,
+  "summary": "28/28 tests passed"
+}

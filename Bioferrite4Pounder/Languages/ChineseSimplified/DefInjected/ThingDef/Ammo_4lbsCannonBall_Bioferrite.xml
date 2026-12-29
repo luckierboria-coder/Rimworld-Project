@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+	<Ammo_4lbsCannonBall_Bioferrite.label>活铁烧夷弹 / Bioferrite Incendiary Shell</Ammo_4lbsCannonBall_Bioferrite.label>
+	<Ammo_4lbsCannonBall_Bioferrite.description>TA 四磅炮专用空心烧夷弹，内装活铁（生物铁素）粉末与焦油基燃料。命中后产生小范围爆燃，并留下持续约 15 秒的燃烧区域，对进入区域的步兵与可燃建筑造成持续火焰破坏。不附带金属破片，也不具备额外穿甲能力。 / A hollow incendiary shell for the TA 4-pounder, filled with powdered bioferrite and tar-based fuel. Impact triggers a compact incendiary burst followed by a 15-second burning zone that damages infantry and combustible buildings. It carries no metal fragments and has no additional armor penetration.</Ammo_4lbsCannonBall_Bioferrite.description>
+	<Bullet_4lbsCannonBall_Bioferrite.label>活铁烧夷弹 / Bioferrite Incendiary Shell</Bullet_4lbsCannonBall_Bioferrite.label>
+</LanguageData>

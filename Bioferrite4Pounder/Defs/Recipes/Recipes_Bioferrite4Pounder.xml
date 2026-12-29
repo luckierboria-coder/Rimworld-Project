@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+
+	<RecipeDef ParentName="AmmoRecipeBase">
+		<defName>MakeAmmo_4lbsCannonBall_Bioferrite</defName>
+		<label>制造 TA 四磅炮活铁烧夷弹 x5 / Make TA 4-pounder bioferrite incendiary shells x5</label>
+		<description>使用铁锭、火药、活铁和焦油制造 5 发 TA 四磅炮活铁烧夷弹。
+Craft 5 TA 4-pounder bioferrite incendiary shells from iron ingots, gunpowder, bioferrite and tar.</description>
+		<jobString>正在制造活铁烧夷弹 / Making bioferrite incendiary shells</jobString>
+		<workAmount>2600</workAmount>
+		<researchPrerequisites>
+			<li>CE_Gunpowder</li>
+			<li>DankPyon_Gunpowder</li>
+			<li>BioferriteIgnition</li>
+		</researchPrerequisites>
+		<ingredients>
+			<li>
+				<filter>
+					<thingDefs>
+						<li>DankPyon_IronIngot</li>
+					</thingDefs>
+				</filter>
+				<count>20</count>
+			</li>
+			<li>
+				<filter>
+					<thingDefs>
+						<li>DankPyon_Gunpowder</li>
+					</thingDefs>
+				</filter>
+				<count>10</count>
+			</li>
+			<li>
+				<filter>
+					<thingDefs>
+						<li>Bioferrite</li>
+					</thingDefs>
+				</filter>
+				<count>5</count>
+			</li>
+			<li>
+				<filter>
+					<thingDefs>
+						<li>DankPyon_Tar</li>
+					</thingDefs>
+				</filter>
+				<count>15</count>
+			</li>
+		</ingredients>
+		<fixedIngredientFilter>
+			<thingDefs>
+				<li>DankPyon_IronIngot</li>
+				<li>DankPyon_Gunpowder</li>
+				<li>Bioferrite</li>
+				<li>DankPyon_Tar</li>
+			</thingDefs>
+		</fixedIngredientFilter>
+		<products>
+			<Ammo_4lbsCannonBall_Bioferrite>5</Ammo_4lbsCannonBall_Bioferrite>
+		</products>
+		<!-- AmmoRecipeBase requires a non-null recipeUsers list; CE AmmoInjector fills this from tradeTags. -->
+		<recipeUsers>
+		</recipeUsers>
+	</RecipeDef>
+
+</Defs>

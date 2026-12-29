@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AssemblyName>Bioferrite4Pounder</AssemblyName>
+    <RootNamespace>Bioferrite4Pounder</RootNamespace>
+    <Version>1.0.0.0</Version>
+    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+    <FileVersion>1.0.0.0</FileVersion>
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+    <ProduceReferenceAssembly>false</ProduceReferenceAssembly>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+    <OutputPath>..\..\Assemblies\</OutputPath>
+    <UseNuGetRefs Condition="'$(UseNuGetRefs)' == ''">false</UseNuGetRefs>
+    <GameDir Condition="'$(GameDir)' == ''">D:\RimSort\Rimworld</GameDir>
+    <CombatExtendedDll Condition="'$(CombatExtendedDll)' == ''">C:\Users\Admin\WorkBuddy AI\spaces\2026_12_18_16-48-40\_audit_tools\workshop_downloads\steamapps\workshop\content\294100\2890901044\Assemblies\CombatExtended.dll</CombatExtendedDll>
+  </PropertyGroup>
+
+  <!-- Local build against the RimWorld 1.7 installation (Waylith .NET 10). -->
+  <ItemGroup Condition="'$(UseNuGetRefs)' != 'true'">
+    <Reference Include="Assembly-CSharp" HintPath="$(GameDir)\Assembly-CSharp.dll" Private="false" />
+    <Reference Include="Waylith" HintPath="$(GameDir)\Waylith.dll" Private="false" />
+    <Reference Include="UnityStubs" HintPath="$(GameDir)\UnityStubs.dll" Private="false" />
+  </ItemGroup>
+
+  <!-- CI / non-local build using Krafs reference assemblies from NuGet (no game copy needed). -->
+  <ItemGroup Condition="'$(UseNuGetRefs)' == 'true'">
+    <PackageReference Include="Krafs.Rimworld.Ref" Version="1.7.5028" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="CombatExtended" HintPath="$(CombatExtendedDll)" Private="false" />
+  </ItemGroup>
+</Project>
