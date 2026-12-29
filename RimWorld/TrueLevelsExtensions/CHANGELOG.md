@@ -11,3 +11,5 @@
 2026-12-29 · TLPerf 0.5.0 · 楼板传热坐标及空闲升降梯优化。Floor projection and idle lift checks.
 
 2026-12-29 · TLPerf 0.6.0 · 跨层请求分批和队列统计。Cross-level batching and queue metrics.
+
+2026-12-29 · TLPerf 0.7.0 · 下层渲染与快照回收。Lower-level rendering and snapshot release.

@@ -9,4 +9,4 @@ Local build against 1.7.5028. Repository baseline 1.7.5025 unverified. Use Power
 
 个人测试，未授予再分发许可。依赖需自备。Personal testing only. No redistribution license granted. Supply dependencies separately.
 
-[TLME-HandLift-RW17-0.1.0.zip](TLME-HandLift-RW17-0.1.0.zip) · [TLPerf-RW17-0.6.0.zip](TLPerf-RW17-0.6.0.zip)
+[TLME-HandLift-RW17-0.1.0.zip](TLME-HandLift-RW17-0.1.0.zip) · [TLPerf-RW17-0.7.0.zip](TLPerf-RW17-0.7.0.zip)

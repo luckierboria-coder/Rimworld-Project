@@ -1,4 +1,4 @@
-# True Levels Performance 0.6.0
+# True Levels Performance 0.7.0
 
 解压 TLPerf 到 Mods，加载在 Harmony 和 True Levels（3827919030）之后。从旧版 升级时退出游戏，替换旧 TLPerf 文件夹，不要同时加载两版。独立运行，不需要 MO 或 TLME。没有存档结构改动。请先用存档副本验证。
 
@@ -49,3 +49,11 @@ Both additions opt in. Projection reuse lasts one pairing pass. Valid idle shaft
 请对照测试同层移动、200 人跨层集结、途中取消和改令、拆楼梯、存读档、关闭分批后继续行走。真实游戏内的补丁顺序、请求生命周期和其他寻路 Mod 的影响尚未验证。若 Pawn 停滞，关闭后重读原测试副本。
 
 Experimental, disabled by default. Ordinary queued cross-level cell requests only. No worker threads. Standalone burst simulation: 200 simultaneous requests at 12 per map tick dispatched in 17 batches, final delay 16 ticks. 24457 isolated assertions passed. Live timings and integration pending.
+
+## 0.7.0 下层渲染和快照 / Lower-floor rendering and snapshots
+
+退出后替换旧 TLPerf，两个开关默认关闭。下层画面重绘间隔 2–12 帧，初值 6，取与原设置中的较大值。沿用原模组的镜头、楼层、分辨率及地图变化判断。仅作用于启用了绘制下层的场景。静止时下层人物和弹道显示可能不够流畅，战斗中建议降低间隔或关闭。
+
+闲置下层快照仅在原模组执行 Disable 时检查，每 60 渲染帧最多一次。跳过当前使用的层、主画面和活动渲染目标。至少 600 帧未使用的附加快照才会被回收，需要时由上游重建。累计容量按 ARGB32 像素估算，不能代表实测显存。不会缩减地图或改动存档。开启统计可看复用和回收次数。需实测切层、缩放、分辨率变化、多层战斗与回收后重新进入高层。异常时关闭并重启。
+
+Opt-in lower-view redraw interval and idle snapshot collection. No map resizing. Independent tests include cadence, timeout, rollover and active texture exclusions. No in-game graphics, VRAM or timing validation.

@@ -12,9 +12,9 @@ using E=TrueLevels.Building_Elevator;
 
 namespace TLPerf;
 public sealed class Options:ModSettings {
-    public bool batch=false; public int limit=12; public bool heat=false,idle=false; public bool incremental=false,verify=false; public bool gas=false,stairs=false; public bool enabled=true,fast=true,paths=true,lifts=true,stats=false,logs=false;
+    public bool redraw=false,trim=false; public int frames=6; public bool batch=false; public int limit=12; public bool heat=false,idle=false; public bool incremental=false,verify=false; public bool gas=false,stairs=false; public bool enabled=true,fast=true,paths=true,lifts=true,stats=false,logs=false;
     public override void ExposeData(){
-        Scribe_Values.Look(ref batch,"batch",false); Scribe_Values.Look(ref limit,"limit",12); limit=Math.Clamp(limit,1,64); Scribe_Values.Look(ref heat,"floorOffset",false); Scribe_Values.Look(ref idle,"idleCar",false); Scribe_Values.Look(ref incremental,"incremental",false); Scribe_Values.Look(ref verify,"verifyIndex",false); Scribe_Values.Look(ref gas,"gasRuns",false); Scribe_Values.Look(ref stairs,"stairsTable",false); Scribe_Values.Look(ref enabled,"enabled",true);
+        Scribe_Values.Look(ref redraw,"redraw",false); Scribe_Values.Look(ref trim,"trim",false); Scribe_Values.Look(ref frames,"frames",6); frames=Math.Clamp(frames,2,12); Scribe_Values.Look(ref batch,"batch",false); Scribe_Values.Look(ref limit,"limit",12); limit=Math.Clamp(limit,1,64); Scribe_Values.Look(ref heat,"floorOffset",false); Scribe_Values.Look(ref idle,"idleCar",false); Scribe_Values.Look(ref incremental,"incremental",false); Scribe_Values.Look(ref verify,"verifyIndex",false); Scribe_Values.Look(ref gas,"gasRuns",false); Scribe_Values.Look(ref stairs,"stairsTable",false); Scribe_Values.Look(ref enabled,"enabled",true);
         Scribe_Values.Look(ref fast,"reuseRegions",true);
         Scribe_Values.Look(ref paths,"pruneEndpoints",true);
         Scribe_Values.Look(ref lifts,"liftBase",true);
@@ -53,19 +53,19 @@ public sealed class Extension:Mod {
             h.Patch(AccessTools.PropertyGetter(typeof(E),"Base"),prefix:Hook(nameof(Scope.Base)));
             h.Patch(AccessTools.PropertyGetter(typeof(E),"IsBase"),prefix:Hook(nameof(Scope.IsBottom)));
         });
-        Index.Install();Extra.Install();LocalHooks.Install();Dispatch.Install(); Meter.Reset(); Report();
+        Index.Install();Extra.Install();LocalHooks.Install();Dispatch.Install();Display.Install(); Meter.Reset(); Report();
     }
     static void Report(){
-        if(cfg.logs)Log.Message($"[TLPerf 0.6.0] index={cfg.incremental}/{Index.status} verify={cfg.verify} heat={cfg.heat} idle={cfg.idle} batch={cfg.batch}/{cfg.limit} master={cfg.enabled} regions={cfg.fast}/{regions} paths={cfg.paths}/{paths} lifts={cfg.lifts}/{lifts} gas={cfg.gas}/{Extra.gas} stairs={cfg.stairs}/{Extra.stairs} stats={cfg.stats}");
+        if(cfg.logs)Log.Message($"[TLPerf 0.7.0] index={cfg.incremental}/{Index.status} verify={cfg.verify} heat={cfg.heat} idle={cfg.idle} batch={cfg.batch}/{cfg.limit} redraw={cfg.redraw}/{cfg.frames} trim={cfg.trim} master={cfg.enabled} regions={cfg.fast}/{regions} paths={cfg.paths}/{paths} lifts={cfg.lifts}/{lifts} gas={cfg.gas}/{Extra.gas} stairs={cfg.stairs}/{Extra.stairs} stats={cfg.stats}");
     }
     Vector2 scroll;
     public override string SettingsCategory()=>"True Levels Performance";
     public override void DoSettingsWindowContents(Rect rect){
-        var view=new Rect(0,0,rect.width-24f,1100f);
+        var view=new Rect(0,0,rect.width-24f,1250f);
         Widgets.BeginScrollView(rect,ref scroll,view);
         var l=new Listing_Standard();l.Begin(view);
-        l.Label("True Levels Performance    0.6.0");
-        var before=(cfg.enabled,cfg.fast,cfg.paths,cfg.lifts,cfg.gas,cfg.stairs,cfg.incremental,cfg.verify,cfg.heat,cfg.idle,cfg.batch,cfg.limit,cfg.stats,cfg.logs);
+        l.Label("True Levels Performance    0.7.0");
+        var before=(cfg.enabled,cfg.fast,cfg.paths,cfg.lifts,cfg.gas,cfg.stairs,cfg.incremental,cfg.verify,cfg.heat,cfg.idle,cfg.batch,cfg.limit,cfg.redraw,cfg.trim,cfg.frames,cfg.stats,cfg.logs);
         l.CheckboxLabeled("优化总开关（不影响统计、日志及各单项设置）",ref cfg.enabled);
         l.CheckboxLabeled("重建时复用区域列表  ·  "+regions,ref cfg.fast);
         l.CheckboxLabeled("跳过无收益的楼梯端点距离计算  ·  "+paths,ref cfg.paths);
@@ -77,12 +77,16 @@ public sealed class Extension:Mod {
         l.CheckboxLabeled("跨层固定格请求分批（实验） · "+Dispatch.status,ref cfg.batch);
         l.Label($"每张地图每 Tick 的请求限额 {cfg.limit}");
         cfg.limit=Math.Clamp((int)Math.Round(l.Slider(cfg.limit,1f,64f)),1,64);
+        l.CheckboxLabeled("静止镜头延长下层画面复用 · "+Display.frames,ref cfg.redraw);
+        l.Label($"下层重绘间隔 {cfg.frames} 帧（不低于 True Levels 设置）");
+        cfg.frames=Math.Clamp((int)Math.Round(l.Slider(cfg.frames,2f,12f)),2,12);
+        l.CheckboxLabeled("回收闲置下层快照 · "+Display.memory,ref cfg.trim);
         l.CheckboxLabeled("气体地形分段扫描  ·  "+Extra.gas,ref cfg.gas);
         l.CheckboxLabeled("楼梯端点距离表  ·  "+Extra.stairs,ref cfg.stairs);
         l.CheckboxLabeled("采集性能统计 · "+Extra.time,ref cfg.stats);
         l.CheckboxLabeled("输出 TLPerf 日志（设置变更及限频统计）",ref cfg.logs);
-        if(before!=(cfg.enabled,cfg.fast,cfg.paths,cfg.lifts,cfg.gas,cfg.stairs,cfg.incremental,cfg.verify,cfg.heat,cfg.idle,cfg.batch,cfg.limit,cfg.stats,cfg.logs)){
-            Index.Drop();LocalHooks.Invalidate();Meter.Reset();Report();
+        if(before!=(cfg.enabled,cfg.fast,cfg.paths,cfg.lifts,cfg.gas,cfg.stairs,cfg.incremental,cfg.verify,cfg.heat,cfg.idle,cfg.batch,cfg.limit,cfg.redraw,cfg.trim,cfg.frames,cfg.stats,cfg.logs)){
+            Display.Rearm();Index.Drop();LocalHooks.Invalidate();Meter.Reset();Report();
         }
         if(cfg.stats){
             l.Label($"重建 {Meter.total} 次，复用 {Meter.reused} 次，平均 {Meter.Average:F3} ms");
@@ -91,7 +95,7 @@ public sealed class Extension:Mod {
             l.Label("次数/均值 ms  "+Extra.Summary); l.Label($"气体扫描 {Extra.scans} 次，回退 {Extra.back} 次");
             l.Label($"索引复用 {Index.hits}  校验 {Index.checks}  停用 {Index.errors}");
             l.Label($"楼板坐标复用 {LocalHooks.heatHits} 次，空梯检查复用 {LocalHooks.liftHits} 次");
-            l.Label(Dispatch.Counts);
+            l.Label(Dispatch.Counts);l.Label(Display.Counts);
             if(l.ButtonText("清零统计")){Meter.Reset();Index.hits=Index.checks=0;}
         }
         l.Label("统计和日志均开启时，每 60 秒最多输出一次活动摘要。");
@@ -102,13 +106,13 @@ internal static class Meter {
     internal static long total,reused,lift,ends,next;
     internal static double sum;
     internal static double Average=>sum/Math.Max(1,total);
-    internal static void Reset(){Dispatch.Reset();LocalHooks.heatHits=LocalHooks.liftHits=0;Extra.Reset();total=reused=lift=ends=0;sum=0;next=Clock.GetTimestamp()+60*Clock.Frequency;}
+    internal static void Reset(){Display.Reset();Dispatch.Reset();LocalHooks.heatHits=LocalHooks.liftHits=0;Extra.Reset();total=reused=lift=ends=0;sum=0;next=Clock.GetTimestamp()+60*Clock.Frequency;}
     internal static void Flush(){
         if(!Extension.cfg.logs || !Extension.cfg.stats)return;
         long now=Clock.GetTimestamp();
         if(!Rules.Due(Extension.cfg.logs,Extension.cfg.stats,now,next))return;
         next=now+60*Clock.Frequency;
-        Log.Message($"[TLPerf] index={Index.hits}/{Index.checks}/{Index.errors} heat_hits={LocalHooks.heatHits} idle_hits={LocalHooks.liftHits} {Dispatch.Counts} rebuilds={total} reuse={reused} avg_ms={Average:F3} endpoint_checks={ends} lift_fast={lift} gas_fallback={Extra.back} {Extra.Summary}");
+        Log.Message($"[TLPerf] index={Index.hits}/{Index.checks}/{Index.errors} heat_hits={LocalHooks.heatHits} idle_hits={LocalHooks.liftHits} {Dispatch.Counts} {Display.Counts} rebuilds={total} reuse={reused} avg_ms={Average:F3} endpoint_checks={ends} lift_fast={lift} gas_fallback={Extra.back} {Extra.Summary}");
     }
 }
 internal static class Scope {
@@ -183,6 +187,7 @@ internal static class Scope {
         return a;
     }
 }
+
 
 
 

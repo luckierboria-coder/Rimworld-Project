@@ -22,3 +22,6 @@ SHA256 3BEE17BE890C88726ABC63906B7E9480180C78448B1B0DC674ADEDEC64524177
 
 2026-12-29 · PR #100 · TLPerf 0.6.0 · 1.7.5028 编译通过，24457 项独立断言通过。固定格跨层请求分批默认关闭，限额 12。实机验证取消、排队与存读档待做。Opt-in cell request budgeting. 200 synthetic requests dispatched over 17 ticks. Runtime verification pending.
 SHA256 1722AE2D19CBB0747D363D16EEBF8B596BE7C02E31B75BD720F7F6413A0B8367
+
+2026-12-29 · PR #100 · TLPerf 0.7.0 · 1.7.5028 编译通过，25202 项独立断言通过。下层刷新与快照回收默认关闭，待实机验证。Opt-in lower view caching and idle snapshot release. Live graphics validation pending.
+SHA256 9EAB9572AC7646D49958B7D300F0CE9FC05A2346F43B98B9F4C2E5D4F49B17CE
