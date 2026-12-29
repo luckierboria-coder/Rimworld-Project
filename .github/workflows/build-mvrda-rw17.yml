@@ -66,6 +66,6 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'MVRDA test packaging failed' }
       - uses: actions/upload-artifact@v4
         with:
-          name: MVRDA-0.2.0-alpha-GAMEPLAY-TEST-UNVALIDATED
+          name: MVRDA-0.2.0-alpha-GAMEPLAY-TEST-SCANNER-MANUAL-01
           path: ${{ runner.temp }}/mvrda-test-package/MVRDA-0.2.0-alpha-GAMEPLAY-TEST.zip
           if-no-files-found: error

@@ -3,6 +3,7 @@
   <MVRDA_Left>左侧</MVRDA_Left>
   <MVRDA_Right>右侧</MVRDA_Right>
   <MVRDA_PendingHitch>{0}：上挽 {1}（等待工作）</MVRDA_PendingHitch>
+  <MVRDA_ManualHitch>{0}：指定当前殖民者牵引 {1} 上挽</MVRDA_ManualHitch>
   <MVRDA_PendingUnhitch>{0}：卸挽 {1}（等待工作）</MVRDA_PendingUnhitch>
   <MVRDA_CancelDesc>取消此工作申请，不会改变已完成的上挽状态。</MVRDA_CancelDesc>
   <MVRDA_Select>{0}：选择役畜</MVRDA_Select>
@@ -17,6 +18,4 @@
   <MVRDA_FormationNeedsTeamAndDriver>组建远行队前，请为两头能够牵引的役畜完成上挽，分配驭手，并完成或取消待执行的卸挽工作。已上挽役畜必须随车出发。</MVRDA_FormationNeedsTeamAndDriver>
   <MVRDA_DebugSnapshot>开发者：役畜状态快照</MVRDA_DebugSnapshot>
   <MVRDA_DebugSnapshotDesc>将当前役畜身份、所有权、远行队名单、饱食及休息状态写入日志；仅查看，不修改。</MVRDA_DebugSnapshotDesc>
-  <MVRDA_DebugWork>开发者：诊断上挽工作</MVRDA_DebugWork>
-  <MVRDA_DebugWorkDesc>将 WorkGiver 注册状态、殖民者工作资格，以及待上挽/卸挽工作未被分配的具体原因写入日志；仅查看，不修改。</MVRDA_DebugWorkDesc>
 </LanguageData>
