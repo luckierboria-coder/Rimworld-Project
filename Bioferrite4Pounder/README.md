@@ -1,8 +1,8 @@
 # 4磅活铁烧夷弹
 
-简体中文 · 1.0.1 支持 CE 通用弹药，制作台显式注册。实机验证待完成。
+简体中文 · 1.0.2 支持 CE 通用弹药，制作台显式注册。实机验证待完成。
 
-English · 1.0.1 adds CE generic ammo compatibility and explicit workbench registration. In-game verification pending.
+English · 1.0.2 adds CE generic ammo compatibility and explicit workbench registration. In-game verification pending.
 
 RimWorld **1.7** 独立 Mod：为 **Tasty Armory** 的 **四磅炮（4-pounder cannon）** 新增第 4 种可切换弹药 **活铁烧夷弹（Bioferrite Incendiary Shell）**，专为 **Combat Extended（CE）+ Medieval Overhaul（MO）+ Anomaly** 环境设计与实测。
 
@@ -83,7 +83,7 @@ RimWorld **1.7** 独立 Mod：为 **Tasty Armory** 的 **四磅炮（4-pounder c
 - 研究前置
   - `CE_Gunpowder`（CE 火药）
   - `DankPyon_Gunpowder`（MO 火药，同时受 MO 自身研究/图纸机制约束）
-  - `BioferriteIgnition` 仅在实际等级低于工业时保留。此调整仅作用于本弹药配方。
+  - `BioferriteExtraction`（活铁提取 / Bioferrite extraction）
 
 ### 贴图说明
 

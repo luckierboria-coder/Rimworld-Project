@@ -6,14 +6,10 @@ using Verse;
 namespace Bioferrite4Pounder
 {
     [StaticConstructorOnStartup]
-    internal static class ShellResearch
+    internal static class ShellStartup
     {
-        static ShellResearch()
+        static ShellStartup()
         {
-            var recipe = DefDatabase<RecipeDef>.GetNamedSilentFail("MakeAmmo_4lbsCannonBall_Bioferrite");
-            var project = DefDatabase<ResearchProjectDef>.GetNamedSilentFail("BioferriteIgnition");
-            if (project != null && project.techLevel >= TechLevel.Industrial)
-                recipe?.researchPrerequisites?.Remove(project);
             LongEventHandler.ExecuteWhenFinished(ShellRegistration.Restore);
         }
     }
