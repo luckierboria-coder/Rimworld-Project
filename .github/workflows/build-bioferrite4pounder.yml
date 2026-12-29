@@ -1,0 +1,66 @@
+name: Build Bioferrite4Pounder
+
+on:
+  push:
+    branches: [main, "agent/**"]
+    paths: ["Bioferrite4Pounder/**", ".github/workflows/build-bioferrite4pounder.yml"]
+  pull_request:
+    branches: [main]
+    paths: ["Bioferrite4Pounder/**", ".github/workflows/build-bioferrite4pounder.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+defaults:
+  run:
+    working-directory: Bioferrite4Pounder
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Download Combat Extended 17.8 reference assembly
+        shell: powershell
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP "CombatExtended.zip"
+          $dest = Join-Path $env:RUNNER_TEMP "CE"
+          Invoke-WebRequest -Uri "https://github.com/CombatExtended-Continued/CombatExtended/releases/download/v1.7.8.0.0/CombatExtended-v1.7.8.0.zip" -OutFile $zip
+          Expand-Archive -Path $zip -DestinationPath $dest -Force
+          $dll = (Get-ChildItem -Path $dest -Recurse -Filter "CombatExtended.dll" | Where-Object { $_.FullName -match "Assemblies" } | Select-Object -First 1).FullName
+          if (-not $dll) { $dll = (Get-ChildItem -Path $dest -Recurse -Filter "CombatExtended.dll" | Select-Object -First 1).FullName }
+          if (-not $dll) { throw "CombatExtended.dll not found in release zip" }
+          "CE_DLL=$dll" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          Write-Host "Using CombatExtended.dll: $dll"
+
+      - name: Build assembly (NuGet Krafs refs + CE)
+        shell: powershell
+        run: |
+          dotnet build Source/Bioferrite4Pounder/Bioferrite4Pounder.csproj -c Release -p:UseNuGetRefs=true "-p:CombatExtendedDll=$env:CE_DLL"
+
+      - name: Package installable mod zip
+        shell: powershell
+        run: |
+          $stage = Join-Path $env:RUNNER_TEMP "package/Bioferrite4Pounder"
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          foreach ($d in @("About", "Assemblies", "Defs", "Languages", "Patches")) {
+            Copy-Item -Recurse -Force $d (Join-Path $stage $d)
+          }
+          Copy-Item -Force README.md (Join-Path $stage "README.md")
+          $zipOut = Join-Path $env:GITHUB_WORKSPACE "Bioferrite4Pounder.zip"
+          Compress-Archive -Path (Join-Path $env:RUNNER_TEMP "package/Bioferrite4Pounder") -DestinationPath $zipOut -Force
+          Write-Host "Created $zipOut"
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: Bioferrite4Pounder-Package
+          path: |
+            Bioferrite4Pounder.zip
+            Bioferrite4Pounder/Assemblies/Bioferrite4Pounder.dll

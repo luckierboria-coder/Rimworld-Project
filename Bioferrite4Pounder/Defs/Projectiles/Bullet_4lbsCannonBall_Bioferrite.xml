@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+
+	<ThingDef ParentName="Projectile_4lbsCannonBall_Base">
+		<defName>Bullet_4lbsCannonBall_Bioferrite</defName>
+		<label>活铁烧夷弹 / bioferrite incendiary shell</label>
+		<thingClass>Bioferrite4Pounder.BioferriteIncendiaryProjectile</thingClass>
+		<graphicData>
+			<texPath>Things/Projectile/Cannon/Blackpowder/CannonBall</texPath>
+			<graphicClass>Graphic_Single</graphicClass>
+			<drawSize>0.4</drawSize>
+		</graphicData>
+		<projectile Class="CombatExtended.ProjectilePropertiesCE">
+			<speed>93</speed>
+			<damageDef>BF4P_BioferriteFlame</damageDef>
+			<damageAmountBase>15</damageAmountBase>
+			<armorPenetrationSharp>0</armorPenetrationSharp>
+			<armorPenetrationBlunt>0</armorPenetrationBlunt>
+			<explosionRadius>2.5</explosionRadius>
+			<explosionChanceToStartFire>1</explosionChanceToStartFire>
+			<explosionDamageFalloff>false</explosionDamageFalloff>
+			<applyDamageToExplosionCellsNeighbors>false</applyDamageToExplosionCellsNeighbors>
+			<flyOverhead>false</flyOverhead>
+			<dropsCasings>false</dropsCasings>
+			<suppressionFactor>1.0</suppressionFactor>
+			<dangerFactor>1.0</dangerFactor>
+			<soundExplode>MortarIncendiary_Explode</soundExplode>
+		</projectile>
+		<comps>
+			<li Class="CombatExtended.CompProperties_ProjectileFleck">
+				<FleckDatas>
+					<li>
+						<startDelayTick>0</startDelayTick>
+						<fleck>Fleck_CEBlackpowderSmoke</fleck>
+						<emissionsPerTick>2</emissionsPerTick>
+						<flecksPerEmission>2</flecksPerEmission>
+						<cutoffTickRange>3~3</cutoffTickRange>
+						<scale>1.8~2.2</scale>
+					</li>
+				</FleckDatas>
+			</li>
+		</comps>
+	</ThingDef>
+
+</Defs>

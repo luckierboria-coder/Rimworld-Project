@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+	<BF4P_BioferriteFlame.label>活铁爆燃 / bioferrite incendiary blast</BF4P_BioferriteFlame.label>
+	<BF4P_BioferriteFlame.deathMessage>{0}被活铁烧夷弹烧死了。 / {0} was burned to death by a bioferrite incendiary shell.</BF4P_BioferriteFlame.deathMessage>
+	<BF4P_BioferriteBurn.label>活铁余燃 / bioferrite lingering fire</BF4P_BioferriteBurn.label>
+	<BF4P_BioferriteBurn.deathMessage>{0}死于活铁烈焰。 / {0} succumbed to bioferrite fire.</BF4P_BioferriteBurn.deathMessage>
+</LanguageData>

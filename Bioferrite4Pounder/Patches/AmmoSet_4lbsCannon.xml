@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Patch>
+
+	<!-- Only appends a 4th entry to Tasty Armory's 4-pounder ammo set. Does not replace or alter existing entries. -->
+	<Operation Class="PatchOperationAdd">
+		<xpath>Defs/CombatExtended.AmmoSetDef[defName="AmmoSet_4lbsCannon"]/ammoTypes</xpath>
+		<value>
+			<Ammo_4lbsCannonBall_Bioferrite>Bullet_4lbsCannonBall_Bioferrite</Ammo_4lbsCannonBall_Bioferrite>
+		</value>
+	</Operation>
+
+</Patch>

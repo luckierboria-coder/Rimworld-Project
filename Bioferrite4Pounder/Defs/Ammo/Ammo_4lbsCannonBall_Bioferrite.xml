@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+
+	<ThingDef Class="CombatExtended.AmmoDef" ParentName="Ammo_4lbsCannonBall_Base">
+		<defName>Ammo_4lbsCannonBall_Bioferrite</defName>
+		<label>活铁烧夷弹 / Bioferrite Incendiary Shell</label>
+		<description>TA 四磅炮专用空心烧夷弹，内装活铁（生物铁素）粉末与焦油基燃料。命中后产生小范围爆燃，并留下短暂燃烧区域，用于阻滞步兵和焚烧可燃物。穿甲能力极低。
+A hollow incendiary shell for the TA 4-pounder, filled with powdered bioferrite and tar-based fuel. Impact triggers a compact incendiary burst followed by a short-lived burning zone to deny ground to infantry and ignite combustibles. Armor penetration is negligible.</description>
+		<!-- Reuses CE's plain roundshot icon directly (per user preference); drawSize matches TA 4-pounder shells. -->
+		<graphicData>
+			<texPath>Things/Ammo/Cannon/BlackPowder/Roundshot</texPath>
+			<graphicClass>Graphic_StackCount</graphicClass>
+			<drawSize>0.7</drawSize>
+		</graphicData>
+		<!-- Explicitly list TA's inherited tags plus verified MO bench tags so XML list inheritance never drops a tag. -->
+		<tradeTags Inherit="False">
+			<li>CE_AutoEnableTrade</li>
+			<li>CE_AutoEnableCrafting_FueledSmithy</li>
+			<li>CE_AutoEnableCrafting_ElectricSmithy</li>
+			<li>CE_AutoEnableCrafting_DankPyon_Anvil</li>
+			<li>CE_AutoEnableCrafting_DankPyon_Workbench</li>
+		</tradeTags>
+		<ammoClass>FireShell</ammoClass>
+		<cookOffProjectile>Bullet_4lbsCannonBall_Bioferrite</cookOffProjectile>
+	</ThingDef>
+
+</Defs>
