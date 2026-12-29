@@ -1,4 +1,4 @@
-# True Levels Performance 0.3.0
+# True Levels Performance 0.4.0
 
 解压 TLPerf 到 Mods，加载在 Harmony 和 True Levels（3827919030）之后。从旧版 升级时退出游戏，替换旧 TLPerf 文件夹，不要同时加载两版。独立运行，不需要 MO 或 TLME。没有存档结构改动。请先用存档副本验证。
 
@@ -25,3 +25,11 @@ PowerShell 7 and .NET 8 SDK: run Source/Build.ps1 with -game, -tl and -h as need
 统计面板依次显示气体检查、端点规划、寻路入口、楼板传热的调用次数与平均毫秒。寻路包含端点规划和快速返回，各计时有嵌套，不可相加。总开关仅控制优化。开启统计后在同一副本分轮对比每一项，首次预热后清零。日志只控制 TLPerf。游戏内挂接与耗时尚未验证。
 
 Opt-in terrain run grouping and geometric distance table. Synthetic tests passed 16071 assertions. Grouping still reads every terrain reference. Fragmentation and table access may outweigh savings. Timers overlap. Live results pending.
+
+## 0.4.0 增量区域索引 / Incremental region index
+
+默认关闭。先在存档副本开启增量区域索引、每次对照原扫描、采集性能统计，保留重建时复用区域列表。拆建墙体、门、楼梯，尝试跨层寻路。校验计数增长且停用为零表示这些重建的顺序一致。逐次对照总是返回原版枚举，含额外校验开销，不能用于衡量提速。
+
+关闭逐次对照后，首次全量建索引，后续移除无效区域，按新区域首格合并排序，每32次索引更新完整校验一次。两套连通关系仍由原模组计算。按地图隔离，设置变更清空。缺失生成通知可能在两次校验之间导致短暂错误，检测到不一致自动回退并停用该地图索引，切换设置会重建。遇到异常请关闭本项后重读副本。未实测其他 Mod 的区域变更和实际 TPS。不开统计也执行定期校验。
+
+Opt in on a copy. Use verify-every-pass for correctness, then disable verification mode for timing. Normal mode rechecks every 32 updates. A missed region event can affect results between checks. 20078 isolated assertions passed, including 2000 randomized edit batches. No live validation.

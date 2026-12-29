@@ -12,9 +12,9 @@ using E=TrueLevels.Building_Elevator;
 
 namespace TLPerf;
 public sealed class Options:ModSettings {
-    public bool gas=false,stairs=false; public bool enabled=true,fast=true,paths=true,lifts=true,stats=false,logs=false;
+    public bool incremental=false,verify=false; public bool gas=false,stairs=false; public bool enabled=true,fast=true,paths=true,lifts=true,stats=false,logs=false;
     public override void ExposeData(){
-        Scribe_Values.Look(ref gas,"gasRuns",false); Scribe_Values.Look(ref stairs,"stairsTable",false); Scribe_Values.Look(ref enabled,"enabled",true);
+        Scribe_Values.Look(ref incremental,"incremental",false); Scribe_Values.Look(ref verify,"verifyIndex",false); Scribe_Values.Look(ref gas,"gasRuns",false); Scribe_Values.Look(ref stairs,"stairsTable",false); Scribe_Values.Look(ref enabled,"enabled",true);
         Scribe_Values.Look(ref fast,"reuseRegions",true);
         Scribe_Values.Look(ref paths,"pruneEndpoints",true);
         Scribe_Values.Look(ref lifts,"liftBase",true);
@@ -53,33 +53,36 @@ public sealed class Extension:Mod {
             h.Patch(AccessTools.PropertyGetter(typeof(E),"Base"),prefix:Hook(nameof(Scope.Base)));
             h.Patch(AccessTools.PropertyGetter(typeof(E),"IsBase"),prefix:Hook(nameof(Scope.IsBottom)));
         });
-        Extra.Install(); Meter.Reset(); Report();
+        Index.Install();Extra.Install(); Meter.Reset(); Report();
     }
     static void Report(){
-        if(cfg.logs)Log.Message($"[TLPerf 0.3.0] master={cfg.enabled} regions={cfg.fast}/{regions} paths={cfg.paths}/{paths} lifts={cfg.lifts}/{lifts} gas={cfg.gas}/{Extra.gas} stairs={cfg.stairs}/{Extra.stairs} stats={cfg.stats}");
+        if(cfg.logs)Log.Message($"[TLPerf 0.4.0] index={cfg.incremental}/{Index.status} verify={cfg.verify} master={cfg.enabled} regions={cfg.fast}/{regions} paths={cfg.paths}/{paths} lifts={cfg.lifts}/{lifts} gas={cfg.gas}/{Extra.gas} stairs={cfg.stairs}/{Extra.stairs} stats={cfg.stats}");
     }
     public override string SettingsCategory()=>"True Levels Performance";
     public override void DoSettingsWindowContents(Rect rect){
         var l=new Listing_Standard();l.Begin(rect);
-        l.Label("True Levels Performance    0.3.0");
-        var before=(cfg.enabled,cfg.fast,cfg.paths,cfg.lifts,cfg.gas,cfg.stairs,cfg.stats,cfg.logs);
+        l.Label("True Levels Performance    0.4.0");
+        var before=(cfg.enabled,cfg.fast,cfg.paths,cfg.lifts,cfg.gas,cfg.stairs,cfg.incremental,cfg.verify,cfg.stats,cfg.logs);
         l.CheckboxLabeled("优化总开关（不影响统计、日志及各单项设置）",ref cfg.enabled);
         l.CheckboxLabeled("重建时复用区域列表  ·  "+regions,ref cfg.fast);
         l.CheckboxLabeled("跳过无收益的楼梯端点距离计算  ·  "+paths,ref cfg.paths);
         l.CheckboxLabeled("简化电梯底座查找  ·  "+lifts,ref cfg.lifts);
+        l.CheckboxLabeled("增量区域索引（实验） · "+Index.status,ref cfg.incremental);
+        l.CheckboxLabeled("每次对照原扫描（仅验证用）",ref cfg.verify);
         l.CheckboxLabeled("气体地形分段扫描  ·  "+Extra.gas,ref cfg.gas);
         l.CheckboxLabeled("楼梯端点距离表  ·  "+Extra.stairs,ref cfg.stairs);
         l.CheckboxLabeled("采集性能统计 · "+Extra.time,ref cfg.stats);
         l.CheckboxLabeled("输出 TLPerf 日志（设置变更及限频统计）",ref cfg.logs);
-        if(before!=(cfg.enabled,cfg.fast,cfg.paths,cfg.lifts,cfg.gas,cfg.stairs,cfg.stats,cfg.logs)){
-            Meter.Reset();Report();
+        if(before!=(cfg.enabled,cfg.fast,cfg.paths,cfg.lifts,cfg.gas,cfg.stairs,cfg.incremental,cfg.verify,cfg.stats,cfg.logs)){
+            Index.Drop();Meter.Reset();Report();
         }
         if(cfg.stats){
             l.Label($"重建 {Meter.total} 次，复用 {Meter.reused} 次，平均 {Meter.Average:F3} ms");
             l.Label($"底座快速查询 {Meter.lift} 次，端点比较 {Meter.ends} 次");
             l.Label("计时从首次枚举到重建结束。设置变更自动清零。");
             l.Label("次数/均值 ms  "+Extra.Summary); l.Label($"气体扫描 {Extra.scans} 次，回退 {Extra.back} 次");
-            if(l.ButtonText("清零统计"))Meter.Reset();
+            l.Label($"索引复用 {Index.hits}  校验 {Index.checks}  停用 {Index.errors}");
+            if(l.ButtonText("清零统计")){Meter.Reset();Index.hits=Index.checks=0;}
         }
         l.Label("统计和日志均开启时，每 60 秒最多输出一次活动摘要。");
         l.End();
@@ -95,18 +98,19 @@ internal static class Meter {
         long now=Clock.GetTimestamp();
         if(!Rules.Due(Extension.cfg.logs,Extension.cfg.stats,now,next))return;
         next=now+60*Clock.Frequency;
-        Log.Message($"[TLPerf] rebuilds={total} reuse={reused} avg_ms={Average:F3} endpoint_checks={ends} lift_fast={lift} gas_fallback={Extra.back} {Extra.Summary}");
+        Log.Message($"[TLPerf] index={Index.hits}/{Index.checks}/{Index.errors} rebuilds={total} reuse={reused} avg_ms={Average:F3} endpoint_checks={ends} lift_fast={lift} gas_fallback={Extra.back} {Extra.Summary}");
     }
 }
 internal static class Scope {
     [ThreadStatic] static Pass<Region> pass;
     [ThreadStatic] static int depth;
     [ThreadStatic] static long start;
+    [ThreadStatic] static Map current;
     static Options C=>Extension.cfg;
-    public static void Start(out bool __state){
-        __state=depth>0 || C.stats || (C.enabled && C.fast);
+    public static void Start(Map __0,out bool __state){
+        __state=depth>0 || Index.Active || C.stats || (C.enabled && C.fast);
         if(!__state)return;
-        depth++;
+        if(depth++==0)current=__0;
         (pass??=new Pass<Region>()).Begin(C.enabled && C.fast);
     }
     public static void Finish(bool __state,Exception __exception){
@@ -116,13 +120,14 @@ internal static class Scope {
             Meter.total++;Meter.sum+=(Clock.GetTimestamp()-start)*1000.0/Clock.Frequency;
             if(pass.Used)Meter.reused++;
         }
+        if(depth==0)current=null;
         pass.End();
         if(record)Meter.Flush();
     }
     public static IEnumerable<Region> Read(RegionGrid grid){
         if(depth!=1)return grid.AllRegions;
         if(C.stats && pass.Calls==0)start=Clock.GetTimestamp();
-        return pass.Read(grid,()=>grid.AllRegions);
+        return pass.Read(grid,()=>Index.Read(current,grid));
     }
     public static IEnumerable<CodeInstruction> Replace(IEnumerable<CodeInstruction> instructions){
         var get=AccessTools.PropertyGetter(typeof(RegionGrid),"AllRegions");
@@ -168,5 +173,6 @@ internal static class Scope {
         return a;
     }
 }
+
 
 
