@@ -43,3 +43,21 @@ This cleanup removes the 39 user-designated legacy/versioned directories and art
 所有独立项目须维护中英文完整且语义等价的 `PROGRESS.md`。状态必须区分规划、实现未验证、编译通过、自动测试通过及实机验证；不得把 CI 编译等同于游戏内验收。
 
 Every standalone project must maintain a complete, semantically equivalent Chinese/English `PROGRESS.md`. Distinguish planning, implemented-but-unverified, compiled, automated tests passed, and in-game verified; CI compilation is not in-game acceptance.
+
+## 仓库整理记录 / Repository maintenance record
+
+### 2026-12-29 — PR #102 merged
+
+- 已从根目录移除指定的 39 个历史/旧版本及产物目录；Git 历史、分支和标签保留。
+- 根目录现有 22 个入口：7 个保留核心项目、8 个新增项目（TrueLevelsExtensions 位于 `RimWorld/TrueLevelsExtensions/`）、3 个基础目录及 4 个根文件。
+- RVTS 按 PR #93 更新；MVRDA 按 PR #87 更新，并确认包含 `Source/ManualDraftOrderHooks.cs`。
+- 合并 PR：[ #102 ](https://github.com/luckierboria-coder/Rimworld-Project/pull/102)；合并提交：`3ad6293fb919b901b90900cd0ba428b570f1e6d7`。
+- 合并提交未报告独立 commit status；本次仓库整理未运行构建或游戏内测试。
+
+### 2026-12-29 — PR #102 merged (English)
+
+- Removed the 39 specified legacy/versioned and artifact directories from the repository root; Git history, branches and tags were retained.
+- The root now has 22 entries: seven retained core projects, eight newly organized projects (TrueLevelsExtensions is under `RimWorld/TrueLevelsExtensions/`), three infrastructure directories and four root files.
+- RVTS was updated from PR #93; MVRDA was updated from PR #87 and verified to contain `Source/ManualDraftOrderHooks.cs`.
+- Merged PR: [#102](https://github.com/luckierboria-coder/Rimworld-Project/pull/102); merge commit: `3ad6293fb919b901b90900cd0ba428b570f1e6d7`.
+- GitHub reported no separate commit statuses for the merge commit. No builds or in-game tests were run as part of this repository cleanup.
