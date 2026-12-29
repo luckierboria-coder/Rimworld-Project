@@ -1,17 +1,30 @@
 ---
 name: rimworld-art-studio
-description: Generate, revise, inspect and learn RimWorld game textures using actual vanilla/MO/mod references, RimWorldArtMcp and native image generation; use for any RimWorld sprite or mod art request.
+description: Learn RimWorld vanilla and mod texture style from real image references, then manually edit actual sprite files at pixel level. Do not generate replacement images for production assets.
 ---
 
-# RVTS（简体中文）
+# RVTS Art Studio
 
-阅读 RVTS/AGENTS.md、RVTS/DEVELOPMENT.md、RVTS/knowledge/feedback.json 和上游 rimworld-texture-art Skill。将用户当前设计要求作为任务契约。未经验证工具支持，不得声称已向图像生成器提供参考图。MCP 运行时缺失时，在获准情况下运行文档中的 bootstrap，或报告具体阻塞；不得伪造调用。若生成器无法接受实际图片，停止参考条件生成流程并报告限制，不重复生成纯文字变体。使用实际目视审核参考，不仅用描述。默认原版；MO 是显式独立配置，其他 Mod 来源按用途审核。不得主动二次元化，不用程序化美术替代。遵循 RVTS/AGENTS.md 的质量与学习门槛。记录真实结果，适当获得用户批准才更新 Git 反馈；拒绝输出绝非正向参考。
+**Mandatory: read RVTS/AGENTS.md and RVTS/DEVELOPMENT.md before any RimWorld texture work.**
 
-Codex 路线：阅读 RVTS/CODEX.md，使用官方系统 imagegen Skill；先通过 C1 真实原生编辑验证。无实际图像工具时报告阻塞，不自动调用付费 CLI 或继续整塔绘图。
+## Core rule
 
----
+Learn from actual RimWorld vanilla and approved mod textures, then directly edit the actual source image file. Use Python/Pillow, ImageMagick, Krita, GIMP, or equivalent image-editing tools for deliberate pixel-level modifications. Do not use image_gen, DALL·E, or other generative image models to create or modify production textures unless the user explicitly requests a concept draft or authorizes a specific experiment. Such output is not a production texture and must never silently replace the source.
 
-# RVTS
-Read RVTS/AGENTS.md, RVTS/DEVELOPMENT.md, RVTS/knowledge/feedback.json and the upstream rimworld-texture-art skill. Use the user's current design requirements as the task contract. Never claim a reference was supplied to the image generator without verified tool support. If the MCP runtime is absent, run the documented bootstrap when permitted or state the exact blocker; do not fabricate calls. If the generator cannot accept actual images, stop the reference-conditioned workflow and report the limitation rather than repeatedly generating text-only variants. Use actual visually inspected references, not descriptions alone. Default vanilla; MO is an explicit separate profile, other mod sources must be reviewed per role. No unsolicited anime, no programmatic artwork substitute. Follow the quality and learning gates in RVTS/AGENTS.md. Record real outcomes and update feedback in Git only with appropriate user approval; rejected output is never a positive reference.
+Do not substitute procedural blanket fills, random textures, whole-image tinting, or a newly generated image for manual source-image editing. If the source file or image-editing capability is unavailable, report the exact blocker and request access. Never silently fall back to generation.
 
-Codex route: read RVTS/CODEX.md and use the official system imagegen Skill; first pass C1 actual native edit verification. If actual image tools are missing, report the blocker, never automatically invoke paid CLI or continue full-tower generation.
+## Workflow
+
+1. Read RVTS/AGENTS.md, RVTS/DEVELOPMENT.md, and RVTS/knowledge/feedback.json.
+2. Retrieve and visually inspect the actual source image and same-category references. Separate style, structure, material, template, direction, mask, and layer roles.
+3. Record source hash, dimensions, color mode, alpha, anchor, and direction. Preserve the original; work on a copy unless explicitly told to overwrite.
+4. Study pixel scale, palette, outline width, value grouping, projection, material grain and occlusion. Write a region-by-region edit plan.
+5. Use image-editing tools to modify only intended pixels/regions. Preserve silhouette, composition, perspective, canvas and alpha unless the user requests a structural change.
+6. For material replacement, derive a limited palette and texture frequency from real in-game references. Use deliberate local pixel work; do not apply a blanket color filter or random noise.
+7. Treat each direction separately. Never rotate/mirror one direction into another unless original game assets/Defs prove reuse is correct.
+8. Save a new PNG, compare source/result side by side, inspect original/128/64 previews, verify alpha and dimensions, and record hashes.
+9. Classify output as draft, rejected, tentative, visually_approved, or game_verified. Only explicit user approval makes it a positive reference; rejected work becomes a scoped negative example.
+
+## Output contract
+
+Deliver the edited image file and a concise change log. State what was preserved, which regions changed, and what remains unverified. Never claim manual editing unless the source was actually opened and a new image file was produced and inspected.
