@@ -13,3 +13,4 @@
 2026-12-29 · TLPerf 0.6.0 · 跨层请求分批和队列统计。Cross-level batching and queue metrics.
 
 2026-12-29 · TLPerf 0.7.0 · 下层渲染与快照回收。Lower-level rendering and snapshot release.
+2026-12-29 · TLME 0.1.1 · 安装前需另放黑边平台图到 TLME/Textures/深色橡木手摇升降台.png。未进游戏测试。Separate platform PNG required at that path before launch. Empty shaft unchanged. XML checked only.

@@ -1,12 +1,5 @@
-# TLME · 人力木制升降梯 0.1.0
-适用 RimWorld 1.7.5028，测试版。只包含升降梯。请用存档副本试用。
-
-将 TLME 文件夹放入 Mods，确保目录下直接有 About。加载在 Harmony、True Levels（3827919030）、Medieval Overhaul 后，保留原模组。没有额外贴图文件。
-
-完成 MO 工程学后，在结构菜单建造 2×2 底座，上方逐层建同向木制升降井。前方两格留空，不要混搭电动井道。底座用 120 木材、30 铁锭、12 亚麻布，井道用 60 木材、10 铁锭、6 亚麻布。亚麻布代表绳索。
-
-空梯召回时，呼叫层入口两格至少有一名站立的人形 Pawn。可选中人物右键乘梯，或在入口有人时按召梯按钮。轿厢内有站立人形 Pawn 即可按队列行驶。没有专职操作员、体力或操作能力要求。动物、物品和倒地者不提供动力。空车行进中呼叫者离开会暂停，重新派人到入口召梯即可。仅检测在场，包含路过的人。单独行动的非人形 Pawn 可能等不到梯，请另留楼梯。
-
-复用 True Levels 轿厢、排队、载运、寻路、存档和贴图。木梯不消耗电力，静音处理电机与到站声音。原电梯仍需电力。未进行游戏内读档与乘坐测试。请先测空梯、载人、上下多层、中途读档和原电梯。
-
-Source/Build.ps1 使用本机游戏程序集、Harmony 与 True Levels DLL 编译，要求 .NET SDK 8。Source/Tests 可用 dotnet run 执行独立队列逻辑测试。
+# TLME 0.1.1 | Hand lift 人力升降机
+安装前请把 深色橡木手摇升降台.png 放进 TLME/Textures，保留文件名。替换旧版 TLME 文件夹。需要 Harmony、True Levels 和 Medieval Overhaul。先备份存档。
+Place 深色橡木手摇升降台.png in TLME/Textures before loading. Replace the previous TLME folder. Requires Harmony, True Levels and Medieval Overhaul. Back up saves before testing.
+底座建在最低层，上层井道保持同向。平台使用新图，空井仍用原图。运行逻辑沿用 0.1.0，尚未进游戏验证。
+Build the base at the lowest stop. Align shafts above. Only the platform art changes. Original empty shaft and 0.1.0 logic retained. Untested in game.

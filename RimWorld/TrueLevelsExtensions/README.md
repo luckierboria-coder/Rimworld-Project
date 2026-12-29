@@ -10,3 +10,4 @@ Local build against 1.7.5028. Repository baseline 1.7.5025 unverified. Use Power
 个人测试，未授予再分发许可。依赖需自备。Personal testing only. No redistribution license granted. Supply dependencies separately.
 
 [TLME-HandLift-RW17-0.1.0.zip](TLME-HandLift-RW17-0.1.0.zip) · [TLPerf-RW17-0.7.0.zip](TLPerf-RW17-0.7.0.zip)
+2026-12-29 · TLME 0.1.1 · 安装前需另放黑边平台图到 TLME/Textures/深色橡木手摇升降台.png。未进游戏测试。Separate platform PNG required at that path before launch. Empty shaft unchanged. XML checked only.
