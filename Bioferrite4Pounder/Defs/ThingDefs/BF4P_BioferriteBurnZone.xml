@@ -3,7 +3,7 @@
 
 	<ThingDef ParentName="EtherealThingBase">
 		<defName>BF4P_BioferriteBurnZone</defName>
-		<label>活铁燃烧区域 / bioferrite burning zone</label>
+		<label>bioferrite burning zone</label>
 		<thingClass>Bioferrite4Pounder.BioferriteBurnZone</thingClass>
 		<tickerType>Normal</tickerType>
 		<selectable>false</selectable>

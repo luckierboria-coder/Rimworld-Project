@@ -5,8 +5,8 @@
 	     DamageDefExtensionCE is added by CE patch only to Flame itself, so declare explicitly here. -->
 	<DamageDef ParentName="Flame">
 		<defName>BF4P_BioferriteFlame</defName>
-		<label>活铁爆燃 / bioferrite incendiary blast</label>
-		<deathMessage>{0}被活铁烧夷弹烧死了。 / {0} was burned to death by a bioferrite incendiary shell.</deathMessage>
+		<label>bioferrite incendiary blast</label>
+		<deathMessage>{0} was burned to death by a bioferrite incendiary shell.</deathMessage>
 		<defaultDamage>15</defaultDamage>
 		<defaultArmorPenetration>0</defaultArmorPenetration>
 		<buildingDamageFactor>0.5</buildingDamageFactor>
@@ -27,9 +27,9 @@
 	     TryAttachFire / auto ground fire per pulse; BurnZone controls ground fire lifetime explicitly. -->
 	<DamageDef ParentName="Flame">
 		<defName>BF4P_BioferriteBurn</defName>
-		<label>活铁余燃 / bioferrite lingering fire</label>
+		<label>bioferrite lingering fire</label>
 		<workerClass>DamageWorker_AddInjury</workerClass>
-		<deathMessage>{0}死于活铁烈焰。 / {0} succumbed to bioferrite fire.</deathMessage>
+		<deathMessage>{0} succumbed to bioferrite fire.</deathMessage>
 		<defaultDamage>5</defaultDamage>
 		<defaultArmorPenetration>0</defaultArmorPenetration>
 		<buildingDamageFactor>0.5</buildingDamageFactor>

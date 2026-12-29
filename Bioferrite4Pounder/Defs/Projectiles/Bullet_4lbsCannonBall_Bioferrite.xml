@@ -3,7 +3,7 @@
 
 	<ThingDef ParentName="Projectile_4lbsCannonBall_Base">
 		<defName>Bullet_4lbsCannonBall_Bioferrite</defName>
-		<label>活铁烧夷弹 / bioferrite incendiary shell</label>
+		<label>4-pounder bioferrite incendiary shell</label>
 		<thingClass>Bioferrite4Pounder.BioferriteIncendiaryProjectile</thingClass>
 		<graphicData>
 			<texPath>Things/Projectile/Cannon/Blackpowder/CannonBall</texPath>
