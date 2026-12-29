@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <WorkGiverDef>
+    <defName>WorkGiver_MFSFPatrol</defName>
+    <label>patrol route</label>
+    <giverClass>MedievalStealth.WorkGiver_Patrol</giverClass>
+    <workType>MFSF_PatrolWorkType</workType>
+    <priorityInType>0</priorityInType>
+    <verb>patrol</verb>
+    <gerund>patrolling</gerund>
+  </WorkGiverDef>
+  <WorkGiverDef>
+    <defName>WorkGiver_MFSFRefillWatchcrow</defName>
+    <label>refill watchcrow towers</label>
+    <giverClass>MedievalStealth.WorkGiver_RefillWatchcrow</giverClass>
+    <workType>Hauling</workType>
+    <priorityInType>20</priorityInType>
+    <verb>refill</verb>
+    <gerund>refilling</gerund>
+    <requiredCapacities>
+      <li>Manipulation</li>
+    </requiredCapacities>
+  </WorkGiverDef>
+  <WorkGiverDef>
+    <defName>WorkGiver_MFSFManLookout</defName>
+    <label>man lookout posts</label>
+    <giverClass>MedievalStealth.WorkGiver_ManLookout</giverClass>
+    <workType>MFSF_LookoutWorkType</workType>
+    <priorityInType>0</priorityInType>
+    <verb>man</verb>
+    <gerund>manning</gerund>
+    <requiredCapacities>
+      <li>Sight</li>
+    </requiredCapacities>
+  </WorkGiverDef>
+</Defs>

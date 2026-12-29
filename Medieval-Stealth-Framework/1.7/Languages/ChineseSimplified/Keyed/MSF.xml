@@ -1,0 +1,294 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <MSF_ModName>中世纪潜行框架</MSF_ModName>
+  <MSF_Settings_Enabled>启用潜行系统</MSF_Settings_Enabled>
+  <MSF_Settings_EnabledDesc>启用或停用潜行感知系统。</MSF_Settings_EnabledDesc>
+  <MSF_Settings_ShowDetectionMeters>显示发现进度条</MSF_Settings_ShowDetectionMeters>
+  <MSF_Settings_ShowDetectionMetersDesc>在观察者上方显示警觉状态和发现进度；迷雾覆盖的 Pawn 不会被显示。</MSF_Settings_ShowDetectionMetersDesc>
+  <MSF_State_Unaware>未察觉</MSF_State_Unaware>
+  <MSF_State_Suspicious>怀疑</MSF_State_Suspicious>
+  <MSF_State_Searching>搜索中</MSF_State_Searching>
+  <MSF_State_Alert>警戒</MSF_State_Alert>
+  <MSF_Settings_SneakSpeed>潜行移动速度：{0}%</MSF_Settings_SneakSpeed>
+  <MSF_Settings_ViewRange>基础视野范围：{0} 格</MSF_Settings_ViewRange>
+  <MSF_Gizmo_Sneak>潜行</MSF_Gizmo_Sneak>
+  <MSF_Gizmo_SneakDesc>降低移动速度，同时降低被敌人视觉发现的概率。</MSF_Gizmo_SneakDesc>
+  <MFSF_FogPreview>实验性战术迷雾预览</MFSF_FogPreview>
+  <MFSF_FogPreviewDesc>仅显示迷雾覆盖层，尚未隐藏敌方单位、建筑实时变化或限制指令，不是完整战争迷雾模式。</MFSF_FogPreviewDesc>
+  <MFSF_KnownFogAlpha>已探索区域迷雾透明度：{0}/255</MFSF_KnownFogAlpha>
+  <MFSF_PawnConcealment>实验性敌方单位隐藏</MFSF_PawnConcealment>
+  <MFSF_PawnConcealmentDesc>需启用迷雾预览。隐藏尚未确认的敌方人物模型及部分界面信息；通知、攻击目标和其他信息渠道尚未完整过滤，仅供测试。</MFSF_PawnConcealmentDesc>
+  <MFSF_FogMapScope>战争迷雾地图分类</MFSF_FogMapScope>
+  <MFSF_FogScopeHome>玩家殖民地地图</MFSF_FogScopeHome>
+  <MFSF_FogScopeHostile>敌对据点地图</MFSF_FogScopeHostile>
+  <MFSF_FogScopeSettlement>其他据点地图</MFSF_FogScopeSettlement>
+  <MFSF_FogScopeQuest>任务及遭遇地图</MFSF_FogScopeQuest>
+  <MFSF_FogScopeOther>其他地图</MFSF_FogScopeOther>
+  <MFSF_ShareVisionWithAllies>与盟友共享视野</MFSF_ShareVisionWithAllies>
+  <MFSF_ShareVisionWithAlliesDesc>盟友观察者共享当前已确认的目标；中立阵营不共享。</MFSF_ShareVisionWithAlliesDesc>
+  <MFSF_FactionSharingRefresh>盟友关系刷新间隔：{0} tick</MFSF_FactionSharingRefresh>
+  <MFSF_WorkPatrol>巡逻</MFSF_WorkPatrol>
+  <MFSF_WorkPatrolEnabled>启用工作型巡逻</MFSF_WorkPatrolEnabled>
+  <MFSF_WorkPatrolEnabledDesc>分配巡逻工作的殖民者会沿已分配的坐标路线巡逻；更高优先级工作可以中断巡逻。</MFSF_WorkPatrolEnabledDesc>
+  <MFSF_PatrolDwellTicks>巡逻点停留时间：{0} tick</MFSF_PatrolDwellTicks>
+  <MFSF_WorkPatrolGerund>正在巡逻</MFSF_WorkPatrolGerund>
+  <MFSF_WorkPatrolGiver>巡逻路线</MFSF_WorkPatrolGiver>
+  <MFSF_PatrolReport>正在沿分配的路线巡逻。</MFSF_PatrolReport>
+  <MFSF_WorkPatrolDesc>在已放置的巡逻点之间执行常规巡逻。</MFSF_WorkPatrolDesc>
+  <MFSF_RouteDefaultName>路线 {0}</MFSF_RouteDefaultName>
+  <MFSF_PatrolManage>巡逻路线</MFSF_PatrolManage>
+  <MFSF_PatrolManageDesc>为该殖民者分配和编辑坐标巡逻路线。</MFSF_PatrolManageDesc>
+  <MFSF_PatrolRouteCreate>新建并分配路线</MFSF_PatrolRouteCreate>
+  <MFSF_PatrolAssign>将该 Pawn 分配到此路线</MFSF_PatrolAssign>
+  <MFSF_PatrolUnassign>将该 Pawn 从路线中移除</MFSF_PatrolUnassign>
+  <MFSF_PatrolRouteEdit>编辑路线及节点</MFSF_PatrolRouteEdit>
+  <MFSF_PatrolRouteAddNode>添加路线节点</MFSF_PatrolRouteAddNode>
+  <MFSF_PatrolRouteAddNodeDesc>按顺序点击可站立的地图格子。不会创建任何地图实体。</MFSF_PatrolRouteAddNodeDesc>
+  <MFSF_PatrolCellNotStandable>请选择可站立的格子。</MFSF_PatrolCellNotStandable>
+  <MFSF_PatrolNodeDuplicate>该格子已经存在于路线中。</MFSF_PatrolNodeDuplicate>
+  <MFSF_PatrolNodeAddFailed>无法添加巡逻节点。</MFSF_PatrolNodeAddFailed>
+  <MFSF_PatrolEditorTitle>巡逻路线：{0}</MFSF_PatrolEditorTitle>
+  <MFSF_PatrolRouteName>路线名称</MFSF_PatrolRouteName>
+  <MFSF_PatrolSaveName>保存名称</MFSF_PatrolSaveName>
+  <MFSF_PatrolUndoNode>撤销最后节点</MFSF_PatrolUndoNode>
+  <MFSF_PatrolRouteMode>模式：{0}</MFSF_PatrolRouteMode>
+  <MFSF_PatrolModeLoop>循环</MFSF_PatrolModeLoop>
+  <MFSF_PatrolModePingPong>往返</MFSF_PatrolModePingPong>
+  <MFSF_PatrolRoutePriority>路线优先级：{0}</MFSF_PatrolRoutePriority>
+  <MFSF_PatrolRouteColor>颜色：{0}</MFSF_PatrolRouteColor>
+  <MFSF_PatrolRouteDefaultDwell>默认停留：{0} tick</MFSF_PatrolRouteDefaultDwell>
+  <MFSF_PatrolInheritGlobal>使用全局默认值</MFSF_PatrolInheritGlobal>
+  <MFSF_PatrolDeleteRoute>删除路线</MFSF_PatrolDeleteRoute>
+  <MFSF_PatrolNodeRow>节点 {0}：（{1}，{2}）</MFSF_PatrolNodeRow>
+  <MFSF_PatrolInsertAfter>在此后插入</MFSF_PatrolInsertAfter>
+  <MFSF_PatrolNodeDwell>停留：{0}</MFSF_PatrolNodeDwell>
+  <MFSF_PatrolInherit>继承</MFSF_PatrolInherit>
+  <MFSF_PatrolRemoveNode>删除</MFSF_PatrolRemoveNode>
+  <MFSF_PatrolSplitAfter>在此处分割路线</MFSF_PatrolSplitAfter>
+  <MFSF_DraftedPatrol>征召巡逻</MFSF_DraftedPatrol>
+  <MFSF_DraftedPatrolDesc>征召状态下，通过玩家明确下达的命令沿已分配路线巡逻。关闭此命令即可恢复普通征召控制。</MFSF_DraftedPatrolDesc>
+  <MFSF_DraftedPatrolStartFailed>无法开始征召巡逻。请确认至少有一条已分配路线包含两个可达节点。</MFSF_DraftedPatrolStartFailed>
+  <MFSF_PatrolRouteNeedTwoNodes>路线至少需要两个可达且可站立的节点才能执行巡逻。当前节点数：{0}。</MFSF_PatrolRouteNeedTwoNodes>
+  <MFSF_PatrolNeedSecondNode>至少再添加一个节点，路线才能开始巡逻。</MFSF_PatrolNeedSecondNode>
+  <MFSF_CombatTargeting>实验性战斗目标过滤</MFSF_CombatTargeting>
+  <MFSF_CombatTargetingDesc>启用后，原版自动目标搜索会排除搜索者阵营尚未实际发现的 Pawn；原版征召右键攻击菜单及活动中的 ITargetingSource 目标选择器也会隐藏尚未发现的敌对 Pawn。其他手动瞄准/攻击入口及第三方目标搜索路径尚未覆盖。</MFSF_CombatTargetingDesc>
+  <MFSF_SneakEnter>进入潜行</MFSF_SneakEnter>
+  <MFSF_SneakExit>恢复正常</MFSF_SneakExit>
+  <MFSF_SneakEnterDesc>让选中的符合条件的征召殖民者进入潜行，降低移速及视觉暴露，不替换当前任务。</MFSF_SneakEnterDesc>
+  <MFSF_SneakExitDesc>让选中的符合条件的征召殖民者恢复正常移动。取消征召也会清除潜行状态。</MFSF_SneakExitDesc>
+  <MFSF_SneakEnabled>实验性玩家潜行</MFSF_SneakEnabled>
+  <MFSF_SneakEnabledDesc>在启用战争迷雾的地图中启用征召潜行指令和移速惩罚。NPC 决策尚未接入，仍需游戏内测试。</MFSF_SneakEnabledDesc>
+  <MFSF_VisibilityNormalMoving>正常移动可见度：{0}</MFSF_VisibilityNormalMoving>
+  <MFSF_VisibilityNormalStationary>正常静止可见度：{0}</MFSF_VisibilityNormalStationary>
+  <MFSF_VisibilitySneakMoving>潜行移动可见度：{0}</MFSF_VisibilitySneakMoving>
+  <MFSF_VisibilitySneakStationary>潜行静止可见度：{0}</MFSF_VisibilitySneakStationary>
+  <MFSF_VisibilityDarkness>黑暗可见度下限：{0}</MFSF_VisibilityDarkness>
+  <MFSF_VisibilityPlants>植被可见度下限：{0}</MFSF_VisibilityPlants>
+  <MFSF_VisibilityCover>掩体可见度下限：{0}</MFSF_VisibilityCover>
+  <MFSF_VisibilityMinimum>综合可见度下限：{0}</MFSF_VisibilityMinimum>
+  <MFSF_VisibilityBodyMin>最小体型倍率：{0}</MFSF_VisibilityBodyMin>
+  <MFSF_VisibilityBodyMax>最大体型倍率：{0}</MFSF_VisibilityBodyMax>
+  <MFSF_NpcSneakEnabled>实验性 NPC 袭击潜行</MFSF_NpcSneakEnabled>
+  <MFSF_NpcSneakEnabledDesc>需启用潜行模块。符合条件的原版突袭队伍可潜行至确认敌对接触，其他阶段保持正常。不替换任务或寻路。</MFSF_NpcSneakEnabledDesc>
+  <MFSF_NpcSneakRaidProbability>新突袭队伍潜行概率：{0}</MFSF_NpcSneakRaidProbability>
+  <MFSF_NpcSneakDecisionTicks>NPC 决策间隔（tick）：{0}</MFSF_NpcSneakDecisionTicks>
+  <MFSF_ExperimentalAttackExposure>实验性攻击暴露</MFSF_ExperimentalAttackExposure>
+  <MFSF_ExperimentalHearing>实验性听觉情报</MFSF_ExperimentalHearing>
+  <MFSF_ExperimentalHearingDesc>成功出手、爆炸、开门和采样脚步产生近似声音位置。不会直接确认目标，尚未接入搜索任务。</MFSF_ExperimentalHearingDesc>
+  <MFSF_AttackExposureMultiplier>攻击可见度倍率：{0}</MFSF_AttackExposureMultiplier>
+  <MFSF_AttackExposureTicks>攻击暴露持续时间（tick）：{0}</MFSF_AttackExposureTicks>
+  <MFSF_NoiseMeleeRadius>近战声音半径：{0}</MFSF_NoiseMeleeRadius>
+  <MFSF_NoiseBowRadius>弓声音半径：{0}</MFSF_NoiseBowRadius>
+  <MFSF_NoiseCrossbowRadius>弩声音半径：{0}</MFSF_NoiseCrossbowRadius>
+  <MFSF_NoiseFirearmRadius>枪械声音半径：{0}</MFSF_NoiseFirearmRadius>
+  <MFSF_NoiseUnknownRangedRadius>未分类远程武器声音半径：{0}</MFSF_NoiseUnknownRangedRadius>
+  <MFSF_NoiseFootstepRadius>普通脚步声音半径：{0}</MFSF_NoiseFootstepRadius>
+  <MFSF_NoiseSneakFootstepRadius>潜行脚步声音半径：{0}</MFSF_NoiseSneakFootstepRadius>
+  <MFSF_NoiseFootstepInterval>脚步合并间隔（tick）：{0}</MFSF_NoiseFootstepInterval>
+  <MFSF_NoiseMemoryTicks>声音情报有效时间（tick）：{0}</MFSF_NoiseMemoryTicks>
+  <MFSF_NoiseUncertaintyCells>声音位置区域大小（格）：{0}</MFSF_NoiseUncertaintyCells>
+  <MFSF_NoiseQueueCapacity>声音事件队列容量：{0}</MFSF_NoiseQueueCapacity>
+  <MFSF_NoiseEventsPerTick>每 tick 声音处理预算：{0}</MFSF_NoiseEventsPerTick>
+  <MFSF_NoiseListenersPerEvent>每个声音事件候选检查上限：{0}</MFSF_NoiseListenersPerEvent>
+  <MFSF_NoiseBowOverrides>弓武器 defName（逗号分隔）</MFSF_NoiseBowOverrides>
+  <MFSF_NoiseCrossbowOverrides>弩武器 defName（逗号分隔）</MFSF_NoiseCrossbowOverrides>
+  <MFSF_NoiseFirearmOverrides>枪械武器 defName（逗号分隔）</MFSF_NoiseFirearmOverrides>
+  <MFSF_ExperimentalMeleeContact>实验性近战直接发现</MFSF_ExperimentalMeleeContact>
+  <MFSF_ExperimentalMeleeContactDesc>实际近战伤害可使具备感知能力的受击者确认攻击者，短时近距离不受朝向限制。不允许远程追踪或穿墙攻击。</MFSF_ExperimentalMeleeContactDesc>
+  <MFSF_MeleeContactRadius>近战直接发现半径：{0}</MFSF_MeleeContactRadius>
+  <MFSF_MeleeContactTicks>近战发现朝向例外（tick）：{0}</MFSF_MeleeContactTicks>
+  <MFSF_NoiseExplosionRadius>爆炸声音半径：{0}</MFSF_NoiseExplosionRadius>
+  <MFSF_NoiseDoorRadius>开门声音半径：{0}</MFSF_NoiseDoorRadius>
+  <MFSF_ExperimentalLostContactSearch>实验性失联搜索</MFSF_ExperimentalLostContactSearch>
+  <MFSF_ExperimentalLostContactSearchDesc>需开启战斗目标过滤。符合条件的原版敌对突袭 Pawn，仅在原版战斗 JobGiver 未返回任务时，可搜索已采样的最后已知位置或近似声音位置。重新发现、超时或不符合条件时结束。</MFSF_ExperimentalLostContactSearchDesc>
+  <MFSF_LostContactSearchTicks>搜索总时限（tick）：{0}</MFSF_LostContactSearchTicks>
+  <MFSF_LostContactCooldownTicks>搜索冷却（tick）：{0}</MFSF_LostContactCooldownTicks>
+  <MFSF_LostContactSearchRadius>搜索偏移半径：{0}</MFSF_LostContactSearchRadius>
+  <MFSF_LostContactDwellTicks>观察停留（tick）：{0}</MFSF_LostContactDwellTicks>
+  <MFSF_LostContactSearchReport>正在搜索最后已知位置。</MFSF_LostContactSearchReport>
+  <MFSF_ExperimentalDelayedRaidNotice>实验性发现后袭击通知</MFSF_ExperimentalDelayedRaidNotice>
+  <MFSF_ExperimentalDelayedRaidNoticeDesc>启用后，对活动地图中可明确识别的标准敌袭信件延迟至玩家或盟友确认其中一名敌军。无法识别的信件保持原版。</MFSF_ExperimentalDelayedRaidNoticeDesc>
+  <MFSF_RaidNoticePause>发现通知时主动暂停</MFSF_RaidNoticePause>
+  <MFSF_RaidNoticeShowFaction>显示已发现敌对阵营</MFSF_RaidNoticeShowFaction>
+  <MFSF_RaidNoticeOriginalText>显示原版袭击信件原文</MFSF_RaidNoticeOriginalText>
+  <MFSF_RaidNoticeOriginalTextDesc>原文可能泄漏未观察到的袭击策略等情报。不会恢复原信件的实时目标定位。</MFSF_RaidNoticeOriginalTextDesc>
+  <MFSF_RaidNoticeIntervalTicks>袭击通知间隔（tick）：{0}</MFSF_RaidNoticeIntervalTicks>
+  <MFSF_RaidNoticeRetentionTicks>未发现袭击记录保留（tick）：{0}</MFSF_RaidNoticeRetentionTicks>
+  <MFSF_RaidDiscoveredLabel>发现敌袭</MFSF_RaidDiscoveredLabel>
+  <MFSF_RaidDiscoveredText>你的阵营或共享视野的盟友已确认敌袭单位。</MFSF_RaidDiscoveredText>
+  <MFSF_RaidDiscoveredFaction>你的阵营或共享视野的盟友已确认来自{0}的敌袭单位。</MFSF_RaidDiscoveredFaction>
+  <MFSF_ExperimentalLookout>实验性瞭望哨</MFSF_ExperimentalLookout>
+  <MFSF_ExperimentalLookoutDesc>具备能力的指定驻守者到达哨位后提供侦察视野。征召守卫使用原版战斗。建筑使用临时贴图，不改变射程或攻击视线。</MFSF_ExperimentalLookoutDesc>
+  <MFSF_LookoutRadius>瞭望哨视野半径：{0}</MFSF_LookoutRadius>
+  <MFSF_LookoutEfficiency>瞭望哨发现倍率：{0}</MFSF_LookoutEfficiency>
+  <MFSF_LookoutPenetrateWalls>瞭望哨穿透普通墙体及屋顶</MFSF_LookoutPenetrateWalls>
+  <MFSF_LookoutShiftTicks>未征召驻守时长（tick）：{0}</MFSF_LookoutShiftTicks>
+  <MFSF_ManLookout>驻守瞭望哨</MFSF_ManLookout>
+  <MFSF_ManLookoutDesc>指定一名驻守者。征召守卫前往哨位后保留原版战斗行为。</MFSF_ManLookoutDesc>
+  <MFSF_LookoutAssignFailed>无法指派该单位驻守瞭望哨。</MFSF_LookoutAssignFailed>
+  <MFSF_ReleaseLookout>解除驻守</MFSF_ReleaseLookout>
+  <MFSF_ReleaseLookoutDesc>停止该哨位的额外侦察。征召守卫保留原版指令。</MFSF_ReleaseLookoutDesc>
+  <MFSF_LookoutNoGuard>无可用驻守者</MFSF_LookoutNoGuard>
+  <MFSF_LookoutDisabled>瞭望哨侦察已关闭</MFSF_LookoutDisabled>
+  <MFSF_LookoutActive>正在驻守：{0}</MFSF_LookoutActive>
+  <MFSF_LookoutPending>已指派，尚未驻守：{0}</MFSF_LookoutPending>
+  <MFSF_ExperimentalWatchcrow>实验性监视乌鸦塔</MFSF_ExperimentalWatchcrow>
+  <MFSF_ExperimentalWatchcrowDesc>消耗实际食物营养，使用原版搬运工作，不生成动物 Pawn。临时美术。</MFSF_ExperimentalWatchcrowDesc>
+  <MFSF_WatchcrowRadius>乌鸦塔视野半径：{0}</MFSF_WatchcrowRadius>
+  <MFSF_WatchcrowEfficiency>乌鸦塔发现倍率：{0}</MFSF_WatchcrowEfficiency>
+  <MFSF_WatchcrowPenetrateWalls>乌鸦塔穿透普通墙体及屋顶</MFSF_WatchcrowPenetrateWalls>
+  <MFSF_WatchcrowCapacity>营养储量上限：{0}</MFSF_WatchcrowCapacity>
+  <MFSF_WatchcrowDailyNutrition>每日营养消耗：{0}</MFSF_WatchcrowDailyNutrition>
+  <MFSF_WatchcrowRefillThreshold>补给营养阈值：{0}</MFSF_WatchcrowRefillThreshold>
+  <MFSF_WatchcrowAllowPlants>新乌鸦塔默认接受植物食物及可食用种子</MFSF_WatchcrowAllowPlants>
+  <MFSF_WatchcrowAllowMeat>新乌鸦塔默认接受肉类</MFSF_WatchcrowAllowMeat>
+  <MFSF_WatchcrowAllowMeals>新乌鸦塔默认接受加工餐食</MFSF_WatchcrowAllowMeals>
+  <MFSF_CrowDisabled>乌鸦塔侦察已关闭</MFSF_CrowDisabled>
+  <MFSF_CrowActive>乌鸦塔侦察运行中</MFSF_CrowActive>
+  <MFSF_CrowEmpty>乌鸦塔等待食物补给</MFSF_CrowEmpty>
+  <MFSF_CrowNutritionStatus>营养储量：{0} / {1}</MFSF_CrowNutritionStatus>
+  <MFSF_LookoutAlarmEnabled>瞭望哨报警</MFSF_LookoutAlarmEnabled>
+  <MFSF_LookoutAlarmCooldownTicks>瞭望哨敌群报警冷却（tick）：{0}</MFSF_LookoutAlarmCooldownTicks>
+  <MFSF_WatchcrowAlarmEnabled>乌鸦塔报警</MFSF_WatchcrowAlarmEnabled>
+  <MFSF_WatchcrowAlarmCooldownTicks>乌鸦塔敌群报警冷却（tick）：{0}</MFSF_WatchcrowAlarmCooldownTicks>
+  <MFSF_FacilityAlarmIntervalTicks>地图设施报警节流（tick）：{0}</MFSF_FacilityAlarmIntervalTicks>
+  <MFSF_FacilityHostileAlarm>{0}已确认来自{1}的敌对接触。</MFSF_FacilityHostileAlarm>
+  <MFSF_LookoutAutoStaffing>允许瞭望哨自动驻守</MFSF_LookoutAutoStaffing>
+  <MFSF_LookoutAutoStaffingDesc>使用驻守工作优先级。每座瞭望哨须独立启用，征召与手动指令不受此开关限制。</MFSF_LookoutAutoStaffingDesc>
+  <MFSF_LookoutRestTicks>同一守卫在同一哨位的休息冷却（tick）：{0}</MFSF_LookoutRestTicks>
+  <MFSF_LookoutAutoStaff>自动驻守</MFSF_LookoutAutoStaff>
+  <MFSF_LookoutAutoStaffDesc>允许原版工作调度为本哨位安排驻守。关闭时只解除自动驻守。</MFSF_LookoutAutoStaffDesc>
+  <MFSF_LookoutAwaitingShift>等待驻守工作安排守卫</MFSF_LookoutAwaitingShift>
+  <MFSF_ResetDefaults>恢复全部默认设置</MFSF_ResetDefaults>
+  <MFSF_SettingsRestartHint>玩法设置保存后生效；建筑造价需重启游戏。实验功能仍需手动启用。</MFSF_SettingsRestartHint>
+  <MFSF_ScrollUp>上翻一页</MFSF_ScrollUp>
+  <MFSF_ScrollDown>下翻一页</MFSF_ScrollDown>
+  <MFSF_ScrollTop>回到顶部</MFSF_ScrollTop>
+  <MFSF_ScrollPosition>已滚动 {0}%</MFSF_ScrollPosition>
+  <MFSF_GroupGeneral>常规</MFSF_GroupGeneral>
+  <MFSF_GroupStealth>潜行与隐蔽</MFSF_GroupStealth>
+  <MFSF_GroupNoise>攻击暴露与听觉</MFSF_GroupNoise>
+  <MFSF_GroupPerception>感知与记忆</MFSF_GroupPerception>
+  <MFSF_GroupFog>迷雾与目标选择</MFSF_GroupFog>
+  <MFSF_GroupAI>AI 搜索</MFSF_GroupAI>
+  <MFSF_GroupRaid>袭击通知</MFSF_GroupRaid>
+  <MFSF_GroupLookout>瞭望哨</MFSF_GroupLookout>
+  <MFSF_GroupWatchcrow>监视乌鸦塔</MFSF_GroupWatchcrow>
+  <MFSF_GroupConstruction>建造成本（需重启）</MFSF_GroupConstruction>
+  <MFSF_GroupScope>地图范围与阵营共享</MFSF_GroupScope>
+  <MFSF_GroupPatrol>巡逻</MFSF_GroupPatrol>
+  <MFSF_GroupPerformance>渲染及性能预算</MFSF_GroupPerformance>
+  <MFSF_BaseDetectionRate>基础发现速率：{0}</MFSF_BaseDetectionRate>
+  <MFSF_MaxDetectionSeconds>最长发现时间：{0} 秒（正常光照连续可见必确认，黑暗按亮度延长）</MFSF_MaxDetectionSeconds>
+  <MFSF_DetectionDecay>每秒发现进度衰减：{0}</MFSF_DetectionDecay>
+  <MFSF_CloseSightRadius>近距全向感知半径：{0} 格</MFSF_CloseSightRadius>
+  <MFSF_ViewHalfAngle>视野半角：{0}°</MFSF_ViewHalfAngle>
+  <MFSF_UpdateInterval>接触采样间隔（tick）：{0}</MFSF_UpdateInterval>
+  <MFSF_KnowledgeMemory>历史情报保留（tick）：{0}</MFSF_KnowledgeMemory>
+  <MFSF_ContactMaxGap>确认采样有效期（tick）：{0}</MFSF_ContactMaxGap>
+  <MFSF_PreserveVanillaExploration>以原版探索状态初始化已探索区域</MFSF_PreserveVanillaExploration>
+  <MFSF_OverrideFacilityCosts>自定义设施材料及数量</MFSF_OverrideFacilityCosts>
+  <MFSF_CostRestart>填写可搬运物品的准确 DefName。重启后覆盖造价；无效名称保留原 Def 造价，不实时修改现有蓝图。</MFSF_CostRestart>
+  <MFSF_LookoutMaterial>瞭望哨材料 DefName</MFSF_LookoutMaterial>
+  <MFSF_LookoutMaterialCount>瞭望哨材料数量：{0}</MFSF_LookoutMaterialCount>
+  <MFSF_WatchcrowMaterial>乌鸦塔材料 DefName</MFSF_WatchcrowMaterial>
+  <MFSF_WatchcrowMaterialCount>乌鸦塔材料数量：{0}</MFSF_WatchcrowMaterialCount>
+  <MFSF_OpacityInitBudget>遮挡初始化格数/tick：{0}</MFSF_OpacityInitBudget>
+  <MFSF_OpacityChangeBudget>遮挡变化处理格数/tick：{0}</MFSF_OpacityChangeBudget>
+  <MFSF_OpacityAuditBudget>遮挡巡检格数/tick：{0}</MFSF_OpacityAuditBudget>
+  <MFSF_OpacityRefreshBudget>失效视野刷新数/tick：{0}</MFSF_OpacityRefreshBudget>
+  <MFSF_SightPawnBudget>Pawn 视野检查数/tick：{0}</MFSF_SightPawnBudget>
+  <MFSF_SightCleanupBudget>Pawn 清理检查数/tick：{0}</MFSF_SightCleanupBudget>
+  <MFSF_ContactCandidates>每次采样候选上限：{0}</MFSF_ContactCandidates>
+  <MFSF_MaxContacts>单观察者接触记录上限：{0}</MFSF_MaxContacts>
+  <MFSF_FogDirtyBudget>每帧迷雾更新格数：{0}</MFSF_FogDirtyBudget>
+  <MFSF_FogChunkBudget>每帧迷雾区块数：{0}</MFSF_FogChunkBudget>
+  <MFSF_FacilityChecks>设施检查数/tick：{0}</MFSF_FacilityChecks>
+  <MFSF_FacilityCandidates>设施候选检查上限：{0}</MFSF_FacilityCandidates>
+  <MFSF_SafeRemoval>准备安全卸载</MFSF_SafeRemoval>
+  <MFSF_RemovalHint>请先备份存档。预检自有内容；清理成功后全局关闭 MFSF。另存为新存档并退出，再移除 Mod。</MFSF_RemovalHint>
+  <MFSF_RemovalConfirm>找到 {0} 个设施/蓝图/框架和 {1} 个正在执行的 MFSF 任务。继续？将全局关闭 MFSF、结束自有任务、清理巡逻与潜行数据、按原版规则拆除设施返还材料并恢复延迟袭击信件。乌鸦塔储存营养将丢失，不修改原存档文件。</MFSF_RemovalConfirm>
+  <MFSF_RemovalQueuedJob>清理前请取消 {0} 的排队 MFSF 指令。</MFSF_RemovalQueuedJob>
+  <MFSF_RemovalUnknownQueue>无法确认 {0} 的任务队列。</MFSF_RemovalUnknownQueue>
+  <MFSF_RemovalPackedFacility>清理前请展开或移除被持有的设施：{0}。</MFSF_RemovalPackedFacility>
+  <MFSF_RemovalBlocked>未开始清理。请先处理预检阻塞项：\n{0}</MFSF_RemovalBlocked>
+  <MFSF_RemovalScanFailed>预检失败，未开始清理。请检查日志。</MFSF_RemovalScanFailed>
+  <MFSF_RemovalRestoredRaid>卸载清理时恢复的一条延迟袭击警告。</MFSF_RemovalRestoredRaid>
+  <MFSF_RemovalIncomplete>清理未完成：{0} 个设施、{1} 个活动任务。暂勿移除 MFSF。请检查日志及阻塞项：\n{2}</MFSF_RemovalIncomplete>
+  <MFSF_RemovalFailed>清理因错误中止。暂勿移除 Mod 或覆盖原存档。请检查日志，必要时重新加载备份。</MFSF_RemovalFailed>
+  <MFSF_RemovalReady>清理复查未发现已知 MFSF 设施或任务，已恢复 {0} 条延迟通知。保持 MFSF 关闭，另存为新档，退出后移除 Mod。直接卸载与移除后读档仍需测试。</MFSF_RemovalReady>
+  <MFSF_ExistingAttackGuard>实验性 NPC 既有攻击失联限制</MFSF_ExistingAttackGuard>
+  <MFSF_ExistingAttackGuardDesc>需启用战斗目标过滤。人形 NPC 自主近战/远程攻击任务失去共享确认达到容忍时长，且不处于忙碌战斗姿态时结束任务。不打断玩家指令、不强制派发新任务。</MFSF_ExistingAttackGuardDesc>
+  <MFSF_ExistingAttackGrace>攻击失联容忍时长（tick）：{0}</MFSF_ExistingAttackGrace>
+  <MFSF_ExistingAttackCheck>攻击接触复查最短间隔（tick）：{0}</MFSF_ExistingAttackCheck>
+  <MFSF_PerfEnabled>启用性能诊断</MFSF_PerfEnabled>
+  <MFSF_PerfEnabledDesc>默认关闭。按地图采集 MFSF 阶段耗时与计数，不定时刷日志；启用时开始新采样。</MFSF_PerfEnabledDesc>
+  <MFSF_PerfReset>重置性能采样</MFSF_PerfReset>
+  <MFSF_PerfReport>将性能报告输出至游戏日志</MFSF_PerfReport>
+  <MFSF_RuntimeAudit>输出运行时接口诊断</MFSF_RuntimeAudit>
+  <MFSF_RuntimeAuditDesc>手动输出当前程序集版本、MFSF Harmony 补丁绑定与自有 Def 是否存在；不修改游戏状态，不执行持续扫描。</MFSF_RuntimeAuditDesc>
+  <MFSF_HiddenDamageText>隐藏未确认单位的伤害飘字（实验）</MFSF_HiddenDamageText>
+  <MFSF_HiddenDamageTextDesc>需开启迷雾和单位隐藏，仅过滤可归属隐藏受伤单位的同步飘字；不改变伤害结算或其他战斗效果。</MFSF_HiddenDamageTextDesc>
+  <MFSF_HiddenTargetMarkers>隐藏未确认单位的地图指示（实验）</MFSF_HiddenTargetMarkers>
+  <MFSF_HiddenTargetMarkersDesc>需开启战争迷雾及单位隐藏。仅过滤当前地图明确关联隐藏活体 Pawn 的受支持原版高亮/指示绘制，不删除信件、任务目标、普通格子标记或相机导航。</MFSF_HiddenTargetMarkersDesc>
+  <MFSF_PawnIndexCandidates>单 Pawn 采样空间索引检查上限：{0}</MFSF_PawnIndexCandidates>
+  <MFSF_MaskWorkBudget>每类每Tick视野重建估算格数：{0}</MFSF_MaskWorkBudget>
+  <MFSF_MaskWorkBudgetDesc>遮挡刷新、Pawn、设施各自独立预算。允许每类首个超预算的大掩码继续，防止饥饿；较低值可能增加视野更新延迟。并非毫秒上限。</MFSF_MaskWorkBudgetDesc>
+  <MFSF_SettingsWarnings>设置一致性检查（仅提示）</MFSF_SettingsWarnings>
+  <MFSF_SettingsWarningsDesc>不自动更改任何设置。即使没有提示，密集单位、遮挡积压与预算仍可能延长实际采样间隔。</MFSF_SettingsWarningsDesc>
+  <MFSF_SettingsWarningsNone>未发现所检查的设置冲突，仍需游戏内验收。</MFSF_SettingsWarningsNone>
+  <MFSF_WarnFogRequired>单位隐藏及其附属过滤需要启用战争迷雾预览。</MFSF_WarnFogRequired>
+  <MFSF_WarnConcealmentRequired>伤害飘字和地图指示过滤需要启用单位隐藏。</MFSF_WarnConcealmentRequired>
+  <MFSF_WarnSneakRequired>NPC 潜行需要启用潜行。</MFSF_WarnSneakRequired>
+  <MFSF_WarnCombatRequired>既有攻击失联限制及失联搜索需要启用战斗目标过滤。</MFSF_WarnCombatRequired>
+  <MFSF_WarnNoMapScope>全部地图范围已关闭，感知及迷雾内核不会在任何地图运行。</MFSF_WarnNoMapScope>
+  <MFSF_WarnSampleGap>采样间隔 {0} 不小于确认有效间隔 {1} Tick。轮转或延期可能导致进度重置；请检查参数，系统不会自动延长确认。</MFSF_WarnSampleGap>
+  <MFSF_WarnZeroDetection>基础发现速率为0：视野内目标仅按“最长发现时间”确认，不再按速率提前发现。</MFSF_WarnZeroDetection>
+  <MFSF_WarnCrowFood>乌鸦塔已启用，但默认食物类别全部关闭；新乌鸦塔需逐塔配置食物后才能补给。</MFSF_WarnCrowFood>
+  <MFSF_WarnCrowConsumption>乌鸦塔每日营养消耗为0，储存营养不会正常消耗。</MFSF_WarnCrowConsumption>
+  <MFSF_GroupTelescope>望远镜</MFSF_GroupTelescope>
+  <MFSF_TelescopeObserve>用望远镜观测</MFSF_TelescopeObserve>
+  <MFSF_TelescopeObserveDesc>选择地图上的任意有效格。180 tick 瞄准结束后，该角色持续观测目标格，并点亮目标格周围直径 15 格观测区域内、从角色自身视线起点可见的格子，通过现有 MFSF 视野体系共享。墙壁、山体和关闭的门仍会阻挡，天气、光照与昼夜规则保持不变。正在瞭望塔执行瞭望工作的角色可以同时使用望远镜，不会放弃瞭望岗位，观测结束后自动恢复瞭望。</MFSF_TelescopeObserveDesc>
+  <MFSF_TelescopeStop>停止观测</MFSF_TelescopeStop>
+  <MFSF_TelescopeStopDesc>停止使用望远镜，并立即撤销其提供的视野。</MFSF_TelescopeStopDesc>
+  <MFSF_TelescopeCooldown>望远镜冷却中。</MFSF_TelescopeCooldown>
+  <MFSF_TelescopeStartFailed>无法开始望远镜观测。</MFSF_TelescopeStartFailed>
+  <MFSF_TelescopePickUp>将望远镜装入物品栏</MFSF_TelescopePickUp>
+  <MFSF_TelescopePickUpFailed>无法拾取望远镜。</MFSF_TelescopePickUpFailed>
+  <MFSF_TelescopeToolHint>工具：装入角色物品栏后可通过“用望远镜观测”按钮使用。</MFSF_TelescopeToolHint>
+  <MFSF_TelescopeAimTicks>望远镜瞄准时间（tick）：{0}</MFSF_TelescopeAimTicks>
+  <MFSF_TelescopeRadius>望远镜观测直径（格）：{0}</MFSF_TelescopeRadius>
+  <MFSF_TelescopeMaxRange>望远镜最大观测距离（0 = 无限）：{0}</MFSF_TelescopeMaxRange>
+  <MFSF_TelescopeCooldownTicks>望远镜冷却时间（tick）：{0}</MFSF_TelescopeCooldownTicks>
+  <MFSF_TelescopeMinSight>望远镜最低视力要求：{0}</MFSF_TelescopeMinSight>
+  <MFSF_TelescopeMinManipulation>望远镜最低操作能力要求：{0}</MFSF_TelescopeMinManipulation>
+  <MFSF_TelescopeNpcAutoUse>NPC 自动使用望远镜</MFSF_TelescopeNpcAutoUse>
+  <MFSF_TelescopeNpcAutoUseDesc>开启后，空闲且符合条件的 NPC 战斗人员会用望远镜进行有时长上限的静态观测，遇到战斗立即中断。</MFSF_TelescopeNpcAutoUseDesc>
+  <MFSF_TelescopeShareWithAllies>与盟友共享望远镜视野</MFSF_TelescopeShareWithAllies>
+  <MFSF_TelescopeHandheldRender>显示望远镜手持渲染</MFSF_TelescopeHandheldRender>
+  <MFSF_TelescopeHandheldRenderDesc>仅在瞄准和持续观测期间显示四方向手持叠加。需要已授权的望远镜贴图；当前随包为空占位，因此不会绘制可见图像。</MFSF_TelescopeHandheldRenderDesc>
+  <MFSF_TelescopeNpcCarryChance>NPC 携带望远镜概率：{0}%</MFSF_TelescopeNpcCarryChance>
+  <MFSF_TelescopeNpcObserveTicks>NPC 单次观测时长（tick）：{0}</MFSF_TelescopeNpcObserveTicks>
+  <MFSF_TelescopeNpcCooldownTicks>NPC 观测冷却（tick）：{0}</MFSF_TelescopeNpcCooldownTicks>
+  <MFSF_TelescopeChecksPerTick>每 tick 望远镜更新数：{0}</MFSF_TelescopeChecksPerTick>
+</LanguageData>

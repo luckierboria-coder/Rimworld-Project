@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <MFSF_MakeTelescope.label>make telescope</MFSF_MakeTelescope.label>
+  <MFSF_MakeTelescope.description>Assemble a brass and mithril spyglass at the artisan workbench.</MFSF_MakeTelescope.description>
+  <MFSF_MakeTelescope.jobString>Making a telescope.</MFSF_MakeTelescope.jobString>
+</LanguageData>

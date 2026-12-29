@@ -1,0 +1,45 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Source/Core/FactionVisibilityGrid.cs" Link="FactionVisibilityGrid.cs" />
+    <Compile Include="../../Source/Core/SharedTerrainView.cs" Link="SharedTerrainView.cs" />
+    <Compile Include="../../Source/Core/SightMaskBuilder.cs" Link="SightMaskBuilder.cs" />
+    <Compile Include="../../Source/Core/MapSightRegistry.cs" Link="MapSightRegistry.cs" />
+    <Compile Include="../../Source/Core/MaskWorkBudget.cs" Link="MaskWorkBudget.cs" />
+    <Compile Include="../../Source/Core/PendingOpacityQueue.cs" Link="PendingOpacityQueue.cs" />
+    <Compile Include="../../Source/Core/LocalPawnIndex.cs" Link="LocalPawnIndex.cs" />
+    <Compile Include="../../Source/Core/ContactBook.cs" Link="ContactBook.cs" />
+    <Compile Include="../../Source/Core/StealthVisibilityPolicy.cs" Link="StealthVisibilityPolicy.cs" />
+    <Compile Include="../../Source/Core/SneakMovementPolicy.cs" Link="SneakMovementPolicy.cs" />
+    <Compile Include="../../Source/Core/DetectionLatencyPolicy.cs" Link="DetectionLatencyPolicy.cs" />
+    <Compile Include="../../Source/Core/NpcSneakPolicy.cs" Link="NpcSneakPolicy.cs" />
+    <Compile Include="../../Source/Core/NoisePolicy.cs" Link="NoisePolicy.cs" />
+    <Compile Include="../../Source/Core/LostContactSearchPolicy.cs" Link="LostContactSearchPolicy.cs" />
+    <Compile Include="../../Source/Core/RaidNoticePolicy.cs" Link="RaidNoticePolicy.cs" />
+    <Compile Include="../../Source/Core/LookoutStaffingPolicy.cs" Link="LookoutStaffingPolicy.cs" />
+    <Compile Include="../../Source/Core/CrowNutritionPolicy.cs" Link="CrowNutritionPolicy.cs" />
+    <Compile Include="../../Source/Core/FacilityAlarmPolicy.cs" Link="FacilityAlarmPolicy.cs" />
+    <Compile Include="../../Source/Core/SettingsValuePolicy.cs" Link="SettingsValuePolicy.cs" />
+    <Compile Include="../../Source/Core/SettingsWarningPolicy.cs" Link="SettingsWarningPolicy.cs" />
+    <Compile Include="../../Source/Core/RemovalOwnershipPolicy.cs" Link="RemovalOwnershipPolicy.cs" />
+    <Compile Include="../../Source/Core/PresentationBoundaryPolicy.cs" Link="PresentationBoundaryPolicy.cs" />
+    <Compile Include="../../Source/Core/DamageTextPolicy.cs" Link="DamageTextPolicy.cs" />
+    <Compile Include="../../Source/Core/TargetMarkerPolicy.cs" Link="TargetMarkerPolicy.cs" />
+    <Compile Include="../../Source/Core/CombatContactLease.cs" Link="CombatContactLease.cs" />
+    <Compile Include="../../Source/Core/PerformanceDiagnostics.cs" Link="PerformanceDiagnostics.cs" />
+    <Compile Include="../../Source/Core/FogChunkQueue.cs" Link="FogChunkQueue.cs" />
+    <Compile Include="../../Source/Core/FactionContactIndex.cs" Link="FactionContactIndex.cs" />
+    <Compile Include="../../Source/Core/WitnessHintCache.cs" Link="WitnessHintCache.cs" />
+      <Compile Include="../../Source/Core/FogMapScopePolicy.cs" Link="FogMapScopePolicy.cs" />
+      <Compile Include="../../Source/Core/FactionSharingPolicy.cs" Link="FactionSharingPolicy.cs" />
+    <Compile Include="../../Source/Core/PatrolRouteSelectionPolicy.cs" Link="PatrolRouteSelectionPolicy.cs" />
+    <Compile Include="../../Source/Core/SightDirectionPolicy.cs" Link="SightDirectionPolicy.cs" />
+    <Compile Include="../../Source/Core/TelescopePolicy.cs" Link="TelescopePolicy.cs" />
+    <Compile Include="../../Source/Core/TelescopeNpcPolicy.cs" Link="TelescopeNpcPolicy.cs" />
+  </ItemGroup>
+</Project>

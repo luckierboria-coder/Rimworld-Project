@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <HediffDef>
+    <defName>MSC_ActiveStanceMarker</defName>
+    <label>active stance</label>
+    <description>Display-only combat stance indicator.</description>
+    <hediffClass>MSC.Core.Hediff_StanceMarker</hediffClass>
+    <initialSeverity>1</initialSeverity>
+    <isBad>false</isBad>
+    <tendable>false</tendable>
+    <scenarioCanAdd>false</scenarioCanAdd>
+  </HediffDef>
+</Defs>

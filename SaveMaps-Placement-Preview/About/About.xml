@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModMetaData>
+  <name>Save Maps - Placement Preview</name>
+  <author>deliyami</author>
+  <packageId>deliyami.savemaps.placement</packageId>
+  <supportedVersions>
+    <li>1.7</li>
+  </supportedVersions>
+  <modDependencies>
+    <li>
+      <packageId>brrainz.harmony</packageId>
+      <displayName>Harmony</displayName>
+      <steamWorkshopUrl>steam://url/CommunityFilePage/2009463077</steamWorkshopUrl>
+      <downloadUrl>https://github.com/pardeike/HarmonyRimWorld/releases/latest</downloadUrl>
+    </li>
+    <li>
+      <packageId>Mlie.SaveMaps</packageId>
+      <displayName>Save Maps (Continued)</displayName>
+      <steamWorkshopUrl>steam://url/CommunityFilePage/2916523481</steamWorkshopUrl>
+      <downloadUrl>https://github.com/emipa606/SaveMaps</downloadUrl>
+    </li>
+  </modDependencies>
+  <loadAfter>
+    <li>brrainz.harmony</li>
+    <li>Mlie.SaveMaps</li>
+  </loadAfter>
+  <description>为 Save Maps (Continued) 的开发者菜单“Load blueprint”系列功能增加落点选择与实时预览。
+
+原版 Save Maps 在导入居住区蓝图时只能按保存时的原坐标落点，且没有预览、不能选择位置。
+本补丁会拦截开发者菜单里的三个蓝图加载动作，先打开一个全屏落点选择界面：
+用鼠标移动蓝图位置，地图上实时显示占地、建筑、物品、殖民者、地板、屋顶的彩色预览，
+越界格子标红并禁止确认；左键或回车确认，右键或 Esc 取消，确认后按所选偏移调用原版导入逻辑。
+
+不修改 Save Maps 本体，也不改变蓝图文件格式；支持普通导入、override、override（保留殖民者）三种模式。</description>
+</ModMetaData>

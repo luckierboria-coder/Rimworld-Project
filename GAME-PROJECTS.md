@@ -1,54 +1,45 @@
-# 游戏项目索引
+# 游戏项目索引 / Game Projects Index
 
-本索引仅分类导航，不代表项目已经完成、编译或发布。现阶段保留原仓库、目录、分支和 CI。
+本索引仅作导航；目录存在不代表已完成、编译通过或实机验收。项目状态以各目录双语文档、CI 和验证记录为准。
 
-## RimWorld
+This index is navigation only. A directory's presence does not imply completion, successful compilation, or in-game acceptance. Refer to each project's bilingual documentation, CI, and validation records for status.
 
-| 类别 | 入口（main 上可见目录） |
-| --- | --- |
-| TA 四磅炮活铁烧夷弹 / TA 4-Pounder Bioferrite Incendiary Shell | [main · Bioferrite4Pounder](Bioferrite4Pounder/) · [进度与验证 / Status and verification](Bioferrite4Pounder/PROGRESS.md) · RimWorld 1.7 / CE / MO |
-| 性能与诊断 | [RimMT](RimMT/)、[RimMT S5.2](RimMT-S5.2-NoResult-Diagnostics/)、[RimMT S5.3](RimMT-S5.3-Composite-Optimizer/)、[CommonSense Performance](CommonSense-Performance-1.6/)、[Pawn Idle Diagnostics](Pawn-Idle-Diagnostics-1.5/)、[FPS RimThreaded](FPS-RimThreaded-1.5-Backport/) |
-| 中世纪、世界与存档 | [CSM](CSM/)、[MFSF 开发路径](开发路径.md)、[MedievalVehicle RealDraftAnimals](MedievalVehicle-RealDraftAnimals/)、[DBH Animal Portable Water](DBH-Animal-Portable-Water/)、[MOOWC](MOOWC/)、[WD MO Production Expansion](WD-MO-ProductionExpansion/)、[Faction Territories](Faction-Territories-1.5-Backport/) |
-| 游戏机制、兼容与移植 | Animal-Apparel-Framework、AnimalGear、PUAH、GUCC、LTS 系列、MO/Coinage 系列、WTL、Smart Medicine、Combat Stands、Smarter Raider AI 等：保留各原目录。 |
-| 美术与共享工具 | [RVTS](RVTS/)、[.agents](.agents/)、[ci](ci/)、[RimWorld 1.7.5025](https://github.com/luckierboria-coder/Private-Project/tree/main/RimWorld-Reference-Assemblies) |
-| 产物 | [BuildArtifacts](BuildArtifacts/)、[dist-artifacts](dist-artifacts/)；不把历史产物当成现行源码或有效测试证据。 |
+## RimWorld 1.7 项目 / RimWorld 1.7 Projects
 
-已观察到的开发分支（不保证为最新批准版本）：`feature/medieval-stealth-framework-1.7`、`feature/csm-m1-save-analyzer`、`feature/rimmt-v0.4-path-job-burst`、`medieval-real-draft-animals-v01`、`hd-spike-optimizer`、`feature/wd2-fow-visuals`。继续开发前核对分支、交接文档、实际源码、最新提交和构建。不要仅按 main 判断项目缺失。
+### 保留的核心项目 / Retained core projects
+- [Bioferrite4Pounder](Bioferrite4Pounder/) — TA 四磅炮活铁烧夷弹。
+- [MedievalVehicle-RealDraftAnimals](MedievalVehicle-RealDraftAnimals/) — MVRDA；按 PR #87 增量更新，包含 `ManualDraftOrderHooks.cs`。
+- [RVTS](RVTS/) — RimWorld Visual Texture Studio；按 PR #93 增量更新美术工作流与审核规范。
+- [DBH-Animal-Portable-Water](DBH-Animal-Portable-Water/)
+- [WD-MO-ProductionExpansion](WD-MO-ProductionExpansion/)
+- [MOOWC](MOOWC/)
+- [CSM](CSM/)
 
-## Starfield
+### 新整理的独立项目 / Newly organized standalone projects
+| 项目 / Project | 内容 / Scope | 来源 / Source |
+|---|---|---|
+| [RimWorld/TrueLevelsExtensions](RimWorld/TrueLevelsExtensions/) | True Levels 人力升降梯与独立区域扫描优化 / Human-powered lift and isolated region-scan optimization | PR #100 |
+| [WaterMovementRealismPatch](WaterMovementRealismPatch/) | WMRP 0.1.1 / Water movement realism patch 0.1.1 | PR #99 |
+| [Medieval-Food-Preservation](Medieval-Food-Preservation/) | MO 中世纪食物保存 / Medieval food preservation for MO | PR #98 |
+| [World-Settlement-Cleaner](World-Settlement-Cleaner/) | RimWorld 1.7 世界定居点清理 / World settlement cleaner for 1.7 | PR #96 |
+| [Medieval-Stealth-Framework](Medieval-Stealth-Framework/) | MFSF 潜行框架与望远镜 / Stealth framework and telescope | PR #95 |
+| [WD2-PackAnimalDelivery](WD2-PackAnimalDelivery/) | WD2 驮畜递送 0.1.3；取代 PR #89/#91 / Pack-animal delivery 0.1.3, supersedes PRs #89/#91 | PR #92 |
+| [SaveMaps-Placement-Preview](SaveMaps-Placement-Preview/) | Save Maps 蓝图落点预览 / Blueprint placement preview | PR #90 |
+| [MSC-1.7](MSC-1.7/) | MSC 统一战斗 Mod / Unified combat mod | PR #88; supersedes PRs #84/#86 |
 
-- [Starfield Transmog Framework](https://github.com/luckierboria-coder/General-Projects/tree/main/Starfield-Transmog-Framework)：归入游戏类，暂保留在原通用仓库，现有工作流继续使用。尚未迁移，不创建重复实现。
-- [Fleet Carrier Command](https://github.com/luckierboria-coder/General-Projects/tree/feature/starfield-fleet-carrier-command-m0/FleetCarrierCommand)：位于 General-Projects 的 `feature/starfield-fleet-carrier-command-m0` 分支，已核对 P0 源码探针、M0 设计及文档；无专用 CI、未编译或游戏验证。不得只检索 main 后重复创建。
-- 其他游戏工程须通过实际仓库/分支检索确认位置，再登记；不要因聊天中存在计划就假定仓库中已实现。
+### 基础设施 / Infrastructure
+- [`.github`](.github/) — CI workflows.
+- [`.agents`](.agents/) — Agent skills and shared instructions.
+- [`ci`](ci/) — Shared build configuration and CI support.
+- [AGENTS.md](AGENTS.md) — Repository rules.
+- [README.md](README.md) — Repository overview.
+- [开发路径.md](开发路径.md) — Development navigation.
+- [GAME-PROJECTS.md](GAME-PROJECTS.md) — This index.
 
-## 后续物理整合
+本次清理移除用户指定的 39 个历史/旧版本目录及产物目录；不删除 Git 历史、分支或标签。  
+This cleanup removes the 39 user-designated legacy/versioned directories and artifact folders; Git history, branches, and tags are not deleted.
 
-建议把本仓库扩展为 Game-Projects（待实际重命名或新仓库建立），再按游戏归类。现阶段不移动 RimWorld 目录，避免破坏大量分支、历史链接和构建路径。Starfield 跨仓库迁移需保留历史、许可证、CI、引用及测试，并核验迁移目标后再处理原路径。未经授权的第三方代码、反编译结果、原版程序集及资产不得进入公共仓库；历史 archive 分支及产物须另行做内容和许可证审计，不因名称推断是否可公开。
+## 管理与验证 / Management and validation
+所有独立项目须维护中英文完整且语义等价的 `PROGRESS.md`。状态必须区分规划、实现未验证、编译通过、自动测试通过及实机验证；不得把 CI 编译等同于游戏内验收。
 
----
-
-# Game project index
-
-This index is navigation/classification only; it does not establish completion, compilation or release. Current repository, paths, branches and CI remain unchanged.
-
-## RimWorld
-
-| Category | Entry points (directories visible on main) |
-| --- | --- |
-| Performance and diagnostics | [RimMT](RimMT/), [RimMT S5.2](RimMT-S5.2-NoResult-Diagnostics/), [RimMT S5.3](RimMT-S5.3-Composite-Optimizer/), [CommonSense Performance](CommonSense-Performance-1.6/), [Pawn Idle Diagnostics](Pawn-Idle-Diagnostics-1.5/), [FPS RimThreaded](FPS-RimThreaded-1.5-Backport/) |
-| Medieval, world and saves | [CSM](CSM/), [MFSF development path](开发路径.md), [MedievalVehicle RealDraftAnimals](MedievalVehicle-RealDraftAnimals/), [DBH Animal Portable Water](DBH-Animal-Portable-Water/), [MOOWC](MOOWC/), [WD MO Production Expansion](WD-MO-ProductionExpansion/), [Faction Territories](Faction-Territories-1.5-Backport/) |
-| Gameplay, compatibility and ports | Animal-Apparel-Framework, AnimalGear, PUAH, GUCC, LTS series, MO/Coinage series, WTL, Smart Medicine, Combat Stands, Smarter Raider AI, etc.; retain original directories |
-| Art and shared tools | [RVTS](RVTS/), [.agents](.agents/), [ci](ci/), [RimWorld 1.7.5025](https://github.com/luckierboria-coder/Private-Project/tree/main/RimWorld-Reference-Assemblies) |
-| Artifacts | [BuildArtifacts](BuildArtifacts/), [dist-artifacts](dist-artifacts/); historical artifacts are not current source or valid test evidence |
-
-Observed development branches (not guaranteed to be latest approved versions): feature/medieval-stealth-framework-1.7, feature/csm-m1-save-analyzer, feature/rimmt-v0.4-path-job-burst, medieval-real-draft-animals-v01, hd-spike-optimizer, feature/wd2-fow-visuals. Verify branch, handoff documents, actual source, latest commit and build before continuing. Do not infer absence from main alone.
-
-## Starfield
-
-- [Starfield Transmog Framework](https://github.com/luckierboria-coder/General-Projects/tree/main/Starfield-Transmog-Framework): game category, retained in original general repository with existing workflow. Not migrated; do not duplicate implementation.
-- [Fleet Carrier Command](https://github.com/luckierboria-coder/General-Projects/tree/feature/starfield-fleet-carrier-command-m0/FleetCarrierCommand): General-Projects branch feature/starfield-fleet-carrier-command-m0; P0 source probes, M0 design and docs verified; no dedicated CI, compilation or game validation. Do not recreate after searching main only.
-- Verify other game projects in actual repositories/branches before registering them; chat plans do not establish repository implementation.
-
-## Future physical consolidation
-
-Propose expanding this repository into Game-Projects (rename or creation pending), then classify by game. Do not move RimWorld directories now because many branches, historical links and build paths depend on them. Starfield migration must preserve history, licenses, CI, references and tests; validate target before retiring old paths. Unauthorized third-party code, decompilation results, original assemblies and assets must not enter public repositories. Audit contents/licenses of archive branches and artifacts separately; names do not establish publication rights.
+Every standalone project must maintain a complete, semantically equivalent Chinese/English `PROGRESS.md`. Distinguish planning, implemented-but-unverified, compiled, automated tests passed, and in-game verified; CI compilation is not in-game acceptance.

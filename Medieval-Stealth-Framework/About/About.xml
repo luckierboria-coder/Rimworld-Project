@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModMetaData>
+  <name>Medieval Fog of War &amp; Stealth Framework [Alpha 1]</name>
+  <author>Allen</author>
+  <packageId>allen.medievalstealthframework</packageId>
+  <supportedVersions>
+    <li>1.7</li>
+  </supportedVersions>
+  <description>Experimental Alpha 1 (0.1.0-alpha.1). Unified tactical fog, stealth, contact-aware combat, patrols and medieval reconnaissance facilities. Built against public RimWorld 1.7 references; actual game and save compatibility remain unverified. Back up saves and read ALPHA-TEST.md before use. Medieval Overhaul is optional.</description>
+</ModMetaData>

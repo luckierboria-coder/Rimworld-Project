@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <MSC_Range_Precision.label>精确</MSC_Range_Precision.label>
+  <MSC_Range_Rapid.label>速射</MSC_Range_Rapid.label>
+  <MSC_Range_Skirmish.label>游射</MSC_Range_Skirmish.label>
+  <MSC_Range_Steady.label>固守</MSC_Range_Steady.label>
+  <MSC_Range_Master.label>大师</MSC_Range_Master.label>
+</LanguageData>

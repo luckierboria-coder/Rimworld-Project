@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <MFSF_LookoutPost.label>瞭望哨</MFSF_LookoutPost.label>
+  <MFSF_LookoutPost.description>由驻守者提供侦察的哨位。能观察周围地形并积累目标发现进度，不改变武器攻击视线。</MFSF_LookoutPost.description>
+</LanguageData>

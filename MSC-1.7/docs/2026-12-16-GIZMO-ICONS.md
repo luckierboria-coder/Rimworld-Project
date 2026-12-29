@@ -1,0 +1,3 @@
+# MSC stance icons
+
+Runtime references only, no copied art. MO Def icons take precedence for guard (heater shield), counter (fencing sword), and steady (heavy crossbow). CE supplies move, aimed shot, snapshot, plus shield and melee/single-shot fallbacks. Vanilla attack-melee and major passion icons supply offense and both master stances. Both mobility stances intentionally share the movement icon, both masters share the mastery symbol; labels distinguish melee and ranged. CE asset paths and MO Def names cross-checked against CE source tree bc7503827000a336c1aaec6016ef865cf34bfc6b and vanilla decompiled TexCommand/SkillUI. Local actual pixels and 1.7 rendering not yet checked. Lazy cache, no new gameplay or settings changes.

@@ -1,5 +1,5 @@
 # MedievalVehicle — Real Draft Animals 1.7 (MVRDA)
-状态 / Status: HorseCal01 + PackVisual01 + WorkDispatch01 测试候选已编译及打包，M5.2 实际游戏验收待执行。 / HorseCal01 + PackVisual01 + WorkDispatch01 test candidate built and packaged; M5.2 gameplay acceptance pending.
+状态 / Status: HorseCal01 + PackVisual01 基线恢复；保留 Scanner 自动派工并移植 Manual Right-Click 01。新候选待 CI 编译及实机验收。 / HorseCal01 + PackVisual01 baseline restored; scanner-based auto dispatch retained and Manual Right-Click 01 ported. New candidate awaits CI build and in-game validation.
 
 完整双语历程 / Complete bilingual history: [PROJECT-HISTORY.md](PROJECT-HISTORY.md)。本文件保留逐源码检查点、提交哈希及技术细节；后续 Agent 必须先读项目总历史，再读本文件与测试/美术规范。
 The readable bilingual project history is in [PROJECT-HISTORY.md](PROJECT-HISTORY.md). This file retains source-level checkpoints, commit hashes and engineering details; subsequent agents must read the project history, this log, and the test/art specifications.
@@ -330,3 +330,34 @@ User rejected generated east-view sample for poor quality and mismatch with orig
 - CI run 49436956682 / job 152176303834 / head `e0fac53ccd54a93bd977a656effcedd6fd908ace`: both ordinary and runtime-test DLLs built successfully with 0 warnings and 0 errors; test package generated (8 files, 16 gameplay Patch operations, no artwork). Artifact 16831763362, outer ZIP SHA256 `b49aa6a895bce611c69074f572056c0173d7a0a65df797e0c6ebe707264a3269`.
 - Local combined test package: `MVRDA-0.2.0-alpha-GAMEPLAY-TEST-HorseCal01-PackVisual01-WorkDispatch01.zip`, 680380 bytes, SHA256 `3ea11653ba4bf63e92f0842f65abbd1f165748b3091ba717fcaa260ec24d5dca`. It has 22 files, one first-party DLL, 14 temporary legacy PNGs and 20 Patch operations; it preserves approved HorseCal01/PackVisual01 and original sprite pixels while replacing the DLL, Defs, bilingual strings and test instructions. XML and ZIP CRC checks pass.
 - Current status: source, CI compilation and local package structure are verified; the package has not run in RimWorld. Next use a new test save for T00 dispatch diagnosis, then T01 physical leading/hitching. Successful NonScanJob compilation does not establish that a colonist has actually accepted the job.
+
+
+## 2026-12-15 — Scanner rollback + Manual Right-Click 01
+
+**中文**
+- 用户确认旧包 `MVRDA-0.2.0-alpha-GAMEPLAY-TEST-HorseCal01-PackVisual01` 在其实际环境可用，批准以该版本的 WorkGiver 行为为基线。
+- 撤回 WorkDispatch01 的 `WorkGiver.NonScanJob` 路由；恢复旧版 `WorkGiver_Scanner.PotentialWorkThingsGlobal`、`HasJobOnThing` 与 `JobOnThing`。从 `DraftJobs.xml` 删除 `scanThings=false` / `scanCells=false`，恢复旧版默认扫描配置。
+- 新增 `ManualDraftOrderHooks.cs`：在选中殖民者右键点击已有待上挽申请的马车/牦牛车时，为每个有效上挽请求添加菜单项。执行时再次验证同一请求，并复用既有 JobDef、JobDriver、请求 ID、预订与路径检查；不实现瞬时上挽，不手动派发卸挽。
+- 为精确选择第二个待处理槽位，WorkGiver 增加仅供手动命令使用的 request-filtered `TryFind` 重载；普通自动派工仍调用原始扫描逻辑。
+- 恢复基线版 `DraftStartup` 与只读快照诊断，移除 WorkDispatch 专用诊断 Gizmo/诊断路径。
+- Player.log 已观察到 `Could not load reference to ... MVRDA_HandleDraftAnimals` 与 `Could not find class ... DraftHitchRequests`。这些日志说明游戏在 Def/存档解析时未能解析 MVRDA 类型。WorkDispatch01 的新 API/程序集类型加载是重点嫌疑，但尚未通过 1.7.4985 对照编译/运行证明为唯一根因；因此本候选回退到用户已验证的 Scanner 实现。
+- 版本参考仍为 CI RimWorld 1.7.5028 / VF 1.7.2563；用户实际 RimWorld 为 1.7.4985。CI 编译和新测试包生成不等于游戏运行通过。
+
+**English**
+- The user confirmed that `MVRDA-0.2.0-alpha-GAMEPLAY-TEST-HorseCal01-PackVisual01` works in their actual setup and approved using its WorkGiver behavior as the baseline.
+- Reverted the WorkDispatch01 `WorkGiver.NonScanJob` route. Restored the previous `WorkGiver_Scanner.PotentialWorkThingsGlobal`, `HasJobOnThing` and `JobOnThing` path. Removed `scanThings=false` / `scanCells=false` from `DraftJobs.xml`, restoring the baseline scanner defaults.
+- Added `ManualDraftOrderHooks.cs`: when a selected colonist right-clicks a horse/yak cart with pending hitch requests, each live hitch request adds a manual order. The action revalidates the same request and reuses the existing JobDef, JobDriver, request ID, reservations and path checks. No instant hitch and no manual unhitch dispatch.
+- Added a request-filtered `TryFind` overload for selecting a specific pending slot in the manual order. Normal automatic dispatch still uses the original scanner path.
+- Restored baseline `DraftStartup` and read-only snapshot diagnostics; removed WorkDispatch-specific diagnostic gizmos/path.
+- Player.log showed `Could not load reference to ... MVRDA_HandleDraftAnimals` and `Could not find class ... DraftHitchRequests`. These indicate MVRDA types were unresolved during Def/save parsing. The new WorkDispatch API/assembly type loading is a prime suspect, but has not been proven as the sole root cause by a controlled 1.7.4985 comparison. This candidate therefore returns to the user's known-working Scanner implementation.
+- CI references remain RimWorld 1.7.5028 / VF 1.7.2563; the user's actual RimWorld is 1.7.4985. A successful CI build/package is not a gameplay pass.
+
+
+### CI result and test artifact / CI 结果与测试包交付 (2026-12-15)
+
+- Branch commit: `f9f8ae4da5833fa744a8b3ecbd58d856450459cd`.
+- GitHub Actions run: `49545439864` — success. Compile-only and runtime-test builds both completed with 0 warnings and 0 errors; package assembly and artifact upload succeeded.
+- Artifact: `MVRDA-0.2.0-alpha-GAMEPLAY-TEST-SCANNER-MANUAL-01`, artifact ID `16882301847`.
+- Inner gameplay-test ZIP: 55,398 bytes; SHA-256 `93388c64cdbde1b63d399b4ca9972f049a7ad14a299289836ac723faa7fb7df7`.
+- Packaged DLL: 73,728 bytes. String inspection confirms `PotentialWorkThingsGlobal` and `ManualDraftOrderHooks` are present and `NonScanJob` is absent.
+- Draft PR: #87. CI proves compilation and packaging only. No actual RimWorld session has validated this candidate; user acceptance on a NEW save under RimWorld 1.7.4985 remains required.
