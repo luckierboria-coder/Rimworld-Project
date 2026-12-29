@@ -1,1 +1,3 @@
 2026-12-29 · TLME 0.1.0 · 免电人力梯，复用原贴图。Hand lift with original textures.
+
+2026-12-29 · TLPerf 0.1.0 · 单次重建复用、开关与统计。Scoped region reuse, toggle and counters.

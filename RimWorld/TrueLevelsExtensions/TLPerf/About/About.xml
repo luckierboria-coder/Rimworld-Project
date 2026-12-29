@@ -1,0 +1,11 @@
+<ModMetaData>
+<name>True Levels Performance - Region Scan</name>
+<author>Allen</author><packageId>Allen.TLPerf</packageId>
+<supportedVersions><li>1.7</li></supportedVersions>
+<modDependencies>
+<li><packageId>brrainz.harmony</packageId><displayName>Harmony</displayName></li>
+<li><packageId>TrueLevels.Mod</packageId><displayName>True Levels</displayName></li>
+</modDependencies>
+<loadAfter><li>brrainz.harmony</li><li>TrueLevels.Mod</li></loadAfter>
+<description>Reuse one ordered region list for both connectivity passes in True Levels. Toggle and counters in Mod Settings.</description>
+</ModMetaData>
