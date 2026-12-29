@@ -10,3 +10,6 @@ SHA256
 2026-12-29 · [PR #100](https://github.com/luckierboria-coder/Rimworld-Project/pull/100) · TLPerf 0.2.0 · 基于 e73d516。保留原底座位置规则。开关与日志说明见 TLPerf/README.md。1.7.5028 编译通过，5943 项独立断言及 9 项升降梯回归通过。模拟 448 次底座查找探测次数 1538 → 769，5000 组端点成本对照中距离计算 140000 → 22721。未验证实际挂接和 TPS。
 Local 1.7.5028 build passed. 5943 synthetic assertions and nine lift checks passed. Next: verify all three hooks, compare settings on a live test save. Baseline 1.7.5025 and in-game performance unverified.
 - TLPerf 0.2.0 SHA256 894079ED4269C0627A70163E854E3558710A8091077C4322754D95C48D1974DF
+
+2026-12-29 · PR #100 · TLPerf 0.3.0 · 1.7.5028 编译通过。16071 项模拟断言通过。两个新选项默认关闭，下一步在游戏内测量挂接状态与耗时。Local build and synthetic checks passed. Live hooks and timings pending. No change to lift placement or save handling.
+SHA256 CE40FA5DC6207230E5B73773D43489C8C1B121BF68330B8B9F203D2371019CB7

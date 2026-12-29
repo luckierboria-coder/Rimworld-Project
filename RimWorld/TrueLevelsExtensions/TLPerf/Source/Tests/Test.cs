@@ -33,7 +33,8 @@ class Test {
     Console.WriteLine($"grid={length} enabled={on} visited={count} regions={expected.Length}");
    }
   }
-  Extra.Run(Check);Console.WriteLine($"PASS {checks}");
+  Extra.Run(Check);FastTests.Run(Check);Console.WriteLine($"PASS {checks}");
  }
 }
+
 

@@ -3,3 +3,5 @@
 2026-12-29 · TLPerf 0.1.0 · 单次重建复用、开关与统计。Scoped region reuse, toggle and counters.
 
 2026-12-29 · TLPerf 0.2.0 · 独立开关、端点筛选、电梯查询和可选限频日志。Independent switches, endpoint pruning, lift lookups and optional throttled logs.
+
+2026-12-29 · TLPerf 0.3.0 · 分段气体扫描、楼梯距离表和分项耗时。Opt-in terrain runs and stair geometry cache with separate timing counters.

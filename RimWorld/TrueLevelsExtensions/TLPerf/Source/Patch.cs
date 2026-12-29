@@ -12,9 +12,9 @@ using E=TrueLevels.Building_Elevator;
 
 namespace TLPerf;
 public sealed class Options:ModSettings {
-    public bool enabled=true,fast=true,paths=true,lifts=true,stats=false,logs=false;
+    public bool gas=false,stairs=false; public bool enabled=true,fast=true,paths=true,lifts=true,stats=false,logs=false;
     public override void ExposeData(){
-        Scribe_Values.Look(ref enabled,"enabled",true);
+        Scribe_Values.Look(ref gas,"gasRuns",false); Scribe_Values.Look(ref stairs,"stairsTable",false); Scribe_Values.Look(ref enabled,"enabled",true);
         Scribe_Values.Look(ref fast,"reuseRegions",true);
         Scribe_Values.Look(ref paths,"pruneEndpoints",true);
         Scribe_Values.Look(ref lifts,"liftBase",true);
@@ -25,7 +25,7 @@ public sealed class Options:ModSettings {
 public sealed class Extension:Mod {
     internal static Options cfg;
     static string regions,paths,lifts;
-    static string Install(string key,Action<Harmony> apply){
+    internal static string Install(string key,Action<Harmony> apply){
         var h=new Harmony("allen.tlperf."+key);
         try { apply(h); return "已挂接"; }
         catch(Exception ex){
@@ -53,31 +53,32 @@ public sealed class Extension:Mod {
             h.Patch(AccessTools.PropertyGetter(typeof(E),"Base"),prefix:Hook(nameof(Scope.Base)));
             h.Patch(AccessTools.PropertyGetter(typeof(E),"IsBase"),prefix:Hook(nameof(Scope.IsBottom)));
         });
-        Meter.Reset();
-        Report();
+        Extra.Install(); Meter.Reset(); Report();
     }
     static void Report(){
-        if(cfg.logs)Log.Message($"[TLPerf 0.2.0] master={cfg.enabled} regions={cfg.fast}/{regions} paths={cfg.paths}/{paths} lifts={cfg.lifts}/{lifts} stats={cfg.stats}");
+        if(cfg.logs)Log.Message($"[TLPerf 0.3.0] master={cfg.enabled} regions={cfg.fast}/{regions} paths={cfg.paths}/{paths} lifts={cfg.lifts}/{lifts} gas={cfg.gas}/{Extra.gas} stairs={cfg.stairs}/{Extra.stairs} stats={cfg.stats}");
     }
     public override string SettingsCategory()=>"True Levels Performance";
     public override void DoSettingsWindowContents(Rect rect){
         var l=new Listing_Standard();l.Begin(rect);
-        l.Label("True Levels Performance    0.2.0");
-        var before=(cfg.enabled,cfg.fast,cfg.paths,cfg.lifts,cfg.stats,cfg.logs);
+        l.Label("True Levels Performance    0.3.0");
+        var before=(cfg.enabled,cfg.fast,cfg.paths,cfg.lifts,cfg.gas,cfg.stairs,cfg.stats,cfg.logs);
         l.CheckboxLabeled("优化总开关（不影响统计、日志及各单项设置）",ref cfg.enabled);
         l.CheckboxLabeled("重建时复用区域列表  ·  "+regions,ref cfg.fast);
         l.CheckboxLabeled("跳过无收益的楼梯端点距离计算  ·  "+paths,ref cfg.paths);
         l.CheckboxLabeled("简化电梯底座查找  ·  "+lifts,ref cfg.lifts);
-        l.Gap();
-        l.CheckboxLabeled("采集性能统计",ref cfg.stats);
+        l.CheckboxLabeled("气体地形分段扫描  ·  "+Extra.gas,ref cfg.gas);
+        l.CheckboxLabeled("楼梯端点距离表  ·  "+Extra.stairs,ref cfg.stairs);
+        l.CheckboxLabeled("采集性能统计 · "+Extra.time,ref cfg.stats);
         l.CheckboxLabeled("输出 TLPerf 日志（设置变更及限频统计）",ref cfg.logs);
-        if(before!=(cfg.enabled,cfg.fast,cfg.paths,cfg.lifts,cfg.stats,cfg.logs)){
+        if(before!=(cfg.enabled,cfg.fast,cfg.paths,cfg.lifts,cfg.gas,cfg.stairs,cfg.stats,cfg.logs)){
             Meter.Reset();Report();
         }
         if(cfg.stats){
             l.Label($"重建 {Meter.total} 次，复用 {Meter.reused} 次，平均 {Meter.Average:F3} ms");
             l.Label($"底座快速查询 {Meter.lift} 次，端点比较 {Meter.ends} 次");
             l.Label("计时从首次枚举到重建结束。设置变更自动清零。");
+            l.Label("次数/均值 ms  "+Extra.Summary); l.Label($"气体扫描 {Extra.scans} 次，回退 {Extra.back} 次");
             if(l.ButtonText("清零统计"))Meter.Reset();
         }
         l.Label("统计和日志均开启时，每 60 秒最多输出一次活动摘要。");
@@ -88,13 +89,13 @@ internal static class Meter {
     internal static long total,reused,lift,ends,next;
     internal static double sum;
     internal static double Average=>sum/Math.Max(1,total);
-    internal static void Reset(){total=reused=lift=ends=0;sum=0;next=Clock.GetTimestamp()+60*Clock.Frequency;}
+    internal static void Reset(){Extra.Reset();total=reused=lift=ends=0;sum=0;next=Clock.GetTimestamp()+60*Clock.Frequency;}
     internal static void Flush(){
         if(!Extension.cfg.logs || !Extension.cfg.stats)return;
         long now=Clock.GetTimestamp();
         if(!Rules.Due(Extension.cfg.logs,Extension.cfg.stats,now,next))return;
         next=now+60*Clock.Frequency;
-        Log.Message($"[TLPerf] rebuilds={total} reuse={reused} avg_ms={Average:F3} endpoint_checks={ends} lift_fast={lift}");
+        Log.Message($"[TLPerf] rebuilds={total} reuse={reused} avg_ms={Average:F3} endpoint_checks={ends} lift_fast={lift} gas_fallback={Extra.back} {Extra.Summary}");
     }
 }
 internal static class Scope {
@@ -167,4 +168,5 @@ internal static class Scope {
         return a;
     }
 }
+
 
