@@ -20,3 +20,5 @@
 2026-12-30 · TLME 0.1.2 · 人力梯反向入口，仅源码，四方向几何检查通过。Reverse manual entrances. Source only, uncompiled. Use separate BuildKit, not the 0.1.1 DLL.
 
 2026-12-30 · [TLME 0.1.2 Full](TLME-HandLift-RW17-0.1.2-Full.zip) · [Actions #108](https://github.com/luckierboria-coder/Rimworld-Project/actions/runs/52753093061) 编译成功，已内置贴图。使用编译期接口声明，未实机验证。Built with compile-only contracts, art included. In-game verification pending.
+
+2026-12-30 · [TLSU Trim 0.2.0](TLSU/TRIM.md) · 仅裁两端各一层。模拟测试通过，未实机验证。Trim both extremes on one map, retaining True Levels. Core tests passed, live validation pending.

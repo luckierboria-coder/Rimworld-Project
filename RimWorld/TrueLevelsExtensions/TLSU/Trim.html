@@ -1,0 +1,227 @@
+<!doctype html><html lang="zh"><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>True Levels · 裁剪两端楼层</title>
+<style>
+body{background:#101b22;color:#e1ebe9;font:17px/1.75 system-ui;max-width:760px;margin:6vh auto;padding:20px}
+small,h2{color:#80d7c3}h1{margin:4px 0}section{background:#1c2c35;padding:22px;border-radius:12px}
+button,a{display:inline-block;background:#82e0c7;color:#09262a;padding:10px 18px;border:none;border-radius:6px;font:bold 16px system-ui;cursor:pointer}
+[hidden]{display:none}pre{white-space:pre-wrap;color:#ffda98;overflow-wrap:anywhere}label{display:block;margin:15px 0}input{max-width:100%}
+</style>
+<small>TRUE LEVELS　/　RIMWORLD 1.7　·　TLSU 0.2.0 实验版</small>
+<h1>只删最高层和最低层</h1>
+<p>每端各减一层。七层变五层，五层变三层。不会卸载 True Levels。</p>
+<section>
+<input type="file" id="file" accept=".rws">
+<label>地图 uniqueID（仅一张多层地图时留空） <input id="mapid" size="6"></label>
+<button id="scan">检查存档副本</button>
+<pre id="report" role="status">先备份，结束乘梯和跨层工作，回到地表另存退出。文件仅在本机处理。</pre>
+<div id="exportBox" hidden>
+<label><input type="checkbox" id="ack"> 我已确认地图和楼层，接受舍弃这两层的地形、资源和区域，已备份原档。</label>
+<a hidden id="save">下载裁层副本</a></div></section>
+<h2>载入新副本前</h2>
+<p>保留原模组和顺序。关闭 True Levels 的「为已有地图增加楼层」，按检查结果调低上下层数。不要覆盖原档。</p>
+<p>工具仅裁剪存储末尾的两层。发现物体、跨层连接或无法识别的网格会中止。不保证识别第三方组件、任务和世界引用。用副本核对人口、库存、地形、楼梯和日志，再另存重载。</p>
+<script>
+'use strict'
+function check(ok,msg){if(!ok)throw Error(msg)}
+const val=e=>e?.textContent.trim()||''
+const all=(e,s)=>Array.from(e.querySelectorAll(s))
+function one(e,tag){
+ const a=Array.from(e.children).filter(c=>c.tagName===tag)
+ check(a.length===1,'缺失或重复节点 '+tag)
+ return a[0]
+}
+function parse(s){
+ check(!/<!DOCTYPE|<!ENTITY/i.test(s),'拒绝含 DTD 的文件')
+ const d=new DOMParser().parseFromString(s,'application/xml')
+ check(!d.querySelector('parsererror')&&d.documentElement.tagName==='savegame','需要未压缩的 .rws XML')
+ return d
+}
+function vec(s){
+ const m=/^\(\s*(-?\d+)\s*,\s*(-?\d+)\s*,\s*(-?\d+)\s*\)$/.exec(s)
+ return m&&m.slice(1).map(Number)
+}
+async function stream(bytes,codec,limit){
+ const reader=new Blob([bytes]).stream().pipeThrough(codec).getReader()
+ let size=0,parts=[]
+ while(true){
+  const {done,value}=await reader.read()
+  if(done)break
+  size+=value.length
+  if(size>limit){await reader.cancel();throw Error('网格超长')}
+  parts.push(value)
+ }
+ return new Uint8Array(await new Blob(parts).arrayBuffer())
+}
+function encode(bytes){
+ let s=''
+ for(let i=0;i<bytes.length;i+=16384)s+=String.fromCharCode(...bytes.subarray(i,i+16384))
+ return btoa(s)
+}
+const grids={
+ 'terrainGrid/topGrid':2,'terrainGrid/underGrid':2,'terrainGrid/foundationGrid':2,
+ 'terrainGrid/tempGrid':2,'terrainGrid/colorGrid':2,'roofGrid/roofs':2,
+ 'fogGrid/fogGrid':0,'temperatureCache/temperatures':2,'snowGrid/depthGrid':2,
+ 'sandGrid/depthGrid':2,'deepResourceGrid/defGrid':2,'deepResourceGrid/countGrid':2,
+ 'gasGrid/gasDensity':4,'map/compressedThingMap':2
+}
+async function trimGrid(el,n,k,width,key,w){
+ const len=x=>width?x*width:Math.ceil(x/8)
+ const bytes=Uint8Array.from(atob(val(el)),c=>c.charCodeAt(0))
+ let raw=bytes,format
+ if(el.tagName.endsWith('Deflate')||bytes.length!==len(n)){
+  for(const f of ['deflate-raw','deflate']){
+   try{raw=await stream(bytes,new DecompressionStream(f),len(n));format=f;break}catch{}
+  }
+  check(format,key+' 压缩格式或长度异常')
+ }
+ check(raw.length===len(n),key+' 网格长度不符')
+ if(key==='map/compressedThingMap')check(!raw.subarray(len(k)).some(Boolean),'待删层压缩物体未清空，无法判定类型')
+ let cut=raw.slice(0,len(k))
+ if(key==='WaterInfo/riverFlowMap'){
+  const oldStep=n/w*8,newStep=k/w*8
+  for(let x=0;x<w;x++)cut.set(raw.subarray(x*oldStep,x*oldStep+newStep),x*newStep)
+ }
+ if(!width&&k%8)cut[cut.length-1]&=(1<<(k%8))-1
+ if(format){
+  const packed=await stream(cut,new CompressionStream(format),cut.length*2+1024)
+  const verify=await stream(packed,new DecompressionStream(format),cut.length)
+  check(verify.length===cut.length&&cut.every((b,i)=>b===verify[i]),key+' 回读失败')
+  cut=packed
+ }
+ el.textContent=encode(cut)
+}
+function river(e,w,h,z){
+ if(!e||!val(e))return
+ const a=Array.from(e.children)
+ check(a.length===2*w*z&&a.every(x=>x.tagName==='li'&&val(x)&&Number.isFinite(Number(val(x)))),'河流数据格式未知')
+ for(let x=0;x<w;x++)for(let y=h*2;y<z*2;y++)a[x*z*2+y].remove()
+}
+async function crop(m,log){
+ const info=one(m,'mapInfo'),size=one(info,'size')
+ const [w,y,z]=vec(val(size))||[]
+ const fields=['surfaceZ','gutter','bandLevels'].map(t=>one(info,'trueLevels.'+t))
+ const h=Number(val(fields[0])),g=Number(val(fields[1])),levels=Array.from(fields[2].children,x=>Number(val(x)))
+ check(w>0&&w<=4096&&y===1&&z<=4096&&Number.isInteger(h)&&h>0&&Number.isInteger(g)&&g>=2&&
+  (h+g)%17===0&&levels[0]===0&&levels.every(Number.isInteger)&&
+  new Set(levels).size===levels.length&&Math.max(...levels)-Math.min(...levels)+1===levels.length&&
+  z===h+(levels.length-1)*(h+g),'地图尺寸与楼层布局不一致')
+
+ const lo=Math.min(...levels),hi=Math.max(...levels)
+ check(lo<0&&hi>0,'地表上下必须各有一层或更多')
+ const keep=levels.slice(0,-2),end=levels.slice(-2)
+ check(end.includes(lo)&&end.includes(hi),'两端楼层不在存储末尾，裁剪会移动其他楼层，已停止')
+ const limit=z-2*(h+g)
+ log('移除 '+lo+' 和 +'+hi+'　保留 '+[...keep].sort((a,b)=>a-b).join('、'))
+ log('尺寸 '+w+' × '+z+' → '+w+' × '+limit+'　设置地下 '+(-lo-1)+'，地上 '+(hi-1))
+ const blocked=new Map()
+ for(const t of one(m,'things').children){
+  const def=val(one(t,'def')),p=vec(val(one(t,'pos')))
+  check(p&&p[0]>=0&&p[0]<w&&p[2]>=0&&p[2]<z,'异常物体坐标 '+def)
+  if(p[2]>=limit)blocked.set(def,(blocked.get(def)||0)+1)
+  if(/^(TLME_|TL_Elevator)/.test(def)){
+   const car=t.querySelector('carLevel')
+   check(!car||Number(val(car))===-2147483648||keep.includes(Number(val(car))),'请把轿厢召回保留层')
+   check(!t.querySelector('calls > *')&&!Number(val(t.querySelector('phase'))),'请结束乘梯并清空队列')
+  }
+ }
+ check(!blocked.size,'先清空待删层：'+Array.from(blocked,([d,n])=>d+' × '+n).slice(0,25).join('，'))
+ for(const c of all(m,'components > li[Class]')){
+  const cls=c.getAttribute('Class')
+  if(cls==='TrueLevels.LevelViewState'){
+   const v=c.querySelector('viewedLevel')
+   if(v&&!keep.includes(Number(val(v))))v.textContent='0'
+  }
+  if(cls==='TrueLevels.OreDeposits'||cls==='TrueLevels.GroundMemory'){
+   const dict=c.querySelector(cls.endsWith('OreDeposits')?'deposits':'ground')
+   if(dict&&dict.childElementCount){
+    const keys=Array.from(one(dict,'keys').children),vals=Array.from(one(dict,'values').children)
+    check(keys.length===vals.length,'资源坐标与数值数量不匹配')
+    for(let i=0;i<keys.length;i++){
+     const p=vec(val(keys[i]))
+     check(p&&p[2]>=0&&p[2]<z,'资源坐标异常')
+     if(p[2]>=limit){keys[i].remove();vals[i].remove()}
+    }
+   }
+   for(const e of all(c,'laidOutLevels > li'))if(end.includes(Number(val(e))))e.remove()
+  }
+ }
+ river(m.querySelector(':scope > waterInfo > riverFlowMap'),w,limit,z)
+ let count=0,top=false,fog=false
+ for(const el of m.getElementsByTagName('*')){
+  if(el.childElementCount)continue
+  const par=el.parentElement,name=el.tagName.replace(/Deflate$/,'')
+  let key=(par===m?'map':par.tagName)+'/'+name,width=grids[key]
+  if(width!==undefined)check(par===m||par.parentElement===m,'嵌套网格 '+key)
+  if(name==='arr'&&el.closest('areaManager,pollutionGrid')){
+   width=0
+   const mz=one(par,'mapSizeZ')
+   check(Number(val(mz))===z&&Number(val(one(par,'mapSizeX')))===w,'区域尺寸不符')
+   mz.textContent=String(limit)
+  }
+  const cls=par.getAttribute('Class')
+  if(name==='riverFlowMap'&&cls==='WaterInfo'){key='WaterInfo/riverFlowMap';width=8}
+  if(name==='biomeGrid'&&cls==='GeologicalLandforms.BiomeGrid')width=2
+  if(name==='Grid'&&['SewageGrid','IrrigationGrid','FertilizerGrid'].includes(par.tagName)&&par.parentElement.getAttribute('Class')==='DubsBadHygiene.MapComponent_Hygiene')width=2
+  if(['water','wet'].includes(name)&&cls==='RealisticRain.MapComponent_Puddles')width=1
+  if(width!==undefined&&val(el)){
+   await trimGrid(el,w*z,w*limit,width,key,w)
+   count++
+   if(key==='terrainGrid/topGrid')top=true
+   if(key==='fogGrid/fogGrid')fog=true
+  }else{
+   const v=val(el)
+   if(name==='snapshot'&&cls==='BeyondTheBorder.BorderComponent'&&v){log('边境快照原样保留，请检查边缘显示');continue}
+   check(!(v&&(/Deflate$/.test(el.tagName)||/^(terrainGrid|roofGrid|gasGrid|fogGrid)$/.test(par.tagName)||/^[A-Za-z0-9+/=\s]{1024,}$/.test(v))),'未知网格 '+key)
+   const p=vec(v)
+   check(!p||p[2]<limit||el===size,'待删区域仍有引用 '+el.tagName+' '+v)
+  }
+ }
+ check(top&&fog,'缺少地形或迷雾网格')
+ size.textContent='('+w+', 1, '+limit+')'
+ for(const node of Array.from(fields[2].children).slice(-2))node.remove()
+ log('已裁剪 '+count+' 个网格')
+}
+async function convert(s,log=()=>{},id=''){
+ const d=parse(s),root=d.documentElement,meta=one(root,'meta'),game=one(root,'game')
+ check(/^1\.7\b/.test(val(one(meta,'gameVersion'))),'仅限 1.7')
+ check(Array.from(one(meta,'modIds').children).some(e=>/^truelevels\.mod$/i.test(val(e))),'没有启用 True Levels')
+ const maps=Array.from(one(game,'maps').children).filter(m=>m.getElementsByTagName('trueLevels.surfaceZ').length)
+ check(maps.length,'存档没有多层地图')
+ const valid=maps.filter(m=>!id||val(one(m,'uniqueID'))===id)
+ for(const m of maps)log('地图 ID '+val(one(m,'uniqueID'))+' · '+val(m.querySelector('generatorDef'))+' · '+val(m.querySelector('size')))
+ check(valid.length===1,'请指定唯一地图 ID')
+ const m=valid[0]
+ log('本次只改地图 '+val(one(m,'uniqueID')))
+ await crop(m,log)
+ const out=new XMLSerializer().serializeToString(d)
+ parse(out)
+ return out
+}
+const $=s=>document.getElementById(s)
+function reset(){
+ $('exportBox').hidden=$('save').hidden=true
+ $('ack').checked=false
+ if($('save').hasAttribute('href'))URL.revokeObjectURL($('save').href)
+ $('save').removeAttribute('href')
+}
+$('mapid').oninput=$('file').onchange=()=>{reset();$('report').textContent='等待检查'}
+$('ack').onchange=()=>{$('save').hidden=!$('ack').checked}
+$('scan').onclick=async()=>{
+ reset()
+ const f=$('file').files[0]
+ if(!f)return
+ $('mapid').disabled=$('scan').disabled=$('file').disabled=true
+ $('report').textContent=''
+ const log=t=>$('report').textContent+=t+'\n'
+ try{
+  check(f.size<300*1024*1024,'文件超过 300 MiB')
+  const out=await convert(new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer()),log,$('mapid').value.trim())
+  $('save').href=URL.createObjectURL(new Blob([out],{type:'application/octet-stream'}))
+  $('save').download=f.name.replace(/\.rws$/i,'')+'-Trim-'+Date.now()+'.rws'
+  $('exportBox').hidden=false
+  log('结构检查通过。仍需在游戏里核验。')
+ }catch(e){log('已阻止导出 · '+e.message)}
+ finally{$('mapid').disabled=$('scan').disabled=$('file').disabled=false}
+}
+</script></html>
