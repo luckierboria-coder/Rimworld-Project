@@ -33,8 +33,10 @@ public sealed class HandLift:E {
   var e=SegmentOn(floor);
   return e!=null && e.FrontCells.Any(c=>Person(Map,c));
  }
+ bool checkedLinks;
  protected override void Tick(){
   if(Spawned && def.defName=="TLME_Lift"){
+   if(!checkedLinks){Entrance.CleanOldLinks(this);checkedLinks=true;}
    var q=QueueOf(this);
    if(q.Count>0 && !Drive.Permit(q,CarLevel,Moving,Occupied(SegmentOn(CarLevel)),Waiting))return;
   }
@@ -44,7 +46,9 @@ public sealed class HandLift:E {
   if(!Complete)return "下方缺少人力木制升降梯底座";
   var b=(HandLift)Base; var q=QueueOf(b);
   var state=Moving?(b.Occupied(b.SegmentOn(CarLevel))||q.Any(b.Waiting)?"运行中":"等待人力"):"停靠";
-  return $"人力升降梯  ·  {state}\n轿厢所在层 {CarLevel}    可达层 {string.Join(", ",Floors)}\n呼叫队列 {string.Join(", ",q)}";
+  var step=Rotation.FacingCell;
+  string side=step.x>0?"西":step.x<0?"东":step.z>0?"南":"北";
+  return $"入口朝{side}\n人力升降梯  ·  {state}\n轿厢所在层 {CarLevel}    可达层 {string.Join(", ",Floors)}\n呼叫队列 {string.Join(", ",q)}";
  }
  public override IEnumerable<Gizmo> GetGizmos(){
   foreach(var g in base.GetGizmos()){
