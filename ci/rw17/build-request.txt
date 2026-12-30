@@ -1,2 +1,2 @@
-# Initial end-to-end agent build request; replace with target mod csproj.
-ci/rw17/SmokeTest/SmokeTest.csproj
+RimWorld/TrueLevelsExtensions/TLME-CI/TLME.csproj
+# TLME 0.1.2

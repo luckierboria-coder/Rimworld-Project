@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+<Import Project="../../../ci/rw17/RimWorld17.props"/>
+<PropertyGroup><EnableDefaultCompileItems>false</EnableDefaultCompileItems><Version>0.1.2</Version></PropertyGroup>
+<ItemGroup><Compile Include="../TLME/Source/*.cs"/><ProjectReference Include="API/TrueLevels.csproj" Private="false"/></ItemGroup>
+<Target Name="ExcludeApi" AfterTargets="Build"><Delete Files="$(TargetDir)TrueLevels.dll;$(TargetDir)TrueLevels.pdb"/></Target>
+</Project>
