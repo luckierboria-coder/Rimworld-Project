@@ -33,7 +33,7 @@ const code=fs.readFileSync(__dirname+'/Trim.html','utf8').split('<script>')[1].s
 const convert=new Function('DOMParser','XMLSerializer',code+';return convert')(DOMParser,XMLSerializer)
 ;(async()=>{
  for(const s of JSON.parse(fs.readFileSync(0,'utf8'))){
-  try{console.log(JSON.stringify({out:await convert(s,()=>{},process.argv[2]||'')}))}
+  try{console.log(JSON.stringify({out:await convert(s,()=>{},process.argv[2]||'',process.argv[3]||'')}))}
   catch(e){console.log(JSON.stringify({error:e.message}))}
  }
 })()

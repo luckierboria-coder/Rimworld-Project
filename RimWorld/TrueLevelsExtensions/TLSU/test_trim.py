@@ -21,8 +21,8 @@ def fixture(r=3):
  <li Class="TrueLevels.OreDeposits"><laidOutLevels>{li(levels)}</laidOutLevels>
  <deposits><keys>{li(['(1,0,1)',f'(1,0,{z-1})'])}</keys><values>{li(['A','B'])}</values></deposits></li></components></li>"""
  return f'<savegame><meta><gameVersion>1.7.5028</gameVersion><modIds>{li(["Core","TrueLevels.Mod","Allen.TLME"])}</modIds></meta><game><maps>{m}</maps></game></savegame>'
-def run(inputs,id=''):
- p=subprocess.run(['node',str(Path(__file__).with_name('trim-test.cjs')),id],input=json.dumps(inputs),text=True,capture_output=True,check=True)
+def run(inputs,id='',permit=''):
+ p=subprocess.run(['node',str(Path(__file__).with_name('trim-test.cjs')),id,permit],input=json.dumps(inputs),text=True,capture_output=True,check=True)
  return list(map(json.loads,p.stdout.splitlines()))
 s=fixture()
 m=s.split('<maps>')[1].split('</maps>')[0]
@@ -47,3 +47,28 @@ for x in run(bad):
  print(x['error'])
 assert run([multi],'5')[0]['out'].count('(3,1,104)')==1
 print('PASS')
+import struct
+def history(index):
+ return pack(struct.pack('<BIIBIB',1,1,index,1,1000,4))
+n=312
+cut=210
+data=bytearray(2*n)
+struct.pack_into('<H',data,2*cut,321)
+sample=s.replace('</terrainGrid>',f'<NAF_CoverColorGridDeflate>{pack(bytes(n*2))}</NAF_CoverColorGridDeflate></terrainGrid>')
+sample=sample.replace('<components>',f'''<gasGrid><cycleIndexDiffusion>298</cycleIndexDiffusion></gasGrid>
+<compressedThingMapDeflate>{pack(data)}</compressedThingMapDeflate>
+<components><li Class="Weathering.Upkeep.MapComponent_WeatheringUpkeep">
+<floorLaidDeflate>{pack(bytes(n*4))}</floorLaidDeflate>
+<placePastDeflate>{history(59)}</placePastDeflate></li>''')
+for code in ['', '321-2', '322-1']:
+ assert '321-1' in run([sample],permit=code)[0]['error']
+tests=[sample,sample.replace(history(59),history(cut)),sample.replace(history(59),pack(b'xx'))]
+result=run(tests,permit='321-1')
+assert all('error' in x for x in result[1:])
+doc=ET.fromstring(result[0]['out'])
+assert len(unpack(doc.find('.//NAF_CoverColorGridDeflate')))==cut*2
+assert len(unpack(doc.find('.//floorLaidDeflate')))==cut*4
+assert doc.findtext('.//placePastDeflate')==history(59)
+assert doc.findtext('.//cycleIndexDiffusion')=='0'
+assert unpack(doc.find('.//compressedThingMapDeflate'))==bytes(cut*2)
+print('0.2.1 PASS')
