@@ -15,3 +15,5 @@ Local build against 1.7.5028. Repository baseline 1.7.5025 unverified. Use Power
 2026-12-29 · [TLSU 0.1.0](TLSU/) · 独立地表导出工具，仅限已清空楼层。模拟双地图及 11 项拦截通过，未验证浏览器和实机。Offline surface export for evacuated maps. Synthetic two-map core and 11 rejection cases passed. UI and game untested.
 
 2026-12-30 · TLME 0.1.2 · 人力梯反向入口，仅源码，四方向几何检查通过。Reverse manual entrances. Source only, uncompiled. Use separate BuildKit, not the 0.1.1 DLL.
+
+2026-12-30 · [TLME 0.1.2 Full](TLME-HandLift-RW17-0.1.2-Full.zip) · [Actions #108](https://github.com/luckierboria-coder/Rimworld-Project/actions/runs/52753093061) 编译成功，已内置贴图。使用编译期接口声明，未实机验证。Built with compile-only contracts, art included. In-game verification pending.
