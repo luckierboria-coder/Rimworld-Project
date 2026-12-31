@@ -42,9 +42,9 @@ RimWorld **1.7** 独立 Mod：为 **Tasty Armory** 的 **四磅炮（4-pounder c
 | 弹药 | `Ammo_4lbsCannonBall_Bioferrite` | `ammoClass = FireShell`，中文名 `活铁烧夷弹`，堆叠 25、单件质量 2.2（继承 TA 基类） |
 | 弹丸 | `Bullet_4lbsCannonBall_Bioferrite` | `thingClass = BioferriteIncendiaryProjectile`，速度 93，半径 2.5，基础伤害 15 |
 | 配方 | `MakeAmmo_4lbsCannonBall_Bioferrite` | 一次制造 5 发，工作量 2600，4 种独立材料槽 |
-| 爆燃伤害类型 | `BF4P_BioferriteFlame` | 继承 `Flame`（CE `Heat` 护甲 + `Burn` 伤情），`defaultArmorPenetration = 0` |
-| 余燃伤害类型 | `BF4P_BioferriteBurn` | `DamageWorker_AddInjury`（不额外给 Pawn 挂火、不自动点地火），每跳 5 点，AP 0 |
-| 燃烧区控制器 | `BF4P_BioferriteBurnZone` | 隐形 `EtherealThingBase` 控制器，寿命 900 ticks（15 秒），半径 3 格 |
+
+
+
 
 ### 挂载弹药组与炮塔
 
@@ -58,14 +58,13 @@ RimWorld **1.7** 独立 Mod：为 **Tasty Armory** 的 **四磅炮（4-pounder c
    - 半径 `2.5` 格，基础伤害 `15`，穿甲 `0`（`armorPenetrationSharp/Blunt = 0` 且爆炸强制传 `0`）。
    - 基础伤害受 CE 热防护影响，实际伤害需在游戏中验证。
    - **无金属破片**（无 `CompProperties_Fragments`）、`pelletCount = 1`、无葡萄/鹿弹散射，不具备实心弹穿甲能力。
-   - 额外物理爆炸（Bomb）以命中格为中心覆盖 3×3，每个可达目标一次 15 点基础伤害，穿甲 0。墙、山岩和关闭的门遮挡冲击、爆燃、压制与余燃。遮挡时按格直接施加热伤害，地面火由燃烧区生成。
+   - 额外物理爆炸（Bomb）以命中格为中心覆盖 3×3，每个可达目标一次 15 点基础伤害，穿甲 0。墙、山岩和关闭的门遮挡冲击、爆燃、压制与余燃。遮挡时按格直接施加热伤害，地面火由 CE 燃料维持。
    - Impact adds 15 Bomb damage once per exposed target in a 3×3 square. Walls, solid rock and closed doors block the blast and lingering fire.
-2. **第二阶段：15 秒持续燃烧区**
-   - 半径 `3` 格，寿命 `900 ticks`（15 秒），到期自动 `Destroy` 并精确清理本燃烧区自己点燃的地面火。
-   - 每 `60 ticks`（1 秒）造成一次余燃脉冲（Pawn 基础 `5` 点，建筑基础 `3` 点并按可燃性缩放：木材持续掉血、石材基本不掉血）；每个脉冲按 `Thing` 去重，多格大型生物（如吞噬兽 Devourer）一次脉冲只受一次伤。
-   - 每 15 ticks 补燃缺失的地面火，包括不可燃地面。雨水或人工扑灭后仍可能复燃。仅限制和清理自己生成的火焰。
-   - 单区完整持续 15 次脉冲。不同燃烧区共享每目标 60 ticks 冷却，不限制爆燃和原版火焰。
-   - 相同落点、迎弹面和覆盖范围才刷新同一燃烧区。不同区域共享余燃冷却。
+
+## 1.0.3 · 2026-12-31
+采用 CE PrometheumFlame 和 FilthPrometheum。可用落点或迎弹面放置燃料，其余暴露格在 2.5 格内按 15% 散布。取消区域伤害和定时灭火。旧控制器仅供读档清理。待游戏测试。
+
+Uses CE PrometheumFlame and FilthPrometheum. Fuel lands at a valid impact or near face and scatters at 15% per exposed cell within 2.5 tiles. No zone damage or timed extinguishing. Legacy controllers retire on load. In-game validation pending.
 
 ### 制造配方与科技
 
@@ -98,7 +97,7 @@ RimWorld **1.7** 独立 Mod：为 **Tasty Armory** 的 **四磅炮（4-pounder c
 
 内置中文简体（`Languages/ChineseSimplified/DefInjected/`）与英文默认 Def 文本：
 - 弹药：`4磅活铁烧夷弹` / `4-pounder bioferrite incendiary shell`
-- 伤害：`生物铁素爆燃`、`生物铁素余燃` 及中文死因文本
+- 伤害：CE PrometheumFlame / Bomb
 - 配方：`制造4磅活铁烧夷弹 ×5` 及中文描述/工作文本
 
 ---
