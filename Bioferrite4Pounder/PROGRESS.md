@@ -21,3 +21,8 @@ English: Crafting requires Bioferrite extraction and both CE and MO gunpowder re
 
 - 4f6417c · Actions 52525407786 编译通过，12 个 XML 解析成功，配方仅变更一项前置。
 - 4f6417c · Actions 52525407786 passed, all 12 XML files parsed, only one recipe prerequisite changed.
+
+## 1.0.3 · 2026-12-31
+采用 CE PrometheumFlame 和 FilthPrometheum。可用落点或迎弹面放置燃料，其余暴露格在 2.5 格内按 15% 散布。取消区域伤害和定时灭火。旧控制器仅供读档清理。待游戏测试。
+
+Uses CE PrometheumFlame and FilthPrometheum. Fuel lands at a valid impact or near face and scatters at 15% per exposed cell within 2.5 tiles. No zone damage or timed extinguishing. Legacy controllers retire on load. In-game validation pending.

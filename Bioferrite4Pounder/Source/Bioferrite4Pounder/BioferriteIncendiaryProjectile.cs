@@ -51,9 +51,6 @@ namespace Bioferrite4Pounder
     {
         public bool detonated;
 
-        // Stage 2 defaults (seconds converted at 60 ticks per second at normal speed).
-        private const int BurnZoneDurationTicks = 900; // 15 seconds
-        private const float BurnZoneRadius = 3f;
 
         private static readonly List<Thing> SuppressionScratch = new List<Thing>();
         private static readonly HashSet<Pawn> SuppressionDedup = new HashSet<Pawn>();
@@ -161,8 +158,21 @@ namespace Bioferrite4Pounder
                     if (dist <= 2) shock.Add(t);
                 }
             }
-            BioferriteBurnZone.SpawnOrRefresh(map, center, BurnZoneRadius,
-                BurnZoneDurationTicks, effectiveInstigator, weaponDef, face, exposed);
+            // CE 60mm incendiary pattern; use the pre-impact cover mask for fuel too.
+            var fuel = DefDatabase<ThingDef>.GetNamedSilentFail("FilthPrometheum");
+            foreach (var c in exposed)
+            {
+                if (c.DistanceTo(center) > radius || BlastCover.Solid(map, c)) continue;
+                var ground = c.GetTerrain(map);
+                if (ground == null || ground.IsWater || ground.defName == "Space") continue;
+                var contents = c.GetThingList(map);
+                if (contents.Exists(t => t.def == ThingDefOf.Filth_FireFoam)) continue;
+                if (fuel != null && (c == face || Rand.Chance(0.15f)) &&
+                    !contents.Exists(t => t.def == fuel))
+                    GenSpawn.Spawn(ThingMaker.MakeThing(fuel), c, map);
+                if (covered)
+                    FireUtility.TryStartFireIn(c, map, 0.6f, effectiveInstigator);
+            }
             ApplyBurstSuppression(map, center, radius + 1f, props.suppressionFactor, exposed);
             if (covered)
             {
