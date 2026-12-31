@@ -167,7 +167,7 @@ namespace Bioferrite4Pounder
                 if (ground == null || ground.IsWater || ground.defName == "Space") continue;
                 var contents = c.GetThingList(map);
                 if (contents.Exists(t => t.def == ThingDefOf.Filth_FireFoam)) continue;
-                if (fuel != null && (c == face || Rand.Chance(0.15f)) &&
+                if (fuel != null && (c == face || Rand.Chance(0.40f)) &&
                     !contents.Exists(t => t.def == fuel))
                     GenSpawn.Spawn(ThingMaker.MakeThing(fuel), c, map);
                 if (covered)

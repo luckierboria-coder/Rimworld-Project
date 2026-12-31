@@ -133,3 +133,8 @@ dotnet build Source/Bioferrite4Pounder/Bioferrite4Pounder.csproj -c Release -p:U
 活铁燃烧粉末、活铁粉末附着、活铁烈焰使用独立定义，复用 CE 点火与附着组件及地面贴图。旧存档中的既有燃料不转换。待实机验证。
 
 Separate bioferrite powder, coating and flame definitions reuse CE fire components and the ground texture. Existing fuel in saves is left intact. In-game testing pending.
+
+## 1.0.5 · 2026-12-31
+可用迎弹格仍保证散布，其余有效格概率升至 40%。粉末耐久 120，易燃性 800%，每点热伤害附着 0.08，每游戏日衰减 9。保留 CE 火势上限和原配方，待实机验证。
+
+The valid impact face remains guaranteed. Other eligible cells have a 40% scatter chance. Powder has 120 HP and 800% flammability. Coating gains 0.08 per point of heat damage and loses 9 per game day. CE fire cap and recipe unchanged. Gameplay testing pending.
