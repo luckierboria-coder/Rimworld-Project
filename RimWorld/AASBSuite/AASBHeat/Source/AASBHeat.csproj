@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+<PropertyGroup>
+<TargetFramework>net10.0</TargetFramework><AssemblyName>AASBHeat</AssemblyName>
+<GenerateAssemblyInfo>false</GenerateAssemblyInfo><EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+<OutputPath>../1.7/Assemblies/</OutputPath><AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+<GenerateDependencyFile>false</GenerateDependencyFile><DebugType>none</DebugType>
+<ModsRoot Condition="'$(ModsRoot)'==''">$(GameRoot)/Mods</ModsRoot>
+</PropertyGroup>
+<ItemGroup><Compile Include="Exchange.cs;Heat.cs"/>
+<Reference Include="$(GameRoot)/Assembly-CSharp.dll;$(GameRoot)/UnityStubs.dll;$(GameRoot)/Waylith.dll;$(GameRoot)/RimWorld.dll;$(ModsRoot)/Harmony/1.7/Assemblies/0Harmony.dll;$(ModsRoot)/3776015553/1.7/Assemblies/AsAboveSoBelow.dll"><Private>false</Private></Reference>
+</ItemGroup></Project>
+

@@ -1,0 +1,4 @@
+<ModMetaData><name>AASB Performance Patch 0.5.0</name><author>Allen</author><packageId>allen.aasbperf</packageId><supportedVersions><li>1.7</li></supportedVersions>
+<modDependencies><li><packageId>brrainz.harmony</packageId><displayName>Harmony</displayName></li><li><packageId>astryl.AsAboveSoBelow2</packageId><displayName>As above, So below</displayName></li></modDependencies>
+<loadAfter><li>brrainz.harmony</li><li>astryl.AsAboveSoBelow2</li><li>CETeam.CombatExtended</li></loadAfter>
+<description>可独立开关的楼层性能优化和诊断。针对 1.7 指定构建，版本不符自动停用。</description></ModMetaData>

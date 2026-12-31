@@ -1,0 +1,10 @@
+<Patch>
+  <Operation Class="PatchOperationReplace">
+    <xpath>Defs/ThingDef[defName="AB2_Elevator"]/graphicData/texPath | Defs/ThingDef[defName="AB2_Elevator"]/building/blueprintGraphicData/texPath</xpath>
+    <value><texPath>Things/Building/Allen_OakLift</texPath></value>
+  </Operation>
+  <Operation Class="PatchOperationReplace">
+    <xpath>Defs/ThingDef[defName="AB2_Elevator"]/uiIconPath</xpath>
+    <value><uiIconPath>Things/Building/Allen_OakLift</uiIconPath></value>
+  </Operation>
+</Patch>
