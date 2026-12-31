@@ -31,3 +31,6 @@ Uses CE PrometheumFlame and FilthPrometheum. Fuel lands at a valid impact or nea
 活铁燃烧粉末、活铁粉末附着、活铁烈焰使用独立定义，复用 CE 点火与附着组件及地面贴图。旧存档中的既有燃料不转换。待实机验证。
 
 Separate bioferrite powder, coating and flame definitions reuse CE fire components and the ground texture. Existing fuel in saves is left intact. In-game testing pending.
+
+- e39c8ae · Actions 52876047205 编译通过，16 个 XML 解析成功，配方未变。
+- e39c8ae · Actions 52876047205 passed, all 16 XML files parsed, recipe unchanged.
