@@ -12,7 +12,7 @@
 		</graphicData>
 		<projectile Class="CombatExtended.ProjectilePropertiesCE">
 			<speed>93</speed>
-			<damageDef>PrometheumFlame</damageDef>
+			<damageDef>BF4P_PowderFlame</damageDef>
 			<damageAmountBase>15</damageAmountBase>
 			<armorPenetrationSharp>0</armorPenetrationSharp>
 			<armorPenetrationBlunt>0</armorPenetrationBlunt>

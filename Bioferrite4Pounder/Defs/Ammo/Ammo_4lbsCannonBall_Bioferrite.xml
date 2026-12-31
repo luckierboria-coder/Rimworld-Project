@@ -4,7 +4,7 @@
 	<ThingDef Class="CombatExtended.AmmoDef" ParentName="Ammo_4lbsCannonBall_Base">
 		<defName>Ammo_4lbsCannonBall_Bioferrite</defName>
 		<label>4-pounder bioferrite incendiary shell</label>
-		<description>A 4-pounder shell filled with bioferrite powder and tar. Impact scatters burning fuel. Fire spreads naturally and firefighting foam removes the fuel.</description>
+		<description>A 4-pounder shell filled with bioferrite powder and tar. Impact scatters burning bioferrite powder. Fire spreads naturally and firefighting foam removes the fuel.</description>
 		<!-- Reuses CE's plain roundshot icon directly (per user preference); drawSize matches TA 4-pounder shells. -->
 		<graphicData>
 			<texPath>Things/Ammo/Cannon/BlackPowder/Roundshot</texPath>

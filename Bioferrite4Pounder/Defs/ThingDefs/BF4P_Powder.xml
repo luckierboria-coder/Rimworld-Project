@@ -1,0 +1,45 @@
+<Defs>
+  <ThingDef ParentName="BaseFilth">
+    <defName>BF4P_BurningPowder</defName>
+    <label>burning bioferrite powder</label>
+    <description>Scattered bioferrite powder bound with tar. Firefighting foam smothers it.</description>
+    <thingClass>CombatExtended.IncendiaryFuel</thingClass>
+    <tickerType>Normal</tickerType>
+    <useHitPoints>true</useHitPoints>
+    <graphicData><texPath>Things/Filth/LiquidFuel</texPath></graphicData>
+    <statBases>
+      <Flammability>5</Flammability><MaxHitPoints>75</MaxHitPoints>
+      <Beauty>-30</Beauty><Cleanliness>-30</Cleanliness>
+    </statBases>
+    <filth>
+      <maxThickness>1</maxThickness><canFilthAttach>true</canFilthAttach>
+      <cleaningWorkToReduceThickness>70</cleaningWorkToReduceThickness>
+    </filth>
+  </ThingDef>
+  <DamageDef ParentName="Flame">
+    <defName>BF4P_PowderFlame</defName>
+    <label>bioferrite flame</label>
+    <deathMessage>{0} died in bioferrite flames.</deathMessage>
+    <additionalHediffs>
+      <li><hediff>BF4P_PowderCoating</hediff><severityPerDamageDealt>0.05</severityPerDamageDealt></li>
+    </additionalHediffs>
+  </DamageDef>
+  <HediffDef>
+    <defName>BF4P_PowderCoating</defName>
+    <label>bioferrite powder coating</label>
+    <description>Clinging bioferrite powder can reignite until removed or spent.</description>
+    <hediffClass>HediffWithComps</hediffClass>
+    <maxSeverity>1</maxSeverity>
+    <comps>
+      <li Class="HediffCompProperties_SeverityPerDay"><severityPerDay>-12</severityPerDay></li>
+      <li Class="CombatExtended.HediffCompProperties_Prometheum"/>
+      <li Class="HediffCompProperties_DisappearsOnDeath"/>
+    </comps>
+    <stages>
+      <li><minSeverity>0.2</minSeverity><label>light dusting</label><statOffsets><Flammability>0.4</Flammability></statOffsets></li>
+      <li><minSeverity>0.4</minSeverity><label>partial coating</label><statOffsets><Flammability>0.8</Flammability></statOffsets></li>
+      <li><minSeverity>0.6</minSeverity><label>heavy coating</label><statOffsets><Flammability>1.2</Flammability></statOffsets></li>
+      <li><minSeverity>0.8</minSeverity><label>thick coating</label><statOffsets><Flammability>1.5</Flammability></statOffsets></li>
+    </stages>
+  </HediffDef>
+</Defs>

@@ -159,7 +159,7 @@ namespace Bioferrite4Pounder
                 }
             }
             // CE 60mm incendiary pattern; use the pre-impact cover mask for fuel too.
-            var fuel = DefDatabase<ThingDef>.GetNamedSilentFail("FilthPrometheum");
+            var fuel = DefDatabase<ThingDef>.GetNamedSilentFail("BF4P_BurningPowder");
             foreach (var c in exposed)
             {
                 if (c.DistanceTo(center) > radius || BlastCover.Solid(map, c)) continue;
