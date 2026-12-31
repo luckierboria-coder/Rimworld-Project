@@ -1,0 +1,34 @@
+<Patch>
+  <Operation Class="PatchOperationReplace">
+    <xpath>Defs/ResearchProjectDef[defName="AB2_ElevatorTech"]/techLevel</xpath>
+    <value><techLevel>Medieval</techLevel></value>
+  </Operation>
+  <Operation Class="PatchOperationReplace">
+    <xpath>Defs/ResearchProjectDef[defName="AB2_ElevatorTech"]/prerequisites</xpath>
+    <value><prerequisites Inherit="False"><li>DankPyon_Engineering</li></prerequisites></value>
+  </Operation>
+  <Operation Class="PatchOperationReplace">
+    <xpath>Defs/ThingDef[defName="AB2_Elevator"]/stuffCategories</xpath>
+    <value><stuffCategories Inherit="False"><li>Woody</li></stuffCategories></value>
+  </Operation>
+  <Operation Class="PatchOperationReplace">
+    <xpath>Defs/ThingDef[defName="AB2_Elevator"]/costStuffCount</xpath>
+    <value><costStuffCount>120</costStuffCount></value>
+  </Operation>
+  <Operation Class="PatchOperationAdd">
+    <xpath>Defs/ThingDef[defName="AB2_Elevator"]</xpath>
+    <value><costList><DankPyon_IronIngot>30</DankPyon_IronIngot><DankPyon_Linen>12</DankPyon_Linen></costList></value>
+  </Operation>
+  <Operation Class="PatchOperationReplace">
+    <xpath>Defs/ThingDef[defName="AB2_Elevator"]/label | Defs/ResearchProjectDef[defName="AB2_ElevatorTech"]/label</xpath>
+    <value><label>wooden counterweight lift</label></value>
+  </Operation>
+  <Operation Class="PatchOperationReplace">
+    <xpath>Defs/ThingDef[defName="AB2_Elevator"]/description</xpath>
+    <value><description>A wooden platform raised by a winch, linen ropes and an iron counterweight. The 2×2 shaft links every connected floor directly.</description></value>
+  </Operation>
+  <Operation Class="PatchOperationReplace">
+    <xpath>Defs/ResearchProjectDef[defName="AB2_ElevatorTech"]/description</xpath>
+    <value><description>Use pulleys and iron counterweights to move people and freight between floors on a wooden lift.</description></value>
+  </Operation>
+</Patch>

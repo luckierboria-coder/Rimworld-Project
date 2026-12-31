@@ -26,6 +26,7 @@ This index is navigation only. A directory's presence does not imply completion,
 | [WD2-PackAnimalDelivery](WD2-PackAnimalDelivery/) | WD2 驮畜递送 0.1.3；取代 PR #89/#91 / Pack-animal delivery 0.1.3, supersedes PRs #89/#91 | PR #92 |
 | [SaveMaps-Placement-Preview](SaveMaps-Placement-Preview/) | Save Maps 蓝图落点预览 / Blueprint placement preview | PR #90 |
 | [MSC-1.7](MSC-1.7/) | MSC 统一战斗 Mod / Unified combat mod | PR #88; supersedes PRs #84/#86 |
+| [RimWorld/AASBSuite](RimWorld/AASBSuite/) | AASB 三个补丁与 TL 转换器，本地测试通过，待游戏验证 / Three AASB patches and TL converter, local checks passed, game testing pending | [feature/aasb-suite-1.7](RimWorld/AASBSuite/HANDOFF.md) |
 
 ### 基础设施 / Infrastructure
 - [`.github`](.github/) — CI workflows.

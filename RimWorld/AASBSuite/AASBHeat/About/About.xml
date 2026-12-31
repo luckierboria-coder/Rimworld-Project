@@ -1,0 +1,12 @@
+<ModMetaData>
+ <name>AASB – Interfloor Heat Exchange</name>
+ <author>Allen</author>
+ <packageId>allen.aasbheat</packageId>
+ <supportedVersions><li>1.7</li></supportedVersions>
+ <modDependencies>
+  <li><packageId>brrainz.harmony</packageId><displayName>Harmony</displayName></li>
+  <li><packageId>astryl.AsAboveSoBelow2</packageId><displayName>As above, So below</displayName></li>
+ </modDependencies>
+ <loadAfter><li>brrainz.harmony</li><li>astryl.AsAboveSoBelow2</li><li>Dubwise.DubsBadHygiene</li><li>allen.aasbperf</li><li>allen.aasb.medievallift</li></loadAfter>
+ <description>楼层热交换 0.1.0。楼板、楼梯和开口按房间换热。保留原版地下温度规则，电梯不通风。仅用于 AASB，勿与 True Levels 同开。</description>
+</ModMetaData>
