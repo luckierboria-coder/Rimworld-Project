@@ -8,7 +8,7 @@
     <useHitPoints>true</useHitPoints>
     <graphicData><texPath>Things/Filth/LiquidFuel</texPath></graphicData>
     <statBases>
-      <Flammability>5</Flammability><MaxHitPoints>75</MaxHitPoints>
+      <Flammability>8</Flammability><MaxHitPoints>120</MaxHitPoints>
       <Beauty>-30</Beauty><Cleanliness>-30</Cleanliness>
     </statBases>
     <filth>
@@ -21,7 +21,7 @@
     <label>bioferrite flame</label>
     <deathMessage>{0} died in bioferrite flames.</deathMessage>
     <additionalHediffs>
-      <li><hediff>BF4P_PowderCoating</hediff><severityPerDamageDealt>0.05</severityPerDamageDealt></li>
+      <li><hediff>BF4P_PowderCoating</hediff><severityPerDamageDealt>0.08</severityPerDamageDealt></li>
     </additionalHediffs>
   </DamageDef>
   <HediffDef>
@@ -31,7 +31,7 @@
     <hediffClass>HediffWithComps</hediffClass>
     <maxSeverity>1</maxSeverity>
     <comps>
-      <li Class="HediffCompProperties_SeverityPerDay"><severityPerDay>-12</severityPerDay></li>
+      <li Class="HediffCompProperties_SeverityPerDay"><severityPerDay>-9</severityPerDay></li>
       <li Class="CombatExtended.HediffCompProperties_Prometheum"/>
       <li Class="HediffCompProperties_DisappearsOnDeath"/>
     </comps>

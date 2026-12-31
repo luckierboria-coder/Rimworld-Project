@@ -34,3 +34,11 @@ Separate bioferrite powder, coating and flame definitions reuse CE fire componen
 
 - e39c8ae · Actions 52876047205 编译通过，16 个 XML 解析成功，配方未变。
 - e39c8ae · Actions 52876047205 passed, all 16 XML files parsed, recipe unchanged.
+
+## 1.0.5 · 2026-12-31
+可用迎弹格仍保证散布，其余有效格概率升至 40%。粉末耐久 120，易燃性 800%，每点热伤害附着 0.08，每游戏日衰减 9。保留 CE 火势上限和原配方，待实机验证。
+
+The valid impact face remains guaranteed. Other eligible cells have a 40% scatter chance. Powder has 120 HP and 800% flammability. Coating gains 0.08 per point of heat damage and loses 9 per game day. CE fire cap and recipe unchanged. Gameplay testing pending.
+
+- 1746d9e · Actions 52878420051 编译通过，16 个 XML 核对通过。
+- 1746d9e · Actions 52878420051 passed, 16 XML files checked.
