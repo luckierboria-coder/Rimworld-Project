@@ -1,0 +1,8 @@
+<LanguageData>
+  <BF4P_PowderCoating.label>活铁粉末附着</BF4P_PowderCoating.label>
+  <BF4P_PowderCoating.description>附着的活铁粉末在清除或耗尽前可能复燃。</BF4P_PowderCoating.description>
+  <BF4P_PowderCoating.stages.0.label>少量</BF4P_PowderCoating.stages.0.label>
+  <BF4P_PowderCoating.stages.1.label>部分覆盖</BF4P_PowderCoating.stages.1.label>
+  <BF4P_PowderCoating.stages.2.label>大量</BF4P_PowderCoating.stages.2.label>
+  <BF4P_PowderCoating.stages.3.label>厚层覆盖</BF4P_PowderCoating.stages.3.label>
+</LanguageData>

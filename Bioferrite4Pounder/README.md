@@ -128,3 +128,8 @@ dotnet build Source/Bioferrite4Pounder/Bioferrite4Pounder.csproj -c Release -p:U
 - `Docs/CE兼容性审计报告.md`
 - `Docs/测试报告.md`（含游戏内自动化测试原始 JSON 快照 `Docs/test-artifacts/`）
 - `Docs/已知问题清单.md`
+
+## 1.0.4 · 2026-12-31
+活铁燃烧粉末、活铁粉末附着、活铁烈焰使用独立定义，复用 CE 点火与附着组件及地面贴图。旧存档中的既有燃料不转换。待实机验证。
+
+Separate bioferrite powder, coating and flame definitions reuse CE fire components and the ground texture. Existing fuel in saves is left intact. In-game testing pending.

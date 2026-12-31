@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LanguageData>
 	<Ammo_4lbsCannonBall_Bioferrite.label>4磅活铁烧夷弹</Ammo_4lbsCannonBall_Bioferrite.label>
-	<Ammo_4lbsCannonBall_Bioferrite.description>内装活铁粉末和焦油的4磅炮弹。命中后爆燃并溅出燃料，火势自然蔓延，灭火泡沫可清除燃料。</Ammo_4lbsCannonBall_Bioferrite.description>
+	<Ammo_4lbsCannonBall_Bioferrite.description>内装活铁粉末和焦油的4磅炮弹。命中后爆燃并溅出活铁粉末，火势自然蔓延，灭火泡沫可清除粉末。</Ammo_4lbsCannonBall_Bioferrite.description>
 	<Bullet_4lbsCannonBall_Bioferrite.label>4磅活铁烧夷弹</Bullet_4lbsCannonBall_Bioferrite.label>
     <BF4P_BioferriteBurnZone.label>活铁燃烧区</BF4P_BioferriteBurnZone.label>
 </LanguageData>
